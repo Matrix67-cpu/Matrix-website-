@@ -1178,8 +1178,8 @@ https://...
     }
     function updateMatrixWelcome(){
       const title=document.getElementById('matrixWelcomeTitle'),subtitle=document.getElementById('matrixWelcomeSubtitle');if(!title||!subtitle)return;
-      if(isPrimaryAdminUser()&&isAdmin&&currentRole==='admin'){title.textContent='مرحبًا بعودتك، MR Mohamed Sami Anwar ❤️';subtitle.textContent='';return;}
-      if(currentUser){const meta=currentUser.user_metadata||{};const raw=meta.full_name||meta.name||meta.display_name||currentUser.email?.split('@')[0]||'طالب MATRIX';const first=String(raw).trim().split(/\s+/)[0];title.textContent='أهلًا يا '+first+' 👋';subtitle.textContent='سعداء بوجودك في MATRIX. اختار القسم وابدأ مذاكرتك.';return;}
+      if(isPrimaryAdminUser()&&isAdmin&&currentRole==='admin'){title.textContent='Welcome back ❤️ MR Mohamed Sami Anwar';subtitle.textContent='';return;}
+      if(currentUser){const meta=currentUser.user_metadata||{};const raw=meta.full_name||meta.name||meta.display_name||currentUser.email?.split('@')[0]||'طالب MATRIX';const first=String(raw).trim().split(/\s+/)[0];title.textContent='Welcome back, '+first+' 👋';subtitle.textContent='سعداء بوجودك في MATRIX. اختار القسم وابدأ مذاكرتك.';return;}
       title.textContent='أهلاً بك في MATRIX';subtitle.textContent='اختار القسم اللي محتاجه وابدأ رحلتك الدراسية';
     }
 
