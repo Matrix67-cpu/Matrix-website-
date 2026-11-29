@@ -715,6 +715,20 @@ button,a{touch-action:manipulation}
 .assistant-menu-link{position:relative}.assistant-menu-robot{width:27px;height:27px;display:grid;place-items:center;border-radius:9px;background:#e5091426;font-size:1rem}.assistant-online-dot{width:7px;height:7px;border-radius:50%;background:#22c55e;box-shadow:0 0 8px #22c55e99;margin-inline-start:auto}.assistant-history-bar{display:flex;align-items:center;justify-content:space-between;gap:10px}.assistant-history-bar strong{font-size:.84rem}.assistant-thread-list{display:flex;gap:7px;overflow-x:auto;padding:2px 1px 8px;overscroll-behavior-x:contain;scrollbar-width:thin}.assistant-thread-link{flex:0 0 auto;max-width:210px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:7px 11px;border:1px solid var(--line);border-radius:30px;background:var(--panel2);color:var(--text);font-size:.75rem}.assistant-thread-link.active,.assistant-thread-link:hover{border-color:var(--red);background:#e5091418}.assistant-dialog{display:flex;flex-direction:column;gap:12px;max-height:88dvh}.assistant-heading{display:flex;align-items:center;gap:11px}.assistant-heading h2{margin:0}.assistant-heading small{color:var(--muted);font-size:.75rem}.assistant-avatar{width:43px;height:43px;display:grid;place-items:center;border-radius:14px;background:linear-gradient(145deg,#4a1119,#1b1117);border:1px solid #9d2934;font-size:1.45rem;box-shadow:0 0 20px #e5091426}.assistant-notice{padding:9px 11px;border:1px solid #5a292e;border-radius:11px;background:#e509140d;color:var(--muted);font-size:.75rem;line-height:1.7}.assistant-chat-messages{display:flex;flex-direction:column;gap:10px;min-height:210px;max-height:48dvh;overflow:auto;padding:12px;border:1px solid var(--line);border-radius:13px;background:#0b0b0e;overscroll-behavior:contain}.assistant-bubble{max-width:88%;padding:10px 12px;border-radius:14px;font-size:.85rem;line-height:1.8;white-space:pre-wrap;overflow-wrap:anywhere}.assistant-bubble.bot{align-self:flex-start;background:#1b171d;border:1px solid #51232a;border-bottom-left-radius:4px}.assistant-bubble.user{align-self:flex-end;background:#40131a;border:1px solid #86232e;border-bottom-right-radius:4px}.assistant-bubble small{display:block;color:#ff9aa0;font-size:.68rem;margin-top:4px}.assistant-chat-form{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:end}.assistant-chat-form .field{margin:0;min-height:48px;max-height:110px;resize:vertical}.assistant-chat-form .btn{min-height:46px}.assistant-admin-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:12px}.assistant-inbox-list,.assistant-thread-detail{min-width:0;display:grid;align-content:start;gap:8px}.assistant-inbox-item{width:100%;padding:12px;text-align:right;border:1px solid var(--line);border-radius:12px;background:var(--panel2);color:var(--text);display:grid;gap:5px}.assistant-inbox-item.active,.assistant-inbox-item:hover{border-color:var(--red);background:#e5091410}.assistant-inbox-item strong{font-size:.84rem}.assistant-inbox-item small{color:var(--muted);font-size:.72rem}.assistant-status{display:inline-flex;width:max-content;padding:2px 8px;border:1px solid #7b3038;border-radius:30px;color:#ff9da2;font-size:.68rem}.assistant-detail-message{padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--panel2);font-size:.82rem;line-height:1.8;white-space:pre-wrap;overflow-wrap:anywhere}.assistant-admin-actions{display:flex;gap:7px;flex-wrap:wrap;margin:10px 0}.assistant-detail-meta{font-size:.74rem;color:var(--muted);overflow-wrap:anywhere}@media(max-width:650px){.assistant-admin-layout{grid-template-columns:1fr}.assistant-thread-detail{margin-top:8px}.assistant-dialog{padding:14px}.assistant-chat-messages{max-height:43dvh}.assistant-chat-form{grid-template-columns:1fr}.assistant-chat-form .btn{width:100%}}
     .home-category-grid{display:contents}.home-card .home-icon{font-size:1.55rem}.category-emoji{font-size:1.45rem}.manage-category-card{padding:10px}.manage-category-open{display:grid;justify-items:start;gap:7px;width:100%;padding:5px;border:0;background:transparent;color:var(--text);text-align:right}.manage-category-actions{display:flex;gap:6px;flex-wrap:wrap;padding:4px 5px 0}.manage-category-card .manage-category-count{font-size:.72rem}
 </style>
+
+<style id="matrix-mobile-chat-scroll-polish">
+/* Native, reliable touch scrolling in the assistant on mobile. */
+#matrixAssistantOverlay .assistant-dialog{min-height:0;overflow-x:hidden;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior-y:contain;touch-action:pan-y pinch-zoom;}
+#matrixAssistantOverlay .assistant-workspace{min-height:0;}
+#matrixAssistantOverlay .assistant-conversation-panel{min-height:0;}
+#matrixAssistantOverlay .assistant-chat-messages{min-height:210px;max-height:52dvh;overflow-x:hidden;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior-y:contain;touch-action:pan-y pinch-zoom;scrollbar-gutter:stable;}
+#matrixAssistantOverlay .assistant-thread-list,#matrixAssistantOverlay .assistant-detail-messages{ -webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y pinch-zoom;}
+@media(max-width:650px){
+  #matrixAssistantOverlay .assistant-dialog{max-height:calc(100dvh - 20px);}
+  #matrixAssistantOverlay .assistant-chat-messages{max-height:52dvh;}
+}
+@media(prefers-reduced-motion:reduce){#matrixAssistantOverlay .assistant-dialog{scroll-behavior:auto!important;}}
+</style>
 </head>
 <body>
   <div class="matrix-splash" id="matrixSplash" aria-label="MATRIX" role="status"><div class="matrix-splash-inner"><svg class="matrix-lightning-mark" viewBox="0 0 260 230" role="img" aria-label="MATRIX"><path class="matrix-lightning-path" d="M25 190 L25 48 L78 132 L130 28 L182 132 L235 48 L235 190"/><path class="matrix-lightning-core" d="M25 190 L25 48 L78 132 L130 28 L182 132 L235 48 L235 190"/><path class="matrix-lightning-streak" d="M5 145 Q75 110 130 94 T255 52"/></svg><div class="matrix-splash-word">MATRIX</div><div class="matrix-splash-line"></div></div></div>
@@ -2314,13 +2328,23 @@ window.addEventListener('pageshow', updateMatrixInstallButton);
 </script>
 
 <script>
-// MATRIX PWA: register the app shell worker without changing login or data flows.
+// MATRIX PWA: register the app shell and smoothly activate published updates.
 if ('serviceWorker' in navigator) {
+  let hadMatrixController = !!navigator.serviceWorker.controller;
+  let matrixReloadingForUpdate = false;
+  navigator.serviceWorker.addEventListener('controllerchange', function () {
+    if (!hadMatrixController || matrixReloadingForUpdate) return;
+    matrixReloadingForUpdate = true;
+    window.location.reload();
+  });
   window.addEventListener('load', function () {
-    navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(function (error) {
+    navigator.serviceWorker.register('./sw.js', { scope: './' }).then(function (registration) {
+      // Ask for the newest worker quietly; no user setup or buttons required.
+      registration.update().catch(function () {});
+    }).catch(function (error) {
       console.warn('MATRIX app install support could not be initialized:', error);
     });
-  });
+  }, { once: true });
 }
 </script>
 
