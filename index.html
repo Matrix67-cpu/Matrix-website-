@@ -1386,6 +1386,8 @@ https://...
       return String(value??'').toLocaleLowerCase('ar').normalize('NFKD')
         .replace(/[\u064B-\u065F\u0670\u0640]/g,'')
         .replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه')
+        .replace(/[٠-٩]/g,d=>String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)))
+        .replace(/[۰-۹]/g,d=>String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)))
         .replace(/[^\w\u0600-\u06FF]+/g,' ').replace(/\s+/g,' ').trim();
     }
     function matchesMatrixSearch(query,...values){
