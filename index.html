@@ -729,6 +729,61 @@ button,a{touch-action:manipulation}
 }
 @media(prefers-reduced-motion:reduce){#matrixAssistantOverlay .assistant-dialog{scroll-behavior:auto!important;}}
 </style>
+
+<style id="matrix-final-review-scroll">
+/* One predictable page scroll on mobile; keep the chat log independently scrollable. */
+html{scroll-behavior:smooth;overscroll-behavior-y:auto}
+body{overscroll-behavior-y:auto}
+#matrixAssistantOverlay{
+  overflow-x:hidden!important;
+  overflow-y:auto!important;
+  -webkit-overflow-scrolling:touch;
+  overscroll-behavior-y:auto;
+  touch-action:pan-y pinch-zoom;
+  align-items:flex-start!important;
+}
+#matrixAssistantOverlay .assistant-dialog{
+  max-height:none!important;
+  min-height:0;
+  overflow:visible!important;
+  overflow-x:visible!important;
+  margin:12px auto;
+  touch-action:pan-y pinch-zoom;
+}
+#matrixAssistantOverlay .assistant-workspace,
+#matrixAssistantOverlay .assistant-conversation-panel{min-height:0}
+#matrixAssistantOverlay .assistant-chat-messages{
+  max-height:min(46dvh,440px);
+  min-height:190px;
+  overflow-x:hidden;
+  overflow-y:auto;
+  -webkit-overflow-scrolling:touch;
+  overscroll-behavior-y:auto;
+  touch-action:pan-y pinch-zoom;
+  scroll-behavior:smooth;
+}
+#matrixAssistantOverlay .assistant-thread-list{
+  -webkit-overflow-scrolling:touch;
+  overscroll-behavior-x:contain;
+  touch-action:pan-x pan-y pinch-zoom;
+}
+.matrix-assistant-typing{display:flex;align-items:center;gap:9px;align-self:flex-start;max-width:88%;padding:11px 14px;border:1px solid #51232a;border-radius:14px;border-bottom-left-radius:4px;background:#1b171d;color:#ff9aa0;font-size:.82rem}
+.matrix-assistant-typing-dots{display:inline-flex;gap:4px;align-items:center}
+.matrix-assistant-typing-dots i{width:5px;height:5px;border-radius:50%;background:#ff737c;animation:matrixTypingPulse 1s ease-in-out infinite}
+.matrix-assistant-typing-dots i:nth-child(2){animation-delay:.15s}
+.matrix-assistant-typing-dots i:nth-child(3){animation-delay:.3s}
+@keyframes matrixTypingPulse{0%,60%,100%{opacity:.35;transform:translateY(0)}30%{opacity:1;transform:translateY(-4px)}}
+@media(max-width:650px){
+  #matrixAssistantOverlay{padding:10px!important;}
+  #matrixAssistantOverlay .assistant-dialog{width:100%;margin:0 auto;padding:14px;}
+  #matrixAssistantOverlay .assistant-chat-messages{max-height:46dvh;min-height:180px;}
+}
+@media(prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  #matrixAssistantOverlay .assistant-chat-messages{scroll-behavior:auto}
+  .matrix-assistant-typing-dots i{animation:none;opacity:1}
+}
+</style>
 </head>
 <body>
   <div class="matrix-splash" id="matrixSplash" aria-label="MATRIX" role="status"><div class="matrix-splash-inner"><svg class="matrix-lightning-mark" viewBox="0 0 260 230" role="img" aria-label="MATRIX"><path class="matrix-lightning-path" d="M25 190 L25 48 L78 132 L130 28 L182 132 L235 48 L235 190"/><path class="matrix-lightning-core" d="M25 190 L25 48 L78 132 L130 28 L182 132 L235 48 L235 190"/><path class="matrix-lightning-streak" d="M5 145 Q75 110 130 94 T255 52"/></svg><div class="matrix-splash-word">MATRIX</div><div class="matrix-splash-line"></div></div></div>
@@ -1893,7 +1948,17 @@ https://...
       const bubble=document.createElement('div');bubble.className='assistant-bubble '+(role==='student'?'user':'bot');
       const body=document.createElement('div');body.innerHTML=formatAssistantText(text);bubble.appendChild(body);
       if(note){const small=document.createElement('small');small.textContent=note;bubble.appendChild(small);}
-      box.appendChild(bubble);box.scrollTop=box.scrollHeight;
+      box.appendChild(bubble);box.scrollTo({top:box.scrollHeight,behavior:'smooth'});
+    }
+    function setMatrixAssistantTyping(active){
+      const box=document.getElementById('matrixAssistantMessages');if(!box)return;
+      const existing=document.getElementById('matrixAssistantTyping');if(existing)existing.remove();
+      if(!active)return;
+      const indicator=document.createElement('div');indicator.id='matrixAssistantTyping';indicator.className='matrix-assistant-typing';
+      const label=document.createElement('span');label.textContent='مساعد MATRIX بيكتب';
+      const dots=document.createElement('span');dots.className='matrix-assistant-typing-dots';dots.setAttribute('aria-hidden','true');
+      dots.innerHTML='<i></i><i></i><i></i>';indicator.append(label,dots);box.appendChild(indicator);
+      box.scrollTo({top:box.scrollHeight,behavior:'smooth'});
     }
     function openMatrixAssistant(){
       closeSiteMenu(true);
@@ -1971,6 +2036,7 @@ https://...
       const input=document.getElementById('matrixAssistantInput'),button=document.getElementById('matrixAssistantSend'),status=document.getElementById('matrixAssistantStatus');
       const message=(input?.value||'').trim();if(!message)return;
       input.value='';assistantBusy=true;if(button){button.disabled=true;button.textContent='جارٍ الإرسال...';}
+      setMatrixAssistantTyping(true);
       if(status)status.textContent='المساعد بيجهّز الرد وبيحفظ المحادثة...';
       try{
         const {data,error}=await db.functions.invoke('matrix-assistant',{body:{message,thread_id:assistantThreadId}});
@@ -1979,7 +2045,7 @@ https://...
         await loadAssistantReplies();await loadStudentAssistantThreads();
         if(status)status.textContent=data?.ticket_created?'تم حفظ المحادثة وإرسالها للإدارة للمراجعة.':'تم حفظ الرسالة والرد في سجل محادثاتك.';
       }catch(error){appendAssistantBubble(error.message||'تعذر إرسال الرسالة. حاول مرة أخرى.');if(status)status.textContent='تعذر الإرسال حاليًا.';input.value=message;}
-      finally{assistantBusy=false;if(button){button.disabled=false;button.textContent='إرسال';}input?.focus();}
+      finally{setMatrixAssistantTyping(false);assistantBusy=false;if(button){button.disabled=false;button.textContent='إرسال';}input?.focus();}
     }
     let assistantInboxCache=[],assistantSelectedThread=null;
     let assistantTrashMode=false,assistantHistoryMode=false;
