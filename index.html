@@ -1922,7 +1922,7 @@ https://...
       if(!box||!summary)return;
       box.innerHTML='<div class="empty">جارٍ تحميل الرسائل...</div>';if(button){button.disabled=true;button.textContent='جارٍ التحديث...';}
       try{
-        const {data,error}=await db.from('matrix_support_threads').select('id,user_id,title,status,created_at,updated_at').in('status',['pending','in_review']).order('created_at',{ascending:false}).limit(100);
+        const {data,error}=await db.from('matrix_support_threads').select('id,user_id,title,status,created_at,updated_at').order('created_at',{ascending:false}).limit(100);
         if(error)throw error;assistantInboxCache=data||[];
         const {data:restrictions,error:restrictionError}=await db.from('matrix_chat_restrictions').select('user_id,banned_until,reason').not('banned_until','is',null).order('banned_until',{ascending:false}).limit(100);
         if(restrictionError)throw restrictionError;
@@ -1935,7 +1935,7 @@ https://...
       }catch(error){box.innerHTML='<div class="error-msg">تعذر تحميل صندوق الرسائل: '+safeText(error.message||'خطأ غير معروف')+'</div>';summary.textContent='تعذر تحميل البيانات.';}
       finally{if(button){button.disabled=false;button.textContent='تحديث الرسائل';}}
     }
-    function assistantStatusLabel(status){return ({pending:'بانتظار المراجعة',in_review:'قيد المراجعة',approved:'تمت الموافقة',rejected:'مرفوض',closed:'مغلق'})[status]||status;}
+    function assistantStatusLabel(status){return ({conversation:'محادثة محفوظة',pending:'بانتظار المراجعة',in_review:'قيد المراجعة',approved:'تمت الموافقة',rejected:'مرفوض',closed:'مغلق'})[status]||status;}
     async function openAssistantThread(id){
       if(!ensureAdmin())return;assistantSelectedThread=id;
       const thread=assistantInboxCache.find(x=>x.id===id);const detail=document.getElementById('assistantThreadDetail');
