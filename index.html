@@ -156,7 +156,8 @@
       .home-view{padding:25px 0 35px}
       .home-view .section-intro{margin-bottom:21px}
       .home-grid{gap:10px}
-      .home-card{min-height:150px;padding:15px;border-radius:16px}
+      #matrixControlCard[hidden],#adminFooterLink[hidden]{display:none!important}
+     .home-card{min-height:150px;padding:15px;border-radius:16px}
       .home-card .home-icon{width:45px;height:45px;border-radius:13px;font-size:1.4rem}
       .home-card h3{font-size:.91rem;margin-top:13px}
       .home-card p{font-size:.73rem;line-height:1.6}
@@ -962,6 +963,8 @@ https://...
     const CATEGORY_NAMES = {summaries:'المذاكرة والشرح',solutions:'حل الشيتات',library:'تجميعات الاختبارات',exams:'الامتحانات'};
     const CATEGORY_DESCRIPTIONS = {summaries:'ملخصات وشرح المواد',solutions:'الشيتات والحلول الخاصة بها',library:'تجميعات وروابط الاختبارات حسب المادة والفصل',exams:'اختبارات تفاعلية وملفات امتحانات'};
     let db = null, currentUser = null, isAdmin = false, currentRole = null, studentAuthMode = 'login';
+    const MATRIX_PRIMARY_ADMIN_ID = '6174e3fa-1772-4942-8118-bdf87df28e65';
+    function isPrimaryAdminUser(user=currentUser){return Boolean(user&&user.id===MATRIX_PRIMARY_ADMIN_ID);}
     let studentAccountsCache = [];
     let studentStatusFilter = 'all';
     let resources = [], examBanks = [], activeCategory = 'summaries', activeSubject = 'الكل';
@@ -1375,8 +1378,14 @@ https://...
           currentUser=null;isAdmin=false;currentRole=null;updateAccountButton();
           return false;
         }
+        if(data.role==='admin'&&!isPrimaryAdminUser(user)){
+          await db.auth.signOut();
+          currentUser=null;isAdmin=false;currentRole=null;updateAccountButton();
+          console.warn('تم منع دخول حساب إداري غير الحساب الأساسي المحدد.');
+          return false;
+        }
         currentRole=data.role;
-        isAdmin=data.role==='admin';
+        isAdmin=data.role==='admin'&&isPrimaryAdminUser(user);
         if(isAdmin){renderContent();await renderManage();}
         updateAccountButton();
         return true;
@@ -1389,7 +1398,7 @@ https://...
     }
     function updateAccountButton(){
       const button=document.getElementById('accountButton');
-      const state=!currentUser?'guest':((isAdmin||currentRole==='admin')?'admin':'student');
+      const state=!currentUser?'guest':(isAdmin&&isPrimaryAdminUser()?'admin':'student');
       if(button){
         const label='تسجيل دخول';
         button.dataset.accountState=state;
@@ -1408,7 +1417,7 @@ https://...
       }
       const adminLink=document.getElementById('adminFooterLink');
       const controlCard=document.getElementById('matrixControlCard');
-      const adminSession=Boolean(currentUser&&isAdmin&&currentRole==='admin');
+      const adminSession=Boolean(currentUser&&isPrimaryAdminUser()&&isAdmin&&currentRole==='admin');
       if(adminLink)adminLink.hidden=!adminSession;
       if(controlCard)controlCard.hidden=!adminSession;
       updateMatrixWelcome();
@@ -1428,7 +1437,7 @@ https://...
       showAdminView('manage',document.querySelectorAll('#adminOverlay .admin-tab')[3]||firstTab);
     }
     function openAdminPanelFromFooter(){
-      if(!(currentUser&&(isAdmin||currentRole==='admin'))){
+      if(!(currentUser&&isPrimaryAdminUser()&&isAdmin&&currentRole==='admin')){
         const link=document.getElementById('adminFooterLink');if(link)link.hidden=true;
         return;
       }
@@ -1603,9 +1612,9 @@ https://...
     async function verifyAdmin(showError=true){
       if(!db||!currentUser)return false;
       const {data,error}=await db.from('profiles').select('role').eq('id',currentUser.id).maybeSingle();
-      if(error||!data||data.role!=='admin'){
+      if(error||!data||data.role!=='admin'||!isPrimaryAdminUser()){
         isAdmin=false;currentRole=null;await db.auth.signOut();currentUser=null;updateAccountButton();
-        if(showError)showMessage('loginMessage','هذا الحساب غير مسجل كمدير للمنصة.','error');
+        if(showError)showMessage('loginMessage','هذا الحساب ليس حساب الإدارة الأساسي المعتمد للمنصة.','error');
         return false;
       }
       isAdmin=true;currentRole='admin';updateAccountButton();renderContent();await renderManage();return true;
@@ -1653,7 +1662,7 @@ https://...
       if(!filtered.length){box.innerHTML='<div class="empty">لا توجد حسابات تطابق البحث أو التصفية المحددة.</div>';return;}
       box.innerHTML='<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;min-width:620px"><thead><tr><th style="text-align:right;padding:10px;border-bottom:1px solid #444">البريد الإلكتروني</th><th style="padding:10px;border-bottom:1px solid #444">حالة البريد</th><th style="padding:10px;border-bottom:1px solid #444">تاريخ التسجيل</th><th style="padding:10px;border-bottom:1px solid #444">معرّف الحساب</th></tr></thead><tbody>'+filtered.map(student=>'<tr><td dir="ltr" style="text-align:left;padding:10px;border-bottom:1px solid #333">'+safeText(student.email||'غير متاح')+'</td><td style="text-align:center;padding:10px;border-bottom:1px solid #333">'+(student.email_confirmed_at?'<span style="color:#86e5a7">مؤكد</span>':'<span style="color:#ffb4b8">غير مؤكد</span>')+'</td><td style="text-align:center;padding:10px;border-bottom:1px solid #333">'+safeText(student.created_at?new Date(student.created_at).toLocaleString('ar-EG'):'غير متاح')+'</td><td dir="ltr" style="text-align:left;padding:10px;border-bottom:1px solid #333;font-size:.72rem;word-break:break-all">'+safeText(student.id)+'</td></tr>').join('')+'</tbody></table></div>';
     }
-    function ensureAdmin(){if(!db||!isAdmin){alert('سجّل الدخول بحساب الإدارة أولًا.');return false;}return true;}
+    function ensureAdmin(){if(!db||!currentUser||!isPrimaryAdminUser()||!isAdmin||currentRole!=='admin'){alert('سجّل الدخول بالحساب الأساسي لإدارة MATRIX أولًا.');return false;}return true;}
     function safeFileName(name){return name.normalize('NFKD').replace(/[^\w.\-]+/g,'_').replace(/^_+|_+$/g,'').slice(-100)||'document';}
     async function uploadResource(){
       if(!ensureAdmin())return;clearMessage('uploadMessage');
