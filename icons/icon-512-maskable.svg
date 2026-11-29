@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
   <rect width="512" height="512" rx="0" fill="#08080b"/>
-  <path d="M105 382 170 130h67l43 151 83-151h73l-67 252h-69l37-141-78 136h-39l-38-136-36 141z" fill="#f10b20"/>
-  <path d="M154 393h204" stroke="#f10b20" stroke-width="8" stroke-linecap="round" opacity=".95"/>
-  <path d="M173 414h166" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".18"/>
+  <path d="M105 346 170 105h67l43 145 83-145h73l-67 241h-69l37-135-78 130h-39l-38-130-36 135z" fill="#f10b20"/>
+  <path d="M154 365h204" stroke="#f10b20" stroke-width="7" stroke-linecap="round" opacity=".95"/>
+  <text x="256" y="425" fill="#fff" font-family="Arial,Helvetica,sans-serif" font-size="45" font-weight="800" letter-spacing="8" text-anchor="middle">MATRIX</text>
 </svg>
