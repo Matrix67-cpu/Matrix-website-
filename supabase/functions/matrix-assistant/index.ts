@@ -38,7 +38,7 @@ function faqReply(message:string):string|null{
 }
 function isPriorityRequest(message:string):boolean{
  const text=normalize(message);
- return /(عايز الاداره|كلم الاداره|تواصل مع الاداره|محتاج موظف|محتاج شخص|مراجعه بشريه|شكوى|بلاغ|اقتراح|طلب اضافه|مشكله|عطل|خطا|مش شغال|مش شغاله|مش بيفتح|مش بيظهر|ناقص|غلط في الملف|ملف غلط|محتوى غلط|مشكله.*امتحان|عطل.*امتحان|الدرجه|النتيجه|حسابي.*(مخترق|مسروق|مش شغال)|مشكله.*حساب|تسجيل الدخول مش|مش قادر اسجل|نسيت كلمه المرور|اختراق|تسريب|خصوصيه|ابتزاز|تهديد|تنمر|تحرش|طارئ|عاجل|ضروري)/.test(text);
+ return /(عايز الاداره|كلم الاداره|تواصل مع الاداره|محتاج موظف|محتاج شخص|مراجعه بشريه|شكوى|بلاغ|اقتراح|طلب اضافه|مشكله|عطل|خطا|مش شغال|مش شغاله|مش بيفتح|مش بيظهر|ناقص|غلط في الملف|ملف غلط|محتوى غلط|مشكله.*امتحان|عطل.*امتحان|الدرجه|النتيجه|حسابي.*(مخترق|مسروق|مش شغال)|مشكله.*حساب|تسجيل الدخول مش|مش قادر اسجل|اختراق|تسريب|خصوصيه|ابتزاز|تهديد|تنمر|تحرش|طارئ|عاجل|ضروري)/.test(text);
 }
 function simpleFallbackReply():string{
  return "وصلتني رسالتك 😊\n\nأقدر أساعدك في استخدام MATRIX، البحث عن الملفات، تسجيل الدخول، المذاكرة وتنظيم الوقت، والحسابات البسيطة.\n\nلو عندك مشكلة في الموقع أو الحساب، أو محتاج اقتراحك يوصل للإدارة، اكتب بوضوح «عايز الإدارة» أو «مشكلة في الموقع» عشان أحوّلها للمراجعة.";
@@ -79,7 +79,7 @@ Deno.serve(async(req:Request)=>{
   }
   const {error:studentMessageError}=await db.from("matrix_support_messages").insert({thread_id:thread.id,sender_id:user.id,sender_role:"student",body:message});if(studentMessageError)throw studentMessageError;
   const reply=faqReply(message);
-  if(reply||!isPriorityRequest(message)){
+  if(!isPriorityRequest(message)){
    const automatedReply=reply||simpleFallbackReply();
    const {error:assistantMessageError}=await db.from("matrix_support_messages").insert({thread_id:thread.id,sender_id:user.id,sender_role:"assistant",body:automatedReply});if(assistantMessageError)throw assistantMessageError;
    return json({reply:automatedReply,thread_id:thread.id,ticket_created:false,conversation_created:createdNewThread,automated:true,review_required:false});
