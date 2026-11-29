@@ -1,5 +1,5 @@
-const CACHE_NAME = 'matrix-app-shell-v33';
-const APP_SHELL = ['./', './index.html', './manifest.webmanifest', './icons/matrix-logo.webp', './icons/matrix-icon-192.svg'];
+const CACHE_NAME = 'matrix-app-shell-v37';
+const APP_SHELL = ['./', './index.html', './manifest.webmanifest', './config.js', './social.html', './icons/matrix-logo.webp', './icons/matrix-icon-192.svg'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(APP_SHELL)));
@@ -28,13 +28,14 @@ self.addEventListener('fetch', (event) => {
   if (url.pathname.includes('/api/') || url.pathname.includes('/auth/') || url.pathname.includes('/rest/') || url.pathname.includes('/storage/')) return;
 
   if (request.mode === 'navigate') {
+    const pageKey = url.pathname.endsWith('/social.html') ? './social.html' : './index.html';
     event.respondWith(fetch(request).then((response) => {
       if (response && response.ok) {
         const copy = response.clone();
-        caches.open(CACHE_NAME).then((cache) => cache.put('./index.html', copy));
+        caches.open(CACHE_NAME).then((cache) => cache.put(pageKey, copy));
       }
       return response;
-    }).catch(async () => (await caches.match('./index.html')) || (await caches.match('./')) || matrixReconnectPage()));
+    }).catch(async () => (await caches.match(pageKey)) || (await caches.match('./index.html')) || (await caches.match('./')) || matrixReconnectPage()));
     return;
   }
 

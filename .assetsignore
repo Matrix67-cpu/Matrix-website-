@@ -1,0 +1,10 @@
+# Never publish repository metadata or local build state
+.git
+.git/**
+.wrangler
+.wrangler/**
+node_modules
+node_modules/**
+# Database migration source is maintained in GitHub, not served by the website
+database
+database/**
