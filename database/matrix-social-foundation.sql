@@ -361,6 +361,32 @@ drop trigger if exists matrix_social_antispam_before_insert on public.matrix_soc
 create trigger matrix_social_antispam_before_insert before insert on public.matrix_social_messages
 for each row execute function private.matrix_social_antispam();
 
+-- Direct-message tables must exist before Storage RLS policies reference them.
+create table if not exists public.matrix_social_dm_threads (
+ id uuid primary key default gen_random_uuid(),
+ member_low uuid not null references public.profiles(id) on delete cascade,
+ member_high uuid not null references public.profiles(id) on delete cascade,
+ created_at timestamptz not null default now(),
+ last_message_at timestamptz not null default now(),
+ unique(member_low,member_high),
+ check(member_low < member_high)
+);
+create table if not exists public.matrix_social_dm_messages (
+ id uuid primary key default gen_random_uuid(),
+ thread_id uuid not null references public.matrix_social_dm_threads(id) on delete cascade,
+ sender_id uuid not null references public.profiles(id) on delete cascade,
+ body text not null default '',
+ attachment_path text,
+ attachment_name text,
+ attachment_mime text,
+ attachment_size bigint,
+ edited_at timestamptz,
+ deleted_at timestamptz,
+ created_at timestamptz not null default now(),
+ check(char_length(body)<=8000 and (char_length(btrim(body))>0 or attachment_path is not null)),
+ check(attachment_size is null or attachment_size<=52428800)
+);
+
 -- Private attachment bucket: 50 MiB per file; large uploads should use resumable TUS.
 insert into storage.buckets(id,name,public,file_size_limit,allowed_mime_types)
 values(
