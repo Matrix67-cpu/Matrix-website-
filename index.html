@@ -1853,7 +1853,7 @@ https://...
     }
     async function logoutAdmin(){if(db)await db.auth.signOut();currentUser=null;isAdmin=false;currentRole=null;updateAccountButton();closeOverlay('adminOverlay',true);closeOverlay('loginOverlay',true);renderContent();}
     function showAdminView(view,button){document.querySelectorAll('.admin-tab').forEach(x=>x.classList.remove('active'));document.querySelectorAll('.admin-view').forEach(x=>x.classList.remove('active'));button.classList.add('active');document.getElementById('admin-'+view).classList.add('active');if(view==='manage')renderManage();if(view==='countdown')renderCountdownAdminList();if(view==='students')loadStudentAccounts();if(view==='assistant')loadAssistantInbox();if(view==='contact'){document.getElementById('settingsPhone').value=siteSettings.phone||'01069550974';renderWhatsappGroupEditor();clearMessage('contactSettingsMessage');}}
-    let assistantThreadId=null,assistantBusy=false,assistantShownReplyIds=new Set(),assistantSelectedMessages=[];
+    let assistantThreadId=null,assistantOwnerId=null,assistantBusy=false,assistantShownReplyIds=new Set(),assistantSelectedMessages=[];
     function formatAssistantText(value){
       const lines=String(value||'').split(/\r?\n/);let out='',list='';
       const close=()=>{if(list){out+='</'+list+'>';list='';}};
@@ -1874,6 +1874,7 @@ https://...
     function openMatrixAssistant(){
       closeSiteMenu(true);
       if(!currentUser||currentRole!=='student'){openStudentAuth();alert('سجّل الدخول بحساب الطالب أولًا لاستخدام المساعد الآلي.');return;}
+      if(assistantOwnerId!==currentUser.id){assistantThreadId=null;assistantShownReplyIds.clear();assistantOwnerId=currentUser.id;}
       showMatrixOverlay('matrixAssistantOverlay');
       loadStudentAssistantThreads();
       if(assistantThreadId)loadAssistantReplies();
@@ -1897,14 +1898,14 @@ https://...
     }
     async function openStudentAssistantThread(id){
       if(!currentUser||!id)return;
-      assistantThreadId=id;assistantShownReplyIds.clear();
+      assistantThreadId=id;assistantOwnerId=currentUser.id;assistantShownReplyIds.clear();
       const box=document.getElementById('matrixAssistantMessages');if(box)box.innerHTML='';
       await loadAssistantReplies();await loadStudentAssistantThreads();
       const status=document.getElementById('matrixAssistantStatus');if(status)status.textContent='المحادثة محفوظة ويمكنك الرجوع إليها في أي وقت.';
     }
     function newMatrixAssistantConversation(){
       if(assistantBusy)return;
-      assistantThreadId=null;assistantShownReplyIds.clear();
+      assistantThreadId=null;assistantOwnerId=currentUser?.id||null;assistantShownReplyIds.clear();
       const box=document.getElementById('matrixAssistantMessages');
       if(box)box.innerHTML='<div class="assistant-bubble bot"><span>أهلًا بيك 👋 دي محادثة جديدة. اكتب سؤالك وأنا معاك.</span></div>';
       const input=document.getElementById('matrixAssistantInput');if(input)input.value='';
