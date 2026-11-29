@@ -1859,7 +1859,7 @@ https://...
         if(suggested){
           const {data:claim,error:claimError}=await db.rpc('matrix_social_claim_username',{p_username:suggested});
           if(!claimError&&claim?.ok)return true;
-          if(claim?.code==='username_taken')showMessage('matrixUsernameMessage','اسم المستخدم المقترح مستخدم بالفعل. اختر اسمًا آخر.','error');
+          if(claim?.code==='username_taken')showMessage('matrixUsernameMessage','اسم المستخدم المقترح مستخدم بالفعل. اختر اسمًا آخر.','error');else if(claim?.code==='username_reserved')showMessage('matrixUsernameMessage','اسم المستخدم محجوز لحساب الإدارة. اختر اسمًا آخر.','error');
         }
         showMatrixOverlay('matrixUsernameOverlay');
         document.getElementById('matrixUsernameInput').value=suggested;
