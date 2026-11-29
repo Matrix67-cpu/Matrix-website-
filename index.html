@@ -1060,16 +1060,25 @@ https://...
       CATEGORY_NAMES={};CATEGORY_DESCRIPTIONS={};
       getMatrixCategories().forEach(item=>{CATEGORY_NAMES[item.key]=item.label;CATEGORY_DESCRIPTIONS[item.key]=item.description||'';});
     }
+    function matrixCategoryIcon(item){
+      const icons={
+        summaries:'<svg viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v17H6.5A2.5 2.5 0 0 0 4 22z"/><path d="M4 5.5V19a2 2 0 0 1 2-2h14M8 7h8M8 11h7"/></svg>',
+        solutions:'<svg viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4.5V3h6v1.5M8.5 11h7M8.5 15l2 2 5-5"/></svg>',
+        library:'<svg viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5zM3 12l9 5 9-5M3 16l9 5 9-5"/></svg>',
+        exams:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><path d="m10 12 1.4 1.4L15 10"/></svg>'
+      };
+      return icons[item.key]||safeText(item.icon||'✨');
+    }
     function renderHomeCategoryCards(){
       const box=document.getElementById('matrixHomeCategories');if(!box)return;
-      box.innerHTML=getMatrixCategories().filter(item=>item.visible!==false).map(item=>'<button class="home-card" type="button" onclick="openSection(\''+safeText(item.key)+'\')"><span class="home-icon" aria-hidden="true">'+safeText(item.icon||'✨')+'</span><span><h3>'+safeText(item.label)+'</h3><p>'+safeText(item.description||'افتح القسم واستعرض محتواه')+'</p></span></button>').join('');
+      box.innerHTML=getMatrixCategories().filter(item=>item.visible!==false).map(item=>'<button class="home-card" type="button" onclick="openSection(\''+safeText(item.key)+'\')"><span class="home-icon" aria-hidden="true">'+matrixCategoryIcon(item)+'</span><span><h3>'+safeText(item.label)+'</h3><p>'+safeText(item.description||'افتح القسم واستعرض محتواه')+'</p></span></button>').join('');
     }
     function renderCategoryCards(){
       const box=document.getElementById('matrixCategoryGrid');if(!box)return;
       box.innerHTML=getMatrixCategories().filter(item=>item.visible!==false).map(item=>{
         const count=item.key==='exams'?examBanks.length+resources.filter(x=>x.category==='exams').length:resources.filter(x=>x.category===item.key).length;
         const unit=item.key==='exams'?'اختبار/ملف':'ملف';
-        return '<button class="category-card" data-category="'+safeText(item.key)+'" type="button" onclick="selectCategory(\''+safeText(item.key)+'\')"><div class="cat-top"><span class="cat-icon category-emoji">'+safeText(item.icon||'✨')+'</span><span class="cat-count" id="count-'+safeText(item.key)+'">'+count+' '+unit+'</span></div><div><h3>'+safeText(item.label)+'</h3><p>'+safeText(item.description||'')+'</p></div></button>';
+        return '<button class="category-card" data-category="'+safeText(item.key)+'" type="button" onclick="selectCategory(\''+safeText(item.key)+'\')"><div class="cat-top"><span class="cat-icon category-emoji">'+matrixCategoryIcon(item)+'</span><span class="cat-count" id="count-'+safeText(item.key)+'">'+count+' '+unit+'</span></div><div><h3>'+safeText(item.label)+'</h3><p>'+safeText(item.description||'')+'</p></div></button>';
       }).join('');
     }
     function renderCategoryOptions(){
