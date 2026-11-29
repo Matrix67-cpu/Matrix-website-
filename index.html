@@ -1967,7 +1967,8 @@ https://...
         const restrictionBox=document.getElementById('assistantRestrictionList');
         if(restrictionBox)restrictionBox.innerHTML='<strong>المحادثات الموقوفة</strong>'+(restrictions||[]).filter(x=>new Date(x.banned_until).getTime()>Date.now()).map(x=>'<article class="assistant-inbox-item"><strong>'+safeText(x.user_id.slice(0,8))+'…</strong><small>حتى '+new Date(x.banned_until).toLocaleString('ar-EG')+' • '+safeText(x.reason||'')+'</small><button class="btn btn-ghost btn-small" onclick="clearAssistantMute(this.dataset.userId)" data-user-id="'+safeText(x.user_id)+'">فك الإيقاف</button></article>').join('')||'<div class="empty">لا توجد محادثات موقوفة حاليًا.</div>';
         renderAssistantInboxList();const pending=assistantInboxCache.filter(x=>x.status==='pending'||x.status==='in_review').length;
-        summary.textContent=(assistantTrashMode?'سلة المهملات: ':assistantHistoryMode?'سجل المحادثات المحفوظة: ':'المحادثات في الوارد: ')+assistantInboxCache.length+(assistantHistoryMode?' — محفوظة لدى الإدارة حتى لو مسح الطالب سجله.':' — تحتاج مراجعة: '+pending);
+        const adminEnglish=window.matrixLanguage==='en';
+        summary.textContent=(assistantTrashMode?(adminEnglish?'Trash: ':'سلة المهملات: '):assistantHistoryMode?(adminEnglish?'Saved conversation history: ':'سجل المحادثات المحفوظة: '):(adminEnglish?'Inbox conversations: ':'المحادثات في الوارد: '))+assistantInboxCache.length+(assistantHistoryMode?(adminEnglish?' — retained by administration even after student clear.':' — محفوظة لدى الإدارة حتى لو مسح الطالب سجله.'):(adminEnglish?' — needs review: ':' — تحتاج مراجعة: ')+pending);
         document.getElementById('assistantInboxMode')?.classList.toggle('active',!assistantTrashMode&&!assistantHistoryMode);document.getElementById('assistantTrashMode')?.classList.toggle('active',assistantTrashMode);document.getElementById('assistantHistoryMode')?.classList.toggle('active',assistantHistoryMode);
         if(assistantSelectedThread&&!assistantInboxCache.some(x=>x.id===assistantSelectedThread))assistantSelectedThread=null;
       }catch(error){box.innerHTML='<div class="error-msg">تعذر تحميل المحادثات: '+safeText(error.message||'خطأ غير معروف')+'</div>';summary.textContent='تعذر تحميل البيانات.';}
@@ -1976,7 +1977,7 @@ https://...
     function renderAssistantInboxList(){
       const box=document.getElementById('assistantInboxList');if(!box)return;const term=(document.getElementById('assistantInboxSearch')?.value||'').trim().toLowerCase();
       const filtered=assistantInboxCache.filter(x=>!term||(x.title||'').toLowerCase().includes(term)||x.user_id.toLowerCase().includes(term));
-      box.innerHTML=filtered.length?filtered.map(item=>'<button type="button" class="assistant-inbox-item '+(assistantSelectedThread===item.id?'active':'')+'" onclick="openAssistantThread(\''+item.id+'\')"><strong>'+safeText(item.title||'محادثة بدون عنوان')+'</strong><small>طالب: '+safeText(item.user_id.slice(0,8))+'… • '+new Date(item.updated_at||item.created_at).toLocaleString('ar-EG')+(item.student_hidden_at?' • الطالب مسح سجله':'')+'</small><span class="assistant-status">'+safeText(assistantStatusLabel(item.status))+'</span></button>').join(''):'<div class="empty">'+(assistantTrashMode?'سلة المهملات فارغة.':'لا توجد محادثات تطابق البحث.')+'</div>';
+      box.innerHTML=filtered.length?filtered.map(item=>'<button type="button" class="assistant-inbox-item '+(assistantSelectedThread===item.id?'active':'')+'" onclick="openAssistantThread(\''+item.id+'\')"><strong>'+safeText(item.title||'محادثة بدون عنوان')+'</strong><small>طالب: '+safeText(item.user_id.slice(0,8))+'… • '+new Date(item.updated_at||item.created_at).toLocaleString('ar-EG')+(item.student_hidden_at?(window.matrixLanguage==='en'?' • Student cleared history':' • الطالب مسح سجله'):'')+'</small><span class="assistant-status">'+safeText(assistantStatusLabel(item.status))+'</span></button>').join(''):'<div class="empty">'+(assistantTrashMode?'سلة المهملات فارغة.':'لا توجد محادثات تطابق البحث.')+'</div>';
     }
     async function toggleAssistantTrash(showTrash){if(!ensureAdmin())return;assistantTrashMode=!!showTrash;assistantHistoryMode=false;assistantSelectedThread=null;const d=document.getElementById('assistantThreadDetail');if(d)d.innerHTML='<div class="empty">اختار محادثة لعرض تفاصيلها.</div>';await loadAssistantInbox();}
     async function toggleAssistantHistory(){if(!ensureAdmin())return;assistantHistoryMode=true;assistantTrashMode=false;assistantSelectedThread=null;const d=document.getElementById('assistantThreadDetail');if(d)d.innerHTML='<div class="empty">اختار محادثة محفوظة لعرضها.</div>';await loadAssistantInbox();}
@@ -2405,6 +2406,8 @@ if ('serviceWorker' in navigator) {
     'مسح سجل المحادثات':'Clear conversation history',
     'سجل المحادثات المحفوظة':'Saved conversation history',
     'الطالب مسح سجله':'Student cleared their history',
+    'سلة المهملات فارغة.':'Trash is empty.',
+    'لا توجد محادثات تطابق البحث.':'No conversations match your search.',
     'هذه محادثة محفوظة لدى الإدارة. مسح الطالب لسجله لا يحذف هذه النسخة.':'This conversation is retained by MATRIX administration. Clearing the student history does not delete this copy.',
     'مسح سجل الوارد':'Clear inbox history',
     'الوارد':'Inbox',
