@@ -636,18 +636,18 @@ button,a{touch-action:manipulation}
     .matrix-splash{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 45%,#25070d 0%,#09090c 58%,#050507 100%);opacity:1;visibility:visible;transition:opacity .55s ease,visibility .55s ease}
     .matrix-splash.is-hidden{opacity:0;visibility:hidden;pointer-events:none}
     .matrix-splash-inner{display:grid;justify-items:center;gap:13px;transform:translateY(0);animation:matrixSplashIn .8s cubic-bezier(.2,.8,.2,1) both}
-    .matrix-splash-mark{width:clamp(116px,34vw,172px);height:auto;overflow:visible;filter:drop-shadow(0 0 20px #ed102b55)}
-    .matrix-splash-mark path{stroke-dasharray:900;stroke-dashoffset:900;animation:matrixDrawM 1.05s ease-out .12s forwards}
+    .matrix-splash-mark{width:clamp(210px,62vw,330px);height:auto;display:block;border-radius:22px;filter:drop-shadow(0 0 24px #ed102b66);animation:matrixLogoFloat 2.8s ease-in-out infinite}
+    .matrix-splash-mark{object-fit:contain}
     .matrix-splash-word{font-size:clamp(1.7rem,7vw,2.45rem);font-weight:900;letter-spacing:.34em;color:#f7f7f8;direction:ltr;text-indent:.34em;opacity:0;transform:translateY(8px);animation:matrixWordIn .55s ease .72s forwards}
     .matrix-splash-line{width:62px;height:3px;border-radius:5px;background:linear-gradient(90deg,transparent,#ed102b,transparent);opacity:0;animation:matrixWordIn .5s ease 1s forwards}
-    @keyframes matrixDrawM{to{stroke-dashoffset:0}}
+    @keyframes matrixLogoFloat{0%,100%{transform:translateY(0) scale(1);filter:drop-shadow(0 0 18px #ed102b44)}50%{transform:translateY(-7px) scale(1.025);filter:drop-shadow(0 0 30px #ed102b88)}}
     @keyframes matrixWordIn{to{opacity:1;transform:translateY(0)}}
     @keyframes matrixSplashIn{from{opacity:0;transform:scale(.94)}to{opacity:1;transform:scale(1)}}
-    @media(prefers-reduced-motion:reduce){.matrix-splash,.matrix-splash-inner,.matrix-splash-mark path,.matrix-splash-word,.matrix-splash-line{animation:none!important;transition:none!important}.matrix-splash-mark path{stroke-dashoffset:0}.matrix-splash-word,.matrix-splash-line{opacity:1;transform:none}}
+    @media(prefers-reduced-motion:reduce){.matrix-splash,.matrix-splash-inner,.matrix-splash-mark,.matrix-splash-word,.matrix-splash-line{animation:none!important;transition:none!important}.matrix-splash-mark{transform:none}.matrix-splash-word,.matrix-splash-line{opacity:1;transform:none}}
 </style>
 </head>
 <body>
-  <div class="matrix-splash" id="matrixSplash" aria-label="MATRIX" role="status"><div class="matrix-splash-inner"><svg class="matrix-splash-mark" viewBox="0 0 512 512" aria-hidden="true"><path d="M105 382 170 130h67l43 151 83-151h73l-67 252h-69l37-141-78 136h-39l-38-136-36 141z" fill="none" stroke="#f10b20" stroke-width="10" stroke-linejoin="miter" stroke-linecap="square"/></svg><div class="matrix-splash-word">MATRIX</div><div class="matrix-splash-line"></div></div></div>
+  <div class="matrix-splash" id="matrixSplash" aria-label="MATRIX" role="status"><div class="matrix-splash-inner"><img class="matrix-splash-mark" src="./icons/matrix-logo.webp" alt="MATRIX"><div class="matrix-splash-word">MATRIX</div><div class="matrix-splash-line"></div></div></div>
 
   <div class="matrix-navigation-progress" id="matrixNavigationProgress" aria-hidden="true"><span></span></div>
   <div class="topline"></div>
