@@ -1761,7 +1761,90 @@ https://...
       isAdmin=true;currentRole='admin';updateAccountButton();renderContent();await renderManage();return true;
     }
     async function logoutAdmin(){if(db)await db.auth.signOut();currentUser=null;isAdmin=false;currentRole=null;updateAccountButton();closeOverlay('adminOverlay',true);closeOverlay('loginOverlay',true);renderContent();}
-    function showAdminView(view,button){document.querySelectorAll('.admin-tab').forEach(x=>x.classList.remove('active'));document.querySelectorAll('.admin-view').forEach(x=>x.classList.remove('active'));button.classList.add('active');document.getElementById('admin-'+view).classList.add('active');if(view==='manage')renderManage();if(view==='countdown')renderCountdownAdminList();if(view==='students')loadStudentAccounts();if(view==='contact'){document.getElementById('settingsPhone').value=siteSettings.phone||'01069550974';renderWhatsappGroupEditor();clearMessage('contactSettingsMessage');}}
+    function showAdminView(view,button){document.querySelectorAll('.admin-tab').forEach(x=>x.classList.remove('active'));document.querySelectorAll('.admin-view').forEach(x=>x.classList.remove('active'));button.classList.add('active');document.getElementById('admin-'+view).classList.add('active');if(view==='manage')renderManage();if(view==='countdown')renderCountdownAdminList();if(view==='students')loadStudentAccounts();if(view==='assistant')loadAssistantInbox();if(view==='contact'){document.getElementById('settingsPhone').value=siteSettings.phone||'01069550974';renderWhatsappGroupEditor();clearMessage('contactSettingsMessage');}}
+    let assistantThreadId=null,assistantBusy=false;
+    function appendAssistantBubble(text,role='bot',note=''){
+      const box=document.getElementById('matrixAssistantMessages');if(!box)return;
+      const bubble=document.createElement('div');bubble.className='assistant-bubble '+(role==='user'?'user':'bot');
+      const body=document.createElement('span');body.textContent=String(text||'');bubble.appendChild(body);
+      if(note){const small=document.createElement('small');small.textContent=note;bubble.appendChild(small);}
+      box.appendChild(bubble);box.scrollTop=box.scrollHeight;
+    }
+    function openMatrixAssistant(){
+      closeSiteMenu(true);
+      if(!currentUser||currentRole!=='student'){
+        openStudentAuth();
+        alert('سجّل الدخول بحساب الطالب أولًا لاستخدام المساعد الآلي.');
+        return;
+      }
+      showMatrixOverlay('matrixAssistantOverlay');
+      const input=document.getElementById('matrixAssistantInput');if(input)setTimeout(()=>input.focus(),120);
+    }
+    async function sendMatrixAssistantMessage(){
+      if(assistantBusy)return;
+      if(!currentUser||currentRole!=='student'){alert('سجّل الدخول بحساب الطالب أولًا.');return;}
+      const input=document.getElementById('matrixAssistantInput'),button=document.getElementById('matrixAssistantSend'),status=document.getElementById('matrixAssistantStatus');
+      const message=(input?.value||'').trim();if(!message)return;
+      appendAssistantBubble(message,'user');input.value='';assistantBusy=true;if(button){button.disabled=true;button.textContent='جارٍ الإرسال...';}
+      if(status)status.textContent='المساعد بيجهّز الرد...';
+      try{
+        const {data,error}=await db.functions.invoke('matrix-assistant',{body:{message,thread_id:assistantThreadId}});
+        if(error)throw error;
+        if(data?.error)throw new Error(data.error);
+        if(data?.thread_id){assistantThreadId=data.thread_id;if(status)status.textContent='رقم الطلب: '+assistantThreadId.slice(0,8)+' — تم حفظ رسالتك في صندوق الإدارة.';}
+        else if(status)status.textContent='تم الرد بواسطة مساعد MATRIX.';
+        appendAssistantBubble(data?.reply||'وصلت رسالتك.');
+      }catch(error){appendAssistantBubble(error.message||'تعذر إرسال الرسالة. حاول مرة أخرى.');if(status)status.textContent='تعذر الإرسال حاليًا.';}
+      finally{assistantBusy=false;if(button){button.disabled=false;button.textContent='إرسال';}input?.focus();}
+    }
+    let assistantInboxCache=[],assistantSelectedThread=null;
+    async function loadAssistantInbox(){
+      if(!ensureAdmin())return;
+      const box=document.getElementById('assistantInboxList'),summary=document.getElementById('assistantInboxSummary'),button=document.getElementById('refreshAssistantInbox');
+      if(!box||!summary)return;
+      box.innerHTML='<div class="empty">جارٍ تحميل الرسائل...</div>';if(button){button.disabled=true;button.textContent='جارٍ التحديث...';}
+      try{
+        const {data,error}=await db.from('matrix_support_threads').select('id,user_id,title,status,created_at,updated_at').order('created_at',{ascending:false}).limit(100);
+        if(error)throw error;assistantInboxCache=data||[];
+        const pending=assistantInboxCache.filter(x=>x.status==='pending').length;
+        summary.textContent='إجمالي الطلبات: '+assistantInboxCache.length+' — في انتظار المراجعة: '+pending;
+        box.innerHTML=assistantInboxCache.length?assistantInboxCache.map(item=>'<button type="button" class="assistant-inbox-item '+(assistantSelectedThread===item.id?'active':'')+'" onclick="openAssistantThread(\''+item.id+'\')"><strong>'+safeText(item.title||'طلب مساعدة')+'</strong><small>طالب: '+safeText(item.user_id.slice(0,8))+'… • '+new Date(item.created_at).toLocaleString('ar-EG')+'</small><span class="assistant-status">'+safeText(assistantStatusLabel(item.status))+'</span></button>').join(''):'<div class="empty">لا توجد رسائل من الطلاب حتى الآن.</div>';
+        if(assistantSelectedThread&&!assistantInboxCache.some(x=>x.id===assistantSelectedThread))assistantSelectedThread=null;
+      }catch(error){box.innerHTML='<div class="error-msg">تعذر تحميل صندوق الرسائل: '+safeText(error.message||'خطأ غير معروف')+'</div>';summary.textContent='تعذر تحميل البيانات.';}
+      finally{if(button){button.disabled=false;button.textContent='تحديث الرسائل';}}
+    }
+    function assistantStatusLabel(status){return ({pending:'بانتظار المراجعة',in_review:'قيد المراجعة',approved:'تمت الموافقة',rejected:'مرفوض',closed:'مغلق'})[status]||status;}
+    async function openAssistantThread(id){
+      if(!ensureAdmin())return;assistantSelectedThread=id;
+      const thread=assistantInboxCache.find(x=>x.id===id);const detail=document.getElementById('assistantThreadDetail');
+      if(!thread||!detail)return;
+      detail.innerHTML='<div class="empty">جارٍ تحميل المحادثة...</div>';
+      try{
+        const {data,error}=await db.from('matrix_support_messages').select('id,sender_id,sender_role,body,created_at').eq('thread_id',id).order('created_at',{ascending:true});
+        if(error)throw error;
+        const {data:restriction,error:restrictionError}=await db.from('matrix_chat_restrictions').select('banned_until,reason').eq('user_id',thread.user_id).maybeSingle();
+        if(restrictionError)throw restrictionError;
+        const activeBan=restriction?.banned_until&&new Date(restriction.banned_until).getTime()>Date.now();
+        detail.innerHTML='<div class="manage-hub-head"><div><strong>طلب الطالب</strong><small>'+safeText(thread.user_id)+'</small></div><span class="assistant-status">'+safeText(assistantStatusLabel(thread.status))+'</span></div><div class="assistant-admin-actions"><button class="btn btn-ghost btn-small" onclick="updateAssistantThreadStatus(\''+id+'\',\'in_review\')">قيد المراجعة</button><button class="btn btn-ghost btn-small" onclick="updateAssistantThreadStatus(\''+id+'\',\'approved\')">موافقة</button><button class="btn btn-ghost btn-small" onclick="updateAssistantThreadStatus(\''+id+'\',\'rejected\')">رفض</button><button class="btn btn-ghost btn-small" onclick="updateAssistantThreadStatus(\''+id+'\',\'closed\')">إغلاق</button></div><div class="assistant-detail-meta">'+(activeBan?'المحادثة موقوفة حتى '+new Date(restriction.banned_until).toLocaleString('ar-EG')+' — '+safeText(restriction.reason||''):'المحادثة غير موقوفة')+'</div><div class="assistant-admin-actions"><button class="btn btn-ghost btn-small" onclick="setAssistantMute(\''+thread.user_id+'\',1)">إيقاف ساعة</button><button class="btn btn-ghost btn-small" onclick="setAssistantMute(\''+thread.user_id+'\',3)">إيقاف 3 ساعات</button><button class="btn btn-ghost btn-small" onclick="setAssistantMute(\''+thread.user_id+'\',24)">إيقاف 24 ساعة</button><button class="btn btn-ghost btn-small" onclick="clearAssistantMute(\''+thread.user_id+'\')">فك الإيقاف</button></div><div class="assistant-detail-messages">'+(data||[]).map(msg=>'<article class="assistant-detail-message"><strong>'+(msg.sender_role==='admin'?'الإدارة':'الطالب')+'</strong><div>'+safeText(msg.body)+'</div><small>'+new Date(msg.created_at).toLocaleString('ar-EG')+'</small></article>').join('')+'</div>';
+        document.querySelectorAll('.assistant-inbox-item').forEach(x=>x.classList.toggle('active',x.getAttribute('onclick')?.includes(id)));
+      }catch(error){detail.innerHTML='<div class="error-msg">تعذر فتح المحادثة: '+safeText(error.message||'خطأ غير معروف')+'</div>';}
+    }
+    async function updateAssistantThreadStatus(id,status){
+      if(!ensureAdmin())return;
+      try{const {error}=await db.from('matrix_support_threads').update({status,updated_at:new Date().toISOString()}).eq('id',id);if(error)throw error;await loadAssistantInbox();await openAssistantThread(id);}
+      catch(error){alert('تعذر تحديث حالة الطلب: '+(error.message||'حاول مرة أخرى.'));}
+    }
+    async function setAssistantMute(userId,hours){
+      if(!ensureAdmin())return;
+      const reason='إيقاف مؤقت للمحادثة بواسطة الإدارة';
+      try{const {error}=await db.from('matrix_chat_restrictions').upsert({user_id:userId,banned_until:new Date(Date.now()+hours*3600000).toISOString(),reason,updated_by:currentUser.id,updated_at:new Date().toISOString()},{onConflict:'user_id'});if(error)throw error;alert('تم إيقاف المحادثة لمدة '+hours+' ساعة.');await openAssistantThread(assistantSelectedThread);}
+      catch(error){alert('تعذر إيقاف المحادثة: '+(error.message||'حاول مرة أخرى.'));}
+    }
+    async function clearAssistantMute(userId){
+      if(!ensureAdmin())return;
+      try{const {error}=await db.from('matrix_chat_restrictions').upsert({user_id:userId,banned_until:null,reason:'تم فك الإيقاف بواسطة الإدارة',updated_by:currentUser.id,updated_at:new Date().toISOString()},{onConflict:'user_id'});if(error)throw error;alert('تم فك إيقاف المحادثة.');await openAssistantThread(assistantSelectedThread);}
+      catch(error){alert('تعذر فك الإيقاف: '+(error.message||'حاول مرة أخرى.'));}
+    }
     async function loadStudentAccounts(){
       if(!ensureAdmin())return;
       const box=document.getElementById('studentsList'),summary=document.getElementById('studentsSummary'),button=document.getElementById('refreshStudentsButton');
