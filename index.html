@@ -1859,7 +1859,7 @@ https://...
         if(suggested){
           const {data:claim,error:claimError}=await db.rpc('matrix_social_claim_username',{p_username:suggested});
           if(!claimError&&claim?.ok)return true;
-          if(claim?.code==='username_taken')showMessage('matrixUsernameMessage','اسم المستخدم المقترح مستخدم بالفعل. اختر اسمًا آخر.','error');
+          if(claim?.code==='username_taken')showMessage('matrixUsernameMessage','اسم المستخدم المقترح مستخدم بالفعل. اختر اسمًا آخر.','error');else if(claim?.code==='username_reserved')showMessage('matrixUsernameMessage','اسم المستخدم محجوز لحساب الإدارة. اختر اسمًا آخر.','error');
         }
         showMatrixOverlay('matrixUsernameOverlay');
         document.getElementById('matrixUsernameInput').value=suggested;
@@ -1877,7 +1877,7 @@ https://...
       try{
         const {data,error}=await db.rpc('matrix_social_claim_username',{p_username:name});
         if(error)throw error;
-        if(!data?.ok){showMessage('matrixUsernameMessage',data?.code==='username_taken'?'اسم المستخدم مستخدم بالفعل. جرّب اسمًا آخر.':'اسم المستخدم غير صالح.','error');return;}
+        if(!data?.ok){showMessage('matrixUsernameMessage',data?.code==='username_taken'?'اسم المستخدم مستخدم بالفعل. جرّب اسمًا آخر.':data?.code==='username_reserved'?'اسم المستخدم محجوز للإدارة ولا يمكن استخدامه.':data?.code==='username_locked'?'اسم المستخدم تم تثبيته بالفعل ولا يمكن تغييره.':'اسم المستخدم غير صالح.','error');return;}
         closeOverlay('matrixUsernameOverlay',true);
         if(typeof showMatrixToast==='function')showMatrixToast('تم حفظ اسم المستخدم بنجاح');
       }catch(error){showMessage('matrixUsernameMessage','تعذر حفظ اسم المستخدم: '+(error.message||'حاول مرة أخرى.'),'error');}
@@ -1896,7 +1896,7 @@ https://...
     async function checkMatrixUsernameAvailable(username){
       const {data,error}=await db.functions.invoke('matrix-username-login',{body:{action:'check_username',username}});
       if(error)throw new Error(await readMatrixAuthError(error));
-      if(data?.available!==true)throw new Error('اسم المستخدم مستخدم بالفعل. اختر اسمًا آخر.');
+      if(data?.available!==true)throw new Error(data?.reason==='reserved'?'اسم المستخدم ده محجوز لحساب إدارة MATRIX. اختر اسمًا آخر.':'اسم المستخدم مستخدم بالفعل. اختر اسمًا آخر.');
     }
     async function submitStudentAuth(){
       clearMessage('studentAuthMessage');
