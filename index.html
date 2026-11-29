@@ -588,7 +588,7 @@ footer .admin-link[hidden]{display:none!important}
 
 /* MATRIX swipe rail fix: keep native horizontal + vertical touch gestures available. */
 .quick-carousel-track{overflow-x:auto!important;overflow-y:visible!important;scroll-snap-type:x proximity!important;scroll-padding-inline:12px!important;scroll-behavior:smooth!important;-webkit-overflow-scrolling:touch!important;overscroll-behavior-x:contain!important;overscroll-behavior-y:auto!important;touch-action:pan-x pan-y pinch-zoom!important;padding-inline:12px!important}
-.quick-card{touch-action:auto!important}
+.quick-card{touch-action:pan-x pan-y pinch-zoom!important;scroll-snap-align:center;}
 .quick-carousel-hint{margin:2px 0 0!important;text-align:center!important;color:var(--muted)!important;font-size:.7rem!important;opacity:.82!important;user-select:none!important;pointer-events:none!important}
 .quick-carousel-dots{gap:9px!important;padding-top:6px!important}
 .quick-carousel-dots button{width:7px!important;height:7px!important;min-width:7px!important;min-height:7px!important;transition:width .18s ease,opacity .18s ease,background .18s ease!important}
