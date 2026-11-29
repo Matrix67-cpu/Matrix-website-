@@ -711,6 +711,7 @@ button,a{touch-action:manipulation}
 #studentAuthForm .oauth-note{display:block!important;margin:10px 0 0!important;line-height:1.7!important;text-align:center!important;}
 #studentAuthForm>div[style*="أو"]{display:flex!important;align-items:center!important;gap:10px!important;margin:14px 0!important;}
 .assistant-menu-link{position:relative}.assistant-menu-robot{width:27px;height:27px;display:grid;place-items:center;border-radius:9px;background:#e5091426;font-size:1rem}.assistant-online-dot{width:7px;height:7px;border-radius:50%;background:#22c55e;box-shadow:0 0 8px #22c55e99;margin-inline-start:auto}.assistant-dialog{display:flex;flex-direction:column;gap:12px;max-height:88dvh}.assistant-heading{display:flex;align-items:center;gap:11px}.assistant-heading h2{margin:0}.assistant-heading small{color:var(--muted);font-size:.75rem}.assistant-avatar{width:43px;height:43px;display:grid;place-items:center;border-radius:14px;background:linear-gradient(145deg,#4a1119,#1b1117);border:1px solid #9d2934;font-size:1.45rem;box-shadow:0 0 20px #e5091426}.assistant-notice{padding:9px 11px;border:1px solid #5a292e;border-radius:11px;background:#e509140d;color:var(--muted);font-size:.75rem;line-height:1.7}.assistant-chat-messages{display:flex;flex-direction:column;gap:10px;min-height:210px;max-height:48dvh;overflow:auto;padding:12px;border:1px solid var(--line);border-radius:13px;background:#0b0b0e;overscroll-behavior:contain}.assistant-bubble{max-width:88%;padding:10px 12px;border-radius:14px;font-size:.85rem;line-height:1.8;white-space:pre-wrap;overflow-wrap:anywhere}.assistant-bubble.bot{align-self:flex-start;background:#1b171d;border:1px solid #51232a;border-bottom-left-radius:4px}.assistant-bubble.user{align-self:flex-end;background:#40131a;border:1px solid #86232e;border-bottom-right-radius:4px}.assistant-bubble small{display:block;color:#ff9aa0;font-size:.68rem;margin-top:4px}.assistant-chat-form{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:end}.assistant-chat-form .field{margin:0;min-height:48px;max-height:110px;resize:vertical}.assistant-chat-form .btn{min-height:46px}.assistant-admin-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:12px}.assistant-inbox-list,.assistant-thread-detail{min-width:0;display:grid;align-content:start;gap:8px}.assistant-inbox-item{width:100%;padding:12px;text-align:right;border:1px solid var(--line);border-radius:12px;background:var(--panel2);color:var(--text);display:grid;gap:5px}.assistant-inbox-item.active,.assistant-inbox-item:hover{border-color:var(--red);background:#e5091410}.assistant-inbox-item strong{font-size:.84rem}.assistant-inbox-item small{color:var(--muted);font-size:.72rem}.assistant-status{display:inline-flex;width:max-content;padding:2px 8px;border:1px solid #7b3038;border-radius:30px;color:#ff9da2;font-size:.68rem}.assistant-detail-message{padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--panel2);font-size:.82rem;line-height:1.8;white-space:pre-wrap;overflow-wrap:anywhere}.assistant-admin-actions{display:flex;gap:7px;flex-wrap:wrap;margin:10px 0}.assistant-detail-meta{font-size:.74rem;color:var(--muted);overflow-wrap:anywhere}@media(max-width:650px){.assistant-admin-layout{grid-template-columns:1fr}.assistant-thread-detail{margin-top:8px}.assistant-dialog{padding:14px}.assistant-chat-messages{max-height:43dvh}.assistant-chat-form{grid-template-columns:1fr}.assistant-chat-form .btn{width:100%}}
+    .home-category-grid{display:contents}.home-card .home-icon{font-size:1.55rem}.category-emoji{font-size:1.45rem}.manage-category-card{padding:10px}.manage-category-open{display:grid;justify-items:start;gap:7px;width:100%;padding:5px;border:0;background:transparent;color:var(--text);text-align:right}.manage-category-actions{display:flex;gap:6px;flex-wrap:wrap;padding:4px 5px 0}.manage-category-card .manage-category-count{font-size:.72rem}
 </style>
 </head>
 <body>
@@ -808,10 +809,7 @@ button,a{touch-action:manipulation}
     <section class="home-view" id="homeView">
       <div class="section-intro"><h2 id="matrixWelcomeTitle">أهلاً بك في MATRIX</h2><p id="matrixWelcomeSubtitle">اختار القسم اللي محتاجه وابدأ رحلتك الدراسية</p></div>
       <div class="home-grid">
-        <button class="home-card" onclick="openSection('summaries')"><span class="home-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v17H6.5A2.5 2.5 0 0 1 4 17.5z"/><path d="M4 17.5A2.5 2.5 0 0 1 6.5 15H20M8 7h8M8 10h8"/></svg></span><span><h3>المذاكرة والشرح</h3><p>المحاضرات والملخصات والشرح</p></span></button>
-        <button class="home-card" onclick="openSection('solutions')"><span class="home-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 3h8l4 4v14H5V3z"/><path d="M14 3v5h5M8 13l2 2 5-5M8 18h8"/></svg></span><span><h3>حل الشيتات</h3><p>الشيتات والحلول الخاصة بها</p></span></button>
-        <button class="home-card" onclick="openSection('library')"><span class="home-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v10H3z"/><path d="M3 10h18"/></svg></span><span><h3>تجميعات الاختبارات</h3><p>التجميعات والرسائل والروابط</p></span></button>
-        <button class="home-card" onclick="openSection('exams')"><span class="home-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2h6v2M8 10h8M8 14h5M8 18h6"/></svg></span><span><h3>الامتحانات</h3><p>اختبر نفسك وتابع نتيجتك</p></span></button>
+        <div id="matrixHomeCategories" class="home-category-grid"></div>
         <button class="home-card countdown-home" onclick="openSection('countdown')"><span class="home-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2M8 2h8M8 22h8"/></svg></span><span><h3>THE COUNTDOWN</h3><p>جدول امتحاناتك والعداد التنازلي لكل مادة</p></span></button>
         <button class="home-card future-card" onclick="openComingSoon('MATRIX Connect')"><span class="home-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 12a5 5 0 0 1 5-5h3a5 5 0 0 1 0 10h-3"/><path d="M17 12a5 5 0 0 1-5 5H9a5 5 0 0 1 0-10h3"/><path d="M9 12h6"/></svg></span><span><h3>MATRIX Connect</h3><p>مساحة التواصل والمشاركة — قريبًا</p></span><span class="future-tag">قريبًا</span></button>
         <button class="home-card future-card" onclick="openComingSoon('MATRIX Guardian')"><span class="home-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3 20 6v5c0 5-3.5 8.5-8 10-4.5-1.5-8-5-8-10V6z"/><path d="m9 12 2 2 4-4"/></svg></span><span><h3>MATRIX Guardian</h3><p>متابعة وحماية تجربة الطالب — قريبًا</p></span><span class="future-tag">قريبًا</span></button>
@@ -820,24 +818,7 @@ button,a{touch-action:manipulation}
     </section>
     <section class="section-view" id="contentSection">
       <div class="section-toolbar"><button class="btn btn-ghost btn-small" onclick="goHome()">← الصفحة الرئيسية</button><span class="hint">اضغط على شعار MATRIX بالأعلى للعودة للرئيسية</span></div>
-    <section class="category-grid" aria-label="أقسام المنصة">
-      <button class="category-card" data-category="summaries" onclick="selectCategory('summaries')">
-        <div class="cat-top"><span class="cat-icon"><svg viewBox="0 0 24 24"><path d="M5 4.5A2.5 2.5 0 0 1 7.5 2H20v18H7.5A2.5 2.5 0 0 1 5 17.5z"/><path d="M5 17.5A2.5 2.5 0 0 1 7.5 15H20M9 7h7M9 10h7"/></svg></span><span class="cat-count" id="count-summaries">0 ملف</span></div>
-        <div><h3>المذاكرة والشرح</h3><p>ملخصات وشرح المواد</p></div>
-      </button>
-      <button class="category-card" data-category="solutions" onclick="selectCategory('solutions')">
-        <div class="cat-top"><span class="cat-icon"><svg viewBox="0 0 24 24"><path d="M8 3h8l4 4v14H4V3z"/><path d="M8 12l2.5 2.5L16 9M8 6h5"/></svg></span><span class="cat-count" id="count-solutions">0 ملف</span></div>
-        <div><h3>حل الشيتات</h3><p>الشيتات والحلول الخاصة بها</p></div>
-      </button>
-      <button class="category-card" data-category="library" onclick="selectCategory('library')">
-        <div class="cat-top"><span class="cat-icon"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/><path d="m6 8 1 1 2-2"/></svg></span><span class="cat-count" id="count-library">0 ملف</span></div>
-        <div><h3>تجميعات الاختبارات</h3><p>روابط وتجميعات الأسئلة حسب المادة والفصل</p></div>
-      </button>
-      <button class="category-card" data-category="exams" onclick="selectCategory('exams')">
-        <div class="cat-top"><span class="cat-icon"><svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h2m3 0h3M8 16h2m3 0h3"/></svg></span><span class="cat-count" id="count-exams">0 اختبار</span></div>
-        <div><h3>الامتحانات</h3><p>اختبر نفسك واعرف نتيجتك</p></div>
-      </button>
-    </section>
+    <section class="category-grid" id="matrixCategoryGrid" aria-label="أقسام المنصة"></section>
     <section class="content-panel" aria-live="polite">
       <div class="content-head">
         <div class="content-title"><h2 id="panelTitle">المذاكرة والشرح</h2><p id="panelSubtitle">اختار الملف المناسب للمادة وافتحه أو حمّله</p></div>
@@ -1030,8 +1011,14 @@ https://...
   <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
   <script>
     'use strict';
-    const CATEGORY_NAMES = {summaries:'المذاكرة والشرح',solutions:'حل الشيتات',library:'تجميعات الاختبارات',exams:'الامتحانات'};
-    const CATEGORY_DESCRIPTIONS = {summaries:'ملخصات وشرح المواد',solutions:'الشيتات والحلول الخاصة بها',library:'تجميعات وروابط الاختبارات حسب المادة والفصل',exams:'اختبارات تفاعلية وملفات امتحانات'};
+    let CATEGORY_NAMES = {summaries:'المذاكرة والشرح',solutions:'حل الشيتات',library:'تجميعات الاختبارات',exams:'الامتحانات'};
+    let CATEGORY_DESCRIPTIONS = {summaries:'ملخصات وشرح المواد',solutions:'الشيتات والحلول الخاصة بها',library:'تجميعات وروابط الاختبارات حسب المادة والفصل',exams:'اختبارات تفاعلية وملفات امتحانات'};
+    const MATRIX_DEFAULT_CATEGORIES=[
+      {key:'summaries',label:'المذاكرة والشرح',description:'المحاضرات والملخصات والشرح',icon:'📚'},
+      {key:'solutions',label:'حل الشيتات',description:'الشيتات والحلول الخاصة بها',icon:'📝'},
+      {key:'library',label:'تجميعات الاختبارات',description:'التجميعات والرسائل والروابط',icon:'🗂️'},
+      {key:'exams',label:'الامتحانات',description:'اختبر نفسك وتابع نتيجتك',icon:'🎯'}
+    ];
     let db = null, currentUser = null, isAdmin = false, currentRole = null, studentAuthMode = 'login';
     const MATRIX_PRIMARY_ADMIN_ID = '6174e3fa-1772-4942-8118-bdf87df28e65';
     function isPrimaryAdminUser(user=currentUser){return Boolean(user&&user.id===MATRIX_PRIMARY_ADMIN_ID);}
@@ -1046,6 +1033,103 @@ https://...
     function cloudConfigured(){const c=window.MATRIX_CONFIG||{};return Boolean(c.SUPABASE_URL&&c.SUPABASE_ANON_KEY&&!c.SUPABASE_URL.includes('YOUR_')&&!c.SUPABASE_ANON_KEY.includes('YOUR_'));}
     function setCloudStatus(online,message){document.getElementById('cloudDot').classList.toggle('online',online);document.getElementById('cloudStatus').textContent=message;}
     function safeText(value){return String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+    function getMatrixCategories(){
+      const saved=Array.isArray(siteSettings.matrixCategories)?siteSettings.matrixCategories:[];
+      const defaults=MATRIX_DEFAULT_CATEGORIES.map(base=>{const override=saved.find(item=>item.key===base.key)||{};return {...base,...override,key:base.key,core:true,visible:override.visible!==false};});
+      const custom=saved.filter(item=>item&&item.key&&!MATRIX_DEFAULT_CATEGORIES.some(base=>base.key===item.key)).map(item=>({...item,core:false,visible:item.visible!==false}));
+      return [...defaults,...custom];
+    }
+    function syncMatrixCategoryMaps(){
+      CATEGORY_NAMES={};CATEGORY_DESCRIPTIONS={};
+      getMatrixCategories().forEach(item=>{CATEGORY_NAMES[item.key]=item.label;CATEGORY_DESCRIPTIONS[item.key]=item.description||'';});
+    }
+    function renderHomeCategoryCards(){
+      const box=document.getElementById('matrixHomeCategories');if(!box)return;
+      box.innerHTML=getMatrixCategories().filter(item=>item.visible!==false).map(item=>'<button class="home-card" type="button" onclick="openSection(\''+safeText(item.key)+'\')"><span class="home-icon" aria-hidden="true">'+safeText(item.icon||'✨')+'</span><span><h3>'+safeText(item.label)+'</h3><p>'+safeText(item.description||'افتح القسم واستعرض محتواه')+'</p></span></button>').join('');
+    }
+    function renderCategoryCards(){
+      const box=document.getElementById('matrixCategoryGrid');if(!box)return;
+      box.innerHTML=getMatrixCategories().filter(item=>item.visible!==false).map(item=>{
+        const count=item.key==='exams'?examBanks.length+resources.filter(x=>x.category==='exams').length:resources.filter(x=>x.category===item.key).length;
+        const unit=item.key==='exams'?'اختبار/ملف':'ملف';
+        return '<button class="category-card" data-category="'+safeText(item.key)+'" type="button" onclick="selectCategory(\''+safeText(item.key)+'\')"><div class="cat-top"><span class="cat-icon category-emoji">'+safeText(item.icon||'✨')+'</span><span class="cat-count" id="count-'+safeText(item.key)+'">'+count+' '+unit+'</span></div><div><h3>'+safeText(item.label)+'</h3><p>'+safeText(item.description||'')+'</p></div></button>';
+      }).join('');
+    }
+    function renderCategoryOptions(){
+      const categories=getMatrixCategories().filter(item=>item.visible!==false);
+      const fileSelect=document.getElementById('fileCategory');
+      if(fileSelect){const current=fileSelect.value;fileSelect.innerHTML=categories.map(item=>'<option value="'+safeText(item.key)+'">'+safeText(item.label)+'</option>').join('');if(categories.some(item=>item.key===current))fileSelect.value=current;}
+      const editSelect=document.getElementById('matrixEditCategory');
+      if(editSelect){const current=editSelect.value;editSelect.innerHTML=categories.map(item=>'<option value="'+safeText(item.key)+'">'+safeText(item.label)+'</option>').join('');if(categories.some(item=>item.key===current))editSelect.value=current;}
+    }
+    function suggestMatrixCategoryIcon(label){
+      const value=String(label||'').toLowerCase();
+      if(/طفل|طفوله/.test(value))return '🧒';
+      if(/شيت|حل|اجاب/.test(value))return '📝';
+      if(/ملخص|تلخيص|مذكر/.test(value))return '📒';
+      if(/امتحان|اختبار/.test(value))return '🎯';
+      if(/محاضر|شرح|درس/.test(value))return '🎓';
+      if(/كتاب|مراجع|مكتبه/.test(value))return '📚';
+      if(/ملف|مرفقات/.test(value))return '📁';
+      if(/واجب|تكليف/.test(value))return '🧩';
+      return '✨';
+    }
+    async function persistMatrixCategories(next){
+      if(!ensureAdmin())return false;
+      try{
+        const settings={...siteSettings,matrixCategories:next};
+        const {error}=await db.from('site_settings').upsert({id:true,settings},{onConflict:'id'});
+        if(error)throw error;
+        siteSettings=settings;syncMatrixCategoryMaps();renderHomeCategoryCards();renderCategoryCards();renderCategoryOptions();updateCounts();renderContent();await renderManage();
+        return true;
+      }catch(error){alert('تعذر حفظ الأقسام: '+(error.message||'حاول مرة أخرى.'));return false;}
+    }
+    let editingMatrixCategoryKey=null;
+    function openMatrixCategoryEditor(key=null){
+      if(!ensureAdmin())return;
+      editingMatrixCategoryKey=key;
+      const item=key?getMatrixCategories().find(x=>x.key===key):null;
+      document.getElementById('matrixCategoryEditorTitle').textContent=item?'تعديل القسم':'إضافة قسم جديد';
+      document.getElementById('matrixCategoryName').value=item?.label||'';
+      document.getElementById('matrixCategoryDescription').value=item?.description||'';
+      const icon=document.getElementById('matrixCategoryIcon');
+      if(icon){if(item?.icon)icon.value=item.icon;else icon.value=suggestMatrixCategoryIcon('');}
+      showMatrixOverlay('matrixCategoryEditorOverlay');
+    }
+    async function saveMatrixCategory(){
+      if(!ensureAdmin())return;
+      const label=document.getElementById('matrixCategoryName').value.trim();
+      const description=document.getElementById('matrixCategoryDescription').value.trim();
+      const icon=document.getElementById('matrixCategoryIcon').value;
+      if(!label){alert('اكتب اسم القسم أولًا.');return;}
+      const next=getMatrixCategories().map(({core, ...item})=>item);
+      if(editingMatrixCategoryKey){
+        const index=next.findIndex(item=>item.key===editingMatrixCategoryKey);
+        if(index<0)return;
+        next[index]={...next[index],label,description,icon};
+      }else{
+        const key='custom_'+Date.now().toString(36);
+        next.push({key,label,description,icon,visible:true});
+      }
+      const saved=await persistMatrixCategories(next);
+      if(saved){closeOverlay('matrixCategoryEditorOverlay');showMatrixToast('تم حفظ القسم ✓');}
+    }
+    async function toggleMatrixCategoryVisibility(key){
+      if(!ensureAdmin())return;
+      const next=getMatrixCategories().map(({core,...item})=>item.key===key?{...item,visible:item.visible===false}:item);
+      await persistMatrixCategories(next);
+    }
+    async function deleteMatrixCategory(key){
+      if(!ensureAdmin())return;
+      const item=getMatrixCategories().find(x=>x.key===key);if(!item)return;
+      if(item.core){await toggleMatrixCategoryVisibility(key);return;}
+      const count=resources.filter(x=>x.category===key).length;
+      if(count){alert('القسم يحتوي على '+count+' ملف. انقل الملفات أولًا إلى قسم آخر من خلال «تعديل البيانات»، ثم احذف القسم. لم يتم حذف أي محتوى.');return;}
+      if(!confirm('حذف قسم «'+item.label+'»؟ لن يتم حذف أي ملفات أو بيانات.'))return;
+      const next=getMatrixCategories().filter(x=>x.key!==key).map(({core,...entry})=>entry);
+      await persistMatrixCategories(next);
+    }
+
     function categoryLabel(category){return CATEGORY_NAMES[category]||'ملفات';}
     function showMessage(id,message,type='success'){const el=document.getElementById(id);el.className=type==='error'?'error-msg':'success-msg';el.textContent=message;}
     function clearMessage(id){const el=document.getElementById(id);el.className='';el.textContent='';}
@@ -1106,13 +1190,13 @@ https://...
         }
       }else{
         setCloudStatus(false,'المنصة جاهزة — يلزم ربط التخزين السحابي لنشر الملفات');
-        resources=[];examBanks=[];renderContent();updateCounts();
+        resources=[];examBanks=[];syncMatrixCategoryMaps();renderHomeCategoryCards();renderCategoryCards();renderCategoryOptions();renderContent();updateCounts();
         document.getElementById('loginSetupWarning').textContent='لم يتم ربط Supabase بعد. أكمل خطوات ملف تعليمات التشغيل، ثم ضع بيانات المشروع في config.js لتفعيل رفع الملفات وحساب المدير.';
       }
     }
     async function loadSiteSettings(){
       if(!db)return;
-      try{const {data,error}=await db.from('site_settings').select('settings').eq('id',true).maybeSingle();if(error)throw error;if(data?.settings){siteSettings={...siteSettings,...data.settings};}if(!Array.isArray(siteSettings.countdownExams))siteSettings.countdownExams=[];renderContactSettings();renderCountdownAdminList();}
+      try{const {data,error}=await db.from('site_settings').select('settings').eq('id',true).maybeSingle();if(error)throw error;if(data?.settings){siteSettings={...siteSettings,...data.settings};}if(!Array.isArray(siteSettings.countdownExams))siteSettings.countdownExams=[];syncMatrixCategoryMaps();renderHomeCategoryCards();renderCategoryCards();renderCategoryOptions();renderContactSettings();renderCountdownAdminList();}
       catch(error){console.warn('تعذر تحميل إعدادات التواصل:',error);renderContactSettings();}
     }
     function normalizeWhatsappPhone(value){return String(value||'').replace(/[^0-9]/g,'').replace(/^0/,'20');}
@@ -1252,7 +1336,7 @@ https://...
 
     let matrixCurrentView='home';
     function renderMatrixView(section){
-      const allowed=['summaries','solutions','library','exams','countdown'];
+      const allowed=[...getMatrixCategories().filter(item=>item.visible!==false).map(item=>item.key),'countdown'];
       const view=section==='home'?'home':(allowed.includes(section)?section:'home');
       matrixCurrentView=view;
       startMatrixNavigation();
@@ -1264,7 +1348,7 @@ https://...
       window.scrollTo({top:0,behavior:'smooth'});
     }
     function openSection(section){
-      const allowed=['summaries','solutions','library','exams','countdown'];
+      const allowed=[...getMatrixCategories().filter(item=>item.visible!==false).map(item=>item.key),'countdown'];
       const view=allowed.includes(section)?section:'home';
       if(history.state?.matrixMenu)history.replaceState({matrixView:view},'',window.location.href);
       else if(view!==matrixCurrentView)history.pushState({matrixView:view},'',window.location.href);
@@ -1379,10 +1463,9 @@ https://...
     function startCountdownTicker(){if(countdownTimer)clearInterval(countdownTimer);countdownTimer=setInterval(()=>{if(document.getElementById('countdownSection').classList.contains('show'))renderCountdown();},1000);}
 
     function updateCounts(){
-      for(const key of ['summaries','solutions','library']){const n=resources.filter(x=>x.category===key).length;document.getElementById('count-'+key).textContent=n+(key==='library'?' تجميعة/ملف':' ملف');}
-      const n=examBanks.length+resources.filter(x=>x.category==='exams').length;document.getElementById('count-exams').textContent=n+' اختبار/ملف';
+      getMatrixCategories().forEach(item=>{const el=document.getElementById('count-'+item.key);if(!el)return;const n=item.key==='exams'?examBanks.length+resources.filter(x=>x.category==='exams').length:resources.filter(x=>x.category===item.key).length;el.textContent=n+(item.key==='exams'?' اختبار/ملف':' ملف');});
     }
-    function selectCategory(category){activeCategory=category;activeSubject='الكل';document.querySelectorAll('.category-card').forEach(c=>c.classList.toggle('active',c.dataset.category===category));document.getElementById('panelTitle').textContent=categoryLabel(category);document.getElementById('panelSubtitle').textContent=CATEGORY_DESCRIPTIONS[category];document.getElementById('searchBox').value='';renderContent();}
+    function selectCategory(category){if(!getMatrixCategories().some(item=>item.key===category&&item.visible!==false))return;activeCategory=category;activeSubject='الكل';document.querySelectorAll('.category-card').forEach(c=>c.classList.toggle('active',c.dataset.category===category));document.getElementById('panelTitle').textContent=categoryLabel(category);document.getElementById('panelSubtitle').textContent=CATEGORY_DESCRIPTIONS[category]||'';document.getElementById('searchBox').value='';renderContent();}
     function renderFilters(items){
       const subjects=[...new Set(items.map(x=>x.subject).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ar'));
       const box=document.getElementById('subjectFilters');box.innerHTML='';
@@ -1445,13 +1528,13 @@ https://...
     function trackResourceView(id,kind='views'){try{const all=JSON.parse(localStorage.getItem('matrix-resource-counts-v2')||'{}');const row=all[id]&&typeof all[id]==='object'?all[id]:{};row[kind]=(Number(row[kind])||0)+1;all[id]=row;localStorage.setItem('matrix-resource-counts-v2',JSON.stringify(all));}catch{}}
     function showMatrixToast(message='تم الحفظ بنجاح ✓'){const el=document.getElementById('matrixToast');if(!el)return;el.textContent=message;el.classList.add('show');clearTimeout(matrixToastTimer);matrixToastTimer=setTimeout(()=>el.classList.remove('show'),2600);}
     function openQuickAdd(category){if(!ensureAdmin())return;document.getElementById('fileCategory').value=category;showMatrixOverlay('adminOverlay');showAdminView('files',document.querySelector('#adminOverlay .admin-tab'));document.getElementById('fileTitle').focus();}
-    function openMatrixEdit(kind,id){if(!ensureAdmin())return;const item=kind==='file'?resources.find(x=>x.id===id):examBanks.find(x=>x.id===id);if(!item)return;document.getElementById('matrixEditId').value=id;document.getElementById('matrixEditKind').value=kind;document.getElementById('matrixEditTitleField').value=item.title||'';document.getElementById('matrixEditSubject').value=item.subject||'';document.getElementById('matrixEditDescription').value=item.description||'';document.getElementById('matrixEditUrl').value=item.external_url||item.file_url||item.html_url||'';showMatrixOverlay('matrixEditOverlay');}
+    function openMatrixEdit(kind,id){if(!ensureAdmin())return;const item=kind==='file'?resources.find(x=>x.id===id):examBanks.find(x=>x.id===id);if(!item)return;document.getElementById('matrixEditId').value=id;document.getElementById('matrixEditKind').value=kind;document.getElementById('matrixEditTitleField').value=item.title||'';document.getElementById('matrixEditSubject').value=item.subject||'';renderCategoryOptions();document.getElementById('matrixEditCategory').value=item.category||'summaries';document.getElementById('matrixEditDescription').value=item.description||'';document.getElementById('matrixEditUrl').value=item.external_url||item.file_url||item.html_url||'';showMatrixOverlay('matrixEditOverlay');}
     function closeMatrixEdit(){closeOverlay('matrixEditOverlay');}
     async function saveMatrixEdit(){
       if(!ensureAdmin())return;const id=document.getElementById('matrixEditId').value,kind=document.getElementById('matrixEditKind').value,title=document.getElementById('matrixEditTitleField').value.trim(),subject=document.getElementById('matrixEditSubject').value.trim(),description=document.getElementById('matrixEditDescription').value.trim(),url=document.getElementById('matrixEditUrl').value.trim();
       if(!title||!subject){alert('اسم الملف والمادة مطلوبان.');return;}let parsed='';if(url){try{const u=new URL(url);if(!['https:','http:'].includes(u.protocol))throw 0;parsed=u.href}catch{alert('اكتب رابطًا صحيحًا يبدأ بـ https:// أو http://');return;}}
       const btn=document.getElementById('matrixEditSave'),progress=document.getElementById('matrixEditProgress');btn.disabled=true;progress.classList.add('show');progress.querySelector('span').style.width='35%';
-      try{const table=kind==='file'?'materials':'exams',patch={title,subject};if(kind==='file'){patch.description=description;patch.external_url=parsed||null;/* Keep file_url and storage_path intact: editing metadata must never orphan an uploaded file. */}else patch.html_url=parsed||null;const {error}=await db.from(table).update(patch).eq('id',id);if(error)throw error;progress.querySelector('span').style.width='100%';await loadPublicContent();await renderManage();closeMatrixEdit();showMatrixToast();}
+      try{const table=kind==='file'?'materials':'exams',patch={title,subject};if(kind==='file'){patch.category=document.getElementById('matrixEditCategory').value;patch.description=description;patch.external_url=parsed||null;/* Keep file_url and storage_path intact: editing metadata must never orphan an uploaded file. */}else patch.html_url=parsed||null;const {error}=await db.from(table).update(patch).eq('id',id);if(error)throw error;progress.querySelector('span').style.width='100%';await loadPublicContent();await renderManage();closeMatrixEdit();showMatrixToast();}
       catch(error){alert('تعذر حفظ التعديلات: '+(error.message||'حاول مرة أخرى.'));}finally{btn.disabled=false;setTimeout(()=>{progress.classList.remove('show');progress.querySelector('span').style.width='0'},350);}
     }
     async function toggleMatrixPin(id){if(!ensureAdmin())return;const pins=Array.isArray(siteSettings.matrixPinned)?siteSettings.matrixPinned.slice():[],next=pins.includes(id)?pins.filter(x=>x!==id):[...pins,id],settings={...siteSettings,matrixPinned:next};try{const {error}=await db.from('site_settings').upsert({id:true,settings},{onConflict:'id'});if(error)throw error;siteSettings=settings;renderContent();showMatrixToast(next.includes(id)?'تم تثبيت الملف ✓':'تم إلغاء التثبيت ✓');}catch(error){alert('تعذر حفظ التثبيت: '+error.message);}}
@@ -2002,12 +2085,6 @@ https://...
       finally{button.disabled=false;button.textContent='نشر الامتحان';}
     }
     let manageSelectedCategory='',manageSearchQuery='';
-    const MANAGE_CATEGORY_META={
-      summaries:{label:'المذاكرة والشرح',icon:'📚',description:'الملخصات والمحاضرات والشرح'},
-      solutions:{label:'حل الشيتات',icon:'📝',description:'الشيتات المحلولة والإجابات'},
-      library:{label:'التجميعات والملفات',icon:'🗂️',description:'التجميعات والملفات الدراسية'},
-      exams:{label:'الامتحانات',icon:'🎯',description:'ملفات الامتحانات والبنوك التفاعلية'}
-    };
     function getManageItems(){
       const files=resources.map(x=>({kind:'file',id:x.id,title:x.title,subject:x.subject,category:x.category,categoryLabel:x.file_name==='matrix_collection_v1'?'تجميعة اختبارات':categoryLabel(x.category),collection:x.file_name==='matrix_collection_v1'}));
       const exams=examBanks.map(x=>({kind:'exam',id:x.id,title:x.title,subject:x.subject,category:'exams',categoryLabel:'امتحان تفاعلي',collection:false}));
@@ -2025,7 +2102,7 @@ https://...
         return;
       }
       if(manageSelectedCategory){
-        const meta=MANAGE_CATEGORY_META[manageSelectedCategory]||MANAGE_CATEGORY_META.exams;
+        const meta=getMatrixCategories().find(item=>item.key===manageSelectedCategory)||getMatrixCategories()[0];
         const filtered=all.filter(x=>x.category===manageSelectedCategory);
         area.innerHTML='<div class="manage-hub-head"><div class="manage-hub-title"><span class="manage-hub-icon">'+meta.icon+'</span><div><strong>'+safeText(meta.label)+'</strong><small>'+filtered.length+' عنصر داخل القسم</small></div></div><button class="btn btn-ghost btn-small" onclick="manageSelectedCategory=\'\';renderManage()">← كل الأقسام</button></div><label class="field-label" for="manageSearch">ابحث داخل المحتوى</label><input class="field" id="manageSearch" type="search" placeholder="اسم الملف أو المادة..." oninput="renderManageSearch(this.value)">'+renderManageRows(filtered);
         return;
@@ -2172,7 +2249,7 @@ if ('serviceWorker' in navigator) {
 }
 </script>
 
-<div class="overlay matrix-edit-overlay" id="matrixEditOverlay" role="dialog" aria-modal="true" aria-labelledby="matrixEditHeading"><div class="matrix-edit-dialog"><div class="dialog-head"><h3 id="matrixEditHeading">تعديل الملف</h3><button class="close" onclick="closeMatrixEdit()" aria-label="إغلاق">×</button></div><input type="hidden" id="matrixEditId"><input type="hidden" id="matrixEditKind"><label class="field-label" for="matrixEditTitleField">اسم الملف</label><input class="field" id="matrixEditTitleField"><label class="field-label" for="matrixEditSubject">اسم المادة</label><input class="field" id="matrixEditSubject"><label class="field-label" for="matrixEditDescription">الوصف</label><textarea class="area" id="matrixEditDescription" style="min-height:80px"></textarea><label class="field-label" for="matrixEditUrl">الرابط (اختياري)</label><input class="field" id="matrixEditUrl" type="url" placeholder="https://..."><div class="matrix-progress" id="matrixEditProgress"><span></span></div><div style="display:flex;gap:8px;margin-top:14px"><button class="btn btn-red" id="matrixEditSave" onclick="saveMatrixEdit()">حفظ التعديلات</button><button class="btn btn-ghost" onclick="closeMatrixEdit()">إلغاء</button></div></div></div><div class="matrix-toast" id="matrixToast" role="status" aria-live="polite">تم الحفظ بنجاح ✓</div><button class="matrix-back-top" id="matrixBackTop" onclick="window.scrollTo({top:0,behavior:'smooth'})" aria-label="العودة لأعلى">↑</button>
+<div class="overlay matrix-edit-overlay" id="matrixEditOverlay" role="dialog" aria-modal="true" aria-labelledby="matrixEditHeading"><div class="matrix-edit-dialog"><div class="dialog-head"><h3 id="matrixEditHeading">تعديل الملف</h3><button class="close" onclick="closeMatrixEdit()" aria-label="إغلاق">×</button></div><input type="hidden" id="matrixEditId"><input type="hidden" id="matrixEditKind"><label class="field-label" for="matrixEditTitleField">اسم الملف</label><input class="field" id="matrixEditTitleField"><label class="field-label" for="matrixEditSubject">اسم المادة</label><input class="field" id="matrixEditSubject"><label class="field-label" for="matrixEditCategory">القسم</label><select class="field" id="matrixEditCategory"></select><label class="field-label" for="matrixEditDescription">الوصف</label><textarea class="area" id="matrixEditDescription" style="min-height:80px"></textarea><label class="field-label" for="matrixEditUrl">الرابط (اختياري)</label><input class="field" id="matrixEditUrl" type="url" placeholder="https://..."><div class="matrix-progress" id="matrixEditProgress"><span></span></div><div style="display:flex;gap:8px;margin-top:14px"><button class="btn btn-red" id="matrixEditSave" onclick="saveMatrixEdit()">حفظ التعديلات</button><button class="btn btn-ghost" onclick="closeMatrixEdit()">إلغاء</button></div></div></div><div class="matrix-toast" id="matrixToast" role="status" aria-live="polite">تم الحفظ بنجاح ✓</div><button class="matrix-back-top" id="matrixBackTop" onclick="window.scrollTo({top:0,behavior:'smooth'})" aria-label="العودة لأعلى">↑</button>
 
 <script>
 (function(){
@@ -2323,6 +2400,16 @@ if ('serviceWorker' in navigator) {
           <button class="btn btn-red" id="matrixAssistantSend" type="submit">إرسال</button>
         </form>
         <p id="matrixAssistantStatus" class="hint" aria-live="polite">لأفضل تجربة، استخدم المساعد في الأسئلة المتعلقة بـ MATRIX والدراسة.</p>
+      </div>
+    </div>
+    <div class="overlay" id="matrixCategoryEditorOverlay" role="dialog" aria-modal="true" aria-labelledby="matrixCategoryEditorTitle">
+      <div class="dialog">
+        <div class="dialog-head"><h2 id="matrixCategoryEditorTitle">إضافة قسم جديد</h2><button class="close" onclick="closeOverlay('matrixCategoryEditorOverlay')" aria-label="إغلاق">×</button></div>
+        <label class="field-label" for="matrixCategoryName">اسم القسم</label><input class="field" id="matrixCategoryName" maxlength="45" placeholder="مثال: ملخصات الأطفال">
+        <label class="field-label" for="matrixCategoryDescription">وصف مختصر</label><input class="field" id="matrixCategoryDescription" maxlength="90" placeholder="مثال: ملخصات ومحاضرات قسم الطفولة">
+        <label class="field-label" for="matrixCategoryIcon">الأيقونة</label><select class="field" id="matrixCategoryIcon"><option>📚</option><option>📝</option><option>🗂️</option><option>🎯</option><option>🧒</option><option>📒</option><option>🎓</option><option>📁</option><option>🧩</option><option>✨</option><option>🧠</option><option>📌</option><option>🗒️</option><option>🧪</option><option>💡</option></select>
+        <p class="hint">يظهر اقتراح أولي للأيقونة حسب اسم القسم، ويمكنك اختيار أيقونة أخرى بنفسك.</p>
+        <button class="btn btn-red" onclick="saveMatrixCategory()">حفظ القسم</button>
       </div>
     </div>
 </body>
