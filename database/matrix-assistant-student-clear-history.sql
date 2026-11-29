@@ -9,37 +9,26 @@ drop policy if exists matrix_support_threads_update_admin on public.matrix_suppo
 drop policy if exists matrix_support_threads_update_admin_only on public.matrix_support_threads;
 drop policy if exists matrix_support_threads_update_student_status on public.matrix_support_threads;
 drop policy if exists matrix_support_threads_archive_student on public.matrix_support_threads;
+drop policy if exists matrix_support_threads_update_admin_or_owner on public.matrix_support_threads;
 
-create policy matrix_support_threads_update_admin_only
-on public.matrix_support_threads
-for update to authenticated
-using ((select private.is_matrix_admin()))
-with check ((select private.is_matrix_admin()));
-
-create policy matrix_support_threads_update_student_status
+create policy matrix_support_threads_update_admin_or_owner
 on public.matrix_support_threads
 for update to authenticated
 using (
-  user_id = (select auth.uid())
-  and status = 'conversation'
-  and deleted_at is null
+  (select private.is_matrix_admin())
+  or (
+    user_id = (select auth.uid())
+    and status = 'conversation'
+    and deleted_at is null
+  )
 )
 with check (
-  user_id = (select auth.uid())
-  and status in ('conversation','pending')
-  and deleted_at is null
-);
-
-create policy matrix_support_threads_archive_student
-on public.matrix_support_threads
-for update to authenticated
-using (
-  user_id = (select auth.uid())
-  and status = 'conversation'
-  and deleted_at is null
-)
-with check (
-  user_id = (select auth.uid())
-  and status = 'conversation'
-  and deleted_at is not null
+  (select private.is_matrix_admin())
+  or (
+    user_id = (select auth.uid())
+    and (
+      (status in ('conversation','pending') and deleted_at is null)
+      or (status = 'conversation' and deleted_at is not null)
+    )
+  )
 );
