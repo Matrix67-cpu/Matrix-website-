@@ -468,6 +468,9 @@ begin
  if not exists(select 1 from pg_publication_tables where pubname='supabase_realtime' and schemaname='public' and tablename='matrix_social_messages') then
   alter publication supabase_realtime add table public.matrix_social_messages;
  end if;
+ if not exists(select 1 from pg_publication_tables where pubname='supabase_realtime' and schemaname='public' and tablename='matrix_social_dm_messages') then
+  alter publication supabase_realtime add table public.matrix_social_dm_messages;
+ end if;
 end $$;
 
 -- Private one-to-one conversations (email addresses are never exposed).
@@ -577,3 +580,41 @@ create trigger matrix_social_broadcast_dm_message_after_change
 after insert or update on public.matrix_social_dm_messages
 for each row execute function private.matrix_social_broadcast_dm_message();
 
+
+
+create or replace function private.matrix_social_dm_antispam()
+returns trigger language plpgsql security definer set search_path=''
+as $$
+declare v_count integer;
+begin
+ if (select private.is_matrix_social_moderator()) then return new; end if;
+ select count(*) into v_count from public.matrix_social_dm_messages m
+ where m.sender_id=new.sender_id and m.thread_id=new.thread_id
+   and m.body=new.body and m.created_at>now()-interval '60 seconds';
+ if v_count >= 3 then
+   insert into public.matrix_social_restrictions(user_id,banned_until,reason,updated_by,updated_at)
+   values(new.sender_id,now()+interval '1 hour','Repeated identical direct messages (automatic anti-spam)',null,now())
+   on conflict(user_id) do update set banned_until=greatest(coalesce(matrix_social_restrictions.banned_until,now()),now()+interval '1 hour'),
+    reason='Repeated identical direct messages (automatic anti-spam)',updated_at=now();
+   return null;
+ end if;
+ return new;
+end;
+$$;
+revoke all on function private.matrix_social_dm_antispam() from public,anon,authenticated;
+drop trigger if exists matrix_social_dm_antispam_before_insert on public.matrix_social_dm_messages;
+create trigger matrix_social_dm_antispam_before_insert before insert on public.matrix_social_dm_messages
+for each row execute function private.matrix_social_dm_antispam();
+
+create or replace function private.matrix_social_dm_touch_thread()
+returns trigger language plpgsql security definer set search_path=''
+as $$
+begin
+ update public.matrix_social_dm_threads set last_message_at=now() where id=new.thread_id;
+ return new;
+end;
+$$;
+revoke all on function private.matrix_social_dm_touch_thread() from public,anon,authenticated;
+drop trigger if exists matrix_social_dm_touch_thread_after_insert on public.matrix_social_dm_messages;
+create trigger matrix_social_dm_touch_thread_after_insert after insert on public.matrix_social_dm_messages
+for each row execute function private.matrix_social_dm_touch_thread();
