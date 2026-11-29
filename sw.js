@@ -1,4 +1,4 @@
-const CACHE_NAME = 'matrix-app-shell-v14';
+const CACHE_NAME = 'matrix-app-shell-v15';
 const APP_SHELL = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.svg', './icons/icon-512.svg', './icons/icon-512-maskable.svg'];
 
 self.addEventListener('install', (event) => {

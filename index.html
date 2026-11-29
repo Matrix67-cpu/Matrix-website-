@@ -16,7 +16,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="MATRIX">
-  <link rel="apple-touch-icon" href="./icons/icon-192.png">
+  <link rel="apple-touch-icon" href="./icons/icon-192.svg">
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -631,9 +631,24 @@ button,a{touch-action:manipulation}
   .quick-carousel-track{scroll-behavior:auto!important}
 }
 
+
+    /* MATRIX cinematic intro */
+    .matrix-splash{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 45%,#25070d 0%,#09090c 58%,#050507 100%);opacity:1;visibility:visible;transition:opacity .55s ease,visibility .55s ease}
+    .matrix-splash.is-hidden{opacity:0;visibility:hidden;pointer-events:none}
+    .matrix-splash-inner{display:grid;justify-items:center;gap:13px;transform:translateY(0);animation:matrixSplashIn .8s cubic-bezier(.2,.8,.2,1) both}
+    .matrix-splash-mark{width:clamp(116px,34vw,172px);height:auto;overflow:visible;filter:drop-shadow(0 0 20px #ed102b55)}
+    .matrix-splash-mark path{stroke-dasharray:900;stroke-dashoffset:900;animation:matrixDrawM 1.05s ease-out .12s forwards}
+    .matrix-splash-word{font-size:clamp(1.7rem,7vw,2.45rem);font-weight:900;letter-spacing:.34em;color:#f7f7f8;direction:ltr;text-indent:.34em;opacity:0;transform:translateY(8px);animation:matrixWordIn .55s ease .72s forwards}
+    .matrix-splash-line{width:62px;height:3px;border-radius:5px;background:linear-gradient(90deg,transparent,#ed102b,transparent);opacity:0;animation:matrixWordIn .5s ease 1s forwards}
+    @keyframes matrixDrawM{to{stroke-dashoffset:0}}
+    @keyframes matrixWordIn{to{opacity:1;transform:translateY(0)}}
+    @keyframes matrixSplashIn{from{opacity:0;transform:scale(.94)}to{opacity:1;transform:scale(1)}}
+    @media(prefers-reduced-motion:reduce){.matrix-splash,.matrix-splash-inner,.matrix-splash-mark path,.matrix-splash-word,.matrix-splash-line{animation:none!important;transition:none!important}.matrix-splash-mark path{stroke-dashoffset:0}.matrix-splash-word,.matrix-splash-line{opacity:1;transform:none}}
 </style>
 </head>
 <body>
+  <div class="matrix-splash" id="matrixSplash" aria-label="MATRIX" role="status"><div class="matrix-splash-inner"><svg class="matrix-splash-mark" viewBox="0 0 512 512" aria-hidden="true"><path d="M105 382 170 130h67l43 151 83-151h73l-67 252h-69l37-141-78 136h-39l-38-136-36 141z" fill="none" stroke="#f10b20" stroke-width="10" stroke-linejoin="miter" stroke-linecap="square"/></svg><div class="matrix-splash-word">MATRIX</div><div class="matrix-splash-line"></div></div></div>
+
   <div class="matrix-navigation-progress" id="matrixNavigationProgress" aria-hidden="true"><span></span></div>
   <div class="topline"></div>
   <header>
@@ -1849,6 +1864,19 @@ if ('serviceWorker' in navigator) {
 
 <div class="overlay matrix-edit-overlay" id="matrixEditOverlay" role="dialog" aria-modal="true" aria-labelledby="matrixEditHeading"><div class="matrix-edit-dialog"><div class="dialog-head"><h3 id="matrixEditHeading">تعديل الملف</h3><button class="close" onclick="closeMatrixEdit()" aria-label="إغلاق">×</button></div><input type="hidden" id="matrixEditId"><input type="hidden" id="matrixEditKind"><label class="field-label" for="matrixEditTitleField">اسم الملف</label><input class="field" id="matrixEditTitleField"><label class="field-label" for="matrixEditSubject">اسم المادة</label><input class="field" id="matrixEditSubject"><label class="field-label" for="matrixEditDescription">الوصف</label><textarea class="area" id="matrixEditDescription" style="min-height:80px"></textarea><label class="field-label" for="matrixEditUrl">الرابط (اختياري)</label><input class="field" id="matrixEditUrl" type="url" placeholder="https://..."><div class="matrix-progress" id="matrixEditProgress"><span></span></div><div style="display:flex;gap:8px;margin-top:14px"><button class="btn btn-red" id="matrixEditSave" onclick="saveMatrixEdit()">حفظ التعديلات</button><button class="btn btn-ghost" onclick="closeMatrixEdit()">إلغاء</button></div></div></div><div class="matrix-toast" id="matrixToast" role="status" aria-live="polite">تم الحفظ بنجاح ✓</div><button class="matrix-back-top" id="matrixBackTop" onclick="window.scrollTo({top:0,behavior:'smooth'})" aria-label="العودة لأعلى">↑</button>
 
+<script>
+(function(){
+  const splash=document.getElementById('matrixSplash');
+  if(!splash)return;
+  let alreadyShown=false;
+  try{alreadyShown=sessionStorage.getItem('matrixSplashSeen')==='1';}catch(e){}
+  if(alreadyShown){splash.classList.add('is-hidden');return;}
+  try{sessionStorage.setItem('matrixSplashSeen','1');}catch(e){}
+  const finish=()=>splash.classList.add('is-hidden');
+  window.addEventListener('load',()=>window.setTimeout(finish,1550),{once:true});
+  window.setTimeout(finish,2600);
+})();
+</script>
 </body>
 </html>
 
