@@ -784,9 +784,29 @@ body{overscroll-behavior-y:auto}
   .matrix-assistant-typing-dots i{animation:none;opacity:1}
 }
 </style>
+
+<style id="matrix-update-notice-style">
+.matrix-update-notice{position:fixed;inset:0;z-index:10002;display:none;place-items:center;padding:24px;background:radial-gradient(ellipse at 50% 42%,#300b12 0%,#101014 52%,#070709 100%);color:#f7f7f8;text-align:center;}
+.matrix-update-notice.show{display:grid;animation:matrixUpdateFadeIn .22s ease-out both;}
+.matrix-update-card{width:min(390px,100%);padding:30px 22px;border:1px solid #76232b;border-radius:22px;background:#111114ed;box-shadow:0 22px 70px #0009;}
+.matrix-update-ring{width:62px;height:62px;margin:0 auto 20px;border:4px solid #5b1a22;border-top-color:#ff4a57;border-right-color:#ff9aa0;border-radius:50%;box-shadow:0 0 24px #e5091440;animation:matrixUpdateSpin .9s linear infinite;}
+.matrix-update-title{font-size:1.08rem;font-weight:900;letter-spacing:.1em;color:#fff;direction:ltr;}
+.matrix-update-ar{margin:9px 0 0;color:#ff9aa0;font-size:.98rem;font-weight:800;}
+.matrix-update-copy{margin:8px 0 0;color:#b8b8c1;font-size:.82rem;line-height:1.8;}
+.matrix-update-dots{display:inline-flex;gap:5px;margin-top:18px;}
+.matrix-update-dots i{width:6px;height:6px;border-radius:50%;background:#ed102b;animation:matrixUpdateDot 1s ease-in-out infinite;}
+.matrix-update-dots i:nth-child(2){animation-delay:.16s}.matrix-update-dots i:nth-child(3){animation-delay:.32s}
+@keyframes matrixUpdateSpin{to{transform:rotate(360deg)}}
+@keyframes matrixUpdateFadeIn{from{opacity:0}to{opacity:1}}
+@keyframes matrixUpdateDot{0%,80%,100%{opacity:.3;transform:scale(.7)}40%{opacity:1;transform:scale(1.15)}}
+@media(prefers-reduced-motion:reduce){.matrix-update-notice.show{animation:none}.matrix-update-ring,.matrix-update-dots i{animation:none}}
+</style>
 </head>
 <body>
   <div class="matrix-splash" id="matrixSplash" aria-label="MATRIX" role="status"><div class="matrix-splash-inner"><svg class="matrix-lightning-mark" viewBox="0 0 260 230" role="img" aria-label="MATRIX"><path class="matrix-lightning-path" d="M25 190 L25 48 L78 132 L130 28 L182 132 L235 48 L235 190"/><path class="matrix-lightning-core" d="M25 190 L25 48 L78 132 L130 28 L182 132 L235 48 L235 190"/><path class="matrix-lightning-streak" d="M5 145 Q75 110 130 94 T255 52"/></svg><div class="matrix-splash-word">MATRIX</div><div class="matrix-splash-line"></div></div></div>
+  <div class="matrix-update-notice" id="matrixUpdateNotice" role="status" aria-live="assertive" aria-label="MATRIX is updating">
+    <div class="matrix-update-card"><div class="matrix-update-ring" aria-hidden="true"></div><div class="matrix-update-title">MATRIX IS UPDATING</div><div class="matrix-update-ar">جاري تحديث MATRIX</div><p class="matrix-update-copy">بنجهّز أحدث نسخة من المنصة. خليك معانا لحظات، الصفحة هتتحدث تلقائيًا.</p><span class="matrix-update-dots" aria-hidden="true"><i></i><i></i><i></i></span></div>
+  </div>
 
   <div class="matrix-navigation-progress" id="matrixNavigationProgress" aria-hidden="true"><span></span></div>
   <div class="topline"></div>
@@ -2407,16 +2427,31 @@ window.addEventListener('pageshow', updateMatrixInstallButton);
 if ('serviceWorker' in navigator) {
   let hadMatrixController = !!navigator.serviceWorker.controller;
   let matrixReloadingForUpdate = false;
+  const matrixUpdateNotice = () => document.getElementById('matrixUpdateNotice');
+  const showMatrixUpdateNotice = () => matrixUpdateNotice()?.classList.add('show');
+  const hideMatrixUpdateNotice = () => matrixUpdateNotice()?.classList.remove('show');
   navigator.serviceWorker.addEventListener('controllerchange', function () {
     if (!hadMatrixController || matrixReloadingForUpdate) return;
     matrixReloadingForUpdate = true;
+    showMatrixUpdateNotice();
     window.location.reload();
   });
   window.addEventListener('load', function () {
     navigator.serviceWorker.register('./sw.js', { scope: './' }).then(function (registration) {
+      // Show the update screen only when an already-installed app receives a new version.
+      if (hadMatrixController && registration.waiting) showMatrixUpdateNotice();
+      registration.addEventListener('updatefound', function () {
+        const installing = registration.installing;
+        if (!hadMatrixController || !installing) return;
+        showMatrixUpdateNotice();
+        installing.addEventListener('statechange', function () {
+          if (installing.state === 'redundant') hideMatrixUpdateNotice();
+        });
+      });
       // Ask for the newest worker quietly; no user setup or buttons required.
       registration.update().catch(function () {});
     }).catch(function (error) {
+      hideMatrixUpdateNotice();
       console.warn('MATRIX app install support could not be initialized:', error);
     });
   }, { once: true });
