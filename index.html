@@ -711,13 +711,9 @@ button,a{touch-action:manipulation}
             <span class="quick-card-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6.5 3.5h3l1.4 4-2 1.5a15 15 0 0 0 6.1 6.1l1.5-2 4 1.4v3a2 2 0 0 1-2.2 2A17.5 17.5 0 0 1 4.5 5.7a2 2 0 0 1 2-2.2Z"/></svg></span>
             <span class="quick-card-copy"><strong>تواصل معنا</strong><small id="contactOwnerName">محمد سامي أنور إسماعيل</small></span>
           </a>
-          <button class="quick-card" type="button" onclick="openStudyDuas()">
-            <span class="quick-card-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 20v-7M12 13C7 13 5 10 5 6c4 0 7 2 7 7ZM12 13c0-4 2-7 7-7 0 4-2 7-7 7Z"/><path d="M8 20h8"/></svg></span>
-            <span class="quick-card-copy"><strong>أدعية</strong><small>أدعية المذاكرة والامتحانات</small></span>
-          </button>
           <button class="quick-card" type="button" onclick="openSuggestionWhatsApp()">
             <span class="quick-card-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M20 11.5a7.5 7.5 0 0 1-11 6.6L4 20l1.8-4.7A7.5 7.5 0 1 1 20 11.5Z"/><path d="M9 9c.7 2 2 3.3 4 4"/></svg></span>
-            <span class="quick-card-copy"><strong>اقترح علينا</strong><small>شاركنا أفكارك لتطوير MATRIX</small></span>
+            <span class="quick-card-copy"><strong>اقترح علينا</strong><small>Dragon · شاركنا أفكارك لتطوير MATRIX</small></span>
           </button>
           <button class="quick-card" type="button" onclick="openLatestUpdates()">
             <span class="quick-card-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9ZM10 21h4"/></svg></span>
@@ -744,6 +740,7 @@ button,a{touch-action:manipulation}
   <main class="wrap">
     <section class="home-view" id="homeView">
       <div class="section-intro"><h2 id="matrixWelcomeTitle">أهلاً بك في MATRIX</h2><p id="matrixWelcomeSubtitle">اختار القسم اللي محتاجه وابدأ رحلتك الدراسية</p></div>
+      <button class="home-card duas-home-card" style="grid-column:1/-1;min-height:86px" type="button" onclick="openStudyDuas()"><span class="home-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 20v-7M12 13C7 13 5 10 5 6c4 0 7 2 7 7ZM12 13c0-4 2-7 7-7 0 4-2 7-7 7Z"/><path d="M8 20h8"/></svg></span><span><h3>أدعية المذاكرة والامتحانات</h3><p>أدعية قبل المذاكرة وأثناءها ويوم الامتحان</p></span></button>
       <div class="home-grid">
         <button class="home-card" onclick="openSection('summaries')"><span class="home-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v17H6.5A2.5 2.5 0 0 1 4 17.5z"/><path d="M4 17.5A2.5 2.5 0 0 1 6.5 15H20M8 7h8M8 10h8"/></svg></span><span><h3>المذاكرة والشرح</h3><p>المحاضرات والملخصات والشرح</p></span></button>
         <button class="home-card" onclick="openSection('solutions')"><span class="home-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 3h8l4 4v14H5V3z"/><path d="M14 3v5h5M8 13l2 2 5-5M8 18h8"/></svg></span><span><h3>حل الشيتات</h3><p>الشيتات والحلول الخاصة بها</p></span></button>
@@ -1003,7 +1000,7 @@ https://...
         const c=window.MATRIX_CONFIG;db=window.supabase.createClient(c.SUPABASE_URL,c.SUPABASE_ANON_KEY);
         db.auth.onAuthStateChange((event,session)=>{
           if(event==='PASSWORD_RECOVERY'){
-            document.getElementById('studentRecoveryOverlay').classList.add('show');
+            showMatrixOverlay('studentRecoveryOverlay');
             clearMessage('studentRecoveryMessage');
           }
           // OAuth providers return to this page. Verify the role after the auth callback
@@ -1031,7 +1028,7 @@ https://...
         if(authError){
           const readable=authError.replace(/\+/g,' ').slice(0,240);
           showMessage('studentAuthMessage','تعذر إكمال تسجيل الدخول الخارجي: '+readable,'error');
-          document.getElementById('studentAuthOverlay').classList.add('show');
+          showMatrixOverlay('studentAuthOverlay');
           authParams.delete('error');authParams.delete('error_description');authParams.delete('error_code');
           const cleanUrl=window.location.pathname+(authParams.toString()?'?'+authParams.toString():'')+window.location.hash;
           window.history.replaceState({},document.title,cleanUrl);
@@ -1076,17 +1073,27 @@ https://...
       });
       trigger.addEventListener('click',event=>{
         event.preventDefault();
-        menu.open=!menu.open;
-        document.body.classList.toggle('matrix-menu-open',menu.open);
-        trigger.setAttribute('aria-expanded',menu.open?'true':'false');
+        if(!menu.open){
+          if(history.state?.matrixMenu)history.replaceState({matrixView:matrixCurrentView},'',window.location.href);
+          history.pushState({matrixMenu:true,matrixView:matrixCurrentView},'',window.location.href);
+          menu.dataset.matrixHistory='1';menu.open=true;
+        }else closeSiteMenu();
       });
       backdrop.addEventListener('click',closeSiteMenu);
     }
-    function closeSiteMenu(){
+    let matrixHistoryHandlingPop=false;
+    function closeSiteMenu(skipHistory=false){
       const menu=document.querySelector('.site-menu');
       if(menu)menu.open=false;
       document.body.classList.remove('matrix-menu-open');
       const trigger=menu?.querySelector('summary');if(trigger)trigger.setAttribute('aria-expanded','false');
+      if(menu?.dataset.matrixHistory==='1'){
+        menu.dataset.matrixHistory='0';
+        if(!matrixHistoryHandlingPop&&history.state?.matrixMenu){
+          if(skipHistory)history.replaceState({matrixView:matrixCurrentView},'',window.location.href);
+          else history.back();
+        }
+      }
     }
     document.addEventListener('keydown',event=>{if(event.key==='Escape')closeSiteMenu();});
     if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>{initDetachedMatrixMenu();updateMatrixWelcome();},{once:true});else{initDetachedMatrixMenu();updateMatrixWelcome();}
@@ -1110,7 +1117,7 @@ https://...
       const card=track.children[index];if(card)card.scrollIntoView({behavior:'smooth',block:'nearest',inline:'center'});
     }
     function openQuickSearch(){
-      closeSiteMenu();openSection('summaries');
+      closeSiteMenu(true);openSection('summaries');
       const field=document.getElementById('searchBox');if(field){field.placeholder='ابحث في ملفات MATRIX...';setTimeout(()=>field.focus(),180);}
     }
     function openLatestUpdates(){
@@ -1122,7 +1129,7 @@ https://...
       html+=rows.length?'<div class="updates-list">'+rows.map(item=>`<article class="update-item"><span class="update-kind">${safeText(item.kind)}</span><strong>${safeText(item.title)}</strong><small>${safeText(item.sub)}${item.date?' • '+new Date(item.date).toLocaleDateString('ar-EG'):''}</small></article>`).join('')+'</div>':'<div class="empty">لا توجد تحديثات منشورة بعد. ستظهر الملفات والاختبارات الجديدة هنا تلقائيًا.</div>';
       document.getElementById('infoTitle').textContent='آخر تحديثات MATRIX';
       document.getElementById('infoContent').innerHTML=html;
-      document.getElementById('infoOverlay').classList.add('show');
+      showMatrixOverlay('infoOverlay');
     }
     function openSuggestionWhatsApp(){const phone=normalizeWhatsappPhone(siteSettings.phone||'01069550974');if(!phone){alert('رقم واتساب الاقتراحات غير مضبوط.');return;}window.open('https://wa.me/'+phone,'_blank','noopener,noreferrer');closeSiteMenu();}
     function renderWhatsappGroupEditor(){
@@ -1172,22 +1179,45 @@ https://...
       title.textContent='أهلاً بك في MATRIX';subtitle.textContent='اختار القسم اللي محتاجه وابدأ رحلتك الدراسية';
     }
 
-    function openSection(section){
+    let matrixCurrentView='home';
+    function renderMatrixView(section){
+      const allowed=['summaries','solutions','library','exams','countdown'];
+      const view=section==='home'?'home':(allowed.includes(section)?section:'home');
+      matrixCurrentView=view;
       startMatrixNavigation();
-      document.getElementById('homeView').style.display='none';
-      document.getElementById('contentSection').classList.toggle('show',section!=='countdown');
-      document.getElementById('countdownSection').classList.toggle('show',section==='countdown');
-      if(section==='countdown')renderCountdown();
-      else selectCategory(section);
+      document.getElementById('homeView').style.display=view==='home'?'block':'none';
+      document.getElementById('contentSection').classList.toggle('show',view!=='home'&&view!=='countdown');
+      document.getElementById('countdownSection').classList.toggle('show',view==='countdown');
+      if(view==='countdown')renderCountdown();
+      else if(view!=='home')selectCategory(view);
       window.scrollTo({top:0,behavior:'smooth'});
+    }
+    function openSection(section){
+      const allowed=['summaries','solutions','library','exams','countdown'];
+      const view=allowed.includes(section)?section:'home';
+      if(history.state?.matrixMenu)history.replaceState({matrixView:view},'',window.location.href);
+      else if(view!==matrixCurrentView)history.pushState({matrixView:view},'',window.location.href);
+      renderMatrixView(view);
     }
     function goHome(){
-      startMatrixNavigation();
-      document.getElementById('homeView').style.display='block';
-      document.getElementById('contentSection').classList.remove('show');
-      document.getElementById('countdownSection').classList.remove('show');
-      window.scrollTo({top:0,behavior:'smooth'});
+      if(history.state?.matrixMenu)history.replaceState({matrixView:'home'},'',window.location.href);
+      else if(matrixCurrentView!=='home')history.pushState({matrixView:'home'},'',window.location.href);
+      renderMatrixView('home');
     }
+    window.addEventListener('popstate',event=>{
+      const menu=document.querySelector('.site-menu');
+      if(menu?.open){
+        matrixHistoryHandlingPop=true;closeSiteMenu(true);matrixHistoryHandlingPop=false;return;
+      }
+      const overlays=[...document.querySelectorAll('.overlay.show')];
+      if(overlays.length){
+        matrixHistoryHandlingPop=true;
+        overlays[overlays.length-1].classList.remove('show');
+        matrixHistoryHandlingPop=false;
+        return;
+      }
+      renderMatrixView(event.state?.matrixView||'home');
+    });
     function countdownDateTime(exam){return new Date(`${exam.date}T${exam.start}:00`);}
     function countdownEndDateTime(exam){return new Date(`${exam.date}T${exam.end}:00`);}
     function countdownParts(ms){const sec=Math.max(0,Math.floor(ms/1000));return {days:Math.floor(sec/86400),hours:Math.floor(sec%86400/3600),minutes:Math.floor(sec%3600/60),seconds:sec%60};}
@@ -1295,7 +1325,7 @@ https://...
         const pins=Array.isArray(siteSettings.matrixPinned)?siteSettings.matrixPinned:[];banks.sort((a,b)=>Number(pins.includes(b.id))-Number(pins.includes(a.id)));const all=[...files,...banks];renderFilters(all);
         const filteredFiles=files.filter(x=>(activeSubject==='الكل'||x.subject===activeSubject)&&(!term||`${x.title} ${x.subject} ${x.description||''}`.toLowerCase().includes(term)));
         const filteredBanks=banks.filter(x=>(activeSubject==='الكل'||x.subject===activeSubject)&&(!term||`${x.title} ${x.subject}`.toLowerCase().includes(term)));
-        let html=renderDuasPinnedCard();
+        let html='';
         if(filteredBanks.length){html+='<div class="exam-grid">'+filteredBanks.map(exam=>{const isHtml=exam.exam_type==='html',isLink=exam.exam_type==='link',opensExternal=isHtml||isLink;const pill=isLink?'امتحان برابط خارجي':isHtml?'امتحان HTML تفاعلي':'امتحان تفاعلي';const detail=opensExternal?'يفتح في تبويب جديد':(exam.questions||[]).length+' سؤال';const admin=isAdmin?`<button class="btn btn-ghost btn-small" onclick="openMatrixEdit('exam','${safeText(exam.id)}')">تعديل ✏️</button><button class="matrix-pin" onclick="toggleMatrixPin('${safeText(exam.id)}')">📌</button><button class="btn btn-ghost btn-small" onclick="deleteContent('exam','${safeText(exam.id)}')">حذف</button>`:'';const created=exam.created_at?new Date(exam.created_at).getTime():0;const fresh=created&&Date.now()-created<48*60*60*1000;return `<article class="exam-card"><span class="pill">${pill}</span><h3>${safeText(exam.title)}${fresh?'<span class="matrix-new">جديد</span>':''}</h3><p>${safeText(exam.subject)} • ${detail}</p><div class="exam-actions"><button class="btn btn-red" onclick="${opensExternal?'openHtmlExam':'startExam'}('${safeText(exam.id)}')">${opensExternal?'فتح الامتحان':'ابدأ الامتحان'}</button>${admin}</div></article>`;}).join('')+'</div>'; }
         if(filteredFiles.length){if(html)html+='<h3 style="font-size:1rem;margin:22px 0 10px">ملفات الامتحانات</h3>';html+=resourceCards(filteredFiles);}
         area.innerHTML=html||emptyHtml('لا توجد امتحانات أو ملفات في هذا القسم بعد','عندما تضيف الإدارة ملفات أو بنوك أسئلة ستظهر هنا.');
@@ -1329,9 +1359,9 @@ https://...
     function getResourceCount(id,kind='views'){try{const all=JSON.parse(localStorage.getItem('matrix-resource-counts-v2')||'{}');return Number(all[id]?.[kind]||0)}catch{return 0}}
     function trackResourceView(id,kind='views'){try{const all=JSON.parse(localStorage.getItem('matrix-resource-counts-v2')||'{}');const row=all[id]&&typeof all[id]==='object'?all[id]:{};row[kind]=(Number(row[kind])||0)+1;all[id]=row;localStorage.setItem('matrix-resource-counts-v2',JSON.stringify(all));}catch{}}
     function showMatrixToast(message='تم الحفظ بنجاح ✓'){const el=document.getElementById('matrixToast');if(!el)return;el.textContent=message;el.classList.add('show');clearTimeout(matrixToastTimer);matrixToastTimer=setTimeout(()=>el.classList.remove('show'),2600);}
-    function openQuickAdd(category){if(!ensureAdmin())return;document.getElementById('fileCategory').value=category;document.getElementById('adminOverlay').classList.add('show');showAdminView('files',document.querySelector('#adminOverlay .admin-tab'));document.getElementById('fileTitle').focus();}
-    function openMatrixEdit(kind,id){if(!ensureAdmin())return;const item=kind==='file'?resources.find(x=>x.id===id):examBanks.find(x=>x.id===id);if(!item)return;document.getElementById('matrixEditId').value=id;document.getElementById('matrixEditKind').value=kind;document.getElementById('matrixEditTitleField').value=item.title||'';document.getElementById('matrixEditSubject').value=item.subject||'';document.getElementById('matrixEditDescription').value=item.description||'';document.getElementById('matrixEditUrl').value=item.external_url||item.file_url||item.html_url||'';document.getElementById('matrixEditOverlay').classList.add('show');}
-    function closeMatrixEdit(){document.getElementById('matrixEditOverlay').classList.remove('show');}
+    function openQuickAdd(category){if(!ensureAdmin())return;document.getElementById('fileCategory').value=category;showMatrixOverlay('adminOverlay');showAdminView('files',document.querySelector('#adminOverlay .admin-tab'));document.getElementById('fileTitle').focus();}
+    function openMatrixEdit(kind,id){if(!ensureAdmin())return;const item=kind==='file'?resources.find(x=>x.id===id):examBanks.find(x=>x.id===id);if(!item)return;document.getElementById('matrixEditId').value=id;document.getElementById('matrixEditKind').value=kind;document.getElementById('matrixEditTitleField').value=item.title||'';document.getElementById('matrixEditSubject').value=item.subject||'';document.getElementById('matrixEditDescription').value=item.description||'';document.getElementById('matrixEditUrl').value=item.external_url||item.file_url||item.html_url||'';showMatrixOverlay('matrixEditOverlay');}
+    function closeMatrixEdit(){closeOverlay('matrixEditOverlay');}
     async function saveMatrixEdit(){
       if(!ensureAdmin())return;const id=document.getElementById('matrixEditId').value,kind=document.getElementById('matrixEditKind').value,title=document.getElementById('matrixEditTitleField').value.trim(),subject=document.getElementById('matrixEditSubject').value.trim(),description=document.getElementById('matrixEditDescription').value.trim(),url=document.getElementById('matrixEditUrl').value.trim();
       if(!title||!subject){alert('اسم الملف والمادة مطلوبان.');return;}let parsed='';if(url){try{const u=new URL(url);if(!['https:','http:'].includes(u.protocol))throw 0;parsed=u.href}catch{alert('اكتب رابطًا صحيحًا يبدأ بـ https:// أو http://');return;}}
@@ -1425,16 +1455,16 @@ https://...
       updateMatrixWelcome();
     }
     function handleMenuAuthAction(){
-      closeSiteMenu();
+      closeSiteMenu(true);
       if(currentUser){logoutAccount();return;}
       openStudentAuth();
     }
     function openMatrixControlCenter(){
       if(!ensureAdmin())return;
-      closeSiteMenu();
+      closeSiteMenu(true);
       const overlay=document.getElementById('adminOverlay');
       if(!overlay)return;
-      overlay.classList.add('show');
+      showMatrixOverlay('adminOverlay');
       const firstTab=document.querySelector('#adminOverlay .admin-tab');
       showAdminView('manage',document.querySelectorAll('#adminOverlay .admin-tab')[3]||firstTab);
     }
@@ -1443,11 +1473,11 @@ https://...
         const link=document.getElementById('adminFooterLink');if(link)link.hidden=true;
         return;
       }
-      document.getElementById('adminOverlay').classList.add('show');
+      showMatrixOverlay('adminOverlay');
     }
     function openStudentAuth(){
-      closeSiteMenu();
-      const overlay=document.getElementById('studentAuthOverlay');overlay.classList.add('show');
+      closeSiteMenu(true);
+      const overlay=document.getElementById('studentAuthOverlay');showMatrixOverlay('studentAuthOverlay');
       const signedIn=Boolean(currentUser);
       document.getElementById('studentAuthForm').style.display=signedIn?'none':'block';
       document.getElementById('studentSignedInPanel').style.display=signedIn?'block':'none';
@@ -1556,7 +1586,7 @@ https://...
           document.getElementById('studentAuthForm').style.display='none';document.getElementById('studentSignedInPanel').style.display='block';
           document.getElementById('studentSignedInText').textContent=isAdmin?'تم تسجيل الدخول بحساب الإدارة.':'تم تسجيل الدخول بحساب الطالب بنجاح.';
           showMessage('studentAuthMessage','أهلًا بك في MATRIX!');
-          if(isAdmin){closeOverlay('studentAuthOverlay');document.getElementById('adminOverlay').classList.add('show');}
+          if(isAdmin){closeOverlay('studentAuthOverlay');showMatrixOverlay('adminOverlay');}
         }
       }catch(error){showMessage('studentAuthMessage','تعذر إكمال العملية: '+(error.message||'حدث خطأ غير متوقع.'),'error');}
       finally{button.disabled=false;button.textContent=studentAuthMode==='signup'?'إنشاء الحساب':'دخول';}
@@ -1565,7 +1595,7 @@ https://...
       try{
         if(db){const {error}=await db.auth.signOut();if(error)throw error;}
         currentUser=null;isAdmin=false;currentRole=null;
-        closeSiteMenu();closeOverlay('studentAuthOverlay');closeOverlay('adminOverlay');closeOverlay('loginOverlay');
+        closeSiteMenu();closeOverlay('studentAuthOverlay',true);closeOverlay('adminOverlay',true);closeOverlay('loginOverlay',true);
         updateAccountButton();renderContent();
         if(typeof showMatrixToast==='function')showMatrixToast('تم تسجيل الخروج بنجاح');
       }catch(error){
@@ -1574,9 +1604,6 @@ https://...
       }
     }
 
-    function renderDuasPinnedCard(){
-      return `<article class="collection-card" style="margin:0 0 18px;border-color:#74333a;background:linear-gradient(135deg,#211316,#121216)"><div class="collection-meta" style="display:flex;align-items:center;gap:7px;color:#ff858a;font-weight:800"><span aria-hidden="true">📌</span> رسالة مثبتة</div><h3 style="margin:0 0 7px">أدعية المذاكرة والامتحانات 📚🤲</h3><p style="color:var(--muted);margin:0 0 12px">أدعية قبل المذاكرة وأثناءها وعند النسيان ويوم الامتحان.</p><button class="btn btn-red btn-small" onclick="openStudyDuas()">قراءة المزيد</button></article>`;
-    }
     function openStudyDuas(){
       const content=`<h3>أدعية 📚🤲</h3>
       <h3>📖 قبل المذاكرة:</h3>
@@ -1597,11 +1624,25 @@ https://...
       <p>• «رَبِّ أَدْخِلْنِي مُدْخَلَ صِدْقٍ وَأَخْرِجْنِي مُخْرَجَ صِدْقٍ وَاجْعَل لِّي مِن لَّدُنكَ سُلْطَانًا نَّصِيرًا»</p><p>(آية قرآنية ثابتة تُقال عند دخول اللجنة: لطلب الثبات والتوفيق في الإجابة).</p>
       <p>• «الحمد لله الذي هدانا لهذا وما كنا لنهتدي لولا أن هدانا الله»</p><p>(آية قرآنية ثابتة تُقال بعد الانتهاء: لشكر الله على التيسير).</p>
       <p>(أكثر من الاستغفار والصلاة على النبي ﷺ عند النسيان، فهي من أعظم مفاتيح الفرج وتذكر المعلومة) 🤍</p>`;
-      document.getElementById('infoTitle').textContent='أدعية المذاكرة والامتحانات';document.getElementById('infoContent').innerHTML=content;document.getElementById('infoOverlay').classList.add('show');
+      document.getElementById('infoTitle').textContent='أدعية المذاكرة والامتحانات';document.getElementById('infoContent').innerHTML=content;showMatrixOverlay('infoOverlay');
     }
 
-    function openLogin(){document.getElementById('loginOverlay').classList.add('show');document.getElementById('loginEmail').focus();}
-    function closeOverlay(id){document.getElementById(id).classList.remove('show');}
+    function openLogin(){showMatrixOverlay('loginOverlay');document.getElementById('loginEmail').focus();}
+    function showMatrixOverlay(id){
+      const overlay=document.getElementById(id);if(!overlay)return;
+      if(overlay.classList.contains('show'))return;
+      if(history.state?.matrixMenu)history.replaceState({matrixView:matrixCurrentView},'',window.location.href);
+      history.pushState({matrixOverlay:id,matrixView:matrixCurrentView},'',window.location.href);
+      overlay.classList.add('show');
+    }
+    function closeOverlay(id,skipHistory=false){
+      const overlay=document.getElementById(id);if(!overlay)return;
+      const wasOpen=overlay.classList.contains('show');overlay.classList.remove('show');
+      if(wasOpen&&!matrixHistoryHandlingPop&&history.state?.matrixOverlay===id){
+        if(skipHistory)history.replaceState({matrixView:matrixCurrentView},'',window.location.href);
+        else history.back();
+      }
+    }
     async function loginAdmin(){
       clearMessage('loginMessage');if(!db){showMessage('loginMessage','يجب ربط Supabase أولًا حسب ملف التعليمات.','error');return;}
       const email=document.getElementById('loginEmail').value.trim(),password=document.getElementById('loginPassword').value;
@@ -1609,7 +1650,7 @@ https://...
       const button=document.getElementById('loginButton');button.disabled=true;button.textContent='جارٍ الدخول...';
       const {data,error}=await db.auth.signInWithPassword({email,password});button.disabled=false;button.textContent='دخول';
       if(error){showMessage('loginMessage','تعذر تسجيل الدخول: '+error.message,'error');return;}
-      currentUser=data.user;const ok=await verifyAdmin(true);if(ok){closeOverlay('loginOverlay');document.getElementById('adminOverlay').classList.add('show');}
+      currentUser=data.user;const ok=await verifyAdmin(true);if(ok){closeOverlay('loginOverlay');showMatrixOverlay('adminOverlay');}
     }
     async function verifyAdmin(showError=true){
       if(!db||!currentUser)return false;
@@ -1621,7 +1662,7 @@ https://...
       }
       isAdmin=true;currentRole='admin';updateAccountButton();renderContent();await renderManage();return true;
     }
-    async function logoutAdmin(){if(db)await db.auth.signOut();currentUser=null;isAdmin=false;currentRole=null;updateAccountButton();closeOverlay('adminOverlay');closeOverlay('loginOverlay');renderContent();}
+    async function logoutAdmin(){if(db)await db.auth.signOut();currentUser=null;isAdmin=false;currentRole=null;updateAccountButton();closeOverlay('adminOverlay',true);closeOverlay('loginOverlay',true);renderContent();}
     function showAdminView(view,button){document.querySelectorAll('.admin-tab').forEach(x=>x.classList.remove('active'));document.querySelectorAll('.admin-view').forEach(x=>x.classList.remove('active'));button.classList.add('active');document.getElementById('admin-'+view).classList.add('active');if(view==='manage')renderManage();if(view==='countdown')renderCountdownAdminList();if(view==='students')loadStudentAccounts();if(view==='contact'){document.getElementById('settingsPhone').value=siteSettings.phone||'01069550974';renderWhatsappGroupEditor();clearMessage('contactSettingsMessage');}}
     async function loadStudentAccounts(){
       if(!ensureAdmin())return;
@@ -1639,7 +1680,7 @@ https://...
         console.error('تعذر تحميل حسابات الطلاب:',error);
         studentAccountsCache=[];
         const msg=String(error?.message||'');
-        box.innerHTML='<div class="error-msg">تعذر تحميل بيانات البريد الإلكتروني. يلزم نشر الوظيفة الخلفية الآمنة matrix-admin-students وإضافة مفتاحها السري في إعدادات Supabase. لم يتم تغيير أي حساب.</div>';
+        box.innerHTML='<div class="error-msg">تعذر تحميل حسابات الطلاب من الخدمة الآمنة. تحقق من اتصال الإنترنت وصلاحية حساب الإدارة، ثم حاول تحديث القائمة. لم يتم تغيير أي حساب.</div>';
         summary.textContent='لم يكتمل تحميل البيانات.';
       }finally{if(button){button.disabled=false;button.textContent='تحديث القائمة';}}
     }
@@ -1785,7 +1826,7 @@ https://...
         await loadPublicContent();await renderManage();
       }catch(error){alert('تعذر حذف المحتوى: '+error.message);}
     }
-    function openHtmlExam(id){const exam=examBanks.find(x=>x.id===id);if(!exam?.html_url){alert('رابط الامتحان غير متاح.');return;}try{const url=new URL(exam.html_url);if(!['https:','http:'].includes(url.protocol))throw new Error('invalid protocol');const link=document.createElement('a');link.href=url.href;link.target='_blank';link.rel='noopener noreferrer';link.setAttribute('aria-label','فتح امتحان '+(exam.title||'')+' في تبويب جديد');document.body.appendChild(link);link.click();link.remove();}catch{alert('رابط الامتحان غير صالح.');}}     function startExam(id){const exam=examBanks.find(x=>x.id===id);if(!exam)return;activeExam=exam;examAnswers=Array((exam.questions||[]).length).fill(null);examIndex=0;examSubmitted=false;document.getElementById('examOverlay').classList.add('show');renderExamQuestion();}
+    function openHtmlExam(id){const exam=examBanks.find(x=>x.id===id);if(!exam?.html_url){alert('رابط الامتحان غير متاح.');return;}try{const url=new URL(exam.html_url);if(!['https:','http:'].includes(url.protocol))throw new Error('invalid protocol');const link=document.createElement('a');link.href=url.href;link.target='_blank';link.rel='noopener noreferrer';link.setAttribute('aria-label','فتح امتحان '+(exam.title||'')+' في تبويب جديد');document.body.appendChild(link);link.click();link.remove();}catch{alert('رابط الامتحان غير صالح.');}}     function startExam(id){const exam=examBanks.find(x=>x.id===id);if(!exam)return;activeExam=exam;examAnswers=Array((exam.questions||[]).length).fill(null);examIndex=0;examSubmitted=false;showMatrixOverlay('examOverlay');renderExamQuestion();}
     function renderExamQuestion(){
       const box=document.getElementById('examRunner'),questions=activeExam?.questions||[];if(!activeExam||!questions.length){box.innerHTML='<div class="empty">لا توجد أسئلة في هذا الامتحان.</div>';return;}
       const total=questions.length,question=questions[examIndex],answered=examAnswers.filter(x=>x!==null).length,percent=Math.round((examIndex+1)/total*100);
@@ -1804,12 +1845,12 @@ https://...
       const safeTitle=String(title||'MATRIX').replace(/[<>"']/g,'');
       document.getElementById('infoTitle').textContent=safeTitle;
       document.getElementById('infoContent').innerHTML='<div style="text-align:center;padding:26px 8px"><div style="font-size:2.5rem;color:#ff777d;margin-bottom:12px">✦</div><h3 style="margin:0 0 8px">الميزة قيد التجهيز</h3><p style="color:var(--muted);line-height:1.9;margin:0">تم وضع هذا القسم ضمن تصور MATRIX القادم. سيُفعّل بعد استكمال تصميمه وربطه بالخدمات اللازمة.</p><span class="pill" style="display:inline-block;margin-top:15px">قريبًا</span></div>';
-      document.getElementById('infoOverlay').classList.add('show');
+      showMatrixOverlay('infoOverlay');
     }
-    function openInfo(which){const content={about:`<h3>من نحن</h3><p>MATRIX منصة تعليمية تهدف إلى تنظيم الملفات الدراسية والشرح وحلول الشيتات والامتحانات التفاعلية في مكان واحد، لتسهيل الوصول إلى المحتوى ومراجعته.</p>`,privacy:`<h3>سياسة الخصوصية</h3><p>تستخدم المنصة خدمات Supabase لتسجيل الدخول وحفظ الملفات والامتحانات وإعدادات الموقع. وقد تُعالج بيانات الحساب اللازمة لتشغيل الدخول، كما تُعرض المواد والامتحانات المنشورة لزوار المنصة.</p><p>لا تكتب كلمات المرور أو البيانات البنكية أو المعلومات الشخصية الحساسة داخل نماذج المحتوى. تُرسل الاستفسارات والاقتراحات إلى جهة التواصل عبر واتساب، ولا يوجد صندوق رسائل داخلي داخل المنصة.</p><p>قد تُحدّث هذه السياسة إذا أضيفت وظائف جديدة أو تغيرت طريقة معالجة البيانات.</p>`,terms:`<h3>شروط الاستخدام</h3><p>استخدم MATRIX للأغراض التعليمية وبما يحترم حقوق أصحاب الملفات والمحتوى. لا ترفع مواد لا تملك حق مشاركتها، ولا تستخدم المنصة لنشر محتوى ضار أو مخالف للقانون.</p><p>قد تتغير الملفات أو تتوقف بعض الوظائف لأغراض الصيانة والتحديث. ويجب على المستخدم مراجعة الإجابات والمحتوى وعدم اعتبار المنصة بديلًا عن مصادر الدراسة الرسمية.</p>`,contact:`<h3>تواصل معنا</h3><p>محمد سامي أنور إسماعيل</p><p style="text-align:center"><a class="btn btn-ghost" href="tel:01000194770">اتصال مباشر 01000194770</a></p>`,support:`<h3>ادعم MATRIX</h3><p>يمكنك دعم استمرار المنصة والمساهمة في تطويرها عبر InstaPay.</p><div class="support-number" id="supportNumber">01028068881</div><p style="text-align:center">اسم المستفيد: <strong>سامي أنور</strong></p><p style="text-align:center"><button class="btn btn-red" onclick="copySupportNumber()">نسخ رقم InstaPay</button></p><p class="hint">تأكد من ظهور اسم المستفيد الصحيح قبل تأكيد أي تحويل.</p>`};document.getElementById('infoTitle').textContent=({about:'من نحن',privacy:'سياسة الخصوصية',terms:'شروط الاستخدام',contact:'تواصل معنا',support:'ادعم MATRIX'})[which]||'MATRIX';document.getElementById('infoContent').innerHTML=content[which]||'';document.getElementById('infoOverlay').classList.add('show');document.querySelectorAll('.site-menu[open]').forEach(x=>x.removeAttribute('open'));}
+    function openInfo(which){const content={about:`<h3>من نحن</h3><p>MATRIX منصة تعليمية تهدف إلى تنظيم الملفات الدراسية والشرح وحلول الشيتات والامتحانات التفاعلية في مكان واحد، لتسهيل الوصول إلى المحتوى ومراجعته.</p>`,privacy:`<h3>سياسة الخصوصية</h3><p>تستخدم المنصة خدمات Supabase لتسجيل الدخول وحفظ الملفات والامتحانات وإعدادات الموقع. وقد تُعالج بيانات الحساب اللازمة لتشغيل الدخول، كما تُعرض المواد والامتحانات المنشورة لزوار المنصة.</p><p>لا تكتب كلمات المرور أو البيانات البنكية أو المعلومات الشخصية الحساسة داخل نماذج المحتوى. تُرسل الاستفسارات والاقتراحات إلى جهة التواصل عبر واتساب، ولا يوجد صندوق رسائل داخلي داخل المنصة.</p><p>قد تُحدّث هذه السياسة إذا أضيفت وظائف جديدة أو تغيرت طريقة معالجة البيانات.</p>`,terms:`<h3>شروط الاستخدام</h3><p>استخدم MATRIX للأغراض التعليمية وبما يحترم حقوق أصحاب الملفات والمحتوى. لا ترفع مواد لا تملك حق مشاركتها، ولا تستخدم المنصة لنشر محتوى ضار أو مخالف للقانون.</p><p>قد تتغير الملفات أو تتوقف بعض الوظائف لأغراض الصيانة والتحديث. ويجب على المستخدم مراجعة الإجابات والمحتوى وعدم اعتبار المنصة بديلًا عن مصادر الدراسة الرسمية.</p>`,contact:`<h3>تواصل معنا</h3><p>محمد سامي أنور إسماعيل</p><p style="text-align:center"><a class="btn btn-ghost" href="tel:01000194770">اتصال مباشر 01000194770</a></p>`,support:`<h3>ادعم MATRIX</h3><p>يمكنك دعم استمرار المنصة والمساهمة في تطويرها عبر InstaPay.</p><div class="support-number" id="supportNumber">01028068881</div><p style="text-align:center">اسم المستفيد: <strong>سامي أنور</strong></p><p style="text-align:center"><button class="btn btn-red" onclick="copySupportNumber()">نسخ رقم InstaPay</button></p><p class="hint">تأكد من ظهور اسم المستفيد الصحيح قبل تأكيد أي تحويل.</p>`};document.getElementById('infoTitle').textContent=({about:'من نحن',privacy:'سياسة الخصوصية',terms:'شروط الاستخدام',contact:'تواصل معنا',support:'ادعم MATRIX'})[which]||'MATRIX';document.getElementById('infoContent').innerHTML=content[which]||'';showMatrixOverlay('infoOverlay');document.querySelectorAll('.site-menu[open]').forEach(x=>x.removeAttribute('open'));}
     async function copySupportNumber(){try{await navigator.clipboard.writeText('01028068881');alert('تم نسخ رقم InstaPay.');}catch{alert('رقم InstaPay: 01028068881');}}
-    document.addEventListener('keydown',e=>{if(e.key==='Escape')document.querySelectorAll('.overlay.show').forEach(x=>x.classList.remove('show'));});
-    window.addEventListener('DOMContentLoaded',()=>{init();startCountdownTicker();initQuickCarousel();updateAccountButton();});
+    document.addEventListener('keydown',e=>{if(e.key==='Escape'){const open=[...document.querySelectorAll('.overlay.show')];if(open.length)closeOverlay(open[open.length-1].id);}});
+    window.addEventListener('DOMContentLoaded',()=>{history.replaceState({matrixView:'home'},'',window.location.href);init();startCountdownTicker();initQuickCarousel();updateAccountButton();});
   </script>
 
 <script>
@@ -1832,7 +1873,7 @@ function updateMatrixInstallButton(){
 }
 function showMatrixInstallHelp(){
   const overlay = document.getElementById('installHelpOverlay');
-  if(overlay) overlay.classList.add('show');
+  if(overlay) showMatrixOverlay('adminOverlay');
 }
 async function installMatrixApp(){
   document.querySelectorAll('.site-menu[open]').forEach(menu => menu.removeAttribute('open'));
