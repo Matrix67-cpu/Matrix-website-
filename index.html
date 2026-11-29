@@ -1821,7 +1821,7 @@ https://...
       clearMessage('studentAuthMessage');
       if(!db){showMessage('studentAuthMessage','خدمة الحسابات غير متاحة حاليًا. حاول مرة أخرى لاحقًا.','error');return;}
       const email=document.getElementById('studentEmail').value.trim();
-      if(!email){showMessage('studentAuthMessage','اكتب بريدك الإلكتروني أولًا، ثم اضغط «نسيت كلمة المرور؟».','error');document.getElementById('studentEmail').focus();return;}
+      if(!email||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){showMessage('studentAuthMessage','اكتب بريدك الإلكتروني أولًا، ثم اضغط «نسيت كلمة المرور؟».','error');document.getElementById('studentEmail').focus();return;}
       const button=document.getElementById('studentForgotPassword');button.disabled=true;button.textContent='جارٍ إرسال رابط الاستعادة...';
       try{
         const redirectTo=window.location.origin+window.location.pathname;
@@ -1909,7 +1909,7 @@ https://...
           }else{setStudentAuthMode('login');showMessage('studentAuthMessage','تم إنشاء طلب الحساب. راجع بريدك الإلكتروني لتأكيد الحساب، ثم سجّل الدخول باسم المستخدم أو البريد الإلكتروني.');}
         }else{
           let data,error;
-          if(identifier.includes('@'))({data,error}=await db.auth.signInWithPassword({email:identifier,password}));
+          if(/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(identifier))({data,error}=await db.auth.signInWithPassword({email:identifier,password}));
           else{
             const response=await db.functions.invoke('matrix-username-login',{body:{username:identifier,password}});
             if(response.error)throw response.error;
