@@ -96,7 +96,10 @@ insert into public.matrix_social_groups(slug,name,description,group_kind,is_join
 values
  ('general','General Chat','المساحة العامة لكل طلاب MATRIX','community',true,true),
  ('study-rooms','Study Rooms','مذاكرة ومناقشة المواد والأسئلة','study',true,true),
- ('announcements','Announcements','الإعلانات والتنبيهات الرسمية من الإدارة','announcements',true,false)
+ ('announcements','Announcements','الإعلانات والتنبيهات الرسمية من الإدارة','announcements',true,false),
+ ('questions','Questions & Answers','اسأل زملاءك وشارك الحلول','community',true,true),
+ ('resources','Study Resources','شارك مصادر ومراجع المذاكرة','study',true,true),
+ ('student-lounge','Student Lounge','مساحة اجتماعية عامة للطلاب','community',true,true)
 on conflict (slug) do update set
  name=excluded.name, description=excluded.description,
  group_kind=excluded.group_kind, is_joinable=excluded.is_joinable,
