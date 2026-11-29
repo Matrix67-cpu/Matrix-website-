@@ -938,7 +938,7 @@ body{overscroll-behavior-y:auto}
       <div class="dialog-head"><h2 id="studentAuthTitle">حساب MATRIX</h2><button class="close" onclick="closeOverlay('studentAuthOverlay')" aria-label="إغلاق">×</button></div>
       <p class="hint" style="margin:0 0 12px">تصفح MATRIX متاح للجميع. سجّل الدخول أو أنشئ حسابًا لاستخدام المميزات التي تتطلب حسابًا.</p>
       <div id="studentAuthForm">
-        <label class="field-label" for="studentEmail">البريد الإلكتروني أو اسم المستخدم</label><input class="field" id="studentEmail" type="text" autocomplete="username" placeholder="البريد الإلكتروني أو Username"><div id="studentUsernameWrap" style="display:none"><label class="field-label" for="studentUsername">اسم المستخدم الذي سيظهر للطلاب</label><input class="field" id="studentUsername" type="text" minlength="2" maxlength="32" autocomplete="nickname" placeholder="اختر Username من 2 إلى 32 حرفًا"></div>
+        <label class="field-label" id="studentEmailLabel" for="studentEmail">البريد الإلكتروني أو اسم المستخدم</label><input class="field" id="studentEmail" type="text" autocomplete="username" placeholder="البريد الإلكتروني أو Username"><div id="studentUsernameWrap" style="display:none"><label class="field-label" for="studentUsername">اسم المستخدم الذي سيظهر للطلاب</label><input class="field" id="studentUsername" type="text" minlength="2" maxlength="32" autocomplete="nickname" placeholder="اختر Username من 2 إلى 32 حرفًا"></div>
         <label class="field-label" for="studentPassword">كلمة المرور</label><input class="field" id="studentPassword" type="password" autocomplete="current-password" minlength="6" placeholder="6 أحرف على الأقل">
         <div id="studentConfirmWrap" style="display:none"><label class="field-label" for="studentPasswordConfirm">تأكيد كلمة المرور</label><input class="field" id="studentPasswordConfirm" type="password" autocomplete="new-password" minlength="6" placeholder="أعد كتابة كلمة المرور"></div>
         <button class="btn btn-red" style="width:100%;margin-top:14px" id="studentAuthSubmit" type="button" onclick="submitStudentAuth()">تسجيل الدخول</button>
@@ -1784,7 +1784,7 @@ https://...
       const usernameWrap=document.getElementById('studentUsernameWrap');if(usernameWrap)usernameWrap.style.display=signup?'block':'none';
       if(forgot)forgot.style.display=signup?'none':'block';
       const password=document.getElementById('studentPassword');if(password)password.autocomplete=signup?'new-password':'current-password';
-      const identifier=document.getElementById('studentEmail');if(identifier){identifier.type='text';identifier.autocomplete=signup?'email':'username';}
+      const identifier=document.getElementById('studentEmail');if(identifier){identifier.type='text';identifier.autocomplete=signup?'email':'username';identifier.placeholder=signup?'example@email.com':'البريد الإلكتروني أو Username';}const identifierLabel=document.getElementById('studentEmailLabel');if(identifierLabel)identifierLabel.textContent=signup?'البريد الإلكتروني':'البريد الإلكتروني أو اسم المستخدم';
       if(submit)submit.textContent=signup?'إنشاء حساب':'تسجيل الدخول';
       if(switchText)switchText.textContent=signup?'لديك حساب بالفعل؟':'ليس لديك حساب؟';
       if(switchButton){switchButton.textContent=signup?'تسجيل الدخول':'إنشاء حساب';switchButton.onclick=()=>setStudentAuthMode(signup?'login':'signup');}
@@ -1884,6 +1884,20 @@ https://...
       finally{button.disabled=false;}
     }
 
+    async function readMatrixAuthError(error){
+      const message=String(error?.message||'');
+      try{const response=error?.context;if(response&&typeof response.clone==='function'){const body=await response.clone().json();if(body?.error)return String(body.error);}}catch(_){}
+      if(/invalid login credentials|invalid_credentials|email or password/i.test(message))return 'البريد الإلكتروني أو اسم المستخدم أو كلمة المرور غير صحيحة.';
+      if(/email not confirmed/i.test(message))return 'لازم تأكد البريد الإلكتروني من الرسالة اللي وصلتك قبل تسجيل الدخول.';
+      if(/user already registered|already been registered|email.*already/i.test(message))return 'البريد الإلكتروني مسجل بالفعل. جرّب تسجيل الدخول بدل إنشاء حساب جديد.';
+      if(/username_taken/i.test(message))return 'اسم المستخدم مستخدم بالفعل. اختر اسمًا آخر.';
+      return message||'تعذر إكمال العملية. حاول مرة أخرى.';
+    }
+    async function checkMatrixUsernameAvailable(username){
+      const {data,error}=await db.functions.invoke('matrix-username-login',{body:{action:'check_username',username}});
+      if(error)throw new Error(await readMatrixAuthError(error));
+      if(data?.available!==true)throw new Error('اسم المستخدم مستخدم بالفعل. اختر اسمًا آخر.');
+    }
     async function submitStudentAuth(){
       clearMessage('studentAuthMessage');
       if(!db){showMessage('studentAuthMessage','خدمة الحسابات غير متاحة حاليًا. حاول مرة أخرى لاحقًا.','error');return;}
@@ -1901,6 +1915,7 @@ https://...
       const button=document.getElementById('studentAuthSubmit');button.disabled=true;button.textContent=studentAuthMode==='signup'?'جارٍ إنشاء الحساب...':'جارٍ تسجيل الدخول...';
       try{
         if(studentAuthMode==='signup'){
+          await checkMatrixUsernameAvailable(username);
           const {data,error}=await db.auth.signUp({email:identifier,password,options:{data:{matrix_username:username}}});if(error)throw error;
           if(data.session&&data.user){
             const ok=await restoreAuthSession(data.user);
@@ -1912,7 +1927,7 @@ https://...
           if(/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(identifier))({data,error}=await db.auth.signInWithPassword({email:identifier,password}));
           else{
             const response=await db.functions.invoke('matrix-username-login',{body:{username:identifier,password}});
-            if(response.error)throw response.error;
+            if(response.error)throw new Error(await readMatrixAuthError(response.error));
             const session=response.data;
             if(!session?.access_token||!session?.refresh_token)throw new Error(session?.error||'اسم المستخدم أو كلمة المرور غير صحيحة.');
             const restored=await db.auth.setSession({access_token:session.access_token,refresh_token:session.refresh_token});
@@ -1926,7 +1941,7 @@ https://...
           showMessage('studentAuthMessage','أهلًا بك في MATRIX!');
           if(isAdmin){closeOverlay('studentAuthOverlay',true);showMatrixOverlay('adminOverlay');}
         }
-      }catch(error){showMessage('studentAuthMessage','تعذر إكمال العملية: '+(error.message||'حدث خطأ غير متوقع.'),'error');}
+      }catch(error){showMessage('studentAuthMessage',await readMatrixAuthError(error),'error');}
       finally{button.disabled=false;button.textContent=studentAuthMode==='signup'?'إنشاء الحساب':'دخول';}
     }
     async function logoutAccount(){
