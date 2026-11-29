@@ -1899,7 +1899,7 @@ https://...
     }
     async function clearStudentAssistantHistory(){
       if(assistantBusy||!currentUser||currentRole!=='student')return;
-      if(!confirm('مسح سجل محادثاتك؟ سيتم نقل كل المحادثات إلى سلة المهملات، ولن تظهر في سجلك. تقدر تطلب من الإدارة استعادتها.'))return;
+      if(!confirm('مسح سجل محادثاتك العادية؟ سيتم نقل المحادثات العادية إلى سلة المهملات. الطلبات التي أرسلتها للإدارة ستظل محفوظة حتى لا يضيع طلبك. تقدر تطلب من الإدارة استعادة المحادثات.'))return;
       const button=document.querySelector('.assistant-history-buttons button[onclick="clearStudentAssistantHistory()"]');
       if(button){button.disabled=true;button.textContent='جارٍ المسح...';}
       try{
