@@ -1974,6 +1974,14 @@ https://...
         renderAssistantInboxList();
       }catch(error){detail.innerHTML='<div class="error-msg">تعذر فتح المحادثة: '+safeText(error.message||'خطأ غير معروف')+'</div>';}
     }
+    async function loadAssistantReplies(){
+      if(!db||!assistantThreadId||!currentUser||currentRole!=='student')return;
+      try{
+        const {data,error}=await db.from('matrix_support_messages').select('id,sender_role,body,created_at').eq('thread_id',assistantThreadId).order('created_at',{ascending:true});
+        if(error)throw error;
+        (data||[]).forEach(message=>{if(assistantShownReplyIds.has(message.id))return;assistantShownReplyIds.add(message.id);appendAssistantBubble(message.body,message.sender_role,message.sender_role==='admin'?'رد الإدارة':'');});
+      }catch(error){console.warn('تعذر تحميل سجل المحادثة:',error);}
+    }
     async function sendAssistantAdminReply(threadId){
       if(!ensureAdmin())return;
       const input=document.getElementById('assistantAdminReply'),body=(input?.value||'').trim();if(!body)return;
