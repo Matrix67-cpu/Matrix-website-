@@ -13,7 +13,7 @@ MATRIX — دليل الحالة والتشغيل الحالي
 - دمج التعديلات في main يبدأ بناء/نشر Worker تلقائيًا.
 - راجع نتيجة Workers Builds قبل اعتبار التحديث منشورًا.
 - لا تستخدم تعليمات الرفع اليدوي القديمة أو Wrangler ما دام ربط GitHub الحالي يعمل.
-- Service Worker cache في فرع MATRIX Social: matrix-app-shell-v35 (تحديثات المعاينة الحالية لا تغيّر Worker الإنتاج).
+- Service Worker cache في فرع MATRIX Social: matrix-app-shell-v36 (تحديثات المعاينة الحالية لا تغيّر Worker الإنتاج).
 
 تسجيل الدخول والصلاحيات
 - تسجيل الدخول المدعوم: البريد الإلكتروني وكلمة المرور، وGoogle فقط.
