@@ -746,7 +746,7 @@ button,a{touch-action:manipulation}
         <button class="home-card countdown-home" onclick="openSection('countdown')"><span class="home-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2M8 2h8M8 22h8"/></svg></span><span><h3>THE COUNTDOWN</h3><p>جدول امتحاناتك والعداد التنازلي لكل مادة</p></span></button>
         <button class="home-card future-card" onclick="openComingSoon('MATRIX Connect')"><span class="home-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 12a5 5 0 0 1 5-5h3a5 5 0 0 1 0 10h-3"/><path d="M17 12a5 5 0 0 1-5 5H9a5 5 0 0 1 0-10h3"/><path d="M9 12h6"/></svg></span><span><h3>MATRIX Connect</h3><p>مساحة التواصل والمشاركة — قريبًا</p></span><span class="future-tag">قريبًا</span></button>
         <button class="home-card future-card" onclick="openComingSoon('MATRIX Guardian')"><span class="home-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3 20 6v5c0 5-3.5 8.5-8 10-4.5-1.5-8-5-8-10V6z"/><path d="m9 12 2 2 4-4"/></svg></span><span><h3>MATRIX Guardian</h3><p>متابعة وحماية تجربة الطالب — قريبًا</p></span><span class="future-tag">قريبًا</span></button>
-        <button class="home-card future-card" onclick="openComingSoon('مركز التحكم')"><span class="home-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="5" rx="2"/><rect x="13" y="10" width="8" height="11" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/></svg></span><span><h3>مركز التحكم</h3><p>إدارة ومتابعة المنصة من مكان واحد — قريبًا</p></span><span class="future-tag">قريبًا</span></button>
+        <button class="home-card" id="matrixControlCard" hidden onclick="openMatrixControlCenter()"><span class="home-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="5" rx="2"/><rect x="13" y="10" width="8" height="11" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/></svg></span><span><h3>مركز التحكم</h3><p>إدارة الطلاب والمحتوى وإعدادات المنصة</p></span></button>
       </div>
     </section>
     <section class="section-view" id="contentSection">
@@ -844,9 +844,9 @@ button,a{touch-action:manipulation}
   <!-- لوحة الإدارة -->
   <div class="overlay" id="adminOverlay" role="dialog" aria-modal="true" aria-labelledby="adminTitle">
     <div class="dialog wide">
-      <div class="dialog-head"><h2 id="adminTitle">لوحة إدارة Matrix</h2><button class="close" onclick="closeOverlay('adminOverlay')" aria-label="إغلاق">×</button></div>
-      <div class="admin-top"><p>إضافة الملفات وبنوك الأسئلة وإدارة المحتوى المنشور.</p><button class="btn btn-ghost btn-small" onclick="logoutAdmin()">تسجيل الخروج</button></div>
-      <div class="admin-tabs"><button class="admin-tab active" onclick="showAdminView('files',this)">إضافة ملف</button><button class="admin-tab" onclick="showAdminView('exams',this)">إضافة امتحان</button><button class="admin-tab" onclick="showAdminView('collections',this)">إضافة تجميعة</button><button class="admin-tab" onclick="showAdminView('manage',this)">إدارة المحتوى</button><button class="admin-tab" onclick="showAdminView('countdown',this)">جدول الامتحانات</button><button class="admin-tab" onclick="showAdminView('contact',this)">إعدادات التواصل</button><button class="admin-tab" onclick="showAdminView('students',this)">حسابات الطلاب</button></div>
+      <div class="dialog-head"><h2 id="adminTitle">مركز التحكم — MATRIX</h2><button class="close" onclick="closeOverlay('adminOverlay')" aria-label="إغلاق">×</button></div>
+      <div class="admin-top"><p>إدارة الطلاب والمحتوى والامتحانات وإعدادات المنصة من مكان واحد.</p><button class="btn btn-ghost btn-small" onclick="logoutAdmin()">تسجيل الخروج</button></div>
+      <div class="admin-tabs"><button class="admin-tab active" onclick="showAdminView('files',this)">إضافة ملف</button><button class="admin-tab" onclick="showAdminView('exams',this)">إضافة امتحان</button><button class="admin-tab" onclick="showAdminView('collections',this)">إضافة تجميعة</button><button class="admin-tab" onclick="showAdminView('manage',this)">إدارة المحتوى</button><button class="admin-tab" onclick="showAdminView('countdown',this)">جدول الامتحانات</button><button class="admin-tab" onclick="showAdminView('contact',this)">إعدادات المنصة والتواصل</button><button class="admin-tab" onclick="showAdminView('students',this)">إدارة الطلاب</button></div>
       <div class="admin-view active" id="admin-files">
         <div class="form-grid">
           <div><label class="field-label" for="fileCategory">القسم</label><select class="field" id="fileCategory"><option value="summaries">المذاكرة والشرح</option><option value="solutions">حل الشيتات</option><option value="library">الملفات الدراسية</option><option value="exams">ملفات الامتحانات</option></select></div>
@@ -1404,13 +1404,25 @@ https://...
         menuAction.title=menuLabel.textContent;
       }
       const adminLink=document.getElementById('adminFooterLink');
-      if(adminLink)adminLink.hidden=!(Boolean(currentUser)&&(isAdmin||currentRole==='admin'));
+      const controlCard=document.getElementById('matrixControlCard');
+      const adminSession=Boolean(currentUser&&isAdmin&&currentRole==='admin');
+      if(adminLink)adminLink.hidden=!adminSession;
+      if(controlCard)controlCard.hidden=!adminSession;
       updateMatrixWelcome();
     }
     function handleMenuAuthAction(){
       closeSiteMenu();
       if(currentUser){logoutAccount();return;}
       openStudentAuth();
+    }
+    function openMatrixControlCenter(){
+      if(!ensureAdmin())return;
+      closeSiteMenu();
+      const overlay=document.getElementById('adminOverlay');
+      if(!overlay)return;
+      overlay.classList.add('show');
+      const firstTab=document.querySelector('#adminOverlay .admin-tab');
+      showAdminView('manage',document.querySelectorAll('#adminOverlay .admin-tab')[3]||firstTab);
     }
     function openAdminPanelFromFooter(){
       if(!(currentUser&&(isAdmin||currentRole==='admin'))){
