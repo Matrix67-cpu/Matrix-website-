@@ -1382,20 +1382,32 @@ https://...
       const all=document.createElement('button');all.className='filter'+(activeSubject==='الكل'?' active':'');all.textContent='كل المواد';all.onclick=()=>{activeSubject='الكل';renderContent();};box.appendChild(all);
       subjects.forEach(subject=>{const b=document.createElement('button');b.className='filter'+(activeSubject===subject?' active':'');b.textContent=subject;b.onclick=()=>{activeSubject=subject;renderContent();};box.appendChild(b);});
     }
+    function normalizeMatrixSearch(value){
+      return String(value??'').toLocaleLowerCase('ar').normalize('NFKD')
+        .replace(/[\\u064B-\\u065F\\u0670\\u0640]/g,'')
+        .replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه')
+        .replace(/[^\\w\\u0600-\\u06FF]+/g,' ').replace(/\\s+/g,' ').trim();
+    }
+    function matchesMatrixSearch(query,...values){
+      const terms=normalizeMatrixSearch(query).split(' ').filter(Boolean);
+      if(!terms.length)return true;
+      const haystack=normalizeMatrixSearch(values.join(' '));
+      return terms.every(term=>haystack.includes(term));
+    }
     function renderContent(){
-      const area=document.getElementById('contentArea'),term=(document.getElementById('searchBox').value||'').trim().toLowerCase();
+      const area=document.getElementById('contentArea'),term=(document.getElementById('searchBox').value||'').trim();
       if(activeCategory==='exams'){
         const files=resources.filter(x=>x.category==='exams');const banks=examBanks;
         const pins=Array.isArray(siteSettings.matrixPinned)?siteSettings.matrixPinned:[];banks.sort((a,b)=>Number(pins.includes(b.id))-Number(pins.includes(a.id)));const all=[...files,...banks];renderFilters(all);
-        const filteredFiles=files.filter(x=>(activeSubject==='الكل'||x.subject===activeSubject)&&(!term||`${x.title} ${x.subject} ${x.description||''}`.toLowerCase().includes(term)));
-        const filteredBanks=banks.filter(x=>(activeSubject==='الكل'||x.subject===activeSubject)&&(!term||`${x.title} ${x.subject}`.toLowerCase().includes(term)));
+        const filteredFiles=files.filter(x=>(activeSubject==='الكل'||x.subject===activeSubject)&&matchesMatrixSearch(term,x.title,x.subject,x.description,x.file_name));
+        const filteredBanks=banks.filter(x=>(activeSubject==='الكل'||x.subject===activeSubject)&&matchesMatrixSearch(term,x.title,x.subject,x.description));
         let html='';
         if(filteredBanks.length){html+='<div class="exam-grid">'+filteredBanks.map(exam=>{const isHtml=exam.exam_type==='html',isLink=exam.exam_type==='link',opensExternal=isHtml||isLink;const pill=isLink?'امتحان برابط خارجي':isHtml?'امتحان HTML تفاعلي':'امتحان تفاعلي';const detail=opensExternal?'يفتح في تبويب جديد':(exam.questions||[]).length+' سؤال';const admin=isAdmin?`<button class="btn btn-ghost btn-small" onclick="openMatrixEdit('exam','${safeText(exam.id)}')">تعديل ✏️</button><button class="matrix-pin" onclick="toggleMatrixPin('${safeText(exam.id)}')">📌</button><button class="btn btn-ghost btn-small" onclick="deleteContent('exam','${safeText(exam.id)}')">حذف</button>`:'';const created=exam.created_at?new Date(exam.created_at).getTime():0;const fresh=created&&Date.now()-created<48*60*60*1000;return `<article class="exam-card"><span class="pill">${pill}</span><h3>${safeText(exam.title)}${fresh?'<span class="matrix-new">جديد</span>':''}</h3><p>${safeText(exam.subject)} • ${detail}</p><div class="exam-actions"><button class="btn btn-red" onclick="${opensExternal?'openHtmlExam':'startExam'}('${safeText(exam.id)}')">${opensExternal?'فتح الامتحان':'ابدأ الامتحان'}</button>${admin}</div></article>`;}).join('')+'</div>'; }
         if(filteredFiles.length){if(html)html+='<h3 style="font-size:1rem;margin:22px 0 10px">ملفات الامتحانات</h3>';html+=resourceCards(filteredFiles);}
         area.innerHTML=html||emptyHtml('لا توجد امتحانات أو ملفات في هذا القسم بعد','عندما تضيف الإدارة ملفات أو بنوك أسئلة ستظهر هنا.');
       }else{
         const items=resources.filter(x=>x.category===activeCategory);renderFilters(items);
-        const filtered=items.filter(x=>(activeSubject==='الكل'||x.subject===activeSubject)&&(!term||`${x.title} ${x.subject} ${x.description||''} ${x.file_name||''}`.toLowerCase().includes(term)));
+        const filtered=items.filter(x=>(activeSubject==='الكل'||x.subject===activeSubject)&&matchesMatrixSearch(term,x.title,x.subject,x.description,x.file_name));
         if(activeCategory==='library'){
           const pins=Array.isArray(siteSettings.matrixPinned)?siteSettings.matrixPinned:[];const sortedFiltered=filtered.slice().sort((a,b)=>Number(pins.includes(b.id))-Number(pins.includes(a.id)));const collections=sortedFiltered.filter(x=>x.file_name==='matrix_collection_v1');
           const ordinary=sortedFiltered.filter(x=>x.file_name!=='matrix_collection_v1');
