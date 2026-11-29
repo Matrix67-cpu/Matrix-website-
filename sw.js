@@ -1,4 +1,4 @@
-const CACHE_NAME = 'matrix-app-shell-v30';
+const CACHE_NAME = 'matrix-app-shell-v31';
 const APP_SHELL = ['./', './index.html', './manifest.webmanifest', './icons/matrix-logo.webp', './icons/matrix-icon-192.svg'];
 
 self.addEventListener('install', (event) => {
@@ -12,6 +12,13 @@ self.addEventListener('activate', (event) => {
   );
   self.clients.claim();
 });
+
+function matrixReconnectPage() {
+  const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#09090c"><title>MATRIX · Reconnecting</title><style>
+  *{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px;background:radial-gradient(ellipse at 50% 38%,#300b12 0%,#101014 48%,#070709 100%);color:#f7f7f8;font-family:system-ui,-apple-system,Segoe UI,sans-serif;text-align:center}.card{width:min(420px,100%);padding:34px 24px;border:1px solid #76232b;border-radius:24px;background:#111114eF;box-shadow:0 22px 70px #0009}.brand{font-size:2rem;font-weight:950;letter-spacing:.22em;color:#fff}.brand span{color:#ed102b}.loop{width:112px;height:72px;margin:25px auto 18px;filter:drop-shadow(0 0 12px #ed102b80)}.loop path{fill:none;stroke:#ed102b;stroke-width:7;stroke-linecap:round;stroke-dasharray:12 9;animation:flow 1.8s linear infinite}.loop path:nth-child(2){stroke:#ff8790;stroke-width:2.5;stroke-dasharray:none;opacity:.8}.title{font-size:1.05rem;font-weight:850;letter-spacing:.08em}.copy{margin:10px 0 0;color:#b8b8c1;font-size:.9rem;line-height:1.7}.dots{display:inline-flex;gap:5px;margin-top:20px}.dots i{width:6px;height:6px;border-radius:50%;background:#ed102b;animation:pulse 1s ease-in-out infinite}.dots i:nth-child(2){animation-delay:.16s}.dots i:nth-child(3){animation-delay:.32s}@keyframes flow{to{stroke-dashoffset:-84}}@keyframes pulse{0%,80%,100%{opacity:.3;transform:scale(.7)}40%{opacity:1;transform:scale(1.15)}}@media(prefers-reduced-motion:reduce){.loop path,.dots i{animation:none}}
+  </style></head><body><main class="card"><div class="brand">MAT<span>R</span>IX</div><svg class="loop" viewBox="0 0 120 70" aria-hidden="true"><path d="M60 35C44 10 18 8 12 25C4 48 34 66 60 35C86 4 116 22 108 45C100 66 76 60 60 35Z"/><path d="M60 35C44 10 18 8 12 25C4 48 34 66 60 35C86 4 116 22 108 45C100 66 76 60 60 35Z"/></svg><div class="title">MATRIX IS RECONNECTING</div><p class="copy">We’re refreshing your experience. This page will return to MATRIX automatically.</p><div class="dots" aria-hidden="true"><i></i><i></i><i></i></div></main><script>const retry=()=>location.reload();window.addEventListener('online',retry,{once:true});setTimeout(retry,4500);</script></body></html>`;
+  return new Response(html, { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' } });
+}
 
 self.addEventListener('fetch', (event) => {
   const request = event.request;
@@ -27,7 +34,7 @@ self.addEventListener('fetch', (event) => {
         caches.open(CACHE_NAME).then((cache) => cache.put('./index.html', copy));
       }
       return response;
-    }).catch(async () => (await caches.match('./index.html')) || (await caches.match('./'))));
+    }).catch(async () => (await caches.match('./index.html')) || (await caches.match('./')) || matrixReconnectPage()));
     return;
   }
 
