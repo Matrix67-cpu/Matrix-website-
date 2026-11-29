@@ -304,7 +304,7 @@
     .accent-swatch{width:31px!important;min-width:31px!important;height:31px!important;min-height:31px!important;padding:0!important;border:3px solid #ffffff7a!important;border-radius:50%!important;background:var(--swatch)!important;box-shadow:0 0 0 2px #ffffff0a;}
     .accent-swatch.active{outline:2px solid #fff;outline-offset:3px;transform:scale(1.07);}
     .menu-separator{width:100%;border:0;border-top:1px solid #ffffff16;margin:6px 0;}
-    .manage-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 2px;border-bottom:1px solid #ffffff12;}
+    .manage-hub-intro{margin-bottom:13px}.manage-hub-intro strong{font-size:1.08rem}.manage-hub-intro p{margin:4px 0 0;color:var(--muted);font-size:.82rem}.manage-category-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px;margin:12px 0}.manage-category-card{position:relative;display:grid;justify-items:start;gap:7px;min-height:145px;padding:15px;text-align:right;border:1px solid #34343b;border-radius:15px;background:linear-gradient(145deg,#1b171b,#111114);color:var(--text);transition:transform .18s,border-color .18s,box-shadow .18s}.manage-category-card:hover{transform:translateY(-2px);border-color:var(--red);box-shadow:0 10px 25px #0005}.manage-category-icon{width:42px;height:42px;display:grid;place-items:center;border-radius:12px;background:#e509141b;border:1px solid #e5091440;font-size:1.35rem}.manage-category-card strong{font-size:.92rem}.manage-category-card small,.manage-category-count{color:var(--muted);font-size:.74rem}.manage-category-count{color:#ff858a;font-weight:800}.manage-hub-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin:2px 0 13px}.manage-hub-head>div:not(.manage-hub-title){display:grid;gap:3px}.manage-hub-head small{display:block;color:var(--muted);font-size:.76rem}.manage-hub-title{display:flex;align-items:center;gap:10px}.manage-hub-title strong{font-size:1rem}.manage-hub-icon{width:42px;height:42px;display:grid;place-items:center;border-radius:12px;background:#e509141b;font-size:1.35rem}.manage-hub-foot{padding:10px 12px;border:1px dashed #454047;border-radius:11px;color:var(--muted);font-size:.76rem;line-height:1.7}.manage-items-list{margin-top:10px}.manage-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 2px;border-bottom:1px solid #ffffff12;}
     .manage-row-copy{min-width:0;display:grid;gap:4px;}
     .manage-row-copy strong{font-size:.9rem;overflow-wrap:anywhere;}
     .manage-row-copy small{color:#aaa;}
@@ -333,7 +333,7 @@
       .quick-carousel-dots{gap:9px;padding-top:4px;}
       .quick-carousel-dots button{width:8px;height:8px;}
       .quick-carousel-dots button.active{width:23px;}
-      .manage-row{align-items:flex-start;flex-direction:column;}
+      .manage-row{align-items:flex-start;flex-direction:column;}.manage-category-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.manage-category-card{min-height:138px;padding:12px}
       .manage-row-actions{width:100%;justify-content:flex-start;}
     }
     body.light-theme header{background:linear-gradient(180deg,#fffffff2,#f6f6f8eF)!important;border-bottom-color:#dedee5!important;}
@@ -1882,12 +1882,45 @@ https://...
       }catch(error){if(uploadedPaths.length){const cleanup=await db.storage.from('matrix-files').remove(uploadedPaths);if(cleanup.error)console.warn('تعذر تنظيف الملفات المؤقتة',cleanup.error);}console.error(error);showMessage('examMessage','تعذر نشر الامتحان: '+(error.message||'خطأ غير معروف'),'error');}
       finally{button.disabled=false;button.textContent='نشر الامتحان';}
     }
-    async function renderManage(){
-      const area=document.getElementById('manageArea');if(!isAdmin){area.innerHTML='<div class="empty">سجّل الدخول كمدير لعرض المحتوى.</div>';return;}
-      const files=resources.map(x=>({kind:'file',id:x.id,title:x.title,subject:x.subject,category:x.file_name==='matrix_collection_v1'?'تجميعة اختبارات':categoryLabel(x.category),collection:x.file_name==='matrix_collection_v1'}));const exams=examBanks.map(x=>({kind:'exam',id:x.id,title:x.title,subject:x.subject,category:'امتحان تفاعلي'}));const all=[...files,...exams];
-      if(!all.length){area.innerHTML='<div class="empty"><strong>لا يوجد محتوى حتى الآن</strong>أضف أول ملف أو امتحان من التبويبات السابقة.</div>';return;}
-      area.innerHTML=all.map(x=>`<div class="manage-row"><div class="manage-row-copy"><strong>${safeText(x.title)}</strong><small>${safeText(x.subject)} • ${safeText(x.category)}</small></div><div class="manage-row-actions"><button class="btn btn-ghost btn-small" onclick="editManagedContent('${x.kind}','${safeText(x.id)}')">تعديل البيانات</button>${x.collection?`<button class="btn btn-ghost btn-small" onclick="editCollection('${safeText(x.id)}')">تعديل الرسالة</button>`:''}<button class="btn btn-ghost btn-small" onclick="deleteContent('${x.kind}','${safeText(x.id)}')">حذف</button></div></div>`).join('');
+    let manageSelectedCategory='';
+    const MANAGE_CATEGORY_META={
+      summaries:{label:'المذاكرة والشرح',icon:'📚',description:'الملخصات والمحاضرات والشرح'},
+      solutions:{label:'حل الشيتات',icon:'📝',description:'الشيتات المحلولة والإجابات'},
+      library:{label:'التجميعات والملفات',icon:'🗂️',description:'التجميعات والملفات الدراسية'},
+      exams:{label:'الامتحانات',icon:'🎯',description:'ملفات الامتحانات والبنوك التفاعلية'}
+    };
+    function getManageItems(){
+      const files=resources.map(x=>({kind:'file',id:x.id,title:x.title,subject:x.subject,category:x.category,categoryLabel:x.file_name==='matrix_collection_v1'?'تجميعة اختبارات':categoryLabel(x.category),collection:x.file_name==='matrix_collection_v1'}));
+      const exams=examBanks.map(x=>({kind:'exam',id:x.id,title:x.title,subject:x.subject,category:'exams',categoryLabel:'امتحان تفاعلي',collection:false}));
+      return [...files,...exams];
     }
+    function renderManage(){
+      const area=document.getElementById('manageArea');if(!area)return;
+      if(!isAdmin){area.innerHTML='<div class="empty">سجّل الدخول كمدير لعرض المحتوى.</div>';return;}
+      const all=getManageItems();
+      if(!all.length){area.innerHTML='<div class="empty"><strong>لا يوجد محتوى حتى الآن</strong>أضف أول ملف أو امتحان من التبويبات السابقة.</div>';return;}
+      const query=(document.getElementById('manageSearch')?.value||'').trim().toLowerCase();
+      if(query){
+        const filtered=all.filter(x=>[x.title,x.subject,x.categoryLabel].some(v=>String(v||'').toLowerCase().includes(query)));
+        area.innerHTML='<div class="manage-hub-head"><div><strong>نتائج البحث</strong><small>'+filtered.length+' نتيجة</small></div><button class="btn btn-ghost btn-small" onclick="clearManageSearch()">مسح البحث</button></div>'+renderManageRows(filtered);
+        return;
+      }
+      if(manageSelectedCategory){
+        const meta=MANAGE_CATEGORY_META[manageSelectedCategory]||MANAGE_CATEGORY_META.exams;
+        const filtered=all.filter(x=>x.category===manageSelectedCategory);
+        area.innerHTML='<div class="manage-hub-head"><div class="manage-hub-title"><span class="manage-hub-icon">'+meta.icon+'</span><div><strong>'+safeText(meta.label)+'</strong><small>'+filtered.length+' عنصر داخل القسم</small></div></div><button class="btn btn-ghost btn-small" onclick="manageSelectedCategory=\'\';renderManage()">← كل الأقسام</button></div><label class="field-label" for="manageSearch">ابحث داخل المحتوى</label><input class="field" id="manageSearch" type="search" placeholder="اسم الملف أو المادة..." oninput="renderManageSearch(this.value)">'+renderManageRows(filtered);
+        return;
+      }
+      const categories=Object.entries(MANAGE_CATEGORY_META);
+      area.innerHTML='<div class="manage-hub-intro"><strong>إدارة المحتوى</strong><p>اختار القسم من الأيقونات لعرض ملفاته وتعديلها بسرعة، أو ابحث في كل المحتوى مرة واحدة.</p></div><label class="field-label" for="manageSearch">بحث سريع في كل المحتوى</label><input class="field" id="manageSearch" type="search" placeholder="اكتب اسم الملف أو المادة..." oninput="renderManageSearch(this.value)"><div class="manage-category-grid">'+categories.map(([key,meta])=>{const count=all.filter(x=>x.category===key).length;return '<button class="manage-category-card" type="button" onclick="openManageCategory(\''+key+'\')"><span class="manage-category-icon">'+meta.icon+'</span><strong>'+safeText(meta.label)+'</strong><small>'+safeText(meta.description)+'</small><span class="manage-category-count">'+count+' عنصر</span></button>';}).join('')+'</div><div class="manage-hub-foot">تقدر تعدّل بيانات أي ملف أو رسالة أو تحذف المحتوى من داخل القسم نفسه.</div>';
+    }
+    function renderManageRows(items){
+      if(!items.length)return '<div class="empty"><strong>القسم فارغ حاليًا</strong>يمكنك إضافة محتوى جديد من تبويب الإضافة المناسب.</div>';
+      return '<div class="manage-items-list">'+items.map(x=>'<article class="manage-row"><div class="manage-row-copy"><strong>'+safeText(x.title)+'</strong><small>'+safeText(x.subject||'بدون مادة')+' • '+safeText(x.categoryLabel)+'</small></div><div class="manage-row-actions"><button class="btn btn-ghost btn-small" onclick="editManagedContent(\''+x.kind+'\',\''+safeText(x.id)+'\')">تعديل البيانات</button>'+(x.collection?'<button class="btn btn-ghost btn-small" onclick="editCollection(\''+safeText(x.id)+'\')">تعديل الرسالة</button>':'')+'<button class="btn btn-ghost btn-small" onclick="deleteContent(\''+x.kind+'\',\''+safeText(x.id)+'\')">حذف</button></div></article>').join('')+'</div>';
+    }
+    function openManageCategory(category){manageSelectedCategory=category;renderManage();}
+    function renderManageSearch(){manageSelectedCategory='';renderManage();}
+    function clearManageSearch(){const field=document.getElementById('manageSearch');if(field)field.value='';renderManage();}
     async function editManagedContent(kind,id){
       if(!ensureAdmin())return;
       const item=kind==='file'?resources.find(x=>x.id===id):examBanks.find(x=>x.id===id);
