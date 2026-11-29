@@ -135,7 +135,8 @@ grant usage on schema private to authenticated;
 grant execute on function private.is_matrix_social_moderator() to authenticated;
 grant execute on function private.is_matrix_social_group_member(uuid) to authenticated;
 
-grant usage on schema public to authenticated;\ngrant select on public.matrix_social_profiles, public.matrix_social_groups, public.matrix_social_members,
+grant usage on schema public to authenticated;
+grant select on public.matrix_social_profiles, public.matrix_social_groups, public.matrix_social_members,
  public.matrix_social_messages, public.matrix_social_reactions, public.matrix_social_moderators,
  public.matrix_social_restrictions, public.matrix_social_reports to authenticated;
 grant insert on public.matrix_social_members, public.matrix_social_messages, public.matrix_social_reactions,
