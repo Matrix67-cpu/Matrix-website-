@@ -1907,15 +1907,24 @@ https://...
       const button=document.querySelector('.assistant-history-buttons button[onclick="clearStudentAssistantHistory()"]');
       if(button){button.disabled=true;button.textContent=english?'🗑️ Clearing...':'🗑️ جارٍ المسح...';}
       try{
+        let preserveTicket=false;
+        if(assistantThreadId){
+          const {data:activeThread,error:activeThreadError}=await db.from('matrix_support_threads').select('status').eq('id',assistantThreadId).eq('user_id',currentUser.id).is('deleted_at',null).maybeSingle();
+          if(activeThreadError)throw activeThreadError;
+          preserveTicket=!!activeThread&&activeThread.status!=='conversation';
+        }
         const {data,error}=await db.functions.invoke('matrix-assistant',{body:{action:'clear_history'}});
         if(error)throw error;if(data?.error)throw new Error(data.error);
-        assistantThreadId=null;assistantOwnerId=currentUser.id;assistantShownReplyIds.clear();
-        const box=document.getElementById('matrixAssistantMessages');
-        if(box)box.innerHTML='<div class="assistant-bubble bot"><span>'+(english?'Your history was cleared from this account. You can start a new conversation anytime 👋':'تم مسح سجلّك من حسابك. ابدأ محادثة جديدة وقت ما تحب 👋')+'</span></div>';
+        assistantOwnerId=currentUser.id;
+        if(!preserveTicket){
+          assistantThreadId=null;assistantShownReplyIds.clear();
+          const box=document.getElementById('matrixAssistantMessages');
+          if(box)box.innerHTML='<div class="assistant-bubble bot"><span>'+(english?'Your history was cleared from this account. You can start a new conversation anytime 👋':'تم مسح سجلّك من حسابك. ابدأ محادثة جديدة وقت ما تحب 👋')+'</span></div>';
+        }
         const status=document.getElementById('matrixAssistantStatus');
-        if(status)status.textContent=english?'Cleared '+(data?.cleared_count||0)+' conversations from your account. Admin records are preserved.':'تم مسح '+(data?.cleared_count||0)+' محادثة من حسابك، مع الاحتفاظ بسجل الإدارة.';
+        if(status)status.textContent=english?'Cleared '+(data?.cleared_count||0)+' conversations from your account. Admin records are preserved.'+(preserveTicket?' Your active request remains available.':''):'تم مسح '+(data?.cleared_count||0)+' محادثة من حسابك، مع الاحتفاظ بسجل الإدارة.'+(preserveTicket?' وطلبك الحالي ما زال محفوظًا.':'');
         const list=document.getElementById('matrixAssistantThreadList');
-        if(list)list.innerHTML='<div class="hint">'+(english?'No active conversations. Start a new one.':'لا توجد محادثات نشطة. ابدأ محادثة جديدة.')+'</div>';
+        if(list&&!preserveTicket)list.innerHTML='<div class="hint">'+(english?'No active conversations. Start a new one.':'لا توجد محادثات نشطة. ابدأ محادثة جديدة.')+'</div>';
         void loadStudentAssistantThreads(true);
       }catch(error){alert((english?'Could not clear history: ':'تعذر مسح السجل: ')+(error.message|| (english?'Please try again.':'حاول مرة أخرى.')));}
       finally{if(button){button.disabled=false;button.textContent=window.matrixLanguage==='en'?'🗑️ Clear History':'🗑️ مسح السجل';}}
