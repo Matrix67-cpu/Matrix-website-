@@ -2184,19 +2184,15 @@ https://...
     async function permanentlyDeleteAssistantBatch(){
       if(!ensureAdmin()||(!assistantTrashMode&&!assistantHistoryMode))return;
       const inTrash=assistantTrashMode,label=inTrash?'كل محادثات سلة المهملات ورسائلها':'كل محادثات الأرشيف ورسائلها';
-      let countQuery=db.from('matrix_support_threads').select('id',{count:'exact',head:true});
-      countQuery=inTrash?countQuery.not('deleted_at','is',null):countQuery.is('deleted_at',null).eq('status','conversation');
-      const {count,error:countError}=await countQuery;if(countError){alert('تعذر معرفة عدد المحادثات: '+(countError.message||'حاول مرة أخرى.'));return;}
-      if(!count){alert('لا توجد محادثات للحذف في هذا القسم.');return;}
-      if(!confirm('تنبيه: سيتم حذف '+count+' محادثة نهائيًا مع جميع رسائلها. لا يمكن التراجع عن هذه الخطوة. هل تريد المتابعة؟'))return;
-      if(prompt('للتأكيد اكتب: حذف نهائي')!=='حذف نهائي')return;
-      let deletion=db.from('matrix_support_threads').delete();
-      deletion=inTrash?deletion.not('deleted_at','is',null):deletion.is('deleted_at',null).eq('status','conversation');
-      const {error}=await deletion;if(error){alert('تعذر الحذف الجماعي: '+(error.message||'حاول مرة أخرى.'));return;}
-      assistantSelectedThread=null;assistantSelectedMessages=[];const detail=document.getElementById('assistantThreadDetail');if(detail)detail.innerHTML='<div class="success-msg">تم الحذف الجماعي بنجاح.</div>';
-      await loadAssistantInbox();alert('تم حذف '+count+' محادثة ورسائلها نهائيًا.');
+      if(!confirm('هل أنت متأكد من حذف '+label+' نهائيًا؟ لا يمكن التراجع عن هذه الخطوة.'))return;
+      try{
+        const {data:deletedCount,error}=await db.rpc('matrix_admin_delete_support_threads',{p_thread_id:null,p_scope:inTrash?'trash':'history'});
+        if(error)throw error;
+        assistantSelectedThread=null;assistantSelectedMessages=[];const detail=document.getElementById('assistantThreadDetail');if(detail)detail.innerHTML='<div class="success-msg">تم الحذف الجماعي بنجاح.</div>';
+        await loadAssistantInbox();alert('تم حذف '+(deletedCount||0)+' محادثة ورسائلها نهائيًا.');
+      }catch(error){alert('تعذر الحذف الجماعي: '+(error.message||'حاول مرة أخرى.'));}
     }
-    async function permanentlyDeleteAssistantThread(id){if(!ensureAdmin()||!id||!confirm('حذف نهائي؟ سيتم حذف المحادثة ورسائلها ولا يمكن التراجع عن ذلك.'))return;try{const {error}=await db.from('matrix_support_threads').delete().eq('id',id);if(error)throw error;assistantSelectedThread=null;await loadAssistantInbox();document.getElementById('assistantThreadDetail').innerHTML='<div class="success-msg">تم حذف المحادثة نهائيًا.</div>';}catch(error){alert('تعذر الحذف النهائي: '+(error.message||'حاول مرة أخرى.'));}}
+    async function permanentlyDeleteAssistantThread(id){if(!ensureAdmin()||!id||!confirm('هل أنت متأكد من حذف المحادثة نهائيًا مع جميع رسائلها؟'))return;try{const {data:deletedCount,error}=await db.rpc('matrix_admin_delete_support_threads',{p_thread_id:id,p_scope:null});if(error)throw error;if(!deletedCount)throw new Error('المحادثة غير موجودة أو تم حذفها بالفعل.');assistantSelectedThread=null;await loadAssistantInbox();document.getElementById('assistantThreadDetail').innerHTML='<div class="success-msg">تم حذف المحادثة نهائيًا.</div>';}catch(error){alert('تعذر الحذف النهائي: '+(error.message||'حاول مرة أخرى.'));}}
     function assistantStatusLabel(status){return ({conversation:'محادثة محفوظة',pending:'بانتظار المراجعة',in_review:'قيد المراجعة',approved:'تمت الموافقة',rejected:'مرفوض',closed:'مغلق'})[status]||status;}
     async function openAssistantThread(id){
       if(!ensureAdmin())return;assistantSelectedThread=id;const thread=assistantInboxCache.find(x=>x.id===id),detail=document.getElementById('assistantThreadDetail');if(!thread||!detail)return;detail.innerHTML='<div class="empty">جارٍ تحميل المحادثة...</div>';
