@@ -675,20 +675,41 @@ button,a{touch-action:manipulation}
     .resource:hover,.exam-card:hover,.collection-card:hover{transform:translateY(-2px);border-color:#8c3039;box-shadow:0 14px 30px #0004}
     .matrix-lang-en{direction:ltr}
     .matrix-lang-en .matrix-topbar{direction:ltr}
-    .matrix-lang-en .tagline,.matrix-lang-en .section-intro,.matrix-lang-en .home-card,.matrix-lang-en .content-head,.matrix-lang-en .site-menu-list,.matrix-lang-en .site-menu-list button,.matrix-lang-en .site-menu-list a{text-align:left}
+    .matrix-lang-en .tagline,.matrix-lang-en .section-intro,.matrix-lang-en .home-card,.matrix-lang-en .content-head,.matrix-lang-en .site-menu-list,.matrix-lang-en .site-menu-list button,.matrix-lang-en .site-menu-list a{text-align:center}
     .matrix-lang-en .home-card{direction:ltr}
     .matrix-lang-en .site-menu-list button,.matrix-lang-en .menu-group-link,.matrix-lang-en .theme-toggle{direction:ltr}
     .matrix-lang-en .resource .desc,.matrix-lang-en .collection-body,.matrix-lang-en .exam-card p,.matrix-lang-en .policy-copy,.matrix-lang-en .countdown-table{direction:rtl;text-align:right}
     .matrix-lang-en .site-menu-list{border-radius:0 22px 22px 0!important;left:0!important;right:auto!important}
-    .matrix-lang-en .site-menu-list button{justify-content:flex-start}
+    .matrix-lang-en .site-menu-list button{justify-content:center}
     .matrix-lang-en .site-menu-close{flex-direction:row}
-    .matrix-lang-en .content-title,.matrix-lang-en .section-toolbar{direction:ltr;text-align:left}
-    .matrix-lang-en .home-card p,.matrix-lang-en .section-intro p{direction:ltr;text-align:left}
-    .matrix-lang-en .home-card .home-icon{margin-left:0;margin-right:auto}
+    .matrix-lang-en .content-title,.matrix-lang-en .section-toolbar{direction:ltr;text-align:center}
+    .matrix-lang-en .home-card p,.matrix-lang-en .section-intro p{direction:ltr;text-align:center}
+    .matrix-lang-en .home-card .home-icon{margin-inline:auto}
     body.light-theme .matrix-language-toggle{background:linear-gradient(145deg,#fff0f1,#fff)!important;color:#a20d17!important;border-color:#efc6ca!important}
     @media(max-width:650px){.matrix-language-toggle{width:46px!important;min-width:46px!important;height:44px!important;padding:8px!important;border-radius:13px!important;font-size:.76rem!important}.matrix-lang-en .site-menu-list{border-radius:0 22px 22px 0!important}}
+    /* English keeps LTR reading order while preserving MATRIX's centered composition */
+    .matrix-lang-en .tagline,
+    .matrix-lang-en .section-intro,
+    .matrix-lang-en .section-intro p,
+    .matrix-lang-en .home-card,
+    .matrix-lang-en .home-card p,
+    .matrix-lang-en .content-head,
+    .matrix-lang-en .content-title,
+    .matrix-lang-en .section-toolbar,
+    .matrix-lang-en .site-menu-list,
+    .matrix-lang-en .site-menu-list button,
+    .matrix-lang-en .site-menu-list a{text-align:center}
+    .matrix-lang-en .site-menu-list button{justify-content:center}
+    .matrix-lang-en .home-card .home-icon{margin-inline:auto}
+    .matrix-lang-en .section-toolbar{justify-content:center}
     @media(prefers-reduced-motion:reduce){.home-card,.resource,.exam-card,.collection-card,.section-view.show{animation:none!important}.home-card,.category-card,.resource,.exam-card,.collection-card,.quick-card,.btn,.filter,.admin-tab,.matrix-icon-button{transition:none!important}}
 
+</style>
+<style id="matrix-oauth-visibility-fix">
+#studentAuthForm .oauth-button{display:flex!important;align-items:center!important;justify-content:center!important;gap:10px!important;width:100%!important;min-height:48px!important;margin:0 0 9px!important;white-space:normal!important;text-align:center!important;}
+#studentAuthForm .oauth-mark{display:inline-grid!important;flex:0 0 27px!important;place-items:center!important;}
+#studentAuthForm .oauth-note{display:block!important;margin:10px 0 0!important;line-height:1.7!important;text-align:center!important;}
+#studentAuthForm>div[style*="أو"]{display:flex!important;align-items:center!important;gap:10px!important;margin:14px 0!important;}
 </style>
 </head>
 <body>
@@ -2115,10 +2136,3 @@ if ('serviceWorker' in navigator) {
 
 </body>
 </html>
-
-<style id="matrix-oauth-visibility-fix">
-#studentAuthForm .oauth-button{display:flex!important;align-items:center!important;justify-content:center!important;gap:10px!important;width:100%!important;min-height:48px!important;margin:0 0 9px!important;white-space:normal!important;text-align:center!important;}
-#studentAuthForm .oauth-mark{display:inline-grid!important;flex:0 0 27px!important;place-items:center!important;}
-#studentAuthForm .oauth-note{display:block!important;margin:10px 0 0!important;line-height:1.7!important;text-align:center!important;}
-#studentAuthForm>div[style*="أو"]{display:flex!important;align-items:center!important;gap:10px!important;margin:14px 0!important;}
-</style>
