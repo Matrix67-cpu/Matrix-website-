@@ -202,7 +202,6 @@
     #studentAuthOverlay #studentAuthSubmit,#studentAuthOverlay #studentForgotPassword,#studentAuthOverlay #studentAuthForm>button[onclick^="startStudentOAuth"]{min-height:47px;border-radius:12px}
     #studentAuthOverlay #studentAuthForm>button[onclick^="startStudentOAuth"]{display:flex;align-items:center;justify-content:center;gap:10px}
     #studentAuthOverlay #studentAuthForm>button[onclick*="google"]:before{content:"G";font-family:Arial,sans-serif;font-weight:900;font-size:1.1rem;color:#4285f4;background:#fff;border-radius:50%;width:24px;height:24px;display:grid;place-items:center}
-    #studentAuthOverlay #studentAuthForm>button[onclick*="facebook"]:before{content:"f";font-family:Arial,sans-serif;font-weight:900;font-size:1.2rem;color:#fff;background:#1877f2;border-radius:50%;width:24px;height:24px;display:grid;place-items:center}
     .home-grid,.category-grid,.resource-grid,.exam-grid{min-width:0}
     .home-card,.category-card,.resource,.exam-card{min-width:0;overflow-wrap:anywhere}
     .home-card .home-icon svg{width:25px;height:25px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
@@ -241,7 +240,6 @@
     .oauth-button{display:flex!important;align-items:center;justify-content:center;gap:10px}
     .oauth-mark{width:25px;height:25px;display:inline-grid;place-items:center;border-radius:50%;font-family:Arial,sans-serif;font-weight:900;font-size:1rem;flex:none}
     .google-mark{background:#fff;color:#4285f4}
-    .facebook-mark{background:#1877f2;color:#fff;font-size:1.2rem}
     .oauth-note{margin:12px 0 0;color:var(--muted);font-size:.74rem;line-height:1.7;text-align:center}
     @media(max-width:650px){
       .head-actions{display:grid!important;grid-template-columns:48px minmax(0,1fr) 48px!important;direction:ltr!important;align-items:start!important;width:100%!important;gap:7px!important}
@@ -313,7 +311,7 @@
     .update-kind{color:var(--red);font-size:.72rem;font-weight:900;}
     .update-item small{color:var(--muted);}
     .oauth-button:before{content:none!important;display:none!important;}
-    #studentAuthOverlay #studentAuthForm>button[onclick*="google"]:before,#studentAuthOverlay #studentAuthForm>button[onclick*="facebook"]:before{content:none!important;display:none!important;}
+    #studentAuthOverlay #studentAuthForm>button[onclick*="google"]:before{content:none!important;display:none!important;}
     #studentAuthOverlay .oauth-mark{width:28px;height:28px;border-radius:50%;}
     @media(max-width:650px){
       header{padding:13px 0 13px!important;}
@@ -466,7 +464,7 @@ body.light-theme .site-menu-list>.accent-picker,body.light-theme .site-menu-list
     .account-trigger{position:relative;}
     .student-auth-switch{display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap;margin:16px 0 2px;color:var(--muted);font-size:.9rem;text-align:center;}
     .student-auth-switch button{border:0;background:transparent;color:#ff656d;font-weight:800;padding:4px 2px;text-decoration:underline;text-underline-offset:3px;}
-    #studentAuthForm .tools,#studentAuthForm .oauth-button,#studentAuthForm .oauth-note,#studentAuthForm>div[style*="أو"]{display:none!important;}
+    #studentAuthForm .tools{display:none!important;}
     #studentConfirmWrap{margin-top:10px;}
     #studentAuthSubmit{min-height:46px;font-weight:800;}
     .matrix-navigation-progress{position:fixed;z-index:10000;top:0;left:0;right:0;height:3px;pointer-events:none;opacity:0;transition:opacity .18s ease;}
@@ -494,7 +492,6 @@ html{scroll-behavior:smooth}
 #accountButton{position:relative!important}
 #accountButton .account-icon svg{width:29px!important;height:29px!important}
 #studentAuthSwitch{margin:16px 0 0!important;padding-top:13px!important;border-top:1px solid var(--line)!important}
-#studentAuthForm .oauth-button,#studentAuthForm .oauth-note,#studentAuthForm>div[style*="أو"]{display:none!important}
 #studentForgotPassword{display:block}
 .matrix-navigation-progress{transform:translate3d(0,0,0);will-change:opacity}
 .matrix-navigation-progress span{transform:translate3d(0,0,0);will-change:width}
@@ -791,8 +788,7 @@ button,a{touch-action:manipulation}
         <button class="btn btn-ghost btn-small" id="studentForgotPassword" style="width:100%;margin-top:8px" type="button" onclick="sendStudentPasswordReset()">نسيت كلمة المرور؟</button>
         <div style="display:flex;align-items:center;gap:10px;margin:16px 0;color:var(--muted);font-size:13px"><span style="height:1px;background:var(--line);flex:1"></span><span>أو</span><span style="height:1px;background:var(--line);flex:1"></span></div>
         <button class="btn btn-ghost oauth-button" style="width:100%;margin-bottom:9px" type="button" onclick="startStudentOAuth('google')"><span class="oauth-mark google-mark" aria-hidden="true">G</span>تسجيل الدخول باستخدام Google</button>
-        <button class="btn btn-ghost oauth-button" style="width:100%" type="button" onclick="startStudentOAuth('facebook')"><span class="oauth-mark facebook-mark" aria-hidden="true">f</span>تسجيل الدخول باستخدام Facebook</button>
-        <p class="oauth-note">تسجيل الدخول بالبريد الإلكتروني متاح. يلزم تفعيل مزوّدي Google وFacebook وإضافة بيانات OAuth في Supabase قبل استخدامهما.</p>
+        <p class="oauth-note">يمكنك تسجيل الدخول باستخدام Google أو البريد الإلكتروني وكلمة المرور.</p>
       </div>
       <div class="student-auth-switch" id="studentAuthSwitch" aria-live="polite">
         <span id="studentAuthSwitchText">ليس لديك حساب؟</span>
@@ -1437,14 +1433,14 @@ https://...
     async function startStudentOAuth(provider){
       clearMessage('studentAuthMessage');
       if(!db){showMessage('studentAuthMessage','خدمة الحسابات غير متاحة حاليًا. حاول مرة أخرى لاحقًا.','error');return;}
-      if(!['google','facebook'].includes(provider))return;
+      if(provider!=='google')return;
       const enabledProviders=window.MATRIX_CONFIG?.OAUTH_PROVIDERS||{};
       if(enabledProviders[provider]!==true){
-        const providerName=provider==='google'?'Google':'Facebook';
+        const providerName='Google';
         showMessage('studentAuthMessage','تسجيل الدخول عبر '+providerName+' غير مفعّل بعد في Supabase. استخدم البريد الإلكتروني حاليًا، ولن يتم تحويلك إلى صفحة خطأ.','error');
         return;
       }
-      const buttons=document.querySelectorAll('#studentAuthForm button[onclick^="startStudentOAuth"]');
+      const buttons=document.querySelectorAll('#studentAuthForm button[onclick^="startStudentOAuth(\'google\')"]');
       buttons.forEach(button=>button.disabled=true);
       try{
         const redirectTo=window.location.origin+window.location.pathname;
@@ -1455,7 +1451,7 @@ https://...
         if(error)throw error;
         if(!data?.url)throw new Error('لم يرجع مزود الدخول رابط المصادقة. راجع تفعيل المزود وإعدادات إعادة التوجيه في Supabase.');
       }catch(error){
-        const providerName=provider==='google'?'Google':'Facebook';
+        const providerName='Google';
         showMessage('studentAuthMessage','تعذر بدء تسجيل الدخول عبر '+providerName+': '+(error.message||'تحقق من إعداد مزود الدخول في Supabase.'),'error');
         buttons.forEach(button=>button.disabled=false);
       }
@@ -1855,3 +1851,10 @@ if ('serviceWorker' in navigator) {
 
 </body>
 </html>
+
+<style id="matrix-oauth-visibility-fix">
+#studentAuthForm .oauth-button{display:flex!important;align-items:center!important;justify-content:center!important;gap:10px!important;width:100%!important;min-height:48px!important;margin:0 0 9px!important;white-space:normal!important;text-align:center!important;}
+#studentAuthForm .oauth-mark{display:inline-grid!important;flex:0 0 27px!important;place-items:center!important;}
+#studentAuthForm .oauth-note{display:block!important;margin:10px 0 0!important;line-height:1.7!important;text-align:center!important;}
+#studentAuthForm>div[style*="أو"]{display:flex!important;align-items:center!important;gap:10px!important;margin:14px 0!important;}
+</style>
