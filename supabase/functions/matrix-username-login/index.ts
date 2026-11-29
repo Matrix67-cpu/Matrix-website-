@@ -5,6 +5,7 @@ const corsHeaders = {
   "Content-Type": "application/json",
 };
 
+const RESERVED_USERNAMES = new Set(["matrix","msa","msat","admin","administrator","owner","matrix admin","matrix owner","matrixmsa","matrix_msa"]);
 const attempts = new Map<string, { count: number; resetAt: number }>();
 function limited(key: string) {
   const now = Date.now();
@@ -40,14 +41,18 @@ Deno.serve(async (req: Request) => {
     if (!url || !anonKey || !serviceKey) throw new Error("Auth service is not configured");
 
     if (action === "check_username") {
-      const params = new URLSearchParams({ select: "user_id", username_key: `eq.${cleanUsername.toLowerCase()}`, limit: "1" });
+      const usernameKey = cleanUsername.toLowerCase();
+      if (RESERVED_USERNAMES.has(usernameKey)) {
+        return new Response(JSON.stringify({ available: false, reason: "reserved" }), { status: 200, headers: corsHeaders });
+      }
+      const params = new URLSearchParams({ select: "user_id", username_key: `eq.${usernameKey}`, limit: "1" });
       const check = await fetch(`${url}/rest/v1/matrix_social_profiles?${params.toString()}`, {
         method: "GET",
         headers: { "apikey": serviceKey, "Authorization": `Bearer ${serviceKey}` },
       });
       if (!check.ok) throw new Error("Username availability check failed");
       const matches = await check.json();
-      return new Response(JSON.stringify({ available: Array.isArray(matches) && matches.length === 0 }), { status: 200, headers: corsHeaders });
+      return new Response(JSON.stringify({ available: Array.isArray(matches) && matches.length === 0, reason: Array.isArray(matches) && matches.length ? "taken" : null }), { status: 200, headers: corsHeaders });
     }
     if (typeof password !== "string" || password.length < 1 || password.length > 256) {
       return new Response(JSON.stringify({ error: "اسم المستخدم أو كلمة المرور غير صحيحة." }), { status: 400, headers: corsHeaders });
