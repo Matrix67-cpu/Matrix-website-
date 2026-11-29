@@ -1,4 +1,4 @@
-const CACHE_NAME = 'matrix-app-shell-v25';
+const CACHE_NAME = 'matrix-app-shell-v26';
 const APP_SHELL = ['./', './index.html', './manifest.webmanifest', './icons/matrix-logo.webp'];
 
 self.addEventListener('install', (event) => {
