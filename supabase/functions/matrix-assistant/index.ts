@@ -58,9 +58,9 @@ Deno.serve(async(req:Request)=>{
   const {data:profile,error:profileError}=await db.from("profiles").select("role").eq("id",user.id).maybeSingle();if(profileError)throw profileError;if(profile?.role!=="student")return json({error:"المساعد متاح لحسابات الطلاب فقط."},403);
   const payload=await req.json().catch(()=>({}));const action=typeof payload.action==="string"?payload.action:"";const message=typeof payload.message==="string"?payload.message.trim():"";const threadId=typeof payload.thread_id==="string"?payload.thread_id:null;
   if(action==="clear_history"){
-   const {count,error:archiveError}=await db.from("matrix_support_threads").update({deleted_at:new Date().toISOString()},{count:"exact"}).eq("user_id",user.id).eq("status","conversation").is("deleted_at",null);
-   if(archiveError)throw archiveError;
-   return json({ok:true,cleared_count:count||0,archived:true});
+   const {count,error:clearError}=await db.from("matrix_support_threads").update({student_hidden_at:new Date().toISOString()},{count:"exact"}).eq("user_id",user.id).eq("status","conversation").is("deleted_at",null).is("student_hidden_at",null);
+   if(clearError)throw clearError;
+   return json({ok:true,cleared_count:count||0,student_hidden:true,admin_records_preserved:true});
   }
   if(!message||message.length>1800)return json({error:"اكتب رسالة من حرف واحد إلى 1800 حرف."},400);
   const {data:restriction,error:restrictionError}=await db.from("matrix_chat_restrictions").select("banned_until,reason").eq("user_id",user.id).maybeSingle();if(restrictionError)throw restrictionError;

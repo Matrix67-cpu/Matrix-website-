@@ -981,7 +981,7 @@ https://...
       </div>
       <div class="admin-view" id="admin-assistant">
         <div class="admin-top"><div><h3 style="margin:0 0 5px">صندوق مساعد MATRIX</h3><p>تابع المحادثات، ورد على المهم، وانقل المنتهي إلى سلة المهملات. الردود السهلة يتولاها المساعد تلقائيًا.</p></div><button class="btn btn-red btn-small" id="refreshAssistantInbox" onclick="loadAssistantInbox()">↻ تحديث</button></div>
-        <div class="assistant-admin-tools"><button class="btn btn-ghost btn-small" id="assistantInboxMode" onclick="toggleAssistantTrash(false)">📥 الوارد</button><button class="btn btn-ghost btn-small" id="assistantTrashMode" onclick="toggleAssistantTrash(true)">🗑️ سلة المهملات</button><input class="field" id="assistantInboxSearch" placeholder="ابحث باسم المحادثة أو معرّف الطالب..." oninput="renderAssistantInboxList()"><button class="btn btn-ghost btn-small" onclick="clearAssistantHistory()">مسح سجل الوارد</button></div>
+        <div class="assistant-admin-tools"><button class="btn btn-ghost btn-small" id="assistantInboxMode" onclick="toggleAssistantTrash(false)">📥 الوارد</button><button class="btn btn-ghost btn-small" id="assistantHistoryMode" onclick="toggleAssistantHistory()">🗂️ سجل المحادثات</button><button class="btn btn-ghost btn-small" id="assistantTrashMode" onclick="toggleAssistantTrash(true)">🗑️ سلة المهملات</button><input class="field" id="assistantInboxSearch" placeholder="ابحث باسم المحادثة أو معرّف الطالب..." oninput="renderAssistantInboxList()"><button class="btn btn-ghost btn-small" onclick="clearAssistantHistory()">مسح سجل الوارد</button></div>
         <div id="assistantInboxSummary" class="hint">جارٍ تحميل صندوق الرسائل...</div>
         <div class="assistant-admin-layout"><div><div id="assistantInboxList" class="assistant-inbox-list"><div class="empty">جارٍ التحميل...</div></div><div id="assistantRestrictionList" class="assistant-inbox-list" style="margin-top:14px"></div></div><div id="assistantThreadDetail" class="assistant-thread-detail"><div class="empty">اختار محادثة لعرض تفاصيلها.</div></div></div>
       </div>
@@ -1886,7 +1886,7 @@ https://...
       const list=document.getElementById('matrixAssistantThreadList');if(!list)return;
       if(!silent)list.innerHTML='<div class="hint">جارٍ تحميل محادثاتك...</div>';
       try{
-        const {data,error}=await db.from('matrix_support_threads').select('id,title,status,created_at').eq('user_id',currentUser.id).is('deleted_at',null).order('created_at',{ascending:false}).limit(60);
+        const {data,error}=await db.from('matrix_support_threads').select('id,title,status,created_at').eq('user_id',currentUser.id).is('deleted_at',null).is('student_hidden_at',null).order('created_at',{ascending:false}).limit(60);
         if(error)throw error;
         list.innerHTML='';
         (data||[]).forEach(thread=>{
@@ -1899,23 +1899,35 @@ https://...
     }
     async function clearStudentAssistantHistory(){
       if(assistantBusy||!currentUser||currentRole!=='student')return;
-      if(!confirm('مسح سجل محادثاتك العادية؟ سيتم نقل المحادثات العادية إلى سلة المهملات. الطلبات التي أرسلتها للإدارة ستظل محفوظة حتى لا يضيع طلبك. تقدر تطلب من الإدارة استعادة المحادثات.'))return;
+      const english=window.matrixLanguage==='en';
+      const confirmMessage=english
+        ?'Clear your conversation history from this account? The original conversations and messages will remain available to MATRIX administration. Requests sent to the administration will not be cleared.'
+        :'مسح سجل محادثاتك من حسابك؟ ستظل المحادثات والرسائل الأصلية محفوظة لدى إدارة MATRIX، ولن يتم مسح الطلبات المرسلة للإدارة.';
+      if(!confirm(confirmMessage))return;
       const button=document.querySelector('.assistant-history-buttons button[onclick="clearStudentAssistantHistory()"]');
-      if(button){button.disabled=true;button.textContent='جارٍ المسح...';}
+      if(button){button.disabled=true;button.textContent=english?'🗑️ Clearing...':'🗑️ جارٍ المسح...';}
       try{
+        let preserveTicket=false;
+        if(assistantThreadId){
+          const {data:activeThread,error:activeThreadError}=await db.from('matrix_support_threads').select('status').eq('id',assistantThreadId).eq('user_id',currentUser.id).is('deleted_at',null).maybeSingle();
+          if(activeThreadError)throw activeThreadError;
+          preserveTicket=!!activeThread&&activeThread.status!=='conversation';
+        }
         const {data,error}=await db.functions.invoke('matrix-assistant',{body:{action:'clear_history'}});
         if(error)throw error;if(data?.error)throw new Error(data.error);
-        assistantThreadId=null;assistantOwnerId=currentUser.id;assistantShownReplyIds.clear();
-        const box=document.getElementById('matrixAssistantMessages');
-        if(box)box.innerHTML='<div class="assistant-bubble bot"><span>تم تنظيف سجل المحادثات. ابدأ محادثة جديدة وقت ما تحب 👋</span></div>';
+        assistantOwnerId=currentUser.id;
+        if(!preserveTicket){
+          assistantThreadId=null;assistantShownReplyIds.clear();
+          const box=document.getElementById('matrixAssistantMessages');
+          if(box)box.innerHTML='<div class="assistant-bubble bot"><span>'+(english?'Your history was cleared from this account. You can start a new conversation anytime 👋':'تم مسح سجلّك من حسابك. ابدأ محادثة جديدة وقت ما تحب 👋')+'</span></div>';
+        }
         const status=document.getElementById('matrixAssistantStatus');
-        if(status)status.textContent='تم نقل '+(data?.cleared_count||0)+' محادثة إلى سلة المهملات.';
+        if(status)status.textContent=english?'Cleared '+(data?.cleared_count||0)+' conversations from your account. Admin records are preserved.'+(preserveTicket?' Your active request remains available.':''):'تم مسح '+(data?.cleared_count||0)+' محادثة من حسابك، مع الاحتفاظ بسجل الإدارة.'+(preserveTicket?' وطلبك الحالي ما زال محفوظًا.':'');
         const list=document.getElementById('matrixAssistantThreadList');
-        if(list)list.innerHTML='<div class="hint">لا توجد محادثات نشطة. ابدأ محادثة جديدة.</div>';
-        // Refresh quietly in the background; the archived threads are excluded by deleted_at.
+        if(list&&!preserveTicket)list.innerHTML='<div class="hint">'+(english?'No active conversations. Start a new one.':'لا توجد محادثات نشطة. ابدأ محادثة جديدة.')+'</div>';
         void loadStudentAssistantThreads(true);
-      }catch(error){alert('تعذر مسح السجل: '+(error.message||'حاول مرة أخرى.'));}
-      finally{if(button){button.disabled=false;button.textContent='🗑️ مسح السجل';}}
+      }catch(error){alert((english?'Could not clear history: ':'تعذر مسح السجل: ')+(error.message|| (english?'Please try again.':'حاول مرة أخرى.')));}
+      finally{if(button){button.disabled=false;button.textContent=window.matrixLanguage==='en'?'🗑️ Clear History':'🗑️ مسح السجل';}}
     }
     async function openStudentAssistantThread(id){
       if(!currentUser||!id)return;
@@ -1950,20 +1962,23 @@ https://...
       finally{assistantBusy=false;if(button){button.disabled=false;button.textContent='إرسال';}input?.focus();}
     }
     let assistantInboxCache=[],assistantSelectedThread=null;
-    let assistantTrashMode=false;
+    let assistantTrashMode=false,assistantHistoryMode=false;
     async function loadAssistantInbox(){
       if(!ensureAdmin())return;const box=document.getElementById('assistantInboxList'),summary=document.getElementById('assistantInboxSummary'),button=document.getElementById('refreshAssistantInbox');if(!box||!summary)return;
       box.innerHTML='<div class="empty">جارٍ التحميل...</div>';if(button){button.disabled=true;button.textContent='جارٍ التحديث...';}
       try{
-        let query=db.from('matrix_support_threads').select('id,user_id,title,status,created_at,updated_at,deleted_at').order('updated_at',{ascending:false}).limit(200);
-        query=assistantTrashMode?query.not('deleted_at','is',null):query.is('deleted_at',null).neq('status','conversation');
+        let query=db.from('matrix_support_threads').select('id,user_id,title,status,created_at,updated_at,deleted_at,student_hidden_at').order('updated_at',{ascending:false}).limit(200);
+        if(assistantTrashMode)query=query.not('deleted_at','is',null);
+        else if(assistantHistoryMode)query=query.is('deleted_at',null).eq('status','conversation');
+        else query=query.is('deleted_at',null).neq('status','conversation');
         const {data,error}=await query;if(error)throw error;assistantInboxCache=data||[];
         const {data:restrictions,error:re}=await db.from('matrix_chat_restrictions').select('user_id,banned_until,reason').not('banned_until','is',null).order('banned_until',{ascending:false}).limit(100);if(re)throw re;
         const restrictionBox=document.getElementById('assistantRestrictionList');
         if(restrictionBox)restrictionBox.innerHTML='<strong>المحادثات الموقوفة</strong>'+(restrictions||[]).filter(x=>new Date(x.banned_until).getTime()>Date.now()).map(x=>'<article class="assistant-inbox-item"><strong>'+safeText(x.user_id.slice(0,8))+'…</strong><small>حتى '+new Date(x.banned_until).toLocaleString('ar-EG')+' • '+safeText(x.reason||'')+'</small><button class="btn btn-ghost btn-small" onclick="clearAssistantMute(this.dataset.userId)" data-user-id="'+safeText(x.user_id)+'">فك الإيقاف</button></article>').join('')||'<div class="empty">لا توجد محادثات موقوفة حاليًا.</div>';
         renderAssistantInboxList();const pending=assistantInboxCache.filter(x=>x.status==='pending'||x.status==='in_review').length;
-        summary.textContent=(assistantTrashMode?'سلة المهملات: ':'المحادثات في الوارد: ')+assistantInboxCache.length+' — تحتاج مراجعة: '+pending;
-        document.getElementById('assistantInboxMode')?.classList.toggle('active',!assistantTrashMode);document.getElementById('assistantTrashMode')?.classList.toggle('active',assistantTrashMode);
+        const adminEnglish=window.matrixLanguage==='en';
+        summary.textContent=(assistantTrashMode?(adminEnglish?'Trash: ':'سلة المهملات: '):assistantHistoryMode?(adminEnglish?'Saved conversation history: ':'سجل المحادثات المحفوظة: '):(adminEnglish?'Inbox conversations: ':'المحادثات في الوارد: '))+assistantInboxCache.length+(assistantHistoryMode?(adminEnglish?' — retained by administration even after student clear.':' — محفوظة لدى الإدارة حتى لو مسح الطالب سجله.'):(adminEnglish?' — needs review: ':' — تحتاج مراجعة: ')+pending);
+        document.getElementById('assistantInboxMode')?.classList.toggle('active',!assistantTrashMode&&!assistantHistoryMode);document.getElementById('assistantTrashMode')?.classList.toggle('active',assistantTrashMode);document.getElementById('assistantHistoryMode')?.classList.toggle('active',assistantHistoryMode);
         if(assistantSelectedThread&&!assistantInboxCache.some(x=>x.id===assistantSelectedThread))assistantSelectedThread=null;
       }catch(error){box.innerHTML='<div class="error-msg">تعذر تحميل المحادثات: '+safeText(error.message||'خطأ غير معروف')+'</div>';summary.textContent='تعذر تحميل البيانات.';}
       finally{if(button){button.disabled=false;button.textContent='↻ تحديث';}}
@@ -1971,13 +1986,14 @@ https://...
     function renderAssistantInboxList(){
       const box=document.getElementById('assistantInboxList');if(!box)return;const term=(document.getElementById('assistantInboxSearch')?.value||'').trim().toLowerCase();
       const filtered=assistantInboxCache.filter(x=>!term||(x.title||'').toLowerCase().includes(term)||x.user_id.toLowerCase().includes(term));
-      box.innerHTML=filtered.length?filtered.map(item=>'<button type="button" class="assistant-inbox-item '+(assistantSelectedThread===item.id?'active':'')+'" onclick="openAssistantThread(\''+item.id+'\')"><strong>'+safeText(item.title||'محادثة بدون عنوان')+'</strong><small>طالب: '+safeText(item.user_id.slice(0,8))+'… • '+new Date(item.updated_at||item.created_at).toLocaleString('ar-EG')+'</small><span class="assistant-status">'+safeText(assistantStatusLabel(item.status))+'</span></button>').join(''):'<div class="empty">'+(assistantTrashMode?'سلة المهملات فارغة.':'لا توجد محادثات تطابق البحث.')+'</div>';
+      box.innerHTML=filtered.length?filtered.map(item=>'<button type="button" class="assistant-inbox-item '+(assistantSelectedThread===item.id?'active':'')+'" onclick="openAssistantThread(\''+item.id+'\')"><strong>'+safeText(item.title||'محادثة بدون عنوان')+'</strong><small>طالب: '+safeText(item.user_id.slice(0,8))+'… • '+new Date(item.updated_at||item.created_at).toLocaleString('ar-EG')+(item.student_hidden_at?(window.matrixLanguage==='en'?' • Student cleared history':' • الطالب مسح سجله'):'')+'</small><span class="assistant-status">'+safeText(assistantStatusLabel(item.status))+'</span></button>').join(''):'<div class="empty">'+(assistantTrashMode?'سلة المهملات فارغة.':'لا توجد محادثات تطابق البحث.')+'</div>';
     }
-    async function toggleAssistantTrash(showTrash){if(!ensureAdmin())return;assistantTrashMode=!!showTrash;assistantSelectedThread=null;const d=document.getElementById('assistantThreadDetail');if(d)d.innerHTML='<div class="empty">اختار محادثة لعرض تفاصيلها.</div>';await loadAssistantInbox();}
+    async function toggleAssistantTrash(showTrash){if(!ensureAdmin())return;assistantTrashMode=!!showTrash;assistantHistoryMode=false;assistantSelectedThread=null;const d=document.getElementById('assistantThreadDetail');if(d)d.innerHTML='<div class="empty">اختار محادثة لعرض تفاصيلها.</div>';await loadAssistantInbox();}
+    async function toggleAssistantHistory(){if(!ensureAdmin())return;assistantHistoryMode=true;assistantTrashMode=false;assistantSelectedThread=null;const d=document.getElementById('assistantThreadDetail');if(d)d.innerHTML='<div class="empty">اختار محادثة محفوظة لعرضها.</div>';await loadAssistantInbox();}
     async function clearAssistantHistory(){
-      if(!ensureAdmin()||assistantTrashMode)return;if(!assistantInboxCache.length){alert('لا توجد محادثات في الوارد لنقلها.');return;}
+      if(!ensureAdmin()||assistantTrashMode||assistantHistoryMode)return;if(!assistantInboxCache.length){alert('لا توجد محادثات في الوارد لنقلها.');return;}
       if(!confirm('هننقل كل محادثات الوارد إلى سلة المهملات. تقدر تستعيدها أو تحذفها نهائيًا لاحقًا. نكمل؟'))return;
-      try{const {error}=await db.from('matrix_support_threads').update({deleted_at:new Date().toISOString()}).is('deleted_at',null);if(error)throw error;assistantSelectedThread=null;document.getElementById('assistantThreadDetail').innerHTML='<div class="empty">تم نقل سجل الوارد إلى سلة المهملات.</div>';await loadAssistantInbox();alert('تم نقل المحادثات إلى سلة المهملات.');}catch(error){alert('تعذر مسح السجل: '+(error.message||'حاول مرة أخرى.'));}
+      try{const {error}=await db.from('matrix_support_threads').update({deleted_at:new Date().toISOString()}).is('deleted_at',null).neq('status','conversation');if(error)throw error;assistantSelectedThread=null;document.getElementById('assistantThreadDetail').innerHTML='<div class="empty">تم نقل سجل الوارد إلى سلة المهملات.</div>';await loadAssistantInbox();alert('تم نقل المحادثات إلى سلة المهملات.');}catch(error){alert('تعذر مسح السجل: '+(error.message||'حاول مرة أخرى.'));}
     }
     async function softDeleteAssistantThread(id){if(!ensureAdmin()||!id||!confirm('نقل المحادثة إلى سلة المهملات؟'))return;try{const {error}=await db.from('matrix_support_threads').update({deleted_at:new Date().toISOString()}).eq('id',id);if(error)throw error;assistantSelectedThread=null;await loadAssistantInbox();document.getElementById('assistantThreadDetail').innerHTML='<div class="empty">تم نقل المحادثة إلى سلة المهملات.</div>';}catch(error){alert('تعذر نقل المحادثة: '+(error.message||'حاول مرة أخرى.'));}}
     async function restoreAssistantThread(id){if(!ensureAdmin()||!id)return;try{const {error}=await db.from('matrix_support_threads').update({deleted_at:null}).eq('id',id);if(error)throw error;assistantSelectedThread=null;await loadAssistantInbox();document.getElementById('assistantThreadDetail').innerHTML='<div class="success-msg">تمت استعادة المحادثة إلى الوارد.</div>';}catch(error){alert('تعذرت الاستعادة: '+(error.message||'حاول مرة أخرى.'));}}
@@ -1990,9 +2006,9 @@ https://...
         const {data:restriction,error:re}=await db.from('matrix_chat_restrictions').select('banned_until,reason').eq('user_id',thread.user_id).maybeSingle();if(re)throw re;
         const active=restriction?.banned_until&&new Date(restriction.banned_until).getTime()>Date.now();
         const trash=assistantTrashMode?'<button class="btn btn-ghost btn-small" onclick="restoreAssistantThread(\''+id+'\')">↶ استعادة</button><button class="btn btn-ghost btn-small" onclick="permanentlyDeleteAssistantThread(\''+id+'\')">حذف نهائي</button>':'<button class="btn btn-ghost btn-small" onclick="softDeleteAssistantThread(\''+id+'\')">🗑️ نقل لسلة المهملات</button>';
-        const workflow=assistantTrashMode?'':'<button class="btn btn-ghost btn-small" onclick="updateAssistantThreadStatus(\''+id+'\',\'in_review\')">قيد المراجعة</button><button class="btn btn-ghost btn-small" onclick="updateAssistantThreadStatus(\''+id+'\',\'approved\')">موافقة</button><button class="btn btn-ghost btn-small" onclick="updateAssistantThreadStatus(\''+id+'\',\'rejected\')">رفض</button><button class="btn btn-ghost btn-small" onclick="updateAssistantThreadStatus(\''+id+'\',\'closed\')">إغلاق</button>';
-        const moderation=assistantTrashMode?'':'<div class="assistant-admin-actions"><button class="btn btn-ghost btn-small" onclick="setAssistantMute(\''+thread.user_id+'\',1)">إيقاف ساعة</button><button class="btn btn-ghost btn-small" onclick="clearAssistantMute(\''+thread.user_id+'\')">فك الإيقاف</button><button class="btn btn-ghost btn-small" onclick="copyAssistantThread()">نسخ المحادثة</button></div>';
-        detail.innerHTML='<div class="manage-hub-head"><div><strong>'+safeText(thread.title||'محادثة الطالب')+'</strong><small>'+safeText(thread.user_id)+'</small></div><span class="assistant-status">'+safeText(assistantStatusLabel(thread.status))+'</span></div><div class="assistant-admin-actions">'+workflow+trash+'</div><div class="assistant-detail-meta">'+(active?'المحادثة موقوفة حتى '+new Date(restriction.banned_until).toLocaleString('ar-EG')+' — '+safeText(restriction.reason||''):'المحادثة غير موقوفة')+'</div>'+moderation+'<div class="assistant-detail-messages">'+(data||[]).map(msg=>'<article class="assistant-detail-message"><strong>'+(msg.sender_role==='admin'?'الإدارة':msg.sender_role==='assistant'?'مساعد MATRIX':'الطالب')+'</strong><div>'+formatAssistantText(msg.body)+'</div><small>'+new Date(msg.created_at).toLocaleString('ar-EG')+'</small></article>').join('')+'</div>'+(assistantTrashMode?'':'<label class="field-label" for="assistantAdminReply">رد الإدارة للطالب</label><textarea class="field" id="assistantAdminReply" rows="3" maxlength="1800" placeholder="اكتب ردًا مختصرًا وواضحًا..."></textarea><button class="btn btn-red btn-small" onclick="sendAssistantAdminReply(\''+id+'\')">إرسال الرد</button>');
+        const workflow=(assistantTrashMode||assistantHistoryMode)?'':'<button class="btn btn-ghost btn-small" onclick="updateAssistantThreadStatus(\''+id+'\',\'in_review\')">قيد المراجعة</button><button class="btn btn-ghost btn-small" onclick="updateAssistantThreadStatus(\''+id+'\',\'approved\')">موافقة</button><button class="btn btn-ghost btn-small" onclick="updateAssistantThreadStatus(\''+id+'\',\'rejected\')">رفض</button><button class="btn btn-ghost btn-small" onclick="updateAssistantThreadStatus(\''+id+'\',\'closed\')">إغلاق</button>';
+        const moderation=assistantTrashMode?'':assistantHistoryMode?'<div class="assistant-detail-meta">هذه محادثة محفوظة لدى الإدارة. مسح الطالب لسجله لا يحذف هذه النسخة.</div><div class="assistant-admin-actions"><button class="btn btn-ghost btn-small" onclick="copyAssistantThread()">نسخ المحادثة</button></div>':'<div class="assistant-admin-actions"><button class="btn btn-ghost btn-small" onclick="setAssistantMute(\''+thread.user_id+'\',1)">إيقاف ساعة</button><button class="btn btn-ghost btn-small" onclick="clearAssistantMute(\''+thread.user_id+'\')">فك الإيقاف</button><button class="btn btn-ghost btn-small" onclick="copyAssistantThread()">نسخ المحادثة</button></div>';
+        detail.innerHTML='<div class="manage-hub-head"><div><strong>'+safeText(thread.title||'محادثة الطالب')+'</strong><small>'+safeText(thread.user_id)+'</small></div><span class="assistant-status">'+safeText(assistantStatusLabel(thread.status))+'</span></div><div class="assistant-admin-actions">'+workflow+trash+'</div><div class="assistant-detail-meta">'+(active?'المحادثة موقوفة حتى '+new Date(restriction.banned_until).toLocaleString('ar-EG')+' — '+safeText(restriction.reason||''):'المحادثة غير موقوفة')+'</div>'+moderation+'<div class="assistant-detail-messages">'+(data||[]).map(msg=>'<article class="assistant-detail-message"><strong>'+(msg.sender_role==='admin'?'الإدارة':msg.sender_role==='assistant'?'مساعد MATRIX':'الطالب')+'</strong><div>'+formatAssistantText(msg.body)+'</div><small>'+new Date(msg.created_at).toLocaleString('ar-EG')+'</small></article>').join('')+'</div>'+((assistantTrashMode||assistantHistoryMode)?'':'<label class="field-label" for="assistantAdminReply">رد الإدارة للطالب</label><textarea class="field" id="assistantAdminReply" rows="3" maxlength="1800" placeholder="اكتب ردًا مختصرًا وواضحًا..."></textarea><button class="btn btn-red btn-small" onclick="sendAssistantAdminReply(\''+id+'\')">إرسال الرد</button>');
         renderAssistantInboxList();
       }catch(error){detail.innerHTML='<div class="error-msg">تعذر فتح المحادثة: '+safeText(error.message||'خطأ غير معروف')+'</div>';}
     }
@@ -2394,7 +2410,18 @@ if ('serviceWorker' in navigator) {
     'سجل محادثاتك':'Your conversations',
     'محادثة جديدة':'New conversation',
     'سجل المحادثات':'Conversation history',
-    'مسح السجل':'Clear history',
+    'مسح السجل':'Clear History',
+    '🗑️ مسح السجل':'🗑️ Clear History',
+    'مسح سجل المحادثات':'Clear conversation history',
+    'سجل المحادثات المحفوظة':'Saved conversation history',
+    'الطالب مسح سجله':'Student cleared their history',
+    'سلة المهملات فارغة.':'Trash is empty.',
+    'لا توجد محادثات تطابق البحث.':'No conversations match your search.',
+    'هذه محادثة محفوظة لدى الإدارة. مسح الطالب لسجله لا يحذف هذه النسخة.':'This conversation is retained by MATRIX administration. Clearing the student history does not delete this copy.',
+    'مسح سجل الوارد':'Clear inbox history',
+    'الوارد':'Inbox',
+    'سلة المهملات':'Trash',
+    '🗂️ سجل المحادثات':'🗂️ Conversation history',
     'جارٍ المسح...':'Clearing...',
     'تثبيت MATRIX':'Install MATRIX',
     'تثبيت كتطبيق مستقل':'Install as an app',
