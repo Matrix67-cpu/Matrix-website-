@@ -1081,7 +1081,7 @@ https://...
       </div>
       <div class="admin-view" id="admin-assistant">
         <div class="admin-top"><div><h3 style="margin:0 0 5px">صندوق مساعد MATRIX</h3><p>تابع المحادثات، ورد على المهم، وانقل المنتهي إلى سلة المهملات. الردود السهلة يتولاها المساعد تلقائيًا.</p></div><button class="btn btn-red btn-small" id="refreshAssistantInbox" onclick="loadAssistantInbox()">↻ تحديث</button></div>
-        <div class="assistant-admin-tools"><button class="btn btn-ghost btn-small" id="assistantInboxMode" onclick="toggleAssistantTrash(false)">📥 الوارد</button><button class="btn btn-ghost btn-small" id="assistantHistoryMode" onclick="toggleAssistantHistory()">🗂️ سجل المحادثات</button><button class="btn btn-ghost btn-small" id="assistantTrashMode" onclick="toggleAssistantTrash(true)">🗑️ سلة المهملات</button><input class="field" id="assistantInboxSearch" placeholder="ابحث باسم المحادثة أو معرّف الطالب..." oninput="renderAssistantInboxList()"><button class="btn btn-ghost btn-small" onclick="clearAssistantHistory()">مسح سجل الوارد</button></div>
+        <div class="assistant-admin-tools"><button class="btn btn-ghost btn-small" id="assistantInboxMode" onclick="toggleAssistantTrash(false)">📥 الوارد</button><button class="btn btn-ghost btn-small" id="assistantHistoryMode" onclick="toggleAssistantHistory()">🗂️ سجل المحادثات</button><button class="btn btn-ghost btn-small" id="assistantTrashMode" onclick="toggleAssistantTrash(true)">🗑️ سلة المهملات</button><input class="field" id="assistantInboxSearch" placeholder="ابحث باسم المحادثة أو معرّف الطالب..." oninput="renderAssistantInboxList()"><button class="btn btn-ghost btn-small" onclick="clearAssistantHistory()">مسح سجل الوارد</button><button class="btn btn-ghost btn-small" id="assistantBulkDeleteButton" style="display:none" onclick="permanentlyDeleteAssistantBatch()">حذف كل الأرشيف نهائيًا</button></div>
         <div id="assistantInboxSummary" class="hint">جارٍ تحميل صندوق الرسائل...</div>
         <div class="assistant-admin-layout"><div><div id="assistantInboxList" class="assistant-inbox-list"><div class="empty">جارٍ التحميل...</div></div><div id="assistantRestrictionList" class="assistant-inbox-list" style="margin-top:14px"></div></div><div id="assistantThreadDetail" class="assistant-thread-detail"><div class="empty">اختار محادثة لعرض تفاصيلها.</div></div></div>
       </div>
@@ -2155,7 +2155,7 @@ https://...
         if(assistantTrashMode)query=query.not('deleted_at','is',null);
         else if(assistantHistoryMode)query=query.is('deleted_at',null).eq('status','conversation');
         else query=query.is('deleted_at',null).neq('status','conversation');
-        const {data,error}=await query;if(error)throw error;assistantInboxCache=data||[];
+        const {data,error}=await query;if(error)throw error;assistantInboxCache=data||[];const bulkButton=document.getElementById('assistantBulkDeleteButton');if(bulkButton){bulkButton.style.display=(assistantTrashMode||assistantHistoryMode)?'inline-flex':'none';bulkButton.textContent=assistantTrashMode?'حذف كل سلة المهملات نهائيًا':'حذف كل الأرشيف نهائيًا';}
         const {data:restrictions,error:re}=await db.from('matrix_chat_restrictions').select('user_id,banned_until,reason').not('banned_until','is',null).order('banned_until',{ascending:false}).limit(100);if(re)throw re;
         const restrictionBox=document.getElementById('assistantRestrictionList');
         if(restrictionBox)restrictionBox.innerHTML='<strong>المحادثات الموقوفة</strong>'+(restrictions||[]).filter(x=>new Date(x.banned_until).getTime()>Date.now()).map(x=>'<article class="assistant-inbox-item"><strong>'+safeText(x.user_id.slice(0,8))+'…</strong><small>حتى '+new Date(x.banned_until).toLocaleString('ar-EG')+' • '+safeText(x.reason||'')+'</small><button class="btn btn-ghost btn-small" onclick="clearAssistantMute(this.dataset.userId)" data-user-id="'+safeText(x.user_id)+'">فك الإيقاف</button></article>').join('')||'<div class="empty">لا توجد محادثات موقوفة حاليًا.</div>';
@@ -2181,6 +2181,21 @@ https://...
     }
     async function softDeleteAssistantThread(id){if(!ensureAdmin()||!id||!confirm('نقل المحادثة إلى سلة المهملات؟'))return;try{const {error}=await db.from('matrix_support_threads').update({deleted_at:new Date().toISOString()}).eq('id',id);if(error)throw error;assistantSelectedThread=null;await loadAssistantInbox();document.getElementById('assistantThreadDetail').innerHTML='<div class="empty">تم نقل المحادثة إلى سلة المهملات.</div>';}catch(error){alert('تعذر نقل المحادثة: '+(error.message||'حاول مرة أخرى.'));}}
     async function restoreAssistantThread(id){if(!ensureAdmin()||!id)return;try{const {error}=await db.from('matrix_support_threads').update({deleted_at:null}).eq('id',id);if(error)throw error;assistantSelectedThread=null;await loadAssistantInbox();document.getElementById('assistantThreadDetail').innerHTML='<div class="success-msg">تمت استعادة المحادثة إلى الوارد.</div>';}catch(error){alert('تعذرت الاستعادة: '+(error.message||'حاول مرة أخرى.'));}}
+    async function permanentlyDeleteAssistantBatch(){
+      if(!ensureAdmin()||(!assistantTrashMode&&!assistantHistoryMode))return;
+      const inTrash=assistantTrashMode,label=inTrash?'كل محادثات سلة المهملات ورسائلها':'كل محادثات الأرشيف ورسائلها';
+      let countQuery=db.from('matrix_support_threads').select('id',{count:'exact',head:true});
+      countQuery=inTrash?countQuery.not('deleted_at','is',null):countQuery.is('deleted_at',null).eq('status','conversation');
+      const {count,error:countError}=await countQuery;if(countError){alert('تعذر معرفة عدد المحادثات: '+(countError.message||'حاول مرة أخرى.'));return;}
+      if(!count){alert('لا توجد محادثات للحذف في هذا القسم.');return;}
+      if(!confirm('تنبيه: سيتم حذف '+count+' محادثة نهائيًا مع جميع رسائلها. لا يمكن التراجع عن هذه الخطوة. هل تريد المتابعة؟'))return;
+      if(prompt('للتأكيد اكتب: حذف نهائي')!=='حذف نهائي')return;
+      let deletion=db.from('matrix_support_threads').delete();
+      deletion=inTrash?deletion.not('deleted_at','is',null):deletion.is('deleted_at',null).eq('status','conversation');
+      const {error}=await deletion;if(error){alert('تعذر الحذف الجماعي: '+(error.message||'حاول مرة أخرى.'));return;}
+      assistantSelectedThread=null;assistantSelectedMessages=[];const detail=document.getElementById('assistantThreadDetail');if(detail)detail.innerHTML='<div class="success-msg">تم الحذف الجماعي بنجاح.</div>';
+      await loadAssistantInbox();alert('تم حذف '+count+' محادثة ورسائلها نهائيًا.');
+    }
     async function permanentlyDeleteAssistantThread(id){if(!ensureAdmin()||!id||!confirm('حذف نهائي؟ سيتم حذف المحادثة ورسائلها ولا يمكن التراجع عن ذلك.'))return;try{const {error}=await db.from('matrix_support_threads').delete().eq('id',id);if(error)throw error;assistantSelectedThread=null;await loadAssistantInbox();document.getElementById('assistantThreadDetail').innerHTML='<div class="success-msg">تم حذف المحادثة نهائيًا.</div>';}catch(error){alert('تعذر الحذف النهائي: '+(error.message||'حاول مرة أخرى.'));}}
     function assistantStatusLabel(status){return ({conversation:'محادثة محفوظة',pending:'بانتظار المراجعة',in_review:'قيد المراجعة',approved:'تمت الموافقة',rejected:'مرفوض',closed:'مغلق'})[status]||status;}
     async function openAssistantThread(id){
