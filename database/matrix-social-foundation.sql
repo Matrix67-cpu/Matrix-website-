@@ -618,3 +618,28 @@ revoke all on function private.matrix_social_dm_touch_thread() from public,anon,
 drop trigger if exists matrix_social_dm_touch_thread_after_insert on public.matrix_social_dm_messages;
 create trigger matrix_social_dm_touch_thread_after_insert after insert on public.matrix_social_dm_messages
 for each row execute function private.matrix_social_dm_touch_thread();
+
+
+alter table public.matrix_social_messages add column if not exists pinned_at timestamptz;
+alter table public.matrix_social_dm_messages add column if not exists pinned_at timestamptz;
+
+create table if not exists public.matrix_social_dm_reactions (
+ message_id uuid not null references public.matrix_social_dm_messages(id) on delete cascade,
+ user_id uuid not null references public.profiles(id) on delete cascade,
+ emoji text not null check(char_length(emoji) between 1 and 16),
+ created_at timestamptz not null default now(),
+ primary key(message_id,user_id,emoji)
+);
+alter table public.matrix_social_dm_reactions enable row level security;
+grant select,insert,update,delete on public.matrix_social_dm_reactions to authenticated;
+drop policy if exists matrix_social_dm_reactions_read on public.matrix_social_dm_reactions;
+create policy matrix_social_dm_reactions_read on public.matrix_social_dm_reactions
+for select to authenticated using (
+ exists(select 1 from public.matrix_social_dm_messages m where m.id=message_id and (select private.is_matrix_social_dm_member(m.thread_id)))
+);
+drop policy if exists matrix_social_dm_reactions_manage on public.matrix_social_dm_reactions;
+create policy matrix_social_dm_reactions_manage on public.matrix_social_dm_reactions
+for all to authenticated using (user_id=(select auth.uid()))
+with check (user_id=(select auth.uid()) and exists(
+ select 1 from public.matrix_social_dm_messages m where m.id=message_id and (select private.is_matrix_social_dm_member(m.thread_id))
+));
