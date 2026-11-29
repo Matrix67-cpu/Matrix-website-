@@ -1901,33 +1901,30 @@ https://...
       if(assistantBusy||!currentUser||currentRole!=='student')return;
       const english=window.matrixLanguage==='en';
       const confirmMessage=english
-        ?'Clear your conversation history from this account? The original conversations and messages will remain available to MATRIX administration. Requests sent to the administration will not be cleared.'
-        :'مسح سجل محادثاتك من حسابك؟ ستظل المحادثات والرسائل الأصلية محفوظة لدى إدارة MATRIX، ولن يتم مسح الطلبات المرسلة للإدارة.';
+        ?'Clear all conversations and requests from your student account? They will disappear from your history, but the original records and messages will remain available to MATRIX administration.'
+        :'مسح كل المحادثات والطلبات من سجل حسابك؟ ستختفي من عندك، لكن النسخة الأصلية والرسائل ستظل محفوظة لدى إدارة MATRIX.';
       if(!confirm(confirmMessage))return;
       const button=document.querySelector('.assistant-history-buttons button[onclick="clearStudentAssistantHistory()"]');
-      if(button){button.disabled=true;button.textContent=english?'🗑️ Clearing...':'🗑️ جارٍ المسح...';}
+      if(button){button.disabled=true;button.textContent='Clearing...';}
       try{
-        let preserveTicket=false;
-        if(assistantThreadId){
-          const {data:activeThread,error:activeThreadError}=await db.from('matrix_support_threads').select('status').eq('id',assistantThreadId).eq('user_id',currentUser.id).is('deleted_at',null).maybeSingle();
-          if(activeThreadError)throw activeThreadError;
-          preserveTicket=!!activeThread&&activeThread.status!=='conversation';
-        }
         const {data,error}=await db.functions.invoke('matrix-assistant',{body:{action:'clear_history'}});
-        if(error)throw error;if(data?.error)throw new Error(data.error);
-        assistantOwnerId=currentUser.id;
-        if(!preserveTicket){
-          assistantThreadId=null;assistantShownReplyIds.clear();
-          const box=document.getElementById('matrixAssistantMessages');
-          if(box)box.innerHTML='<div class="assistant-bubble bot"><span>'+(english?'Your history was cleared from this account. You can start a new conversation anytime 👋':'تم مسح سجلّك من حسابك. ابدأ محادثة جديدة وقت ما تحب 👋')+'</span></div>';
-        }
+        if(error)throw error;
+        if(data?.error)throw new Error(data.error);
+        assistantThreadId=null;assistantOwnerId=currentUser.id;assistantShownReplyIds.clear();
+        const box=document.getElementById('matrixAssistantMessages');
+        if(box)box.innerHTML='<div class="assistant-bubble bot"><span>'+(english?'Your history is now empty. Start a new conversation anytime 👋':'سجلّك أصبح فارغًا. ابدأ محادثة جديدة وقت ما تحب 👋')+'</span></div>';
         const status=document.getElementById('matrixAssistantStatus');
-        if(status)status.textContent=english?'Cleared '+(data?.cleared_count||0)+' conversations from your account. Admin records are preserved.'+(preserveTicket?' Your active request remains available.':''):'تم مسح '+(data?.cleared_count||0)+' محادثة من حسابك، مع الاحتفاظ بسجل الإدارة.'+(preserveTicket?' وطلبك الحالي ما زال محفوظًا.':'');
+        if(status)status.textContent=english
+          ?'Cleared '+(data?.cleared_count||0)+' records from your account. All original admin records are preserved.'
+          :'تم إخفاء '+(data?.cleared_count||0)+' سجل من حسابك، مع الاحتفاظ بكل النسخ الأصلية لدى الإدارة.';
         const list=document.getElementById('matrixAssistantThreadList');
-        if(list&&!preserveTicket)list.innerHTML='<div class="hint">'+(english?'No active conversations. Start a new one.':'لا توجد محادثات نشطة. ابدأ محادثة جديدة.')+'</div>';
-        void loadStudentAssistantThreads(true);
-      }catch(error){alert((english?'Could not clear history: ':'تعذر مسح السجل: ')+(error.message|| (english?'Please try again.':'حاول مرة أخرى.')));}
-      finally{if(button){button.disabled=false;button.textContent=window.matrixLanguage==='en'?'🗑️ Clear History':'🗑️ مسح السجل';}}
+        if(list)list.innerHTML='<div class="hint">'+(english?'Your history is empty. Start a new conversation.':'سجل المحادثات فارغ. ابدأ محادثة جديدة.')+'</div>';
+        await loadStudentAssistantThreads(true);
+      }catch(error){
+        alert((english?'Could not clear history: ':'تعذر مسح السجل: ')+(error.message||(english?'Please try again.':'حاول مرة أخرى.')));
+      }finally{
+        if(button){button.disabled=false;button.textContent='Clear History';}
+      }
     }
     async function openStudentAssistantThread(id){
       if(!currentUser||!id)return;
@@ -2493,10 +2490,10 @@ if ('serviceWorker' in navigator) {
     <div class="overlay" id="matrixAssistantOverlay" role="dialog" aria-modal="true" aria-labelledby="matrixAssistantTitle">
       <div class="dialog wide assistant-dialog">
         <div class="dialog-head"><div class="assistant-heading"><span class="assistant-avatar" aria-hidden="true">🤖</span><div><h2 id="matrixAssistantTitle">مساعد MATRIX</h2><small>موجود لمساعدتك في المنصة</small></div></div><button class="close" onclick="closeOverlay('matrixAssistantOverlay')" aria-label="إغلاق">×</button></div>
-        <div class="assistant-notice">محادثاتك محفوظة في حسابك وتقدر ترجع لها في أي وقت. الطلبات التي تحتاج تدخل الإدارة تصل لصندوق المراجعة. لا ترسل كلمات مرور أو بيانات حساسة.</div>
+        <div class="assistant-notice">محادثاتك وطلباتك بتظهر هنا لحد ما تختار Clear History. المسح بيخفيها من حسابك فقط، والنسخ الأصلية والرسائل بتفضل محفوظة لدى إدارة MATRIX. لا ترسل كلمات مرور أو بيانات حساسة.</div>
         <div class="assistant-workspace">
-          <aside class="assistant-history-panel"><div class="assistant-history-actions"><strong>سجل المحادثات</strong><div class="assistant-history-buttons"><button type="button" class="btn btn-ghost btn-small" onclick="clearStudentAssistantHistory()" title="مسح سجل المحادثات" aria-label="مسح سجل المحادثات">🗑️ مسح السجل</button><button type="button" class="btn btn-red btn-small" onclick="newMatrixAssistantConversation()" title="بدء محادثة جديدة">＋ جديد</button></div></div>
-            <div id="matrixAssistantThreadList" class="assistant-thread-list" aria-label="المحادثات السابقة"><div class="hint">جارٍ تحميل محادثاتك...</div></div><p class="hint" style="margin:0">محادثاتك محفوظة وخاصة بحسابك.</p></aside>
+          <aside class="assistant-history-panel"><div class="assistant-history-actions"><strong>سجل المحادثات</strong><div class="assistant-history-buttons"><button type="button" class="btn btn-ghost btn-small" onclick="clearStudentAssistantHistory()" title="Clear History" aria-label="Clear History">Clear History</button><button type="button" class="btn btn-red btn-small" onclick="newMatrixAssistantConversation()" title="بدء محادثة جديدة">＋ جديد</button></div></div>
+            <div id="matrixAssistantThreadList" class="assistant-thread-list" aria-label="المحادثات السابقة"><div class="hint">جارٍ تحميل محادثاتك...</div></div><p class="hint" style="margin:0">تقدر تخفي كل سجلك من حسابك في أي وقت باستخدام Clear History.</p></aside>
           <section class="assistant-conversation-panel"><div class="assistant-toolbar"><strong>المحادثة الحالية</strong><span class="assistant-detail-meta">اسأل براحتك</span></div>
             <div id="matrixAssistantMessages" class="assistant-chat-messages" aria-live="polite"><div class="assistant-bubble bot"><span>أهلًا بيك 👋 اسألني عن استخدام MATRIX أو أي سؤال بسيط، ولو احتجت تدخل الإدارة هحوّل رسالتك ليها.</span></div></div>
             <form class="assistant-chat-form" onsubmit="event.preventDefault();sendMatrixAssistantMessage()"><textarea id="matrixAssistantInput" class="field" rows="2" maxlength="1800" placeholder="اكتب رسالتك هنا..." aria-label="رسالتك للمساعد"></textarea><button class="btn btn-red" id="matrixAssistantSend" type="submit">إرسال</button></form>
