@@ -718,11 +718,11 @@ button,a{touch-action:manipulation}
 
 <style id="matrix-mobile-chat-scroll-polish">
 /* Native, reliable touch scrolling in the assistant on mobile. */
-#matrixAssistantOverlay .assistant-dialog{min-height:0;overflow-x:hidden;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior-y:contain;touch-action:pan-y pinch-zoom;}
+#matrixAssistantOverlay .assistant-dialog{min-height:0;overflow-x:hidden;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior-y:contain;touch-action:pan-x pan-y pinch-zoom;}
 #matrixAssistantOverlay .assistant-workspace{min-height:0;}
 #matrixAssistantOverlay .assistant-conversation-panel{min-height:0;}
-#matrixAssistantOverlay .assistant-chat-messages{min-height:210px;max-height:52dvh;overflow-x:hidden;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior-y:contain;touch-action:pan-y pinch-zoom;scrollbar-gutter:stable;}
-#matrixAssistantOverlay .assistant-thread-list,#matrixAssistantOverlay .assistant-detail-messages{ -webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y pinch-zoom;}
+#matrixAssistantOverlay .assistant-chat-messages{min-height:210px;max-height:52dvh;overflow-x:hidden;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior-y:contain;touch-action:pan-x pan-y pinch-zoom;scrollbar-gutter:stable;}
+#matrixAssistantOverlay .assistant-thread-list,#matrixAssistantOverlay .assistant-detail-messages{ -webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-x pan-y pinch-zoom;}
 @media(max-width:650px){
   #matrixAssistantOverlay .assistant-dialog{max-height:calc(100dvh - 20px);}
   #matrixAssistantOverlay .assistant-chat-messages{max-height:52dvh;}
@@ -739,7 +739,7 @@ body{overscroll-behavior-y:auto}
   overflow-y:auto!important;
   -webkit-overflow-scrolling:touch;
   overscroll-behavior-y:auto;
-  touch-action:pan-y pinch-zoom;
+  touch-action:pan-x pan-y pinch-zoom;
   align-items:flex-start!important;
 }
 #matrixAssistantOverlay .assistant-dialog{
@@ -748,7 +748,7 @@ body{overscroll-behavior-y:auto}
   overflow:visible!important;
   overflow-x:visible!important;
   margin:12px auto;
-  touch-action:pan-y pinch-zoom;
+  touch-action:pan-x pan-y pinch-zoom;
 }
 #matrixAssistantOverlay .assistant-workspace,
 #matrixAssistantOverlay .assistant-conversation-panel{min-height:0}
@@ -759,7 +759,7 @@ body{overscroll-behavior-y:auto}
   overflow-y:auto;
   -webkit-overflow-scrolling:touch;
   overscroll-behavior-y:auto;
-  touch-action:pan-y pinch-zoom;
+  touch-action:pan-x pan-y pinch-zoom;
   scroll-behavior:smooth;
 }
 #matrixAssistantOverlay .assistant-thread-list{
