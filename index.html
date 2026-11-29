@@ -2042,7 +2042,7 @@ https://...
         const {data,error}=await db.functions.invoke('matrix-assistant',{body:{message,thread_id:assistantThreadId}});
         if(error)throw error;if(data?.error)throw new Error(data.error);
         if(data?.thread_id)assistantThreadId=data.thread_id;
-        await loadAssistantReplies();await loadStudentAssistantThreads();
+        await Promise.all([loadAssistantReplies(),loadStudentAssistantThreads()]);
         if(status)status.textContent=data?.ticket_created?'تم حفظ المحادثة وإرسالها للإدارة للمراجعة.':'تم حفظ الرسالة والرد في سجل محادثاتك.';
       }catch(error){appendAssistantBubble(error.message||'تعذر إرسال الرسالة. حاول مرة أخرى.');if(status)status.textContent='تعذر الإرسال حاليًا.';input.value=message;}
       finally{setMatrixAssistantTyping(false);assistantBusy=false;if(button){button.disabled=false;button.textContent='إرسال';}input?.focus();}
