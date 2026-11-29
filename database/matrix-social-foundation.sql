@@ -463,7 +463,7 @@ create trigger matrix_social_broadcast_message_after_change
 after insert or update on public.matrix_social_messages
 for each row execute function private.matrix_social_broadcast_message();
 
-do $
+do $body$
 begin
  if not exists(select 1 from pg_publication_tables where pubname='supabase_realtime' and schemaname='public' and tablename='matrix_social_messages') then
   alter publication supabase_realtime add table public.matrix_social_messages;
@@ -471,7 +471,7 @@ begin
  if not exists(select 1 from pg_publication_tables where pubname='supabase_realtime' and schemaname='public' and tablename='matrix_social_dm_messages') then
   alter publication supabase_realtime add table public.matrix_social_dm_messages;
  end if;
-end $$;
+end $body$;
 
 -- Private one-to-one conversations (email addresses are never exposed).
 create table if not exists public.matrix_social_dm_threads (
