@@ -1981,9 +1981,9 @@ https://...
     async function toggleAssistantTrash(showTrash){if(!ensureAdmin())return;assistantTrashMode=!!showTrash;assistantHistoryMode=false;assistantSelectedThread=null;const d=document.getElementById('assistantThreadDetail');if(d)d.innerHTML='<div class="empty">اختار محادثة لعرض تفاصيلها.</div>';await loadAssistantInbox();}
     async function toggleAssistantHistory(){if(!ensureAdmin())return;assistantHistoryMode=true;assistantTrashMode=false;assistantSelectedThread=null;const d=document.getElementById('assistantThreadDetail');if(d)d.innerHTML='<div class="empty">اختار محادثة محفوظة لعرضها.</div>';await loadAssistantInbox();}
     async function clearAssistantHistory(){
-      if(!ensureAdmin()||assistantTrashMode)return;if(!assistantInboxCache.length){alert('لا توجد محادثات في الوارد لنقلها.');return;}
+      if(!ensureAdmin()||assistantTrashMode||assistantHistoryMode)return;if(!assistantInboxCache.length){alert('لا توجد محادثات في الوارد لنقلها.');return;}
       if(!confirm('هننقل كل محادثات الوارد إلى سلة المهملات. تقدر تستعيدها أو تحذفها نهائيًا لاحقًا. نكمل؟'))return;
-      try{const {error}=await db.from('matrix_support_threads').update({deleted_at:new Date().toISOString()}).is('deleted_at',null);if(error)throw error;assistantSelectedThread=null;document.getElementById('assistantThreadDetail').innerHTML='<div class="empty">تم نقل سجل الوارد إلى سلة المهملات.</div>';await loadAssistantInbox();alert('تم نقل المحادثات إلى سلة المهملات.');}catch(error){alert('تعذر مسح السجل: '+(error.message||'حاول مرة أخرى.'));}
+      try{const {error}=await db.from('matrix_support_threads').update({deleted_at:new Date().toISOString()}).is('deleted_at',null).neq('status','conversation');if(error)throw error;assistantSelectedThread=null;document.getElementById('assistantThreadDetail').innerHTML='<div class="empty">تم نقل سجل الوارد إلى سلة المهملات.</div>';await loadAssistantInbox();alert('تم نقل المحادثات إلى سلة المهملات.');}catch(error){alert('تعذر مسح السجل: '+(error.message||'حاول مرة أخرى.'));}
     }
     async function softDeleteAssistantThread(id){if(!ensureAdmin()||!id||!confirm('نقل المحادثة إلى سلة المهملات؟'))return;try{const {error}=await db.from('matrix_support_threads').update({deleted_at:new Date().toISOString()}).eq('id',id);if(error)throw error;assistantSelectedThread=null;await loadAssistantInbox();document.getElementById('assistantThreadDetail').innerHTML='<div class="empty">تم نقل المحادثة إلى سلة المهملات.</div>';}catch(error){alert('تعذر نقل المحادثة: '+(error.message||'حاول مرة أخرى.'));}}
     async function restoreAssistantThread(id){if(!ensureAdmin()||!id)return;try{const {error}=await db.from('matrix_support_threads').update({deleted_at:null}).eq('id',id);if(error)throw error;assistantSelectedThread=null;await loadAssistantInbox();document.getElementById('assistantThreadDetail').innerHTML='<div class="success-msg">تمت استعادة المحادثة إلى الوارد.</div>';}catch(error){alert('تعذرت الاستعادة: '+(error.message||'حاول مرة أخرى.'));}}
@@ -2401,6 +2401,8 @@ if ('serviceWorker' in navigator) {
     'محادثة جديدة':'New conversation',
     'سجل المحادثات':'Conversation history',
     'مسح السجل':'Clear History',
+    '🗑️ مسح السجل':'🗑️ Clear History',
+    'مسح سجل المحادثات':'Clear conversation history',
     'سجل المحادثات المحفوظة':'Saved conversation history',
     '🗂️ سجل المحادثات':'🗂️ Conversation history',
     'جارٍ المسح...':'Clearing...',
