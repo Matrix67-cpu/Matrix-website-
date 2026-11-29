@@ -135,7 +135,7 @@ grant usage on schema private to authenticated;
 grant execute on function private.is_matrix_social_moderator() to authenticated;
 grant execute on function private.is_matrix_social_group_member(uuid) to authenticated;
 
-grant select on public.matrix_social_profiles, public.matrix_social_groups, public.matrix_social_members,
+grant usage on schema public to authenticated;\ngrant select on public.matrix_social_profiles, public.matrix_social_groups, public.matrix_social_members,
  public.matrix_social_messages, public.matrix_social_reactions, public.matrix_social_moderators,
  public.matrix_social_restrictions, public.matrix_social_reports to authenticated;
 grant insert on public.matrix_social_members, public.matrix_social_messages, public.matrix_social_reactions,
@@ -435,3 +435,111 @@ begin
   alter publication supabase_realtime add table public.matrix_social_messages;
  end if;
 end $$;
+
+-- Private one-to-one conversations (email addresses are never exposed).
+create table if not exists public.matrix_social_dm_threads (
+ id uuid primary key default gen_random_uuid(),
+ member_low uuid not null references public.profiles(id) on delete cascade,
+ member_high uuid not null references public.profiles(id) on delete cascade,
+ created_at timestamptz not null default now(),
+ last_message_at timestamptz not null default now(),
+ unique(member_low,member_high),
+ check(member_low < member_high)
+);
+create table if not exists public.matrix_social_dm_messages (
+ id uuid primary key default gen_random_uuid(),
+ thread_id uuid not null references public.matrix_social_dm_threads(id) on delete cascade,
+ sender_id uuid not null references public.profiles(id) on delete cascade,
+ body text not null default '',
+ attachment_path text,
+ attachment_name text,
+ attachment_mime text,
+ attachment_size bigint,
+ edited_at timestamptz,
+ deleted_at timestamptz,
+ created_at timestamptz not null default now(),
+ check(char_length(body)<=8000 and (char_length(btrim(body))>0 or attachment_path is not null)),
+ check(attachment_size is null or attachment_size<=52428800)
+);
+create index if not exists matrix_social_dm_messages_thread_created_idx
+ on public.matrix_social_dm_messages(thread_id,created_at desc);
+
+alter table public.matrix_social_dm_threads enable row level security;
+alter table public.matrix_social_dm_messages enable row level security;
+grant select on public.matrix_social_dm_threads,public.matrix_social_dm_messages to authenticated;
+grant insert,update on public.matrix_social_dm_messages to authenticated;
+
+create or replace function private.is_matrix_social_dm_member(p_thread_id uuid)
+returns boolean language sql stable security definer set search_path=''
+as $$
+ select exists(select 1 from public.matrix_social_dm_threads t
+ where t.id=p_thread_id and (t.member_low=(select auth.uid()) or t.member_high=(select auth.uid())));
+$$;
+revoke all on function private.is_matrix_social_dm_member(uuid) from public,anon;
+grant execute on function private.is_matrix_social_dm_member(uuid) to authenticated;
+
+drop policy if exists matrix_social_dm_threads_read on public.matrix_social_dm_threads;
+create policy matrix_social_dm_threads_read on public.matrix_social_dm_threads
+for select to authenticated using ((select private.is_matrix_social_dm_member(id)));
+drop policy if exists matrix_social_dm_messages_read on public.matrix_social_dm_messages;
+create policy matrix_social_dm_messages_read on public.matrix_social_dm_messages
+for select to authenticated using (deleted_at is null and (select private.is_matrix_social_dm_member(thread_id)));
+drop policy if exists matrix_social_dm_messages_insert on public.matrix_social_dm_messages;
+create policy matrix_social_dm_messages_insert on public.matrix_social_dm_messages
+for insert to authenticated with check (
+ sender_id=(select auth.uid()) and (select private.is_matrix_social_dm_member(thread_id))
+ and not exists(select 1 from public.matrix_social_restrictions r where r.user_id=(select auth.uid()) and (r.banned_until>now() or r.muted_until>now()))
+);
+drop policy if exists matrix_social_dm_messages_update on public.matrix_social_dm_messages;
+create policy matrix_social_dm_messages_update on public.matrix_social_dm_messages
+for update to authenticated using (
+ (sender_id=(select auth.uid()) and (select private.is_matrix_social_dm_member(thread_id))) or (select private.is_matrix_social_moderator())
+) with check (
+ (sender_id=(select auth.uid()) and (select private.is_matrix_social_dm_member(thread_id))) or (select private.is_matrix_social_moderator())
+);
+
+create or replace function public.matrix_social_start_dm(p_other_user uuid)
+returns uuid language plpgsql security definer set search_path=''
+as $$
+declare v_me uuid := (select auth.uid()); v_low uuid; v_high uuid; v_id uuid;
+begin
+ if v_me is null or p_other_user is null or p_other_user=v_me then return null; end if;
+ if not exists(select 1 from public.matrix_social_profiles where user_id=p_other_user) then return null; end if;
+ v_low:=least(v_me,p_other_user); v_high:=greatest(v_me,p_other_user);
+ insert into public.matrix_social_dm_threads(member_low,member_high)
+ values(v_low,v_high) on conflict(member_low,member_high) do nothing;
+ select id into v_id from public.matrix_social_dm_threads where member_low=v_low and member_high=v_high;
+ return v_id;
+end;
+$$;
+revoke all on function public.matrix_social_start_dm(uuid) from public,anon;
+grant execute on function public.matrix_social_start_dm(uuid) to authenticated;
+
+drop policy if exists matrix_social_realtime_read on realtime.messages;
+create policy matrix_social_realtime_read on realtime.messages
+for select to authenticated using (
+ extension in ('broadcast','presence') and (
+   (select private.is_matrix_social_moderator()) or
+   exists(select 1 from public.matrix_social_members m
+    where m.user_id=(select auth.uid()) and (select realtime.topic())='matrix-social-group:'||m.group_id::text) or
+   exists(select 1 from public.matrix_social_dm_threads d
+    where (d.member_low=(select auth.uid()) or d.member_high=(select auth.uid()))
+      and (select realtime.topic())='matrix-social-dm:'||d.id::text) or
+   (select realtime.topic())='matrix-social-presence'
+ )
+);
+
+create or replace function private.matrix_social_broadcast_dm_message()
+returns trigger language plpgsql security definer set search_path=''
+as $$
+begin
+ perform realtime.broadcast_changes('matrix-social-dm:'||new.thread_id::text,tg_op,tg_op,tg_table_name,tg_table_schema,new,old);
+ return null;
+end;
+$$;
+revoke all on function private.matrix_social_broadcast_dm_message() from public,anon,authenticated;
+drop trigger if exists matrix_social_broadcast_dm_message_after_change on public.matrix_social_dm_messages;
+create trigger matrix_social_broadcast_dm_message_after_change
+after insert or update on public.matrix_social_dm_messages
+for each row execute function private.matrix_social_broadcast_dm_message();
+
