@@ -201,9 +201,9 @@ for insert to authenticated with check (
 drop policy if exists matrix_social_messages_update on public.matrix_social_messages;
 create policy matrix_social_messages_update on public.matrix_social_messages
 for update to authenticated using (
- sender_id=(select auth.uid()) or (select private.is_matrix_social_moderator())
+ (sender_id=(select auth.uid()) and (select private.is_matrix_social_group_member(group_id))) or (select private.is_matrix_social_moderator())
 ) with check (
- sender_id=(select auth.uid()) or (select private.is_matrix_social_moderator())
+ (sender_id=(select auth.uid()) and (select private.is_matrix_social_group_member(group_id))) or (select private.is_matrix_social_moderator())
 );
 
 drop policy if exists matrix_social_reactions_read on public.matrix_social_reactions;
@@ -287,6 +287,9 @@ language plpgsql security definer set search_path=''
 as $$
 begin
  if not (select private.is_matrix_social_moderator()) then return false; end if;
+ if p_user_id = '6174e3fa-1772-4942-8118-bdf87df28e65'::uuid then return false; end if;
+ if exists(select 1 from public.matrix_social_moderators where user_id=p_user_id)
+    and (select auth.uid()) <> '6174e3fa-1772-4942-8118-bdf87df28e65'::uuid then return false; end if;
  if p_hours < 1 or p_hours > 720 or p_action not in ('ban','mute') then return false; end if;
  insert into public.matrix_social_restrictions(user_id,banned_until,muted_until,reason,updated_by,updated_at)
  values(p_user_id,
@@ -338,6 +341,7 @@ returns trigger language plpgsql security definer set search_path=''
 as $$
 declare v_count integer;
 begin
+ if (select private.is_matrix_social_moderator()) then return new; end if;
  select count(*) into v_count from public.matrix_social_messages m
  where m.sender_id=new.sender_id and m.group_id=new.group_id
    and m.body=new.body and m.created_at>now()-interval '60 seconds';
@@ -359,15 +363,7 @@ for each row execute function private.matrix_social_antispam();
 -- Private attachment bucket: 50 MiB per file; large uploads should use resumable TUS.
 insert into storage.buckets(id,name,public,file_size_limit,allowed_mime_types)
 values(
- 'matrix-social-files','matrix-social-files',false,52428800,
- array[
-  'image/*','video/*','audio/*','application/pdf',
-  'application/msword','application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-  'application/vnd.ms-excel','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-  'application/vnd.ms-powerpoint','application/vnd.openxmlformats-officedocument.presentationml.presentation',
-  'application/zip','application/x-zip-compressed','application/x-rar-compressed',
-  'application/vnd.android.package-archive','text/plain','text/csv','application/octet-stream'
- ]
+ 'matrix-social-files','matrix-social-files',false,52428800,null
 )
 on conflict(id) do update set public=false,file_size_limit=52428800,allowed_mime_types=null;
 
