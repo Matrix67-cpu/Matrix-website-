@@ -632,22 +632,25 @@ button,a{touch-action:manipulation}
 }
 
 
-    /* MATRIX cinematic intro */
-    .matrix-splash{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 45%,#25070d 0%,#09090c 58%,#050507 100%);opacity:1;visibility:visible;transition:opacity .55s ease,visibility .55s ease}
+    /* MATRIX lightning intro — independent from the installed app icon */
+    .matrix-splash{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 46%,#26070d 0%,#09090c 57%,#050507 100%);opacity:1;visibility:visible;transition:opacity .28s ease,visibility .28s ease}
     .matrix-splash.is-hidden{opacity:0;visibility:hidden;pointer-events:none}
-    .matrix-splash-inner{display:grid;justify-items:center;gap:13px;transform:translateY(0);animation:matrixSplashIn .8s cubic-bezier(.2,.8,.2,1) both}
-    .matrix-splash-mark{width:clamp(210px,62vw,330px);height:auto;display:block;border-radius:22px;filter:drop-shadow(0 0 24px #ed102b66);animation:matrixLogoFloat 2.8s ease-in-out infinite}
-    .matrix-splash-mark{object-fit:contain}
-    .matrix-splash-word{font-size:clamp(1.7rem,7vw,2.45rem);font-weight:900;letter-spacing:.34em;color:#f7f7f8;direction:ltr;text-indent:.34em;opacity:0;transform:translateY(8px);animation:matrixWordIn .55s ease .72s forwards}
-    .matrix-splash-line{width:62px;height:3px;border-radius:5px;background:linear-gradient(90deg,transparent,#ed102b,transparent);opacity:0;animation:matrixWordIn .5s ease 1s forwards}
-    @keyframes matrixLogoFloat{0%,100%{transform:translateY(0) scale(1);filter:drop-shadow(0 0 18px #ed102b44)}50%{transform:translateY(-7px) scale(1.025);filter:drop-shadow(0 0 30px #ed102b88)}}
-    @keyframes matrixWordIn{to{opacity:1;transform:translateY(0)}}
-    @keyframes matrixSplashIn{from{opacity:0;transform:scale(.94)}to{opacity:1;transform:scale(1)}}
-    @media(prefers-reduced-motion:reduce){.matrix-splash,.matrix-splash-inner,.matrix-splash-mark,.matrix-splash-word,.matrix-splash-line{animation:none!important;transition:none!important}.matrix-splash-mark{transform:none}.matrix-splash-word,.matrix-splash-line{opacity:1;transform:none}}
+    .matrix-splash-inner{display:grid;justify-items:center;gap:10px;animation:matrixImpact .72s cubic-bezier(.16,.82,.24,1) both}
+    .matrix-lightning-mark{width:clamp(150px,43vw,220px);height:auto;overflow:visible;filter:drop-shadow(0 0 10px #ed102b99)}
+    .matrix-lightning-path{fill:none;stroke:#ff1838;stroke-width:13;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:620;stroke-dashoffset:620;animation:matrixDraw .52s cubic-bezier(.55,.05,.25,1) .06s forwards}
+    .matrix-lightning-core{fill:none;stroke:#fff0f2;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:620;stroke-dashoffset:620;animation:matrixDraw .42s ease .12s forwards}
+    .matrix-lightning-streak{fill:none;stroke:#ff2946;stroke-width:5;stroke-linecap:round;stroke-dasharray:180;stroke-dashoffset:180;animation:matrixStreak .34s ease-out .28s forwards}
+    .matrix-splash-word{font-size:clamp(1.35rem,5.8vw,1.9rem);font-weight:900;letter-spacing:.38em;color:#f7f7f8;direction:ltr;text-indent:.38em;opacity:0;transform:translateY(7px);animation:matrixWordFlash .34s ease .48s forwards}
+    .matrix-splash-line{width:54px;height:2px;border-radius:5px;background:linear-gradient(90deg,transparent,#ed102b,transparent);opacity:0;animation:matrixWordFlash .28s ease .62s forwards}
+    @keyframes matrixDraw{to{stroke-dashoffset:0}}
+    @keyframes matrixStreak{0%{stroke-dashoffset:180;opacity:0}35%{opacity:1}100%{stroke-dashoffset:0;opacity:0}}
+    @keyframes matrixImpact{0%{opacity:0;transform:scale(.82)}18%{opacity:1;transform:scale(1.08)}38%{transform:scale(.98)}100%{opacity:1;transform:scale(1)}}
+    @keyframes matrixWordFlash{to{opacity:1;transform:translateY(0)}}
+    @media(prefers-reduced-motion:reduce){.matrix-splash-inner,.matrix-lightning-path,.matrix-lightning-core,.matrix-lightning-streak,.matrix-splash-word,.matrix-splash-line{animation:none!important}.matrix-lightning-path,.matrix-lightning-core{stroke-dashoffset:0}.matrix-splash-word,.matrix-splash-line{opacity:1;transform:none}}
 </style>
 </head>
 <body>
-  <div class="matrix-splash" id="matrixSplash" aria-label="MATRIX" role="status"><div class="matrix-splash-inner"><img class="matrix-splash-mark" src="./icons/matrix-logo.webp" alt="MATRIX"><div class="matrix-splash-word">MATRIX</div><div class="matrix-splash-line"></div></div></div>
+  <div class="matrix-splash" id="matrixSplash" aria-label="MATRIX" role="status"><div class="matrix-splash-inner"><svg class="matrix-lightning-mark" viewBox="0 0 260 230" role="img" aria-label="MATRIX"><path class="matrix-lightning-path" d="M25 190 L25 48 L78 132 L130 28 L182 132 L235 48 L235 190"/><path class="matrix-lightning-core" d="M25 190 L25 48 L78 132 L130 28 L182 132 L235 48 L235 190"/><path class="matrix-lightning-streak" d="M5 145 Q75 110 130 94 T255 52"/></svg><div class="matrix-splash-word">MATRIX</div><div class="matrix-splash-line"></div></div></div>
 
   <div class="matrix-navigation-progress" id="matrixNavigationProgress" aria-hidden="true"><span></span></div>
   <div class="topline"></div>
@@ -1880,13 +1883,9 @@ if ('serviceWorker' in navigator) {
 (function(){
   const splash=document.getElementById('matrixSplash');
   if(!splash)return;
-  let alreadyShown=false;
-  try{alreadyShown=sessionStorage.getItem('matrixSplashSeen')==='1';}catch(e){}
-  if(alreadyShown){splash.classList.add('is-hidden');return;}
-  try{sessionStorage.setItem('matrixSplashSeen','1');}catch(e){}
   const finish=()=>splash.classList.add('is-hidden');
-  window.addEventListener('load',()=>window.setTimeout(finish,1550),{once:true});
-  window.setTimeout(finish,2600);
+  window.addEventListener('load',()=>window.setTimeout(finish,720),{once:true});
+  window.setTimeout(finish,1450);
 })();
 </script>
 </body>
