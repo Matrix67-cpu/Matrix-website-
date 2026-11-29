@@ -1384,9 +1384,9 @@ https://...
     }
     function normalizeMatrixSearch(value){
       return String(value??'').toLocaleLowerCase('ar').normalize('NFKD')
-        .replace(/[\\u064B-\\u065F\\u0670\\u0640]/g,'')
+        .replace(/[\u064B-\u065F\u0670\u0640]/g,'')
         .replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه')
-        .replace(/[^\\w\\u0600-\\u06FF]+/g,' ').replace(/\\s+/g,' ').trim();
+        .replace(/[^\w\u0600-\u06FF]+/g,' ').replace(/\s+/g,' ').trim();
     }
     function matchesMatrixSearch(query,...values){
       const terms=normalizeMatrixSearch(query).split(' ').filter(Boolean);
