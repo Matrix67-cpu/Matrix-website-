@@ -390,7 +390,46 @@ for delete to authenticated using (
  and (storage.foldername(name))[2]=(select auth.uid())::text
 );
 
-do $$
+-- Realtime Broadcast topics are scoped to authenticated room members.
+drop policy if exists matrix_social_realtime_read on realtime.messages;
+create policy matrix_social_realtime_read on realtime.messages
+for select to authenticated using (
+  extension in ('broadcast','presence') and (
+    (select private.is_matrix_social_moderator()) or
+    exists (
+      select 1 from public.matrix_social_members m
+      where m.user_id=(select auth.uid())
+        and (select realtime.topic())='matrix-social-group:'||m.group_id::text
+    ) or (select realtime.topic())='matrix-social-presence'
+  )
+);
+drop policy if exists matrix_social_realtime_presence_write on realtime.messages;
+create policy matrix_social_realtime_presence_write on realtime.messages
+for insert to authenticated with check (
+  extension='presence' and (select realtime.topic())='matrix-social-presence'
+);
+
+create or replace function private.matrix_social_broadcast_message()
+returns trigger
+language plpgsql
+security definer
+set search_path=''
+as $
+begin
+  perform realtime.broadcast_changes(
+    'matrix-social-group:'||new.group_id::text,
+    tg_op,tg_op,tg_table_name,tg_table_schema,new,old
+  );
+  return null;
+end;
+$;
+revoke all on function private.matrix_social_broadcast_message() from public,anon,authenticated;
+drop trigger if exists matrix_social_broadcast_message_after_change on public.matrix_social_messages;
+create trigger matrix_social_broadcast_message_after_change
+after insert or update on public.matrix_social_messages
+for each row execute function private.matrix_social_broadcast_message();
+
+do $
 begin
  if not exists(select 1 from pg_publication_tables where pubname='supabase_realtime' and schemaname='public' and tablename='matrix_social_messages') then
   alter publication supabase_realtime add table public.matrix_social_messages;
