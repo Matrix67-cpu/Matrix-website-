@@ -194,7 +194,7 @@ create policy matrix_social_messages_insert on public.matrix_social_messages
 for insert to authenticated with check (
  sender_id=(select auth.uid())
  and (select private.is_matrix_social_group_member(group_id))
- and exists(select 1 from public.matrix_social_groups g where g.id=group_id and g.allow_member_posts=true)
+ and exists(select 1 from public.matrix_social_groups g where g.id=group_id and (g.allow_member_posts=true or (select private.is_matrix_social_moderator())))
  and not exists(select 1 from public.matrix_social_restrictions r where r.user_id=(select auth.uid()) and (r.banned_until>now() or r.muted_until>now()))
 );
 
