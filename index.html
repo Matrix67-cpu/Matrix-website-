@@ -715,6 +715,10 @@ button,a{touch-action:manipulation}
             <span class="quick-card-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M20 11.5a7.5 7.5 0 0 1-11 6.6L4 20l1.8-4.7A7.5 7.5 0 1 1 20 11.5Z"/><path d="M9 9c.7 2 2 3.3 4 4"/></svg></span>
             <span class="quick-card-copy"><strong>اقترح علينا</strong><small>Dragon · شاركنا أفكارك لتطوير MATRIX</small></span>
           </button>
+          <button class="quick-card" type="button" onclick="openStudyDuas()">
+            <span class="quick-card-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 20v-7M12 13C7 13 5 10 5 6c4 0 7 2 7 7ZM12 13c0-4 2-7 7-7 0 4-2 7-7 7Z"/><path d="M8 20h8"/></svg></span>
+            <span class="quick-card-copy"><strong>أدعية المذاكرة والامتحانات</strong><small>أدعية قبل المذاكرة وأثناءها ويوم الامتحان</small></span>
+          </button>
           <button class="quick-card" type="button" onclick="openLatestUpdates()">
             <span class="quick-card-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9ZM10 21h4"/></svg></span>
             <span class="quick-card-copy"><strong>آخر التحديثات</strong><small>أحدث الملفات والاختبارات</small></span>
@@ -740,7 +744,6 @@ button,a{touch-action:manipulation}
   <main class="wrap">
     <section class="home-view" id="homeView">
       <div class="section-intro"><h2 id="matrixWelcomeTitle">أهلاً بك في MATRIX</h2><p id="matrixWelcomeSubtitle">اختار القسم اللي محتاجه وابدأ رحلتك الدراسية</p></div>
-      <button class="home-card duas-home-card" style="grid-column:1/-1;min-height:86px" type="button" onclick="openStudyDuas()"><span class="home-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 20v-7M12 13C7 13 5 10 5 6c4 0 7 2 7 7ZM12 13c0-4 2-7 7-7 0 4-2 7-7 7Z"/><path d="M8 20h8"/></svg></span><span><h3>أدعية المذاكرة والامتحانات</h3><p>أدعية قبل المذاكرة وأثناءها ويوم الامتحان</p></span></button>
       <div class="home-grid">
         <button class="home-card" onclick="openSection('summaries')"><span class="home-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v17H6.5A2.5 2.5 0 0 1 4 17.5z"/><path d="M4 17.5A2.5 2.5 0 0 1 6.5 15H20M8 7h8M8 10h8"/></svg></span><span><h3>المذاكرة والشرح</h3><p>المحاضرات والملخصات والشرح</p></span></button>
         <button class="home-card" onclick="openSection('solutions')"><span class="home-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 3h8l4 4v14H5V3z"/><path d="M14 3v5h5M8 13l2 2 5-5M8 18h8"/></svg></span><span><h3>حل الشيتات</h3><p>الشيتات والحلول الخاصة بها</p></span></button>
