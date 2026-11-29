@@ -29,8 +29,8 @@ Deno.serve(async (req: Request) => {
     const username = payload?.username;
     const password = payload?.password;
     const action = payload?.action === "check_username" ? "check_username" : "login";
-    const cleanUsername = String(username || "").trim().replace(/\\s+/g, " ");
-    if (cleanUsername.length < 2 || cleanUsername.length > 32 || /[\\u0000-\\u001f\\u007f]/.test(cleanUsername)) {
+    const cleanUsername = String(username || "").trim().replace(/\s+/g, " ");
+    if (cleanUsername.length < 2 || cleanUsername.length > 32 || /[\u0000-\u001f\u007f]/.test(cleanUsername)) {
       return new Response(JSON.stringify({ error: "اسم المستخدم غير صالح. استخدم من 2 إلى 32 حرفًا." }), { status: 400, headers: corsHeaders });
     }
 
