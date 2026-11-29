@@ -7,6 +7,8 @@ alter table public.matrix_support_threads
 
 create index if not exists matrix_support_threads_deleted_by_idx
   on public.matrix_support_threads(deleted_by);
+create index if not exists matrix_support_threads_deleted_at_updated_at_idx
+  on public.matrix_support_threads(deleted_at, updated_at desc);
 
 alter table public.matrix_chat_violations
   drop constraint if exists matrix_chat_violations_category_check;
@@ -67,3 +69,24 @@ drop trigger if exists matrix_chat_spam_ban_after_violation
 create trigger matrix_chat_spam_ban_after_violation
   after insert on public.matrix_chat_violations
   for each row execute function private.enforce_matrix_chat_spam_ban();
+
+-- Keep the admin inbox ordered by the most recently active conversation.
+create or replace function private.touch_matrix_support_thread_updated_at()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  update public.matrix_support_threads
+  set updated_at = new.created_at
+  where id = new.thread_id;
+  return new;
+end;
+$$;
+
+drop trigger if exists matrix_support_message_touch_thread
+  on public.matrix_support_messages;
+create trigger matrix_support_message_touch_thread
+  after insert on public.matrix_support_messages
+  for each row execute function private.touch_matrix_support_thread_updated_at();
