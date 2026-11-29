@@ -186,7 +186,7 @@ for delete to authenticated using (
 drop policy if exists matrix_social_messages_read on public.matrix_social_messages;
 create policy matrix_social_messages_read on public.matrix_social_messages
 for select to authenticated using (
- deleted_at is null and (select private.is_matrix_social_group_member(group_id))
+ deleted_at is null and ((select private.is_matrix_social_group_member(group_id)) or (select private.is_matrix_social_moderator()))
 );
 
 drop policy if exists matrix_social_messages_insert on public.matrix_social_messages;
@@ -369,7 +369,7 @@ values(
   'application/vnd.android.package-archive','text/plain','text/csv','application/octet-stream'
  ]
 )
-on conflict(id) do update set public=false,file_size_limit=52428800,allowed_mime_types=excluded.allowed_mime_types;
+on conflict(id) do update set public=false,file_size_limit=52428800,allowed_mime_types=null;
 
 drop policy if exists matrix_social_storage_upload on storage.objects;
 create policy matrix_social_storage_upload on storage.objects
