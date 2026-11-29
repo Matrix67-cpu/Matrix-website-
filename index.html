@@ -1586,7 +1586,7 @@ https://...
           document.getElementById('studentAuthForm').style.display='none';document.getElementById('studentSignedInPanel').style.display='block';
           document.getElementById('studentSignedInText').textContent=isAdmin?'تم تسجيل الدخول بحساب الإدارة.':'تم تسجيل الدخول بحساب الطالب بنجاح.';
           showMessage('studentAuthMessage','أهلًا بك في MATRIX!');
-          if(isAdmin){closeOverlay('studentAuthOverlay');showMatrixOverlay('adminOverlay');}
+          if(isAdmin){closeOverlay('studentAuthOverlay',true);showMatrixOverlay('adminOverlay');}
         }
       }catch(error){showMessage('studentAuthMessage','تعذر إكمال العملية: '+(error.message||'حدث خطأ غير متوقع.'),'error');}
       finally{button.disabled=false;button.textContent=studentAuthMode==='signup'?'إنشاء الحساب':'دخول';}
@@ -1650,7 +1650,7 @@ https://...
       const button=document.getElementById('loginButton');button.disabled=true;button.textContent='جارٍ الدخول...';
       const {data,error}=await db.auth.signInWithPassword({email,password});button.disabled=false;button.textContent='دخول';
       if(error){showMessage('loginMessage','تعذر تسجيل الدخول: '+error.message,'error');return;}
-      currentUser=data.user;const ok=await verifyAdmin(true);if(ok){closeOverlay('loginOverlay');showMatrixOverlay('adminOverlay');}
+      currentUser=data.user;const ok=await verifyAdmin(true);if(ok){closeOverlay('loginOverlay',true);showMatrixOverlay('adminOverlay');}
     }
     async function verifyAdmin(showError=true){
       if(!db||!currentUser)return false;
@@ -1873,7 +1873,7 @@ function updateMatrixInstallButton(){
 }
 function showMatrixInstallHelp(){
   const overlay = document.getElementById('installHelpOverlay');
-  if(overlay) showMatrixOverlay('adminOverlay');
+  if(overlay) showMatrixOverlay('installHelpOverlay');
 }
 async function installMatrixApp(){
   document.querySelectorAll('.site-menu[open]').forEach(menu => menu.removeAttribute('open'));
