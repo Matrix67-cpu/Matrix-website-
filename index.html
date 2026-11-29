@@ -1056,11 +1056,12 @@ https://...
       }).join('');
     }
     function renderCategoryOptions(){
-      const categories=getMatrixCategories().filter(item=>item.visible!==false);
+      const allCategories=getMatrixCategories();
+      const categories=allCategories.filter(item=>item.visible!==false);
       const fileSelect=document.getElementById('fileCategory');
       if(fileSelect){const current=fileSelect.value;fileSelect.innerHTML=categories.map(item=>'<option value="'+safeText(item.key)+'">'+safeText(item.label)+'</option>').join('');if(categories.some(item=>item.key===current))fileSelect.value=current;}
       const editSelect=document.getElementById('matrixEditCategory');
-      if(editSelect){const current=editSelect.value;editSelect.innerHTML=categories.map(item=>'<option value="'+safeText(item.key)+'">'+safeText(item.label)+'</option>').join('');if(categories.some(item=>item.key===current))editSelect.value=current;}
+      if(editSelect){const current=editSelect.value;editSelect.innerHTML=allCategories.map(item=>'<option value="'+safeText(item.key)+'">'+safeText(item.label)+(item.visible===false?' (مخفي)':'')+'</option>').join('');if(allCategories.some(item=>item.key===current))editSelect.value=current;}
     }
     function suggestMatrixCategoryIcon(label){
       const value=String(label||'').toLowerCase();
@@ -1080,7 +1081,7 @@ https://...
         const settings={...siteSettings,matrixCategories:next};
         const {error}=await db.from('site_settings').upsert({id:true,settings},{onConflict:'id'});
         if(error)throw error;
-        siteSettings=settings;syncMatrixCategoryMaps();renderHomeCategoryCards();renderCategoryCards();renderCategoryOptions();updateCounts();renderContent();await renderManage();
+        siteSettings=settings;syncMatrixCategoryMaps();renderHomeCategoryCards();renderCategoryCards();renderCategoryOptions();updateCounts();if(!getMatrixCategories().some(item=>item.key===activeCategory&&item.visible!==false)){const first=getMatrixCategories().find(item=>item.visible!==false);if(first)activeCategory=first.key;}renderContent();await renderManage();
         return true;
       }catch(error){alert('تعذر حفظ الأقسام: '+(error.message||'حاول مرة أخرى.'));return false;}
     }
@@ -1528,7 +1529,7 @@ https://...
     function trackResourceView(id,kind='views'){try{const all=JSON.parse(localStorage.getItem('matrix-resource-counts-v2')||'{}');const row=all[id]&&typeof all[id]==='object'?all[id]:{};row[kind]=(Number(row[kind])||0)+1;all[id]=row;localStorage.setItem('matrix-resource-counts-v2',JSON.stringify(all));}catch{}}
     function showMatrixToast(message='تم الحفظ بنجاح ✓'){const el=document.getElementById('matrixToast');if(!el)return;el.textContent=message;el.classList.add('show');clearTimeout(matrixToastTimer);matrixToastTimer=setTimeout(()=>el.classList.remove('show'),2600);}
     function openQuickAdd(category){if(!ensureAdmin())return;document.getElementById('fileCategory').value=category;showMatrixOverlay('adminOverlay');showAdminView('files',document.querySelector('#adminOverlay .admin-tab'));document.getElementById('fileTitle').focus();}
-    function openMatrixEdit(kind,id){if(!ensureAdmin())return;const item=kind==='file'?resources.find(x=>x.id===id):examBanks.find(x=>x.id===id);if(!item)return;document.getElementById('matrixEditId').value=id;document.getElementById('matrixEditKind').value=kind;document.getElementById('matrixEditTitleField').value=item.title||'';document.getElementById('matrixEditSubject').value=item.subject||'';renderCategoryOptions();document.getElementById('matrixEditCategory').value=item.category||'summaries';document.getElementById('matrixEditDescription').value=item.description||'';document.getElementById('matrixEditUrl').value=item.external_url||item.file_url||item.html_url||'';showMatrixOverlay('matrixEditOverlay');}
+    function openMatrixEdit(kind,id){if(!ensureAdmin())return;const item=kind==='file'?resources.find(x=>x.id===id):examBanks.find(x=>x.id===id);if(!item)return;document.getElementById('matrixEditId').value=id;document.getElementById('matrixEditKind').value=kind;document.getElementById('matrixEditTitleField').value=item.title||'';document.getElementById('matrixEditSubject').value=item.subject||'';renderCategoryOptions();document.getElementById('matrixEditCategory').value=item.category||'summaries';document.getElementById('matrixEditCategory').disabled=kind!=='file';document.getElementById('matrixEditDescription').value=item.description||'';document.getElementById('matrixEditUrl').value=item.external_url||item.file_url||item.html_url||'';showMatrixOverlay('matrixEditOverlay');}
     function closeMatrixEdit(){closeOverlay('matrixEditOverlay');}
     async function saveMatrixEdit(){
       if(!ensureAdmin())return;const id=document.getElementById('matrixEditId').value,kind=document.getElementById('matrixEditKind').value,title=document.getElementById('matrixEditTitleField').value.trim(),subject=document.getElementById('matrixEditSubject').value.trim(),description=document.getElementById('matrixEditDescription').value.trim(),url=document.getElementById('matrixEditUrl').value.trim();
@@ -2094,7 +2095,6 @@ https://...
       const area=document.getElementById('manageArea');if(!area)return;
       if(!isAdmin){area.innerHTML='<div class="empty">سجّل الدخول كمدير لعرض المحتوى.</div>';return;}
       const all=getManageItems();
-      if(!all.length){area.innerHTML='<div class="empty"><strong>لا يوجد محتوى حتى الآن</strong>أضف أول ملف أو امتحان من التبويبات السابقة.</div>';return;}
       const query=manageSearchQuery.trim().toLowerCase();
       if(query){
         const filtered=all.filter(x=>[x.title,x.subject,x.categoryLabel].some(v=>String(v||'').toLowerCase().includes(query)));
@@ -2408,7 +2408,7 @@ if ('serviceWorker' in navigator) {
         <label class="field-label" for="matrixCategoryName">اسم القسم</label><input class="field" id="matrixCategoryName" maxlength="45" placeholder="مثال: ملخصات الأطفال">
         <label class="field-label" for="matrixCategoryDescription">وصف مختصر</label><input class="field" id="matrixCategoryDescription" maxlength="90" placeholder="مثال: ملخصات ومحاضرات قسم الطفولة">
         <label class="field-label" for="matrixCategoryIcon">الأيقونة</label><select class="field" id="matrixCategoryIcon"><option>📚</option><option>📝</option><option>🗂️</option><option>🎯</option><option>🧒</option><option>📒</option><option>🎓</option><option>📁</option><option>🧩</option><option>✨</option><option>🧠</option><option>📌</option><option>🗒️</option><option>🧪</option><option>💡</option></select>
-        <p class="hint">يظهر اقتراح أولي للأيقونة حسب اسم القسم، ويمكنك اختيار أيقونة أخرى بنفسك.</p>
+        <button type="button" class="btn btn-ghost btn-small" onclick="document.getElementById(&quot;matrixCategoryIcon&quot;).value=suggestMatrixCategoryIcon(document.getElementById(&quot;matrixCategoryName&quot;).value)">اقتراح أيقونة مناسبة</button><p class="hint">الاقتراح يعتمد على كلمات اسم القسم، ويمكنك اختيار أيقونة أخرى بنفسك.</p>
         <button class="btn btn-red" onclick="saveMatrixCategory()">حفظ القسم</button>
       </div>
     </div>
