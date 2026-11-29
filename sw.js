@@ -1,5 +1,5 @@
-const CACHE_NAME = 'matrix-app-shell-v25';
-const APP_SHELL = ['./', './index.html', './manifest.webmanifest', './icons/matrix-logo.webp'];
+const CACHE_NAME = 'matrix-app-shell-v27';
+const APP_SHELL = ['./', './index.html', './manifest.webmanifest', './icons/matrix-logo.webp', './icons/matrix-icon-192.svg'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(APP_SHELL)));
