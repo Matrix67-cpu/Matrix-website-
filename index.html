@@ -801,6 +801,27 @@ body{overscroll-behavior-y:auto}
 @keyframes matrixUpdateDot{0%,80%,100%{opacity:.3;transform:scale(.7)}40%{opacity:1;transform:scale(1.15)}}
 @media(prefers-reduced-motion:reduce){.matrix-update-notice.show{animation:none}.matrix-update-ring,.matrix-update-dots i{animation:none}}
 </style>
+
+<style id="matrix-mobile-carousel-scroll-fix">
+/* Keep the quick cards horizontally swipeable without trapping vertical page scroll. */
+.quick-carousel{overflow:visible!important;touch-action:pan-y pinch-zoom!important;}
+.quick-carousel-track{
+  overflow-x:auto!important;
+  overflow-y:hidden!important;
+  -webkit-overflow-scrolling:touch!important;
+  overscroll-behavior-x:contain!important;
+  overscroll-behavior-y:auto!important;
+  touch-action:pan-x pan-y pinch-zoom!important;
+  scroll-snap-type:x proximity!important;
+  scroll-snap-stop:normal!important;
+}
+.quick-card{touch-action:pan-x pan-y pinch-zoom!important;scroll-snap-stop:normal!important;}
+@media(max-width:650px){
+  html,body{overscroll-behavior-y:auto!important;}
+  .quick-carousel-track{gap:10px!important;scroll-padding-inline:14px!important;padding-inline:14px!important;}
+}
+@media(prefers-reduced-motion:reduce){.quick-carousel-track{scroll-behavior:auto!important;}}
+</style>
 </head>
 <body>
   <div class="matrix-splash" id="matrixSplash" aria-label="MATRIX" role="status"><div class="matrix-splash-inner"><svg class="matrix-lightning-mark" viewBox="0 0 260 230" role="img" aria-label="MATRIX"><path class="matrix-lightning-path" d="M25 190 L25 48 L78 132 L130 28 L182 132 L235 48 L235 190"/><path class="matrix-lightning-core" d="M25 190 L25 48 L78 132 L130 28 L182 132 L235 48 L235 190"/><path class="matrix-lightning-streak" d="M5 145 Q75 110 130 94 T255 52"/></svg><div class="matrix-splash-word">MATRIX</div><div class="matrix-splash-line"></div></div></div>
@@ -884,7 +905,7 @@ body{overscroll-behavior-y:auto}
             <span class="quick-card-copy"><strong>ابحث في MATRIX</strong><small>وصل للمحتوى بسرعة</small></span>
           </button>
         </div>
-        <p class="quick-carousel-hint" aria-hidden="true">اسحب يمينًا أو يسارًا للتنقل بين البطاقات</p>
+        <p class="quick-carousel-hint" aria-hidden="true">اسحب البطاقات يمينًا أو يسارًا للتنقل — ويمكنك التمرير لأسفل بشكل طبيعي</p>
         <div class="quick-carousel-dots" id="quickCarouselDots" aria-label="مؤشر موضع البطاقات؛ يمكن الضغط للانتقال مباشرة">
           <button type="button" class="active" aria-label="الاختصار الأول" onclick="quickSlideTo(0)"></button>
           <button type="button" aria-label="الاختصار الثاني" onclick="quickSlideTo(1)"></button>
@@ -1387,7 +1408,11 @@ https://...
     }
     function quickSlideTo(index){
       const track=document.getElementById('quickCarouselTrack');if(!track)return;
-      const card=track.children[index];if(card)card.scrollIntoView({behavior:'smooth',block:'nearest',inline:'center'});
+      const card=track.children[index];if(!card)return;
+      // Move only the horizontal carousel; never pull the whole page vertically.
+      const trackRect=track.getBoundingClientRect(),cardRect=card.getBoundingClientRect();
+      const delta=(cardRect.left+cardRect.right-trackRect.left-trackRect.right)/2;
+      track.scrollBy({left:delta,behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
     }
     function openQuickSearch(){
       closeSiteMenu(true);openSection('summaries');
