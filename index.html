@@ -938,7 +938,7 @@ body{overscroll-behavior-y:auto}
       <div class="dialog-head"><h2 id="studentAuthTitle">حساب MATRIX</h2><button class="close" onclick="closeOverlay('studentAuthOverlay')" aria-label="إغلاق">×</button></div>
       <p class="hint" style="margin:0 0 12px">تصفح MATRIX متاح للجميع. سجّل الدخول أو أنشئ حسابًا لاستخدام المميزات التي تتطلب حسابًا.</p>
       <div id="studentAuthForm">
-        <label class="field-label" for="studentEmail">البريد الإلكتروني أو اسم المستخدم</label><input class="field" id="studentEmail" type="text" autocomplete="username" placeholder="البريد الإلكتروني أو Username"><div id="studentUsernameWrap" style="display:none"><label class="field-label" for="studentUsername">اسم المستخدم الذي سيظهر للطلاب</label><input class="field" id="studentUsername" type="text" minlength="2" maxlength="32" autocomplete="nickname" placeholder="اختر Username من 2 إلى 32 حرفًا"></div>
+        <label class="field-label" id="studentEmailLabel" for="studentEmail">البريد الإلكتروني أو اسم المستخدم</label><input class="field" id="studentEmail" type="text" autocomplete="username" placeholder="البريد الإلكتروني أو Username"><div id="studentUsernameWrap" style="display:none"><label class="field-label" for="studentUsername">اسم المستخدم الذي سيظهر للطلاب</label><input class="field" id="studentUsername" type="text" minlength="2" maxlength="32" autocomplete="nickname" placeholder="اختر Username من 2 إلى 32 حرفًا"></div>
         <label class="field-label" for="studentPassword">كلمة المرور</label><input class="field" id="studentPassword" type="password" autocomplete="current-password" minlength="6" placeholder="6 أحرف على الأقل">
         <div id="studentConfirmWrap" style="display:none"><label class="field-label" for="studentPasswordConfirm">تأكيد كلمة المرور</label><input class="field" id="studentPasswordConfirm" type="password" autocomplete="new-password" minlength="6" placeholder="أعد كتابة كلمة المرور"></div>
         <button class="btn btn-red" style="width:100%;margin-top:14px" id="studentAuthSubmit" type="button" onclick="submitStudentAuth()">تسجيل الدخول</button>
@@ -1081,7 +1081,7 @@ https://...
       </div>
       <div class="admin-view" id="admin-assistant">
         <div class="admin-top"><div><h3 style="margin:0 0 5px">صندوق مساعد MATRIX</h3><p>تابع المحادثات، ورد على المهم، وانقل المنتهي إلى سلة المهملات. الردود السهلة يتولاها المساعد تلقائيًا.</p></div><button class="btn btn-red btn-small" id="refreshAssistantInbox" onclick="loadAssistantInbox()">↻ تحديث</button></div>
-        <div class="assistant-admin-tools"><button class="btn btn-ghost btn-small" id="assistantInboxMode" onclick="toggleAssistantTrash(false)">📥 الوارد</button><button class="btn btn-ghost btn-small" id="assistantHistoryMode" onclick="toggleAssistantHistory()">🗂️ سجل المحادثات</button><button class="btn btn-ghost btn-small" id="assistantTrashMode" onclick="toggleAssistantTrash(true)">🗑️ سلة المهملات</button><input class="field" id="assistantInboxSearch" placeholder="ابحث باسم المحادثة أو معرّف الطالب..." oninput="renderAssistantInboxList()"><button class="btn btn-ghost btn-small" onclick="clearAssistantHistory()">مسح سجل الوارد</button></div>
+        <div class="assistant-admin-tools"><button class="btn btn-ghost btn-small" id="assistantInboxMode" onclick="toggleAssistantTrash(false)">📥 الوارد</button><button class="btn btn-ghost btn-small" id="assistantHistoryMode" onclick="toggleAssistantHistory()">🗂️ سجل المحادثات</button><button class="btn btn-ghost btn-small" id="assistantTrashMode" onclick="toggleAssistantTrash(true)">🗑️ سلة المهملات</button><input class="field" id="assistantInboxSearch" placeholder="ابحث باسم المحادثة أو معرّف الطالب..." oninput="renderAssistantInboxList()"><button class="btn btn-ghost btn-small" onclick="clearAssistantHistory()">مسح سجل الوارد</button><button class="btn btn-ghost btn-small" id="assistantBulkDeleteButton" style="display:none" onclick="permanentlyDeleteAssistantBatch()">حذف كل الأرشيف نهائيًا</button></div>
         <div id="assistantInboxSummary" class="hint">جارٍ تحميل صندوق الرسائل...</div>
         <div class="assistant-admin-layout"><div><div id="assistantInboxList" class="assistant-inbox-list"><div class="empty">جارٍ التحميل...</div></div><div id="assistantRestrictionList" class="assistant-inbox-list" style="margin-top:14px"></div></div><div id="assistantThreadDetail" class="assistant-thread-detail"><div class="empty">اختار محادثة لعرض تفاصيلها.</div></div></div>
       </div>
@@ -1784,7 +1784,7 @@ https://...
       const usernameWrap=document.getElementById('studentUsernameWrap');if(usernameWrap)usernameWrap.style.display=signup?'block':'none';
       if(forgot)forgot.style.display=signup?'none':'block';
       const password=document.getElementById('studentPassword');if(password)password.autocomplete=signup?'new-password':'current-password';
-      const identifier=document.getElementById('studentEmail');if(identifier){identifier.type='text';identifier.autocomplete=signup?'email':'username';}
+      const identifier=document.getElementById('studentEmail');if(identifier){identifier.type='text';identifier.autocomplete=signup?'email':'username';identifier.placeholder=signup?'example@email.com':'البريد الإلكتروني أو Username';}const identifierLabel=document.getElementById('studentEmailLabel');if(identifierLabel)identifierLabel.textContent=signup?'البريد الإلكتروني':'البريد الإلكتروني أو اسم المستخدم';
       if(submit)submit.textContent=signup?'إنشاء حساب':'تسجيل الدخول';
       if(switchText)switchText.textContent=signup?'لديك حساب بالفعل؟':'ليس لديك حساب؟';
       if(switchButton){switchButton.textContent=signup?'تسجيل الدخول':'إنشاء حساب';switchButton.onclick=()=>setStudentAuthMode(signup?'login':'signup');}
@@ -1884,6 +1884,20 @@ https://...
       finally{button.disabled=false;}
     }
 
+    async function readMatrixAuthError(error){
+      const message=String(error?.message||'');
+      try{const response=error?.context;if(response&&typeof response.clone==='function'){const body=await response.clone().json();if(body?.error)return String(body.error);}}catch(_){}
+      if(/invalid login credentials|invalid_credentials|email or password/i.test(message))return 'البريد الإلكتروني أو اسم المستخدم أو كلمة المرور غير صحيحة.';
+      if(/email not confirmed/i.test(message))return 'لازم تأكد البريد الإلكتروني من الرسالة اللي وصلتك قبل تسجيل الدخول.';
+      if(/user already registered|already been registered|email.*already/i.test(message))return 'البريد الإلكتروني مسجل بالفعل. جرّب تسجيل الدخول بدل إنشاء حساب جديد.';
+      if(/username_taken/i.test(message))return 'اسم المستخدم مستخدم بالفعل. اختر اسمًا آخر.';
+      return message||'تعذر إكمال العملية. حاول مرة أخرى.';
+    }
+    async function checkMatrixUsernameAvailable(username){
+      const {data,error}=await db.functions.invoke('matrix-username-login',{body:{action:'check_username',username}});
+      if(error)throw new Error(await readMatrixAuthError(error));
+      if(data?.available!==true)throw new Error('اسم المستخدم مستخدم بالفعل. اختر اسمًا آخر.');
+    }
     async function submitStudentAuth(){
       clearMessage('studentAuthMessage');
       if(!db){showMessage('studentAuthMessage','خدمة الحسابات غير متاحة حاليًا. حاول مرة أخرى لاحقًا.','error');return;}
@@ -1901,7 +1915,8 @@ https://...
       const button=document.getElementById('studentAuthSubmit');button.disabled=true;button.textContent=studentAuthMode==='signup'?'جارٍ إنشاء الحساب...':'جارٍ تسجيل الدخول...';
       try{
         if(studentAuthMode==='signup'){
-          const {data,error}=await db.auth.signUp({email:identifier,password,options:{data:{matrix_username:username}}});if(error)throw error;
+          await checkMatrixUsernameAvailable(username);
+          const {data,error}=await db.auth.signUp({email:identifier,password,options:{data:{matrix_username:username}}});if(error)throw error;if(data.user&&Array.isArray(data.user.identities)&&data.user.identities.length===0)throw new Error('البريد الإلكتروني مسجل بالفعل. سجّل الدخول بدل إنشاء حساب جديد.');
           if(data.session&&data.user){
             const ok=await restoreAuthSession(data.user);
             if(!ok||!currentRole)throw new Error('تم إنشاء الحساب، لكن تعذر التحقق من صلاحياته. حاول تسجيل الدخول مرة أخرى أو تواصل مع إدارة MATRIX.');
@@ -1912,7 +1927,7 @@ https://...
           if(/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(identifier))({data,error}=await db.auth.signInWithPassword({email:identifier,password}));
           else{
             const response=await db.functions.invoke('matrix-username-login',{body:{username:identifier,password}});
-            if(response.error)throw response.error;
+            if(response.error)throw new Error(await readMatrixAuthError(response.error));
             const session=response.data;
             if(!session?.access_token||!session?.refresh_token)throw new Error(session?.error||'اسم المستخدم أو كلمة المرور غير صحيحة.');
             const restored=await db.auth.setSession({access_token:session.access_token,refresh_token:session.refresh_token});
@@ -1926,7 +1941,7 @@ https://...
           showMessage('studentAuthMessage','أهلًا بك في MATRIX!');
           if(isAdmin){closeOverlay('studentAuthOverlay',true);showMatrixOverlay('adminOverlay');}
         }
-      }catch(error){showMessage('studentAuthMessage','تعذر إكمال العملية: '+(error.message||'حدث خطأ غير متوقع.'),'error');}
+      }catch(error){showMessage('studentAuthMessage',await readMatrixAuthError(error),'error');}
       finally{button.disabled=false;button.textContent=studentAuthMode==='signup'?'إنشاء الحساب':'دخول';}
     }
     async function logoutAccount(){
@@ -2140,7 +2155,7 @@ https://...
         if(assistantTrashMode)query=query.not('deleted_at','is',null);
         else if(assistantHistoryMode)query=query.is('deleted_at',null).eq('status','conversation');
         else query=query.is('deleted_at',null).neq('status','conversation');
-        const {data,error}=await query;if(error)throw error;assistantInboxCache=data||[];
+        const {data,error}=await query;if(error)throw error;assistantInboxCache=data||[];const bulkButton=document.getElementById('assistantBulkDeleteButton');if(bulkButton){bulkButton.style.display=(assistantTrashMode||assistantHistoryMode)?'inline-flex':'none';bulkButton.textContent=assistantTrashMode?'حذف كل سلة المهملات نهائيًا':'حذف كل الأرشيف نهائيًا';}
         const {data:restrictions,error:re}=await db.from('matrix_chat_restrictions').select('user_id,banned_until,reason').not('banned_until','is',null).order('banned_until',{ascending:false}).limit(100);if(re)throw re;
         const restrictionBox=document.getElementById('assistantRestrictionList');
         if(restrictionBox)restrictionBox.innerHTML='<strong>المحادثات الموقوفة</strong>'+(restrictions||[]).filter(x=>new Date(x.banned_until).getTime()>Date.now()).map(x=>'<article class="assistant-inbox-item"><strong>'+safeText(x.user_id.slice(0,8))+'…</strong><small>حتى '+new Date(x.banned_until).toLocaleString('ar-EG')+' • '+safeText(x.reason||'')+'</small><button class="btn btn-ghost btn-small" onclick="clearAssistantMute(this.dataset.userId)" data-user-id="'+safeText(x.user_id)+'">فك الإيقاف</button></article>').join('')||'<div class="empty">لا توجد محادثات موقوفة حاليًا.</div>';
@@ -2166,6 +2181,21 @@ https://...
     }
     async function softDeleteAssistantThread(id){if(!ensureAdmin()||!id||!confirm('نقل المحادثة إلى سلة المهملات؟'))return;try{const {error}=await db.from('matrix_support_threads').update({deleted_at:new Date().toISOString()}).eq('id',id);if(error)throw error;assistantSelectedThread=null;await loadAssistantInbox();document.getElementById('assistantThreadDetail').innerHTML='<div class="empty">تم نقل المحادثة إلى سلة المهملات.</div>';}catch(error){alert('تعذر نقل المحادثة: '+(error.message||'حاول مرة أخرى.'));}}
     async function restoreAssistantThread(id){if(!ensureAdmin()||!id)return;try{const {error}=await db.from('matrix_support_threads').update({deleted_at:null}).eq('id',id);if(error)throw error;assistantSelectedThread=null;await loadAssistantInbox();document.getElementById('assistantThreadDetail').innerHTML='<div class="success-msg">تمت استعادة المحادثة إلى الوارد.</div>';}catch(error){alert('تعذرت الاستعادة: '+(error.message||'حاول مرة أخرى.'));}}
+    async function permanentlyDeleteAssistantBatch(){
+      if(!ensureAdmin()||(!assistantTrashMode&&!assistantHistoryMode))return;
+      const inTrash=assistantTrashMode,label=inTrash?'كل محادثات سلة المهملات ورسائلها':'كل محادثات الأرشيف ورسائلها';
+      let countQuery=db.from('matrix_support_threads').select('id',{count:'exact',head:true});
+      countQuery=inTrash?countQuery.not('deleted_at','is',null):countQuery.is('deleted_at',null).eq('status','conversation');
+      const {count,error:countError}=await countQuery;if(countError){alert('تعذر معرفة عدد المحادثات: '+(countError.message||'حاول مرة أخرى.'));return;}
+      if(!count){alert('لا توجد محادثات للحذف في هذا القسم.');return;}
+      if(!confirm('تنبيه: سيتم حذف '+count+' محادثة نهائيًا مع جميع رسائلها. لا يمكن التراجع عن هذه الخطوة. هل تريد المتابعة؟'))return;
+      if(prompt('للتأكيد اكتب: حذف نهائي')!=='حذف نهائي')return;
+      let deletion=db.from('matrix_support_threads').delete();
+      deletion=inTrash?deletion.not('deleted_at','is',null):deletion.is('deleted_at',null).eq('status','conversation');
+      const {error}=await deletion;if(error){alert('تعذر الحذف الجماعي: '+(error.message||'حاول مرة أخرى.'));return;}
+      assistantSelectedThread=null;assistantSelectedMessages=[];const detail=document.getElementById('assistantThreadDetail');if(detail)detail.innerHTML='<div class="success-msg">تم الحذف الجماعي بنجاح.</div>';
+      await loadAssistantInbox();alert('تم حذف '+count+' محادثة ورسائلها نهائيًا.');
+    }
     async function permanentlyDeleteAssistantThread(id){if(!ensureAdmin()||!id||!confirm('حذف نهائي؟ سيتم حذف المحادثة ورسائلها ولا يمكن التراجع عن ذلك.'))return;try{const {error}=await db.from('matrix_support_threads').delete().eq('id',id);if(error)throw error;assistantSelectedThread=null;await loadAssistantInbox();document.getElementById('assistantThreadDetail').innerHTML='<div class="success-msg">تم حذف المحادثة نهائيًا.</div>';}catch(error){alert('تعذر الحذف النهائي: '+(error.message||'حاول مرة أخرى.'));}}
     function assistantStatusLabel(status){return ({conversation:'محادثة محفوظة',pending:'بانتظار المراجعة',in_review:'قيد المراجعة',approved:'تمت الموافقة',rejected:'مرفوض',closed:'مغلق'})[status]||status;}
     async function openAssistantThread(id){

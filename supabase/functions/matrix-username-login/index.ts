@@ -20,21 +20,46 @@ function limited(key: string) {
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (req.method !== "POST") return new Response(JSON.stringify({ error: "Invalid request" }), { status: 405, headers: corsHeaders });
+
   const ip = req.headers.get("cf-connecting-ip") || req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
   if (limited(ip)) return new Response(JSON.stringify({ error: "بيانات الدخول غير صحيحة أو حاول مرة أخرى بعد قليل." }), { status: 429, headers: corsHeaders });
+
   try {
-    const { username, password } = await req.json();
-    const cleanUsername = String(username || "").trim();
-    if (cleanUsername.length < 2 || cleanUsername.length > 32 || typeof password !== "string" || password.length < 1 || password.length > 256) {
-      return new Response(JSON.stringify({ error: "اسم المستخدم أو كلمة المرور غير صحيحة." }), { status: 400, headers: corsHeaders });
+    const payload = await req.json();
+    const username = payload?.username;
+    const password = payload?.password;
+    const action = payload?.action === "check_username" ? "check_username" : "login";
+    const cleanUsername = String(username || "").trim().replace(/\s+/g, " ");
+    if (cleanUsername.length < 2 || cleanUsername.length > 32 || /[\u0000-\u001f\u007f]/.test(cleanUsername)) {
+      return new Response(JSON.stringify({ error: "اسم المستخدم غير صالح. استخدم من 2 إلى 32 حرفًا." }), { status: 400, headers: corsHeaders });
     }
+
     const url = Deno.env.get("SUPABASE_URL");
     const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
     const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
     if (!url || !anonKey || !serviceKey) throw new Error("Auth service is not configured");
+
+    if (action === "check_username") {
+      const params = new URLSearchParams({ select: "user_id", username_key: `eq.${cleanUsername.toLowerCase()}`, limit: "1" });
+      const check = await fetch(`${url}/rest/v1/matrix_social_profiles?${params.toString()}`, {
+        method: "GET",
+        headers: { "apikey": serviceKey, "Authorization": `Bearer ${serviceKey}` },
+      });
+      if (!check.ok) throw new Error("Username availability check failed");
+      const matches = await check.json();
+      return new Response(JSON.stringify({ available: Array.isArray(matches) && matches.length === 0 }), { status: 200, headers: corsHeaders });
+    }
+    if (typeof password !== "string" || password.length < 1 || password.length > 256) {
+      return new Response(JSON.stringify({ error: "اسم المستخدم أو كلمة المرور غير صحيحة." }), { status: 400, headers: corsHeaders });
+    }
+
     const lookup = await fetch(`${url}/rest/v1/rpc/matrix_social_email_for_username`, {
       method: "POST",
-      headers: { "apikey": serviceKey, "Authorization": `Bearer ${serviceKey}`, "Content-Type": "application/json" },
+      headers: {
+        "apikey": serviceKey,
+        "Authorization": `Bearer ${serviceKey}`,
+        "Content-Type": "application/json",
+      },
       body: JSON.stringify({ p_username: cleanUsername }),
     });
     if (!lookup.ok) throw new Error("Username lookup failed");
@@ -42,6 +67,7 @@ Deno.serve(async (req: Request) => {
     if (typeof email !== "string" || !email) {
       return new Response(JSON.stringify({ error: "اسم المستخدم أو كلمة المرور غير صحيحة." }), { status: 401, headers: corsHeaders });
     }
+
     const auth = await fetch(`${url}/auth/v1/token?grant_type=password`, {
       method: "POST",
       headers: { "apikey": anonKey, "Content-Type": "application/json" },
@@ -52,9 +78,12 @@ Deno.serve(async (req: Request) => {
       return new Response(JSON.stringify({ error: "اسم المستخدم أو كلمة المرور غير صحيحة." }), { status: 401, headers: corsHeaders });
     }
     return new Response(JSON.stringify({
-      access_token: session.access_token, refresh_token: session.refresh_token,
-      token_type: session.token_type, expires_in: session.expires_in,
-      expires_at: session.expires_at, user: session.user,
+      access_token: session.access_token,
+      refresh_token: session.refresh_token,
+      token_type: session.token_type,
+      expires_in: session.expires_in,
+      expires_at: session.expires_at,
+      user: session.user,
     }), { status: 200, headers: corsHeaders });
   } catch (error) {
     console.error("username-login failed", error);
