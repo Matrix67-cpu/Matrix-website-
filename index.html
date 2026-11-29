@@ -1708,13 +1708,26 @@ https://...
       }
     }
     async function loginAdmin(){
-      clearMessage('loginMessage');if(!db){showMessage('loginMessage','يجب ربط Supabase أولًا حسب ملف التعليمات.','error');return;}
+      clearMessage('loginMessage');
+      if(!db){showMessage('loginMessage','يجب ربط Supabase أولًا حسب ملف التعليمات.','error');return;}
       const email=document.getElementById('loginEmail').value.trim(),password=document.getElementById('loginPassword').value;
       if(!email||!password){showMessage('loginMessage','اكتب البريد الإلكتروني وكلمة المرور.','error');return;}
-      const button=document.getElementById('loginButton');button.disabled=true;button.textContent='جارٍ الدخول...';
-      const {data,error}=await db.auth.signInWithPassword({email,password});button.disabled=false;button.textContent='دخول';
-      if(error){showMessage('loginMessage','تعذر تسجيل الدخول: '+error.message,'error');return;}
-      currentUser=data.user;const ok=await verifyAdmin(true);if(ok){closeOverlay('loginOverlay',true);showMatrixOverlay('adminOverlay');}
+      const button=document.getElementById('loginButton');
+      if(button){button.disabled=true;button.textContent='جارٍ الدخول...';}
+      try{
+        const {data,error}=await db.auth.signInWithPassword({email,password});
+        if(error){showMessage('loginMessage','تعذر تسجيل الدخول: '+error.message,'error');return;}
+        currentUser=data.user;
+        const ok=await verifyAdmin(true);
+        if(ok){closeOverlay('loginOverlay',true);showMatrixOverlay('adminOverlay');}
+      }catch(error){
+        console.error('تعذر إكمال تسجيل دخول الإدارة:',error);
+        try{await db.auth.signOut();}catch(signOutError){console.warn('تعذر إنهاء جلسة الدخول غير المكتملة:',signOutError);}
+        currentUser=null;isAdmin=false;currentRole=null;updateAccountButton();
+        showMessage('loginMessage','تعذر إكمال تسجيل الدخول بسبب مشكلة اتصال أو تحقق. حاول مرة أخرى.','error');
+      }finally{
+        if(button){button.disabled=false;button.textContent='دخول';}
+      }
     }
     async function verifyAdmin(showError=true){
       if(!db||!currentUser)return false;
