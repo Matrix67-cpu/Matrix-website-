@@ -1871,7 +1871,7 @@ https://...
       }
     }
     async function saveMatrixSocialUsername(){
-      const input=document.getElementById('matrixUsernameInput'),name=input.value.trim().replace(/\\s+/g,' ');
+      const input=document.getElementById('matrixUsernameInput'),name=input.value.trim().replace(/\s+/g,' ');
       if(name.length<2||name.length>32){showMessage('matrixUsernameMessage','اسم المستخدم يجب أن يكون من 2 إلى 32 حرفًا.','error');return;}
       const button=document.getElementById('matrixUsernameSave');button.disabled=true;
       try{
@@ -1890,11 +1890,11 @@ https://...
       const identifier=document.getElementById('studentEmail').value.trim();
       const password=document.getElementById('studentPassword').value;
       const confirm=document.getElementById('studentPasswordConfirm').value;
-      const username=document.getElementById('studentUsername').value.trim().replace(/\\s+/g,' ');
+      const username=document.getElementById('studentUsername').value.trim().replace(/\s+/g,' ');
       if(!identifier||!password){showMessage('studentAuthMessage','اكتب البريد الإلكتروني أو اسم المستخدم وكلمة المرور.','error');return;}
       if(password.length<6){showMessage('studentAuthMessage','كلمة المرور يجب ألا تقل عن 6 أحرف.','error');return;}
       if(studentAuthMode==='signup'){
-        if(!/^\\S+@\\S+\\.\\S+$/.test(identifier)){showMessage('studentAuthMessage','اكتب بريدًا إلكترونيًا صحيحًا لإنشاء الحساب.','error');return;}
+        if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(identifier)){showMessage('studentAuthMessage','اكتب بريدًا إلكترونيًا صحيحًا لإنشاء الحساب.','error');return;}
         if(username.length<2||username.length>32){showMessage('studentAuthMessage','اختر اسم مستخدم من 2 إلى 32 حرفًا.','error');return;}
         if(password!==confirm){showMessage('studentAuthMessage','تأكيد كلمة المرور غير مطابق.','error');return;}
       }
