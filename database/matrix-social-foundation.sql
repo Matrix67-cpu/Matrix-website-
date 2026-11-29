@@ -372,8 +372,14 @@ drop policy if exists matrix_social_storage_upload on storage.objects;
 create policy matrix_social_storage_upload on storage.objects
 for insert to authenticated with check (
  bucket_id='matrix-social-files'
- and (storage.foldername(name))[1] in (
-  select m.group_id::text from public.matrix_social_members m where m.user_id=(select auth.uid())
+ and (
+  (storage.foldername(name))[1] in (
+    select m.group_id::text from public.matrix_social_members m where m.user_id=(select auth.uid())
+  ) or exists(
+    select 1 from public.matrix_social_dm_threads d
+    where 'dm-'||d.id::text=(storage.foldername(name))[1]
+      and (d.member_low=(select auth.uid()) or d.member_high=(select auth.uid()))
+  )
  )
 );
 drop policy if exists matrix_social_storage_read on storage.objects;
