@@ -2017,7 +2017,7 @@ https://...
     }
     async function updateAssistantThreadStatus(id,status){
       if(!ensureAdmin())return;
-      try{const {error}=await db.from('matrix_support_threads').update({status,updated_at:new Date().toISOString()}).eq('id',id);if(error)throw error;await loadAssistantInbox();await openAssistantThread(id);}
+      try{const {error}=await db.from('matrix_support_threads').update({status}).eq('id',id);if(error)throw error;await loadAssistantInbox();await openAssistantThread(id);}
       catch(error){alert('تعذر تحديث حالة الطلب: '+(error.message||'حاول مرة أخرى.'));}
     }
     async function setAssistantMute(userId,hours){
