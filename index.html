@@ -1881,12 +1881,12 @@ https://...
       if(assistantThreadId)loadAssistantReplies();
       const input=document.getElementById('matrixAssistantInput');if(input)setTimeout(()=>input.focus(),120);
     }
-    async function loadStudentAssistantThreads(){
+    async function loadStudentAssistantThreads(silent=false){
       if(!currentUser||currentRole!=='student'||!db)return;
       const list=document.getElementById('matrixAssistantThreadList');if(!list)return;
-      list.innerHTML='<div class="hint">جارٍ تحميل محادثاتك...</div>';
+      if(!silent)list.innerHTML='<div class="hint">جارٍ تحميل محادثاتك...</div>';
       try{
-        const {data,error}=await db.from('matrix_support_threads').select('id,title,status,created_at').eq('user_id',currentUser.id).order('created_at',{ascending:false}).limit(60);
+        const {data,error}=await db.from('matrix_support_threads').select('id,title,status,created_at').eq('user_id',currentUser.id).is('deleted_at',null).order('created_at',{ascending:false}).limit(60);
         if(error)throw error;
         list.innerHTML='';
         (data||[]).forEach(thread=>{
@@ -1910,7 +1910,10 @@ https://...
         if(box)box.innerHTML='<div class="assistant-bubble bot"><span>تم تنظيف سجل المحادثات. ابدأ محادثة جديدة وقت ما تحب 👋</span></div>';
         const status=document.getElementById('matrixAssistantStatus');
         if(status)status.textContent='تم نقل '+(data?.cleared_count||0)+' محادثة إلى سلة المهملات.';
-        await loadStudentAssistantThreads();
+        const list=document.getElementById('matrixAssistantThreadList');
+        if(list)list.innerHTML='<div class="hint">لا توجد محادثات نشطة. ابدأ محادثة جديدة.</div>';
+        // Refresh quietly in the background; the archived threads are excluded by deleted_at.
+        void loadStudentAssistantThreads(true);
       }catch(error){alert('تعذر مسح السجل: '+(error.message||'حاول مرة أخرى.'));}
       finally{if(button){button.disabled=false;button.textContent='🗑️ مسح السجل';}}
     }
