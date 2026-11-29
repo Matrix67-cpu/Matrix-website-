@@ -1081,7 +1081,7 @@ https://...
         const settings={...siteSettings,matrixCategories:next};
         const {error}=await db.from('site_settings').upsert({id:true,settings},{onConflict:'id'});
         if(error)throw error;
-        siteSettings=settings;syncMatrixCategoryMaps();renderHomeCategoryCards();renderCategoryCards();renderCategoryOptions();updateCounts();if(!getMatrixCategories().some(item=>item.key===activeCategory&&item.visible!==false)){const first=getMatrixCategories().find(item=>item.visible!==false);if(first){activeCategory=first.key;document.getElementById('panelTitle').textContent=first.label;document.getElementById('panelSubtitle').textContent=first.description||'';}}renderContent();await renderManage();
+        siteSettings=settings;syncMatrixCategoryMaps();if(!getMatrixCategories().some(item=>item.key===manageSelectedCategory))manageSelectedCategory='';renderHomeCategoryCards();renderCategoryCards();renderCategoryOptions();updateCounts();if(!getMatrixCategories().some(item=>item.key===activeCategory&&item.visible!==false)){const first=getMatrixCategories().find(item=>item.visible!==false);if(first){activeCategory=first.key;document.getElementById('panelTitle').textContent=first.label;document.getElementById('panelSubtitle').textContent=first.description||'';}}renderContent();await renderManage();
         return true;
       }catch(error){alert('تعذر حفظ الأقسام: '+(error.message||'حاول مرة أخرى.'));return false;}
     }
@@ -1119,6 +1119,8 @@ https://...
     }
     async function toggleMatrixCategoryVisibility(key){
       if(!ensureAdmin())return;
+      const current=getMatrixCategories().find(item=>item.key===key);
+      if(current?.visible!==false&&getMatrixCategories().filter(item=>item.visible!==false).length<=1){alert('لازم يفضل قسم واحد على الأقل ظاهرًا للطلاب.');return;}
       const next=getMatrixCategories().map(({core,...item})=>item.key===key?{...item,visible:item.visible===false}:item);
       await persistMatrixCategories(next);
     }
