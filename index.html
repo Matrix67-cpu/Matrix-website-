@@ -1882,7 +1882,7 @@ https://...
       }catch(error){if(uploadedPaths.length){const cleanup=await db.storage.from('matrix-files').remove(uploadedPaths);if(cleanup.error)console.warn('تعذر تنظيف الملفات المؤقتة',cleanup.error);}console.error(error);showMessage('examMessage','تعذر نشر الامتحان: '+(error.message||'خطأ غير معروف'),'error');}
       finally{button.disabled=false;button.textContent='نشر الامتحان';}
     }
-    let manageSelectedCategory='';
+    let manageSelectedCategory='',manageSearchQuery='';
     const MANAGE_CATEGORY_META={
       summaries:{label:'المذاكرة والشرح',icon:'📚',description:'الملخصات والمحاضرات والشرح'},
       solutions:{label:'حل الشيتات',icon:'📝',description:'الشيتات المحلولة والإجابات'},
@@ -1899,10 +1899,10 @@ https://...
       if(!isAdmin){area.innerHTML='<div class="empty">سجّل الدخول كمدير لعرض المحتوى.</div>';return;}
       const all=getManageItems();
       if(!all.length){area.innerHTML='<div class="empty"><strong>لا يوجد محتوى حتى الآن</strong>أضف أول ملف أو امتحان من التبويبات السابقة.</div>';return;}
-      const query=(document.getElementById('manageSearch')?.value||'').trim().toLowerCase();
+      const query=manageSearchQuery.trim().toLowerCase();
       if(query){
         const filtered=all.filter(x=>[x.title,x.subject,x.categoryLabel].some(v=>String(v||'').toLowerCase().includes(query)));
-        area.innerHTML='<div class="manage-hub-head"><div><strong>نتائج البحث</strong><small>'+filtered.length+' نتيجة</small></div><button class="btn btn-ghost btn-small" onclick="clearManageSearch()">مسح البحث</button></div>'+renderManageRows(filtered);
+        area.innerHTML='<div class="manage-hub-head"><div><strong>نتائج البحث</strong><small>'+filtered.length+' نتيجة</small></div><button class="btn btn-ghost btn-small" onclick="clearManageSearch()">مسح البحث</button></div><input class="field" id="manageSearch" type="search" value="'+safeText(manageSearchQuery)+'" placeholder="اسم الملف أو المادة..." oninput="renderManageSearch(this.value)">'+renderManageRows(filtered);
         return;
       }
       if(manageSelectedCategory){
@@ -1919,8 +1919,8 @@ https://...
       return '<div class="manage-items-list">'+items.map(x=>'<article class="manage-row"><div class="manage-row-copy"><strong>'+safeText(x.title)+'</strong><small>'+safeText(x.subject||'بدون مادة')+' • '+safeText(x.categoryLabel)+'</small></div><div class="manage-row-actions"><button class="btn btn-ghost btn-small" onclick="editManagedContent(\''+x.kind+'\',\''+safeText(x.id)+'\')">تعديل البيانات</button>'+(x.collection?'<button class="btn btn-ghost btn-small" onclick="editCollection(\''+safeText(x.id)+'\')">تعديل الرسالة</button>':'')+'<button class="btn btn-ghost btn-small" onclick="deleteContent(\''+x.kind+'\',\''+safeText(x.id)+'\')">حذف</button></div></article>').join('')+'</div>';
     }
     function openManageCategory(category){manageSelectedCategory=category;renderManage();}
-    function renderManageSearch(){manageSelectedCategory='';renderManage();}
-    function clearManageSearch(){const field=document.getElementById('manageSearch');if(field)field.value='';renderManage();}
+    function renderManageSearch(query){manageSearchQuery=String(query||'');manageSelectedCategory='';renderManage();}
+    function clearManageSearch(){manageSearchQuery='';renderManage();}
     async function editManagedContent(kind,id){
       if(!ensureAdmin())return;
       const item=kind==='file'?resources.find(x=>x.id===id):examBanks.find(x=>x.id===id);
