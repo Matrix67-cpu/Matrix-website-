@@ -1952,8 +1952,8 @@ https://...
       if(!ensureAdmin())return;const box=document.getElementById('assistantInboxList'),summary=document.getElementById('assistantInboxSummary'),button=document.getElementById('refreshAssistantInbox');if(!box||!summary)return;
       box.innerHTML='<div class="empty">جارٍ التحميل...</div>';if(button){button.disabled=true;button.textContent='جارٍ التحديث...';}
       try{
-        let query=db.from('matrix_support_threads').select('id,user_id,title,status,created_at,updated_at,deleted_at').neq('status','conversation').order('updated_at',{ascending:false}).limit(200);
-        query=assistantTrashMode?query.not('deleted_at','is',null):query.is('deleted_at',null);
+        let query=db.from('matrix_support_threads').select('id,user_id,title,status,created_at,updated_at,deleted_at').order('updated_at',{ascending:false}).limit(200);
+        query=assistantTrashMode?query.not('deleted_at','is',null):query.is('deleted_at',null).neq('status','conversation');
         const {data,error}=await query;if(error)throw error;assistantInboxCache=data||[];
         const {data:restrictions,error:re}=await db.from('matrix_chat_restrictions').select('user_id,banned_until,reason').not('banned_until','is',null).order('banned_until',{ascending:false}).limit(100);if(re)throw re;
         const restrictionBox=document.getElementById('assistantRestrictionList');
