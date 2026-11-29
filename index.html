@@ -1081,7 +1081,7 @@ https://...
         const settings={...siteSettings,matrixCategories:next};
         const {error}=await db.from('site_settings').upsert({id:true,settings},{onConflict:'id'});
         if(error)throw error;
-        siteSettings=settings;syncMatrixCategoryMaps();renderHomeCategoryCards();renderCategoryCards();renderCategoryOptions();updateCounts();if(!getMatrixCategories().some(item=>item.key===activeCategory&&item.visible!==false)){const first=getMatrixCategories().find(item=>item.visible!==false);if(first)activeCategory=first.key;}renderContent();await renderManage();
+        siteSettings=settings;syncMatrixCategoryMaps();renderHomeCategoryCards();renderCategoryCards();renderCategoryOptions();updateCounts();if(!getMatrixCategories().some(item=>item.key===activeCategory&&item.visible!==false)){const first=getMatrixCategories().find(item=>item.visible!==false);if(first){activeCategory=first.key;document.getElementById('panelTitle').textContent=first.label;document.getElementById('panelSubtitle').textContent=first.description||'';}}renderContent();await renderManage();
         return true;
       }catch(error){alert('تعذر حفظ الأقسام: '+(error.message||'حاول مرة أخرى.'));return false;}
     }
@@ -1103,6 +1103,8 @@ https://...
       const description=document.getElementById('matrixCategoryDescription').value.trim();
       const icon=document.getElementById('matrixCategoryIcon').value;
       if(!label){alert('اكتب اسم القسم أولًا.');return;}
+      const normalizedLabel=label.toLocaleLowerCase('ar').trim();
+      if(getMatrixCategories().some(item=>item.key!==editingMatrixCategoryKey&&item.label.toLocaleLowerCase('ar').trim()===normalizedLabel)){alert('يوجد قسم بنفس الاسم بالفعل. اختر اسمًا مختلفًا.');return;}
       const next=getMatrixCategories().map(({core, ...item})=>item);
       if(editingMatrixCategoryKey){
         const index=next.findIndex(item=>item.key===editingMatrixCategoryKey);
@@ -1152,6 +1154,7 @@ https://...
     (function initTheme(){let theme='dark';try{theme=localStorage.getItem('matrix-theme')||'dark';}catch(e){}applyTheme(theme);})();
 
     async function init(){
+      syncMatrixCategoryMaps();renderHomeCategoryCards();renderCategoryCards();renderCategoryOptions();
       if(cloudConfigured()&&window.supabase?.createClient){
         const c=window.MATRIX_CONFIG;db=window.supabase.createClient(c.SUPABASE_URL,c.SUPABASE_ANON_KEY);
         db.auth.onAuthStateChange((event,session)=>{
@@ -1198,7 +1201,7 @@ https://...
     async function loadSiteSettings(){
       if(!db)return;
       try{const {data,error}=await db.from('site_settings').select('settings').eq('id',true).maybeSingle();if(error)throw error;if(data?.settings){siteSettings={...siteSettings,...data.settings};}if(!Array.isArray(siteSettings.countdownExams))siteSettings.countdownExams=[];syncMatrixCategoryMaps();renderHomeCategoryCards();renderCategoryCards();renderCategoryOptions();renderContactSettings();renderCountdownAdminList();}
-      catch(error){console.warn('تعذر تحميل إعدادات التواصل:',error);renderContactSettings();}
+      catch(error){console.warn('تعذر تحميل إعدادات التواصل:',error);syncMatrixCategoryMaps();renderHomeCategoryCards();renderCategoryCards();renderCategoryOptions();renderContactSettings();}
     }
     function normalizeWhatsappPhone(value){return String(value||'').replace(/[^0-9]/g,'').replace(/^0/,'20');}
     function renderContactSettings(){
