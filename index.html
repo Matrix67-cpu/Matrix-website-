@@ -938,7 +938,7 @@ body{overscroll-behavior-y:auto}
       <div class="dialog-head"><h2 id="studentAuthTitle">حساب MATRIX</h2><button class="close" onclick="closeOverlay('studentAuthOverlay')" aria-label="إغلاق">×</button></div>
       <p class="hint" style="margin:0 0 12px">تصفح MATRIX متاح للجميع. سجّل الدخول أو أنشئ حسابًا لاستخدام المميزات التي تتطلب حسابًا.</p>
       <div id="studentAuthForm">
-        <label class="field-label" for="studentEmail">البريد الإلكتروني</label><input class="field" id="studentEmail" type="email" autocomplete="email" placeholder="البريد الإلكتروني">
+        <label class="field-label" for="studentEmail">البريد الإلكتروني أو اسم المستخدم</label><input class="field" id="studentEmail" type="text" autocomplete="username" placeholder="البريد الإلكتروني أو Username"><div id="studentUsernameWrap" style="display:none"><label class="field-label" for="studentUsername">اسم المستخدم الذي سيظهر للطلاب</label><input class="field" id="studentUsername" type="text" minlength="2" maxlength="32" autocomplete="nickname" placeholder="اختر Username من 2 إلى 32 حرفًا"></div>
         <label class="field-label" for="studentPassword">كلمة المرور</label><input class="field" id="studentPassword" type="password" autocomplete="current-password" minlength="6" placeholder="6 أحرف على الأقل">
         <div id="studentConfirmWrap" style="display:none"><label class="field-label" for="studentPasswordConfirm">تأكيد كلمة المرور</label><input class="field" id="studentPasswordConfirm" type="password" autocomplete="new-password" minlength="6" placeholder="أعد كتابة كلمة المرور"></div>
         <button class="btn btn-red" style="width:100%;margin-top:14px" id="studentAuthSubmit" type="button" onclick="submitStudentAuth()">تسجيل الدخول</button>
@@ -959,6 +959,16 @@ body{overscroll-behavior-y:auto}
     </div>
   </div>
 
+  <div class="overlay" id="matrixUsernameOverlay" role="dialog" aria-modal="true" aria-labelledby="matrixUsernameTitle">
+    <div class="dialog" style="width:min(440px,100%)">
+      <div class="dialog-head"><h2 id="matrixUsernameTitle">اختار اسمك في MATRIX</h2></div>
+      <p class="hint">دي خطوة مرة واحدة بس. الاسم ده هو اللي هيظهر للطلاب في MATRIX MEDIA والمحادثات، ومش هيظهر بريدك الإلكتروني.</p>
+      <label class="field-label" for="matrixUsernameInput">Username</label>
+      <input class="field" id="matrixUsernameInput" minlength="2" maxlength="32" autocomplete="nickname" placeholder="من 2 إلى 32 حرفًا">
+      <button class="btn btn-red" id="matrixUsernameSave" style="width:100%" type="button" onclick="saveMatrixSocialUsername()">حفظ ومتابعة</button>
+      <div id="matrixUsernameMessage" aria-live="polite"></div>
+    </div>
+  </div>
   <!-- استعادة كلمة مرور الطالب -->
   <div class="overlay" id="studentRecoveryOverlay" role="dialog" aria-modal="true" aria-labelledby="studentRecoveryTitle">
     <div class="dialog">
@@ -1694,6 +1704,7 @@ https://...
         }
         currentRole=data.role;
         isAdmin=data.role==='admin'&&isPrimaryAdminUser(user);
+        if(data.role==='student')await ensureMatrixSocialUsername(user);
         if(isAdmin){renderContent();await renderManage();}
         updateAccountButton();
         return true;
@@ -1770,8 +1781,10 @@ https://...
       const switchText=document.getElementById('studentAuthSwitchText');
       const switchButton=document.getElementById('studentAuthSwitchButton');
       if(confirmWrap)confirmWrap.style.display=signup?'block':'none';
+      const usernameWrap=document.getElementById('studentUsernameWrap');if(usernameWrap)usernameWrap.style.display=signup?'block':'none';
       if(forgot)forgot.style.display=signup?'none':'block';
       const password=document.getElementById('studentPassword');if(password)password.autocomplete=signup?'new-password':'current-password';
+      const identifier=document.getElementById('studentEmail');if(identifier){identifier.type='text';identifier.autocomplete=signup?'email':'username';}
       if(submit)submit.textContent=signup?'إنشاء حساب':'تسجيل الدخول';
       if(switchText)switchText.textContent=signup?'لديك حساب بالفعل؟':'ليس لديك حساب؟';
       if(switchButton){switchButton.textContent=signup?'تسجيل الدخول':'إنشاء حساب';switchButton.onclick=()=>setStudentAuthMode(signup?'login':'signup');}
@@ -1808,7 +1821,7 @@ https://...
       clearMessage('studentAuthMessage');
       if(!db){showMessage('studentAuthMessage','خدمة الحسابات غير متاحة حاليًا. حاول مرة أخرى لاحقًا.','error');return;}
       const email=document.getElementById('studentEmail').value.trim();
-      if(!email){showMessage('studentAuthMessage','اكتب بريدك الإلكتروني أولًا، ثم اضغط «نسيت كلمة المرور؟».','error');document.getElementById('studentEmail').focus();return;}
+      if(!email||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){showMessage('studentAuthMessage','اكتب بريدك الإلكتروني أولًا، ثم اضغط «نسيت كلمة المرور؟».','error');document.getElementById('studentEmail').focus();return;}
       const button=document.getElementById('studentForgotPassword');button.disabled=true;button.textContent='جارٍ إرسال رابط الاستعادة...';
       try{
         const redirectTo=window.location.origin+window.location.pathname;
@@ -1836,27 +1849,76 @@ https://...
       finally{button.disabled=false;button.textContent='حفظ كلمة المرور الجديدة';}
     }
 
+    async function ensureMatrixSocialUsername(user){
+      if(!db||!user||user.user_metadata?.role==='admin')return true;
+      try{
+        const {data,error}=await db.from('matrix_social_profiles').select('user_id,username').eq('user_id',user.id).maybeSingle();
+        if(error)throw error;
+        if(data)return true;
+        const suggested=String(user.user_metadata?.matrix_username||'').trim();
+        if(suggested){
+          const {data:claim,error:claimError}=await db.rpc('matrix_social_claim_username',{p_username:suggested});
+          if(!claimError&&claim?.ok)return true;
+          if(claim?.code==='username_taken')showMessage('matrixUsernameMessage','اسم المستخدم المقترح مستخدم بالفعل. اختر اسمًا آخر.','error');
+        }
+        showMatrixOverlay('matrixUsernameOverlay');
+        document.getElementById('matrixUsernameInput').value=suggested;
+        return true;
+      }catch(error){
+        console.warn('تعذر التحقق من اسم مستخدم MATRIX:',error);
+        showMatrixOverlay('matrixUsernameOverlay');
+        return true;
+      }
+    }
+    async function saveMatrixSocialUsername(){
+      const input=document.getElementById('matrixUsernameInput'),name=input.value.trim().replace(/\s+/g,' ');
+      if(name.length<2||name.length>32){showMessage('matrixUsernameMessage','اسم المستخدم يجب أن يكون من 2 إلى 32 حرفًا.','error');return;}
+      const button=document.getElementById('matrixUsernameSave');button.disabled=true;
+      try{
+        const {data,error}=await db.rpc('matrix_social_claim_username',{p_username:name});
+        if(error)throw error;
+        if(!data?.ok){showMessage('matrixUsernameMessage',data?.code==='username_taken'?'اسم المستخدم مستخدم بالفعل. جرّب اسمًا آخر.':'اسم المستخدم غير صالح.','error');return;}
+        closeOverlay('matrixUsernameOverlay',true);
+        if(typeof showMatrixToast==='function')showMatrixToast('تم حفظ اسم المستخدم بنجاح');
+      }catch(error){showMessage('matrixUsernameMessage','تعذر حفظ اسم المستخدم: '+(error.message||'حاول مرة أخرى.'),'error');}
+      finally{button.disabled=false;}
+    }
+
     async function submitStudentAuth(){
       clearMessage('studentAuthMessage');
       if(!db){showMessage('studentAuthMessage','خدمة الحسابات غير متاحة حاليًا. حاول مرة أخرى لاحقًا.','error');return;}
-      const email=document.getElementById('studentEmail').value.trim();
+      const identifier=document.getElementById('studentEmail').value.trim();
       const password=document.getElementById('studentPassword').value;
       const confirm=document.getElementById('studentPasswordConfirm').value;
-      if(!email||!password){showMessage('studentAuthMessage','اكتب البريد الإلكتروني وكلمة المرور.','error');return;}
+      const username=document.getElementById('studentUsername').value.trim().replace(/\s+/g,' ');
+      if(!identifier||!password){showMessage('studentAuthMessage','اكتب البريد الإلكتروني أو اسم المستخدم وكلمة المرور.','error');return;}
       if(password.length<6){showMessage('studentAuthMessage','كلمة المرور يجب ألا تقل عن 6 أحرف.','error');return;}
-      if(studentAuthMode==='signup'&&password!==confirm){showMessage('studentAuthMessage','تأكيد كلمة المرور غير مطابق.','error');return;}
+      if(studentAuthMode==='signup'){
+        if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(identifier)){showMessage('studentAuthMessage','اكتب بريدًا إلكترونيًا صحيحًا لإنشاء الحساب.','error');return;}
+        if(username.length<2||username.length>32){showMessage('studentAuthMessage','اختر اسم مستخدم من 2 إلى 32 حرفًا.','error');return;}
+        if(password!==confirm){showMessage('studentAuthMessage','تأكيد كلمة المرور غير مطابق.','error');return;}
+      }
       const button=document.getElementById('studentAuthSubmit');button.disabled=true;button.textContent=studentAuthMode==='signup'?'جارٍ إنشاء الحساب...':'جارٍ تسجيل الدخول...';
       try{
         if(studentAuthMode==='signup'){
-          const {data,error}=await db.auth.signUp({email,password});if(error)throw error;
+          const {data,error}=await db.auth.signUp({email:identifier,password,options:{data:{matrix_username:username}}});if(error)throw error;
           if(data.session&&data.user){
             const ok=await restoreAuthSession(data.user);
             if(!ok||!currentRole)throw new Error('تم إنشاء الحساب، لكن تعذر التحقق من صلاحياته. حاول تسجيل الدخول مرة أخرى أو تواصل مع إدارة MATRIX.');
             document.getElementById('studentAuthForm').style.display='none';document.getElementById('studentSignedInPanel').style.display='block';document.getElementById('studentSignedInText').textContent='تم إنشاء حسابك وتسجيل الدخول بنجاح.';showMessage('studentAuthMessage','أهلًا بك في MATRIX!');
-          }
-          else{setStudentAuthMode('login');showMessage('studentAuthMessage','تم إنشاء طلب الحساب. راجع بريدك الإلكتروني لتأكيد الحساب، ثم سجّل الدخول.');}
+          }else{setStudentAuthMode('login');showMessage('studentAuthMessage','تم إنشاء طلب الحساب. راجع بريدك الإلكتروني لتأكيد الحساب، ثم سجّل الدخول باسم المستخدم أو البريد الإلكتروني.');}
         }else{
-          const {data,error}=await db.auth.signInWithPassword({email,password});if(error)throw error;
+          let data,error;
+          if(/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(identifier))({data,error}=await db.auth.signInWithPassword({email:identifier,password}));
+          else{
+            const response=await db.functions.invoke('matrix-username-login',{body:{username:identifier,password}});
+            if(response.error)throw response.error;
+            const session=response.data;
+            if(!session?.access_token||!session?.refresh_token)throw new Error(session?.error||'اسم المستخدم أو كلمة المرور غير صحيحة.');
+            const restored=await db.auth.setSession({access_token:session.access_token,refresh_token:session.refresh_token});
+            data=restored.data;error=restored.error;
+          }
+          if(error)throw error;
           const ok=await restoreAuthSession(data.user);
           if(!ok||!currentRole){await db.auth.signOut();currentUser=null;isAdmin=false;currentRole=null;updateAccountButton();throw new Error('لم نتمكن من التحقق من ملف الحساب. تواصل مع إدارة MATRIX.');}
           document.getElementById('studentAuthForm').style.display='none';document.getElementById('studentSignedInPanel').style.display='block';

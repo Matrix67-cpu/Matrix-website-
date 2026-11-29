@@ -1,0 +1,63 @@
+const corsHeaders = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+  "Content-Type": "application/json",
+};
+
+const attempts = new Map<string, { count: number; resetAt: number }>();
+function limited(key: string) {
+  const now = Date.now();
+  const current = attempts.get(key);
+  if (!current || current.resetAt <= now) {
+    attempts.set(key, { count: 1, resetAt: now + 60_000 });
+    return false;
+  }
+  current.count += 1;
+  return current.count > 8;
+}
+
+Deno.serve(async (req: Request) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
+  if (req.method !== "POST") return new Response(JSON.stringify({ error: "Invalid request" }), { status: 405, headers: corsHeaders });
+  const ip = req.headers.get("cf-connecting-ip") || req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
+  if (limited(ip)) return new Response(JSON.stringify({ error: "بيانات الدخول غير صحيحة أو حاول مرة أخرى بعد قليل." }), { status: 429, headers: corsHeaders });
+  try {
+    const { username, password } = await req.json();
+    const cleanUsername = String(username || "").trim();
+    if (cleanUsername.length < 2 || cleanUsername.length > 32 || typeof password !== "string" || password.length < 1 || password.length > 256) {
+      return new Response(JSON.stringify({ error: "اسم المستخدم أو كلمة المرور غير صحيحة." }), { status: 400, headers: corsHeaders });
+    }
+    const url = Deno.env.get("SUPABASE_URL");
+    const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
+    const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+    if (!url || !anonKey || !serviceKey) throw new Error("Auth service is not configured");
+    const lookup = await fetch(`${url}/rest/v1/rpc/matrix_social_email_for_username`, {
+      method: "POST",
+      headers: { "apikey": serviceKey, "Authorization": `Bearer ${serviceKey}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ p_username: cleanUsername }),
+    });
+    if (!lookup.ok) throw new Error("Username lookup failed");
+    const email = await lookup.json();
+    if (typeof email !== "string" || !email) {
+      return new Response(JSON.stringify({ error: "اسم المستخدم أو كلمة المرور غير صحيحة." }), { status: 401, headers: corsHeaders });
+    }
+    const auth = await fetch(`${url}/auth/v1/token?grant_type=password`, {
+      method: "POST",
+      headers: { "apikey": anonKey, "Content-Type": "application/json" },
+      body: JSON.stringify({ email, password }),
+    });
+    const session = await auth.json();
+    if (!auth.ok || !session?.access_token || !session?.refresh_token) {
+      return new Response(JSON.stringify({ error: "اسم المستخدم أو كلمة المرور غير صحيحة." }), { status: 401, headers: corsHeaders });
+    }
+    return new Response(JSON.stringify({
+      access_token: session.access_token, refresh_token: session.refresh_token,
+      token_type: session.token_type, expires_in: session.expires_in,
+      expires_at: session.expires_at, user: session.user,
+    }), { status: 200, headers: corsHeaders });
+  } catch (error) {
+    console.error("username-login failed", error);
+    return new Response(JSON.stringify({ error: "تعذر تسجيل الدخول الآن. حاول مرة أخرى." }), { status: 500, headers: corsHeaders });
+  }
+});
