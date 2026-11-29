@@ -1916,7 +1916,7 @@ https://...
       try{
         if(studentAuthMode==='signup'){
           await checkMatrixUsernameAvailable(username);
-          const {data,error}=await db.auth.signUp({email:identifier,password,options:{data:{matrix_username:username}}});if(error)throw error;
+          const {data,error}=await db.auth.signUp({email:identifier,password,options:{data:{matrix_username:username}}});if(error)throw error;if(data.user&&Array.isArray(data.user.identities)&&data.user.identities.length===0)throw new Error('البريد الإلكتروني مسجل بالفعل. سجّل الدخول بدل إنشاء حساب جديد.');
           if(data.session&&data.user){
             const ok=await restoreAuthSession(data.user);
             if(!ok||!currentRole)throw new Error('تم إنشاء الحساب، لكن تعذر التحقق من صلاحياته. حاول تسجيل الدخول مرة أخرى أو تواصل مع إدارة MATRIX.');
