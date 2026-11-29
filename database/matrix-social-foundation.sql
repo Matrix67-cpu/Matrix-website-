@@ -451,7 +451,7 @@ returns trigger
 language plpgsql
 security definer
 set search_path=''
-as $
+as $body$
 begin
   perform realtime.broadcast_changes(
     'matrix-social-group:'||new.group_id::text,
@@ -459,7 +459,7 @@ begin
   );
   return null;
 end;
-$;
+$body$;
 revoke all on function private.matrix_social_broadcast_message() from public,anon,authenticated;
 drop trigger if exists matrix_social_broadcast_message_after_change on public.matrix_social_messages;
 create trigger matrix_social_broadcast_message_after_change
