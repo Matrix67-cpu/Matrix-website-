@@ -1064,9 +1064,9 @@ https://...
       if(editSelect){const current=editSelect.value;editSelect.innerHTML=allCategories.map(item=>'<option value="'+safeText(item.key)+'">'+safeText(item.label)+(item.visible===false?' (مخفي)':'')+'</option>').join('');if(allCategories.some(item=>item.key===current))editSelect.value=current;}
     }
     function suggestMatrixCategoryIcon(label){
-      const value=String(label||'').toLowerCase();
-      if(/طفل|طفوله/.test(value))return '🧒';
-      if(/شيت|حل|اجاب/.test(value))return '📝';
+      const value=String(label||'').toLowerCase().normalize('NFKD').replace(/[\u064B-\u065F\u0670\u0640]/g,'').replace(/[أإآٱ]/g,'ا').replace(/ة/g,'ه');
+      if(/طفل|طفول|اطفال/.test(value))return '🧒';
+      if(/شيت|حل|اجاب|اجابه/.test(value))return '📝';
       if(/ملخص|تلخيص|مذكر/.test(value))return '📒';
       if(/امتحان|اختبار/.test(value))return '🎯';
       if(/محاضر|شرح|درس/.test(value))return '🎓';
