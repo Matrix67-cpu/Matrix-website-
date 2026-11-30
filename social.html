@@ -551,6 +551,7 @@ const MATRIX_GROUP_FALLBACK=[
  {id:'83f8e6c1-dc35-4435-97e0-80777e34139e',slug:'resources-sharing',name:'Files & Resources',description:'تبادل الملفات والمراجع والروابط المفيدة',group_kind:'study',is_joinable:true,allow_member_posts:true},
  {id:'608e070d-7d46-4b52-a5f6-4d967848dcd3',slug:'important-notices',name:'Important Notices',description:'تنبيهات مهمة من فريق MATRIX',group_kind:'announcements',is_joinable:true,allow_member_posts:false}
 ];
+window.MATRIX_GROUP_FALLBACK=MATRIX_GROUP_FALLBACK;
 async function loadGroups(){
  const root=$('groupList');
  // Render the verified directory immediately; never leave a permanent loading placeholder.
