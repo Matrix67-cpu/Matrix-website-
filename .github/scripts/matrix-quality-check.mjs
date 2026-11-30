@@ -40,7 +40,9 @@ const required = [
   "social.html",
   "config.js",
   "social-enhancements.js",
+  "social-ux.js",
   "media-channels.js",
+  "matrix-media-redesign.css",
   "sw.js",
   "manifest.webmanifest",
   "social.webmanifest",
@@ -57,7 +59,7 @@ const required = [
 ];
 const files = Object.fromEntries(required.map((path) => [path, read(path)]));
 
-for (const path of ["config.js", "social-enhancements.js", "media-channels.js", "sw.js"]) {
+for (const path of ["config.js", "social-enhancements.js", "social-ux.js", "media-channels.js", "sw.js"]) {
   if (files[path]) syntaxCheck(files[path], path);
 }
 
@@ -180,6 +182,26 @@ requireText(
   /if\s*\(presenceError\)\s*\{/.test(files["index.html"]) &&
   files["index.html"].includes("رفض الجلسة احترازيًا"),
   "Authentication must fail closed when the account-security presence check cannot be verified",
+);
+
+for (const path of ["matrix-media-redesign.css"]) {
+  const css = files[path];
+  requireText(
+    (css.match(/{/g) || []).length === (css.match(/}/g) || []).length,
+    `CSS block braces are unbalanced in ${path}`,
+  );
+}
+requireText(
+  /hour12:\\s*true/.test(files["index.html"]) &&
+  files["index.html"].includes("function goHome()") &&
+  files["index.html"].includes("window.addEventListener('popstate'"),
+  "12-hour clock and browser-back navigation must remain implemented",
+);
+requireText(
+  files["index.html"].includes("tel:01000194770") &&
+  files["index.html"].includes("01069550974") &&
+  files["index.html"].includes("Dragon"),
+  "MATRIX contact and suggestion actions must retain their separate owner and WhatsApp details",
 );
 
 const headerRules = files["_headers"];
