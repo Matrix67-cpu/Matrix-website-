@@ -28,7 +28,7 @@ self.addEventListener('fetch', (event) => {
   if (url.pathname.includes('/api/') || url.pathname.includes('/auth/') || url.pathname.includes('/rest/') || url.pathname.includes('/storage/')) return;
 
   if (request.mode === 'navigate') {
-    const pageKey = url.pathname.endsWith('/social.html') ? './social.html' : './index.html';
+    const pageKey = (url.pathname.endsWith('/social.html') || url.pathname.endsWith('/social')) ? './social.html' : './index.html';
     event.respondWith(fetch(request).then((response) => {
       if (response && response.ok) {
         const copy = response.clone();
