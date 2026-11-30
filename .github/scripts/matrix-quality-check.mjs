@@ -177,7 +177,7 @@ requireText(
   "Member directory, visitor tracking, and Guardian UI must remain wired into MATRIX",
 );
 requireText(
-  /if\\s*\\(presenceError\\)\\s*\\{/.test(files["index.html"]) &&
+  /if\s*\(presenceError\)\s*\{/.test(files["index.html"]) &&
   files["index.html"].includes("رفض الجلسة احترازيًا"),
   "Authentication must fail closed when the account-security presence check cannot be verified",
 );
