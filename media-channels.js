@@ -645,44 +645,44 @@
   async function loadSocialGroupsSafely() {
     const root = byId('groupList');
     if (!user || !sbClient || !root) return;
-    root.innerHTML = '<div style="padding:15px;color:#aaa;font-size:.8rem">جارٍ تحميل المحادثات والمجموعات…</div>';
-    const withTimeout = (promise, ms, label) => Promise.race([
+    // Use the verified directory as an immediate offline-safe first paint.
+    if (Array.isArray(window.MATRIX_GROUP_FALLBACK)) {
+      groups = window.MATRIX_GROUP_FALLBACK.slice();
+      renderGroups();
+    }
+    byId('mediaComposer')?.classList.toggle('hidden', !canManageChannels());
+    const withTimeout = (promise, ms) => Promise.race([
       promise,
-      new Promise((resolve) => setTimeout(() => resolve({ data: null, error: new Error(label) }), ms))
+      new Promise((resolve) => setTimeout(() => resolve({ data: null, error: new Error('timeout') }), ms))
     ]);
     try {
+      // The table has an authenticated SELECT policy; try it before the RPC.
       let result = await withTimeout(
-        sbClient.rpc('matrix_social_list_groups'),
-        8000,
-        'انتهت مهلة تحميل دليل المجموعات.'
+        sbClient.from('matrix_social_groups')
+          .select('id,slug,name,description,group_kind,is_joinable,allow_member_posts,created_at')
+          .order('created_at', { ascending: true }),
+        4000
       );
       if (result.error || !Array.isArray(result.data)) {
-        result = await withTimeout(
-          sbClient.from('matrix_social_groups')
-            .select('id,slug,name,description,group_kind,is_joinable,allow_member_posts,created_at')
-            .order('created_at', { ascending: true }),
-          8000,
-          'تعذر الاتصال بجدول المجموعات.'
-        );
+        result = await withTimeout(sbClient.rpc('matrix_social_list_groups'), 4000);
       }
-      if (result.error || !Array.isArray(result.data)) throw (result.error || new Error('لم تصل بيانات المجموعات بشكل صحيح.'));
-      // Keep every configured group visible. Membership is created only when a group is opened.
+      if (result.error || !Array.isArray(result.data)) throw (result.error || new Error('تعذر تحديث دليل المجموعات.'));
       groups = result.data.slice().sort((a, b) =>
         (a.slug === 'general' ? -1 : b.slug === 'general' ? 1 : 0) ||
-        new Date(a.created_at) - new Date(b.created_at)
+        new Date(a.created_at || 0) - new Date(b.created_at || 0)
       );
       renderGroups();
-      byId('mediaComposer')?.classList.toggle('hidden', !canManageChannels());
-      // Keep the landing view on the community directory. A conversation (and its
-      // message composer) opens only after the user chooses a group or direct message.
-      await Promise.allSettled([loadDMs(), fetchChannelFeed()]);
+      root.dataset.directoryMode = 'live';
     } catch (error) {
-      console.error('MATRIX group directory failed:', error);
-      root.innerHTML = '<div class="media-empty" style="margin:12px">تعذر تحميل قائمة المجموعات. ' + esc(error?.message || 'تحقق من الاتصال وحاول مجددًا.') + '<br><button type="button" id="matrixRetryGroups" class="tool-btn">إعادة المحاولة</button></div>';
-      const quick = byId('matrixGroupQuickNav');
-      if (quick) quick.innerHTML = '<span class="quicknav-loading">تعذر تحميل المجموعات</span>';
-      byId('matrixRetryGroups')?.addEventListener('click', () => loadSocialGroupsSafely());
+      console.warn('MATRIX group directory kept its verified offline-safe list:', error);
+      root.dataset.directoryMode = 'fallback';
+      const note = document.createElement('div');
+      note.className = 'group-sync-note';
+      note.textContent = 'قائمة المجموعات محفوظة — تعذّر تحديثها الآن';
+      root.prepend(note);
     }
+    // Secondary panels must never block the group directory.
+    Promise.allSettled([loadDMs(), fetchChannelFeed()]);
   }
   function subscribeMediaTables() {
     if (mediaFeedChannel) { try { sbClient.removeChannel(mediaFeedChannel); } catch (_) {} }
