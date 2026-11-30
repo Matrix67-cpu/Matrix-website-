@@ -1,0 +1,173 @@
+#!/usr/bin/env node
+/**
+ * MATRIX production pre-deploy checks.
+ * Uses Node built-ins only: no install step, network access, or secret values.
+ */
+import { existsSync, readFileSync } from "node:fs";
+import { resolve, relative } from "node:path";
+import vm from "node:vm";
+
+const root = process.cwd();
+const errors = [];
+let checks = 0;
+
+function read(path) {
+  const absolute = resolve(root, path);
+  if (!existsSync(absolute)) {
+    errors.push(`Missing required file: ${path}`);
+    return "";
+  }
+  checks += 1;
+  return readFileSync(absolute, "utf8");
+}
+
+function requireText(condition, message) {
+  checks += 1;
+  if (!condition) errors.push(message);
+}
+
+function syntaxCheck(source, filename) {
+  checks += 1;
+  try {
+    new vm.Script(source, { filename });
+  } catch (error) {
+    errors.push(`JavaScript syntax error in ${filename}: ${error.message}`);
+  }
+}
+
+const required = [
+  "index.html",
+  "social.html",
+  "config.js",
+  "social-enhancements.js",
+  "media-channels.js",
+  "sw.js",
+  "manifest.webmanifest",
+  "wrangler.jsonc",
+  ".assetsignore",
+  "_headers",
+  "exam-template.json",
+];
+const files = Object.fromEntries(required.map((path) => [path, read(path)]));
+
+for (const path of ["config.js", "social-enhancements.js", "media-channels.js", "sw.js"]) {
+  if (files[path]) syntaxCheck(files[path], path);
+}
+
+for (const path of ["index.html", "social.html"]) {
+  const html = files[path];
+  if (!html) continue;
+  requireText(/<!doctype html>/i.test(html), `${path} is missing its HTML doctype`);
+  requireText(/<html\b[^>]*lang=/i.test(html), `${path} is missing a document language`);
+
+  const blocks = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi)];
+  for (let index = 0; index < blocks.length; index += 1) {
+    const attributes = blocks[index][1] || "";
+    const source = blocks[index][2] || "";
+    if (/\bsrc\s*=/.test(attributes) || !source.trim()) continue;
+    const type = attributes.match(/\btype\s*=\s*["']([^"']+)["']/i)?.[1]?.toLowerCase();
+    if (type && !["text/javascript", "application/javascript", "module"].includes(type)) continue;
+    syntaxCheck(source, `${path} inline script #${index + 1}`);
+  }
+
+  for (const match of html.matchAll(/\b(?:src|href)\s*=\s*["']((?:\.\/|\.\.\/)[^"'\s]*)["']/gi)) {
+    const raw = match[1].split(/[?#]/, 1)[0];
+    if (!raw) continue;
+    const target = resolve(root, raw);
+    const relativeTarget = relative(root, target);
+    if (relativeTarget.startsWith("..")) {
+      errors.push(`Local asset escapes the project root in ${path}: ${raw}`);
+      continue;
+    }
+    checks += 1;
+    if (!existsSync(target)) errors.push(`Missing local asset referenced by ${path}: ${raw}`);
+  }
+}
+
+let manifest = {};
+try {
+  manifest = JSON.parse(files["manifest.webmanifest"]);
+  requireText(Boolean(manifest.name && manifest.start_url && manifest.display), "PWA manifest is missing required name/start_url/display fields");
+  for (const icon of manifest.icons || []) {
+    const path = String(icon.src || "").replace(/^\.\//, "");
+    if (!path) continue;
+    checks += 1;
+    if (!existsSync(resolve(root, path))) errors.push(`PWA icon is missing: ${icon.src}`);
+  }
+} catch (error) {
+  errors.push(`Invalid manifest.webmanifest: ${error.message}`);
+}
+
+try {
+  JSON.parse(files["exam-template.json"]);
+  checks += 1;
+} catch (error) {
+  errors.push(`Invalid exam-template.json: ${error.message}`);
+}
+
+const worker = files["wrangler.jsonc"];
+requireText(/"name"\s*:\s*"shiny-truth-4b38"/.test(worker), "Wrangler Worker name does not match MATRIX production");
+requireText(/"directory"\s*:\s*"\."/.test(worker), "Wrangler static assets directory must remain the project root");
+
+const ignore = files[".assetsignore"];
+for (const pattern of [
+  ".git/**",
+  "database/**",
+  "supabase/**",
+  "wrangler.jsonc",
+  ".github/**",
+  "MATRIX-FINAL-README.txt",
+  "README-GOOGLE-ONLY.txt",
+]) {
+  requireText(ignore.split(/\r?\n/).some((line) => line.trim() === pattern), `.assetsignore must exclude ${pattern}`);
+}
+
+const config = files["config.js"];
+requireText(
+  !/(?:SUPABASE_SERVICE_ROLE_KEY\s*:|sb_secret_[A-Za-z0-9_-]{12,})/i.test(config),
+  "A Supabase service-role or secret key must never be shipped in config.js",
+);
+
+const headerRules = files["_headers"];
+for (const header of [
+  "Strict-Transport-Security:",
+  "X-Content-Type-Options: nosniff",
+  "X-Frame-Options: SAMEORIGIN",
+  "Referrer-Policy:",
+  "Permissions-Policy:",
+]) {
+  requireText(headerRules.includes(header), `Missing baseline HTTP security header: ${header}`);
+}
+
+const sw = files["sw.js"];
+const shellMatch = sw.match(/const\s+APP_SHELL\s*=\s*(\[[\s\S]*?\]);/);
+if (!shellMatch) {
+  errors.push("Service worker APP_SHELL declaration could not be found");
+} else {
+  try {
+    const shell = vm.runInNewContext(shellMatch[1], Object.create(null), { timeout: 100 });
+    requireText(Array.isArray(shell) && shell.length > 0, "Service worker APP_SHELL must be a non-empty array");
+    for (const asset of shell) {
+      if (typeof asset !== "string") {
+        errors.push("Service worker APP_SHELL contains a non-string entry");
+        continue;
+      }
+      const target = resolve(root, asset);
+      const relativeTarget = relative(root, target);
+      checks += 1;
+      if (relativeTarget.startsWith("..") || !existsSync(target)) {
+        errors.push(`Service worker references a missing or out-of-root asset: ${asset}`);
+      }
+    }
+  } catch (error) {
+    errors.push(`Unable to validate service worker APP_SHELL: ${error.message}`);
+  }
+}
+
+if (errors.length) {
+  console.error(`MATRIX pre-deploy checks failed (${errors.length} issue(s), ${checks} checks):`);
+  for (const error of errors) console.error(` - ${error}`);
+  process.exitCode = 1;
+} else {
+  console.log(`MATRIX pre-deploy checks passed: ${checks} checks, JavaScript syntax, local assets, PWA shell, deployment config, secret-key guard, ignored internal files, and security headers.`);
+}
