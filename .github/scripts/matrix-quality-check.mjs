@@ -167,6 +167,7 @@ requireText(indexHtml.includes('role="navigation" aria-label="قائمة MATRIX 
 requireText(
   indexHtml.includes("const adminSession=Boolean(currentUser&&isAdmin&&currentRole==='admin')") &&
   indexHtml.includes("membersButton.hidden=!adminSession") &&
+  indexHtml.includes("membersButton.style.setProperty('display',adminSession?'flex':'none','important')") &&
   indexHtml.includes("membersButton.setAttribute('aria-hidden',String(!adminSession))") &&
   indexHtml.includes("membersButton.tabIndex=adminSession?0:-1"),
   "The all-members menu entry must be hidden and removed from keyboard navigation for every non-admin session",
