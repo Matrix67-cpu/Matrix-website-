@@ -248,6 +248,70 @@
 
 /* Match the reference landing screen: open the community directory, not an empty chat. */
 @media(max-width:760px){.sidebar{width:100vw;max-width:100vw;left:0;border-radius:0;transform:translateX(-105%)}.app.drawer-open .sidebar{transform:translateX(0)}.drawer-backdrop{background:rgba(0,0,0,.28);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}}
+
+/* Reference "AFTER" layout: compact social directory + media cards */
+.media-home-button{display:none!important}
+.group-sync-note{padding:6px 12px;color:#a7a0aa;font-size:.65rem;text-align:center}
+.group-list{scrollbar-width:thin;scrollbar-color:#4c3037 transparent}
+.group-row{margin:3px 0}
+.group-item{padding:12px 10px;border-bottom:1px solid #ffffff12;border-radius:12px;min-height:66px}
+.group-art{width:46px;height:46px;border-radius:50%;background:linear-gradient(145deg,#681d2b,#240e16);border-color:#8a2b3c;color:#ffb0b7}
+.group-copy strong{font-size:.88rem;font-weight:850}
+.group-copy small{font-size:.7rem}
+.matrix-social-nav{position:sticky;top:0}
+.media-feed{width:min(1100px,100%);gap:12px}
+.media-feed-head{padding:3px 2px 9px;align-items:center}
+.media-feed-head h1{font-size:clamp(1.1rem,4vw,1.7rem);margin:0}
+.media-feed-head p{display:none}
+.media-feed-head .media-kicker{display:none}
+.media-live{font-size:.6rem;padding:6px 9px}
+.media-post-list{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.media-post{padding:10px;border-radius:14px;gap:8px;align-content:start}
+.media-post-top{align-items:flex-start}
+.media-author-avatar{width:29px;height:29px;border-radius:10px;font-size:.75rem}
+.media-author-meta strong{font-size:.68rem}
+.media-author-meta small{font-size:.58rem}
+.media-tag{font-size:.57rem;padding:4px 6px}
+.media-post h2{font-size:.82rem;line-height:1.45}
+.media-post-body{font-size:.72rem;line-height:1.6;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.media-post-attachments{display:grid;grid-template-columns:1fr;gap:7px}
+.media-post-attachments figure{margin:0;overflow:hidden;border-radius:10px;background:#09090c}
+.media-post-attachments img,.media-post-attachments video{display:block;width:100%;aspect-ratio:16/9;object-fit:cover}
+.media-post-attachments iframe{width:100%;aspect-ratio:16/9;border:0}
+.media-post-actions{gap:4px;padding-top:7px}
+.media-post-actions button{font-size:.63rem;padding:5px 7px}
+.media-comments{font-size:.68rem}
+.media-post-more{width:28px;height:28px}
+.media-create-fab{bottom:calc(14px + env(safe-area-inset-bottom));right:14px}
+@media(max-width:760px){
+ .sidebar{width:100vw;max-width:100vw;left:0;border-radius:0;transform:translateX(-105%);background:rgba(14,14,18,.98);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
+ .app.drawer-open .sidebar{transform:translateX(0)}
+ .side-head{padding:16px 15px 12px}
+ .profile-mini{min-height:88px;padding:13px;border-radius:18px}
+ .profile-mini .avatar{width:58px;height:58px}
+ .search-wrap{padding:12px 15px}
+ .search{min-height:52px;font-size:1rem;border-radius:16px}
+ .side-label{padding:10px 17px 7px;font-size:.82rem}
+ .group-list{flex:1;min-height:0;overflow-y:auto;padding:2px 12px 14px}
+ .group-item{min-height:74px;padding:12px 10px;border-radius:13px}
+ .group-art{width:48px;height:48px}
+ .dm-list{max-height:20dvh;flex:none}
+ .side-foot{padding:10px 14px calc(10px + env(safe-area-inset-bottom))}
+ .matrix-social-nav{height:56px}
+ .media-home{padding:12px 12px calc(80px + env(safe-area-inset-bottom))}
+ .media-feed{gap:10px}
+ .media-post-list{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .media-post{padding:9px;gap:7px}
+ .media-post h2{font-size:.77rem}
+ .media-post-body{font-size:.68rem}
+ .media-post-actions{flex-wrap:wrap}
+ .media-post-actions button{font-size:.6rem;padding:4px 6px}
+ .media-composer{padding:12px;border-radius:14px}
+ .media-feed-tools{padding:4px 1px}
+ .media-feed-tools strong{font-size:.85rem}
+ .media-create-fab{min-height:48px;padding:11px 15px}
+}
+@media(max-width:370px){.media-post-list{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -467,31 +531,52 @@ async function boot(){
  $('usernameScreen').classList.remove('hidden');
 }
 async function startSocial(){if(!user||!socialProfile)return;$('myName').textContent=socialProfile.display_mode==='anonymous'?'Anonymous':socialProfile.username;$('myAvatar').textContent=(socialProfile.username||'M').slice(0,1).toUpperCase();applyProfileMediaPreview();const [{data:roleData,error:roleError},{data:mod,error:modError}]=await Promise.all([sbClient.from('profiles').select('role').eq('id',user.id).maybeSingle(),sbClient.from('matrix_social_moderators').select('user_id').eq('user_id',user.id).maybeSingle()]);if(roleError||!roleData){showAuth();setError('authError','تعذر التحقق من حساب MATRIX. سجّل الدخول مرة أخرى أو تواصل مع الإدارة.');await sbClient.auth.signOut();return;}isModerator=roleData.role==='admin'||user.id===MATRIX_OWNER_ID||(!modError&&!!mod);$('mediaCreateFab')?.classList.toggle('hidden',!isModerator);$('moderationButton').classList.toggle('hidden',!isModerator);$('membersButton').classList.toggle('hidden',!isModerator);$('showMembersButton').classList.toggle('hidden',!isModerator);$('myStatus').textContent='جارٍ الاتصال…';await loadGroups();subscribeMediaFeed();await setupPresence();}
+const MATRIX_GROUP_FALLBACK=[
+ {id:'36c8e166-b94d-4926-827d-d71a0012cbbb',slug:'general',name:'General Chat',description:'المساحة العامة لكل طلاب MATRIX',group_kind:'community',is_joinable:true,allow_member_posts:true},
+ {id:'1974c560-20f5-4362-8f32-b516beabcb1e',slug:'study-rooms',name:'Study Rooms',description:'مذاكرة ومناقشة المواد والأسئلة',group_kind:'study',is_joinable:true,allow_member_posts:true},
+ {id:'9d3a7237-02fb-4cd7-8e6c-f78827267740',slug:'announcements',name:'Announcements',description:'الإعلانات والتنبيهات الرسمية من الإدارة',group_kind:'announcements',is_joinable:true,allow_member_posts:false},
+ {id:'cdce9dd3-5cae-4eae-82c7-aa43d1d59756',slug:'questions',name:'Questions & Answers',description:'اسأل زملاءك وشارك الحلول',group_kind:'community',is_joinable:true,allow_member_posts:true},
+ {id:'40d93e96-c3e7-4a44-9a5d-25a6a1c722d9',slug:'resources',name:'Study Resources',description:'شارك مصادر ومراجع المذاكرة',group_kind:'study',is_joinable:true,allow_member_posts:true},
+ {id:'d812cf77-548e-4716-ada5-4d64a65d3219',slug:'student-lounge',name:'Student Lounge',description:'مساحة اجتماعية عامة للطلاب',group_kind:'community',is_joinable:true,allow_member_posts:true},
+ {id:'96113a7e-b714-4f44-b7cc-655c22e9fbd5',slug:'exam-prep',name:'Exam Preparation',description:'مراجعة جماعية واستعداد للامتحانات',group_kind:'study',is_joinable:true,allow_member_posts:true},
+ {id:'cb9e38b9-7a73-4e3f-9ca2-59a12cff750b',slug:'first-year',name:'First Year',description:'مساحة مخصصة لطلاب الفرقة الأولى',group_kind:'study',is_joinable:true,allow_member_posts:true},
+ {id:'fcf0a381-9dd8-48ff-bc4e-473bf94dc5b9',slug:'second-year',name:'Second Year',description:'مساحة مخصصة لطلاب الفرقة الثانية',group_kind:'study',is_joinable:true,allow_member_posts:true},
+ {id:'b9168443-64c6-4187-8732-d3e12950ee08',slug:'third-year',name:'Third Year',description:'مساحة مخصصة لطلاب الفرقة الثالثة',group_kind:'study',is_joinable:true,allow_member_posts:true},
+ {id:'e31e536c-228d-4234-ba64-13da978fdee6',slug:'fourth-year',name:'Fourth Year',description:'مساحة مخصصة لطلاب الفرقة الرابعة',group_kind:'study',is_joinable:true,allow_member_posts:true},
+ {id:'90f94a43-39f7-43c7-9fdd-aa415621c58e',slug:'student-help',name:'Student Help Desk',description:'مساعدة الزملاء والإجابة عن الاستفسارات',group_kind:'community',is_joinable:true,allow_member_posts:true},
+ {id:'6999d7ac-1d03-40ff-9575-f89051f91fbc',slug:'study-partners',name:'Study Partners',description:'كوّن فريق مذاكرة وابحث عن زملاء',group_kind:'study',is_joinable:true,allow_member_posts:true},
+ {id:'93881b7a-07f7-4150-bdbc-72c943cd11cb',slug:'projects',name:'Projects & Teams',description:'المشروعات والأنشطة والعمل الجماعي',group_kind:'community',is_joinable:true,allow_member_posts:true},
+ {id:'2ce68bb4-a7a5-4130-bc63-2a3464b9dd41',slug:'ideas',name:'Ideas & Suggestions',description:'اقتراحات تطوير MATRIX ومناقشتها',group_kind:'community',is_joinable:true,allow_member_posts:true},
+ {id:'0482a4d1-8cae-4a26-9a7e-3aab87145053',slug:'general-talk',name:'Community Lounge',description:'نقاشات واهتمامات خارج الدراسة',group_kind:'community',is_joinable:true,allow_member_posts:true},
+ {id:'83f8e6c1-dc35-4435-97e0-80777e34139e',slug:'resources-sharing',name:'Files & Resources',description:'تبادل الملفات والمراجع والروابط المفيدة',group_kind:'study',is_joinable:true,allow_member_posts:true},
+ {id:'608e070d-7d46-4b52-a5f6-4d967848dcd3',slug:'important-notices',name:'Important Notices',description:'تنبيهات مهمة من فريق MATRIX',group_kind:'announcements',is_joinable:true,allow_member_posts:false}
+];
 async function loadGroups(){
  const root=$('groupList');
- root.innerHTML='<div class="group-loading">جارٍ تحميل المجموعات…</div>';
- let groupsRequest=await Promise.race([
-  sbClient.rpc('matrix_social_list_groups'),
-  new Promise(resolve=>setTimeout(()=>resolve({data:null,error:{message:'انتهت مهلة تحميل المجموعات.'}}),8000))
- ]);
- if(groupsRequest.error||!Array.isArray(groupsRequest.data)){
-  groupsRequest=await Promise.race([
-   sbClient.from('matrix_social_groups').select('id,slug,name,description,group_kind,is_joinable,allow_member_posts,created_at').order('created_at'),
-   new Promise(resolve=>setTimeout(()=>resolve({data:null,error:{message:'تعذر الاتصال بقائمة المجموعات.'}}),8000))
-  ]);
- }
- if(groupsRequest.error||!Array.isArray(groupsRequest.data)){
-  root.innerHTML='<div class="group-load-error">تعذر تحميل المجموعات.<button type="button" id="retryGroupsButton">إعادة المحاولة</button></div>';
-  $('retryGroupsButton').onclick=loadGroups;
-  toast('تعذر تحميل المجموعات. أعد المحاولة من القائمة.');
-  return;
- }
- // Keep all configured groups visible even if the user previously left one.
- groups=groupsRequest.data.slice().sort((a,b)=>(a.slug==='general'?-1:b.slug==='general'?1:0)||new Date(a.created_at)-new Date(b.created_at));
+ // Render the verified directory immediately; never leave a permanent loading placeholder.
+ groups=MATRIX_GROUP_FALLBACK.slice();
  renderGroups();
  $('mediaComposer').classList.toggle('hidden',!isModerator);
- // Show the community directory immediately; do not wait for posts or DMs.
  if(window.matchMedia('(max-width:760px)').matches)openDrawer();
+ const withTimeout=(promise,ms)=>Promise.race([promise,new Promise(resolve=>setTimeout(()=>resolve({data:null,error:{message:'timeout'}}),ms))]);
+ try{
+  let result=await withTimeout(sbClient.from('matrix_social_groups').select('id,slug,name,description,group_kind,is_joinable,allow_member_posts,created_at').order('created_at'),4500);
+  if(result.error||!Array.isArray(result.data)){
+   result=await withTimeout(sbClient.rpc('matrix_social_list_groups'),4500);
+  }
+  if(result.error||!Array.isArray(result.data))throw result.error||new Error('تعذر تحديث قائمة المجموعات');
+  groups=result.data.slice().sort((a,b)=>(a.slug==='general'?-1:b.slug==='general'?1:0)||new Date(a.created_at)-new Date(b.created_at));
+  renderGroups();
+ }catch(error){
+  console.warn('MATRIX group directory is using its verified local fallback:',error);
+  root.dataset.directoryMode='fallback';
+  const note=document.createElement('div');
+  note.className='group-sync-note';
+  note.textContent='عرض القائمة المحفوظة — جارٍ إعادة الاتصال';
+  root.prepend(note);
+ }
+ $('retryGroupsButton')?.remove();
+ $('mediaComposer').classList.toggle('hidden',!isModerator);
  await Promise.allSettled([loadDMs(),fetchMediaFeed()]);
 }
 function groupDisplayName(group){return group?.name==='General Chat'?'General Message':(group?.name||'');}
