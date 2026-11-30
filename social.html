@@ -386,7 +386,7 @@ async function fetchReactions(ids){if(!ids?.length)return;const table=activeGrou
 function reactionMarkup(id){const rows=reactionsByMessage.get(id)||[];const counts=new Map();rows.forEach(x=>counts.set(x.emoji,(counts.get(x.emoji)||0)+1));return [...counts].map(([emoji,count])=>'<span class="reaction-chip">'+escapeHtml(emoji)+' '+count+'</span>').join('');}
 function renderMessage(m){
  const p=profiles.get(m.sender_id)||{},mine=m.sender_id===user.id,anon=p.display_mode==='anonymous',name=anon?'Anonymous':(p.username||'MATRIX student');
- const avatarStyle=p.avatar_url?' style="background-image:url(\\''+escapeHtml(p.avatar_url)+'\\')"':'';
+ const avatarStyle=p.avatar_url?' style="background-image:url('+escapeHtml(p.avatar_url)+')"':'';
  let file='';if(m.attachment_path)file='<a class="attachment" href="#" data-path="'+escapeHtml(m.attachment_path)+'" data-mime="'+escapeHtml(m.attachment_mime||'')+'">📎 '+escapeHtml(m.attachment_name||'Attachment')+'</a>';
  const isSticker=m.body?.startsWith('sticker:'),bodyMarkup=isSticker?'<div class="sticker-message">'+escapeHtml(m.body.slice(8))+'</div>':escapeHtml(m.body);
  const replied=m.reply_to?messageDataById.get(m.reply_to):null;
