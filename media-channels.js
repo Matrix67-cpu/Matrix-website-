@@ -68,7 +68,6 @@
     byId('mediaCreateFab')?.classList.toggle('hidden', !admin);
     byId('showMembersButton')?.classList.toggle('hidden', !admin);
     byId('adminDirectoryTopButton')?.classList.toggle('hidden', !admin);
-    byId('mediaShowMembersButton')?.classList.toggle('hidden', !admin);
     byId('membersButton')?.classList.toggle('hidden', !admin);
     byId('moderationButton')?.classList.toggle('hidden', !admin);
     byId('newDmButton')?.classList.toggle('hidden', !admin);
@@ -78,7 +77,7 @@
       try { await openMembers(); }
       catch (error) { notify('تعذر فتح قائمة الأعضاء: ' + (error?.message || 'حاول مرة أخرى.')); }
     };
-    ['showMembersButton','adminDirectoryTopButton','mediaShowMembersButton'].forEach((id) => {
+    ['showMembersButton','adminDirectoryTopButton'].forEach((id) => {
       const button = byId(id);
       if (button) button.onclick = openDirectory;
     });
@@ -699,7 +698,7 @@
     const button = byId('publishMediaPost');
     uploadCancelled = false;
     button.disabled = true;
-    button.textContent = 'جارٍ تجهيز المنشور…';
+    button.textContent = '…';
     const { data: post, error: postError } = await sbClient.from('matrix_social_posts').insert({
       channel_id: selectedChannelId,
       author_id: user.id,
@@ -709,7 +708,7 @@
     }).select('id').single();
     if (postError) {
       button.disabled = false;
-      button.textContent = 'نشر المنشور ↗';
+      button.textContent = '➤';
       notify('تعذر إنشاء المنشور: ' + postError.message);
       return;
     }
@@ -764,7 +763,7 @@
     } finally {
       uploadCancelled = false;
       button.disabled = false;
-      button.textContent = 'نشر المنشور ↗';
+      button.textContent = '➤';
       byId('matrixMediaCancelUpload')?.classList.add('hidden');
       if (byId('mediaPostBody')) byId('mediaPostBody').focus({ preventScroll: true });
     }
