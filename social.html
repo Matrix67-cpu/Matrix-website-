@@ -490,9 +490,9 @@ async function loadGroups(){
  groups=groupsRequest.data.slice().sort((a,b)=>(a.slug==='general'?-1:b.slug==='general'?1:0)||new Date(a.created_at)-new Date(b.created_at));
  renderGroups();
  $('mediaComposer').classList.toggle('hidden',!isModerator);
- await Promise.allSettled([loadDMs(),fetchMediaFeed()]);
- // Keep the initial screen on the community directory; open chat only after an explicit group selection.
+ // Show the community directory immediately; do not wait for posts or DMs.
  if(window.matchMedia('(max-width:760px)').matches)openDrawer();
+ await Promise.allSettled([loadDMs(),fetchMediaFeed()]);
 }
 function groupDisplayName(group){return group?.name==='General Chat'?'General Message':(group?.name||'');}
 function renderGroups(){
