@@ -128,11 +128,11 @@ for (const pattern of [
 
 const supabaseConfig = files["supabase/config.toml"];
 for (const [name, expected] of [["matrix-admin-students", "true"], ["matrix-assistant", "true"], ["matrix-username-login", "false"]]) {
-  const section = supabaseConfig.match(new RegExp("\\\\[functions\\\\." + name + "\\\\]([\\\\s\\\\S]*?)(?=\\\\n\\\\[|$)"));
-  requireText(Boolean(section && new RegExp("verify_jwt\\\\s*=\\\\s*" + expected).test(section[1])), "Supabase verify_jwt setting is missing or incorrect for " + name);
+  const section = supabaseConfig.split("[functions." + name + "]")[1]?.split("\n[")[0] || "";
+  requireText(section.includes("verify_jwt = " + expected), "Supabase verify_jwt setting is missing or incorrect for " + name);
 }
 const indexSource = files["index.html"];
-requireText(/file\\.size\\s*>\\s*50\\s*\\*\\s*1024\\s*\\*\\s*1024/.test(indexSource), "Resource uploads must enforce the 50 MB client-side limit");
+requireText(indexSource.includes("file.size > 50 * 1024 * 1024"), "Resource uploads must enforce the 50 MB client-side limit");
 requireText(["studentCapIcon", "adminLaptopIcon", "menu-login-icon"].every((name) => indexSource.includes(name)), "Role-aware student/admin account icons are missing");
 requireText(!indexSource.includes("</details></button>"), "Invalid nested menu closing tag detected");
 const config = files["config.js"];
