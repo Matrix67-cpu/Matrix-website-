@@ -35,9 +35,21 @@ function checkReference(reference, fromFile) {
 const required = [
   'index.html', 'social.html', 'config.js', 'sw.js',
   'manifest.webmanifest', 'social-enhancements.js', 'media-channels.js',
-  'icons/matrix-logo.webp', 'icons/matrix-icon-192.svg'
+  'icons/matrix-logo.webp', 'icons/matrix-icon-192.svg',
+  'supabase/config.toml',
+  'supabase/functions/matrix-admin-students/index.ts',
+  'supabase/functions/matrix-assistant/index.ts',
+  'supabase/functions/matrix-username-login/index.ts'
 ];
 for (const file of required) if (!exists(file)) fail(`Missing required application file: ${file}`);
+
+const supabaseConfig = read('supabase/config.toml');
+for (const [name, expected] of [['matrix-admin-students', 'true'], ['matrix-assistant', 'true'], ['matrix-username-login', 'false']]) {
+  const section = supabaseConfig.match(new RegExp(`\\[functions\\.${name}\\]([\\s\\S]*?)(?=\\n\\[|$)`));
+  if (!section || !new RegExp(`verify_jwt\\s*=\\s*${expected}`).test(section[1])) fail(`Incorrect or missing verify_jwt setting for ${name}`);
+}
+const indexSource = read('index.html');
+if (!/file\\.size\\s*>\\s*50\\s*\\*\\s*1024\\s*\\*\\s*1024/.test(indexSource)) fail('Resource uploads must enforce the 50 MB client-side limit.');
 
 const ignore = read('.assetsignore');
 for (const file of ['MATRIX-FINAL-README.txt', 'README-GOOGLE-ONLY.txt', '.github/**', 'database/**', 'supabase/**', 'wrangler.jsonc']) {
