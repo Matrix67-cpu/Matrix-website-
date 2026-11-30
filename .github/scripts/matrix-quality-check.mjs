@@ -175,7 +175,7 @@ requireText(
   indexHtml.includes("if(membersOverlay?.classList.contains('show'))closeMatrixMembers();") &&
   indexHtml.includes("matrixMembersCache=[];") &&
   indexHtml.includes(".matrix-members-menu-button[hidden]{display:none!important}") &&
-  indexHtml.includes("function openMatrixMembers(){\\n      if(!ensureAdmin())return"),
+  indexHtml.includes("function openMatrixMembers(){") && indexHtml.includes("if(!ensureAdmin())return;showMatrixOverlay(\"matrixMembersOverlay\")"),
   "Non-admin transitions must close and clear the members panel, and opening it must remain admin-guarded",
 );
 const socialHtml = files["social.html"];
