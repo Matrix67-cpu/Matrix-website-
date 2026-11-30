@@ -528,7 +528,7 @@ async function publishMediaPost(){
  const uploaded=[];
  try{
   for(const file of files){
-   const safeName=file.name.replace(/[^\p{L}\p{N}._-]/gu,'_').slice(-90),path='posts/'+user.id+'/'+crypto.randomUUID()+'-'+safeName;
+   const safeName=matrixSafeStorageName(file.name,90),path='posts/'+user.id+'/'+crypto.randomUUID()+'-'+safeName;
    await uploadMediaPostFile(file,path);uploaded.push({post_id:post.id,uploader_id:user.id,storage_path:path,file_name:file.name,mime_type:file.type||'application/octet-stream',file_size:file.size});
   }
   if(uploaded.length){const {error:attachError}=await sbClient.from('matrix_social_post_attachments').insert(uploaded);if(attachError)throw attachError;}
