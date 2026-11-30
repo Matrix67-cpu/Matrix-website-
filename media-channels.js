@@ -72,7 +72,11 @@
     byId('newDmButton')?.classList.toggle('hidden', !admin);
     byId('studentAdminChatButton')?.classList.toggle('hidden', admin);
     const membersButton = byId('showMembersButton');
-    if (membersButton && typeof openMembers === 'function') membersButton.onclick = () => openMembers();
+    if (membersButton && typeof openMembers === 'function') membersButton.onclick = async () => {
+      if (!canManageChannels()) return;
+      try { await openMembers(); }
+      catch (error) { notify('تعذر فتح قائمة الأعضاء: ' + (error?.message || 'حاول مرة أخرى.')); }
+    };
   }
 
   function mountChannelUI() {
@@ -490,14 +494,6 @@
   function renderChannelPost(post, comments, reactions, attachments) {
     const author = profiles.get(post.author_id) || {};
     const name = author.display_mode === 'anonymous' ? 'Anonymous' : (author.username || 'MATRIX Team');
-    const counts = {};
-    (reactions || []).forEach((reaction) => counts[reaction.emoji] = (counts[reaction.emoji] || 0) + 1);
-    const mine = new Set((reactions || []).filter((reaction) => reaction.user_id === user.id).map((reaction) => reaction.emoji));
-    const reactionButtons = ['❤️','👍','😂','🔥','👏'].map((emoji) => '<button type="button" data-post-react="' + esc(post.id) + '" data-emoji="' + esc(emoji) + '" class="' + (mine.has(emoji) ? 'active' : '') + '">' + emoji + ' <span>' + (counts[emoji] || 0) + '</span></button>').join('');
-    const commentMarkup = (comments || []).map((comment) => {
-      const profile = profiles.get(comment.author_id) || {};
-      return '<div class="media-comment"><strong>' + esc(profile.display_mode === 'anonymous' ? 'Anonymous' : (profile.username || 'MATRIX student')) + '</strong><span>' + esc(comment.body) + '</span>' + (comment.author_id === user.id || isModerator ? '<button type="button" data-comment-delete="' + esc(comment.id) + '" title="Delete comment">×</button>' : '') + '</div>';
-    }).join('');
     const attachmentMarkup = (attachments || []).map((attachment) => {
       const url = attachment.signed_url || '';
       const mime = String(attachment.mime_type || '').toLowerCase();
@@ -511,8 +507,10 @@
       if (kind === 'PDF') return '<div><iframe class="media-pdf-preview" title="' + nameSafe + '" loading="lazy" src="' + esc(url) + '#toolbar=1"></iframe><a class="media-post-file" href="' + esc(url) + '" target="_blank" rel="noopener noreferrer">📄 ' + nameSafe + '<span class="file-open">فتح PDF ↗</span></a><small class="media-attachment-meta">' + meta + '</small></div>';
       return '<a class="media-post-file" href="' + esc(url) + '" target="_blank" rel="noopener noreferrer" download="' + nameSafe + '"><span class="file-kind">' + kind + '</span><span class="file-copy"><strong>' + nameSafe + '</strong><small>' + meta + '</small></span><span class="file-open">فتح / تنزيل ↗</span></a>';
     }).join('');
-    const kindLabel = typeof mediaPostKindLabel === 'function' ? mediaPostKindLabel(post.post_kind) : 'منشور';
-    return '<article class="media-post ' + (post.is_pinned ? 'pinned' : '') + '" data-post="' + esc(post.id) + '"><div class="media-post-top"><div class="media-author"><div class="media-author-avatar">' + esc(name.slice(0,1).toUpperCase()) + '</div><div class="media-author-meta"><strong>' + esc(name) + '</strong><small>' + new Date(post.created_at).toLocaleString() + '</small></div></div><span class="media-tag">' + esc(kindLabel) + '</span><div class="media-post-more-wrap"><button type="button" class="media-post-more" data-open-post-more aria-label="خيارات المنشور" aria-expanded="false">⋮</button><div class="media-post-more-menu" hidden><button type="button" data-media-more-action="share">مشاركة المنشور</button><button type="button" data-media-more-action="copy">نسخ رابط المنشور</button><button type="button" data-media-more-action="save">' + (isPostSaved(post.id) ? 'إزالة من المحفوظات' : 'حفظ المنشور') + '</button></div></div></div>' + (post.title ? '<h2>' + esc(post.title) + '</h2>' : '') + '<div class="media-post-body">' + formatPostBody(post.body) + '</div>' + youtubeEmbed(post.body) + (attachmentMarkup ? '<div class="media-post-attachments">' + attachmentMarkup + '</div>' : '') + '<div class="media-post-actions">' + reactionButtons + '<button type="button" data-comment-focus="' + esc(post.id) + '">💬 ' + (comments || []).length + ' تعليق</button>' + (isModerator ? '<span class="media-admin-actions"><button type="button" data-post-edit="' + esc(post.id) + '">تعديل</button><button type="button" data-post-pin="' + esc(post.id) + '">' + (post.is_pinned ? 'إلغاء التثبيت' : 'تثبيت') + '</button><button type="button" data-post-delete="' + esc(post.id) + '">حذف</button></span>' : '') + '</div><div class="media-comments">' + commentMarkup + '<form class="media-comment-form" data-comment-form="' + esc(post.id) + '"><input maxlength="3000" placeholder="اكتب تعليقك..." aria-label="اكتب تعليقك"><button type="submit">إرسال</button></form></div></article>';
+    const adminActions = canManageChannels()
+      ? '<div class="media-admin-actions"><button type="button" data-post-edit="' + esc(post.id) + '">تعديل</button><button type="button" data-post-pin="' + esc(post.id) + '">' + (post.is_pinned ? 'إلغاء التثبيت' : 'تثبيت') + '</button><button type="button" data-post-delete="' + esc(post.id) + '">حذف</button></div>'
+      : '';
+    return '<article class="media-post ' + (post.is_pinned ? 'pinned' : '') + '" data-post="' + esc(post.id) + '"><div class="media-post-top"><div class="media-author"><div class="media-author-avatar">' + esc(name.slice(0,1).toUpperCase()) + '</div><div class="media-author-meta"><strong>' + esc(name) + '</strong><small>' + new Date(post.created_at).toLocaleString() + '</small></div></div>' + adminActions + '</div>' + (post.title ? '<h2>' + esc(post.title) + '</h2>' : '') + '<div class="media-post-body">' + formatPostBody(post.body) + '</div>' + youtubeEmbed(post.body) + (attachmentMarkup ? '<div class="media-post-attachments">' + attachmentMarkup + '</div>' : '') + '</article>';
   }
   function isPostSaved(id) {
     try { return (JSON.parse(localStorage.getItem('matrix-media-saved-posts') || '[]') || []).includes(id); } catch (_) { return false; }
@@ -579,14 +577,11 @@
     if (!root || !user) return;
     if (feedBusy) { feedRefreshPending = true; return; }
     feedBusy = true;
-    // Show the admin editor immediately; never make it wait for posts to finish loading.
     byId('mediaComposer')?.classList.toggle('hidden', !canManageChannels());
     try {
       if (!channelRows.length) await loadMediaChannels();
       if (!selectedChannelId) selectedChannelId = channelRows.find((channel) => channel.is_primary)?.id || PRIMARY_CHANNEL_ID;
       window.matrixSelectedMediaChannelId = selectedChannelId;
-      // Keep the current feed/empty state on screen during refresh instead of
-      // replacing it with a blocking loading card.
       const postsQuery = sbClient.from('matrix_social_posts')
         .select('id,channel_id,author_id,title,body,post_kind,is_pinned,created_at')
         .eq('channel_id', selectedChannelId).is('deleted_at', null)
@@ -597,39 +592,32 @@
       ]);
       const { data: posts, error } = postsResult;
       if (error || !Array.isArray(posts)) throw (error || new Error('تعذر تحميل منشورات القناة.'));
-
       mediaPostsCache = posts || [];
       byId('mediaComposer')?.classList.toggle('hidden', !canManageChannels());
-      byId('publishMediaPost')?.toggleAttribute('aria-disabled', !canManageChannels());
+      if (byId('publishMediaPost')) byId('publishMediaPost').disabled = !canManageChannels();
       if (!mediaPostsCache.length) {
-        root.innerHTML = '<div class="media-empty">القناة دي لسه مفيهاش منشورات. أول إعلان أو محتوى من فريق MATRIX هيظهر هنا.</div>';
+        root.innerHTML = '<div class="media-empty">لا توجد منشورات منشورة حتى الآن. عندما يرسل الأدمن منشورًا سيظهر هنا للطلاب.</div>';
+        if (byId('mediaPostStatus')) byId('mediaPostStatus').textContent = 'جاهز للنشر في ' + (selectedChannel()?.name || 'MATRIX Channel');
         return;
       }
       const ids = mediaPostsCache.map((post) => post.id);
-      const [commentsResult, reactionsResult, attachmentsResult] = await Promise.all([
-        sbClient.from('matrix_social_post_comments').select('id,post_id,author_id,body,created_at').in('post_id', ids).is('deleted_at', null).order('created_at', { ascending: true }),
-        sbClient.from('matrix_social_post_reactions').select('post_id,user_id,emoji').in('post_id', ids),
-        sbClient.from('matrix_social_post_attachments').select('id,post_id,file_name,mime_type,file_size,storage_path').in('post_id', ids)
-      ]);
-      if (commentsResult.error) throw commentsResult.error;
-      if (reactionsResult.error) throw reactionsResult.error;
-      if (attachmentsResult.error) throw attachmentsResult.error;
-      const signedAttachments = await Promise.all((attachmentsResult.data || []).map(async (attachment) => {
+      const { data: attachments, error: attachmentsError } = await sbClient.from('matrix_social_post_attachments')
+        .select('id,post_id,file_name,mime_type,file_size,storage_path').in('post_id', ids);
+      if (attachmentsError) throw attachmentsError;
+      const signedAttachments = await Promise.all((attachments || []).map(async (attachment) => {
         const { data, error: signedError } = await sbClient.storage.from('matrix-social-files').createSignedUrl(attachment.storage_path, 3600);
         return { ...attachment, signed_url: signedError ? null : data?.signedUrl || null };
       }));
-      const authorIds = [...new Set([...mediaPostsCache.map((post) => post.author_id), ...(commentsResult.data || []).map((comment) => comment.author_id)])].filter((id) => !profiles.has(id));
+      const authorIds = [...new Set(mediaPostsCache.map((post) => post.author_id))].filter((id) => !profiles.has(id));
       if (authorIds.length) {
-        const { data: profilesData, error: profileError } = await sbClient.from('matrix_social_profiles').select('user_id,username,display_mode,avatar_url,cover_url').in('user_id', authorIds);
+        const { data: profilesData, error: profileError } = await sbClient.from('matrix_social_profiles')
+          .select('user_id,username,display_mode,avatar_url,cover_url').in('user_id', authorIds);
         if (profileError) throw profileError;
         (profilesData || []).forEach((profile) => profiles.set(profile.user_id, profile));
       }
-      byId('matrixPostChannelLabel').textContent = 'النشر في: ' + (selectedChannel()?.name || 'MATRIX Channel');
+      if (byId('matrixPostChannelLabel')) byId('matrixPostChannelLabel').textContent = 'النشر في: ' + (selectedChannel()?.name || 'MATRIX Channel');
       root.innerHTML = mediaPostsCache.map((post) => renderChannelPost(
-        post,
-        (commentsResult.data || []).filter((comment) => comment.post_id === post.id),
-        (reactionsResult.data || []).filter((reaction) => reaction.post_id === post.id),
-        signedAttachments.filter((attachment) => attachment.post_id === post.id)
+        post, [], [], signedAttachments.filter((attachment) => attachment.post_id === post.id)
       )).join('');
       const deepLinkedPost = new URLSearchParams(window.location.search).get('post');
       if (deepLinkedPost && mediaPostsCache.some((post) => post.id === deepLinkedPost)) {
@@ -688,6 +676,7 @@
     const bar = byId('matrixMediaProgressBar');
     if (!panel || !track || !bar) return;
     panel.classList.remove('hidden');
+    byId('matrixMediaCancelUpload')?.classList.remove('hidden');
     track.classList.toggle('indeterminate', indeterminate);
     bar.style.width = Math.max(0, Math.min(100, percent)) + '%';
     byId('matrixMediaUploadStatus').textContent = status;
@@ -749,8 +738,9 @@
       byId('mediaPostTitle').value = '';
       byId('mediaPostBody').value = '';
       byId('mediaPostFiles').value = '';
-      byId('matrixMediaCameraInput').value = '';
       selectedFiles = [];
+      if (byId('mediaPostStatus')) byId('mediaPostStatus').textContent = 'تم نشر المنشور بنجاح. أرسل منشورًا جديدًا وقتما تحتاج.';
+      byId('mediaEmojiPanel')?.classList.remove('show');
       renderSelectedFiles();
       byId('matrixMediaUploadProgress')?.classList.add('hidden');
       notify('تم نشر المنشور في ' + selectedChannel()?.name + '.');
@@ -763,12 +753,15 @@
       if (uploadedPaths.length) await sbClient.storage.from('matrix-social-files').remove(uploadedPaths);
       await sbClient.from('matrix_social_posts').delete().eq('id', post.id);
       byId('matrixMediaUploadProgress')?.classList.add('hidden');
-      notify(error?.name === 'AbortError' || uploadCancelled ? 'تم إلغاء رفع المنشور وإزالة الملفات غير المكتملة.' : 'فشل رفع المرفقات، ولم يتم نشر المنشور. ' + (error?.message || ''));
+      const message = error?.name === 'AbortError' || uploadCancelled ? 'تم إلغاء رفع المنشور وإزالة الملفات غير المكتملة.' : 'فشل رفع المرفقات، ولم يتم نشر المنشور. ' + (error?.message || '');
+      if (byId('mediaPostStatus')) byId('mediaPostStatus').textContent = message;
+      notify(message);
     } finally {
       uploadCancelled = false;
       button.disabled = false;
       button.textContent = 'نشر المنشور ↗';
       byId('matrixMediaCancelUpload')?.classList.add('hidden');
+      if (byId('mediaPostBody')) byId('mediaPostBody').focus({ preventScroll: true });
     }
   }
   async function cancelPostUpload() {
@@ -829,12 +822,21 @@
     } catch (error) {
       console.warn('MATRIX group directory kept its verified offline-safe list:', error);
       root.dataset.directoryMode = 'fallback';
+      groups = Array.isArray(window.MATRIX_GROUP_FALLBACK) ? window.MATRIX_GROUP_FALLBACK.slice() : groups;
+      renderGroups();
+      root.querySelector('.group-sync-note')?.remove();
       const note = document.createElement('div');
       note.className = 'group-sync-note';
-      note.textContent = 'قائمة المجموعات محفوظة — تعذّر تحديثها الآن';
+      note.textContent = 'قائمة المجموعات المحفوظة معروضة — تعذّر تحديثها الآن';
       root.prepend(note);
     }
     // Secondary panels must never block the group directory.
+    root.querySelector('.group-sync-note')?.remove();
+    root.style.display = 'flex';
+    root.style.flexDirection = 'column';
+    root.style.visibility = 'visible';
+    root.dataset.groupCount = String(groups.length);
+    if (window.matchMedia('(max-width:760px)').matches && typeof openDrawer === 'function') openDrawer();
     Promise.allSettled([loadDMs(), fetchChannelFeed()]);
   }
   function subscribeMediaTables() {
@@ -863,6 +865,11 @@
       mountChannelUI();
       syncAdminMediaUI();
       renderChannelCards();
+      const groupRoot = byId('groupList');
+      if (groupRoot && (!groupRoot.children.length || !(window.MATRIX_GROUP_FALLBACK || []).every((entry) => groupRoot.querySelector('[data-id="' + entry.id + '"]'))) && Array.isArray(window.MATRIX_GROUP_FALLBACK)) {
+        groups = window.MATRIX_GROUP_FALLBACK.slice();
+        renderGroups();
+      }
       if (typeof user !== 'undefined' && user) {
         Promise.allSettled([loadMediaChannels(), fetchChannelFeed()]);
       }
