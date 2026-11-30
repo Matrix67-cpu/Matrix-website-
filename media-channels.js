@@ -68,16 +68,20 @@
     byId('mediaCreateFab')?.classList.toggle('hidden', !admin);
     byId('showMembersButton')?.classList.toggle('hidden', !admin);
     byId('adminDirectoryTopButton')?.classList.toggle('hidden', !admin);
+    byId('mediaShowMembersButton')?.classList.toggle('hidden', !admin);
     byId('membersButton')?.classList.toggle('hidden', !admin);
     byId('moderationButton')?.classList.toggle('hidden', !admin);
     byId('newDmButton')?.classList.toggle('hidden', !admin);
     byId('studentAdminChatButton')?.classList.toggle('hidden', admin);
-    const membersButton = byId('showMembersButton');
-    if (membersButton && typeof openMembers === 'function') membersButton.onclick = async () => {
-      if (!canManageChannels()) return;
+    const openDirectory = async () => {
+      if (!canManageChannels() || typeof openMembers !== 'function') return;
       try { await openMembers(); }
       catch (error) { notify('تعذر فتح قائمة الأعضاء: ' + (error?.message || 'حاول مرة أخرى.')); }
     };
+    ['showMembersButton','adminDirectoryTopButton','mediaShowMembersButton'].forEach((id) => {
+      const button = byId(id);
+      if (button) button.onclick = openDirectory;
+    });
   }
 
   function mountChannelUI() {
