@@ -17,7 +17,7 @@ window.openMatrixMemberActions=function(id){
  const actions=['<button data-member-action="message">✉ مراسلة العضو</button>'];
  if(ownerUser&&member.member_role!=='owner')actions.push('<button data-member-action="role">'+(member.member_role==='admin'?'إزالة صلاحية الأدمن':'تعيين كأدمن')+'</button>');
  if(banned)actions.push('<button data-member-action="unban">✓ إلغاء الحظر</button>');
- else actions.push('<button data-member-action="ban60">⛔ حظر لمدة ساعة</button><button data-member-action="ban1440">⛔ حظر لمدة 24 ساعة</button>');
+ else actions.push('<button data-member-action="ban60">⛔ حظر لمدة ساعة</button><button data-member-action="ban1440">⛔ حظر لمدة 24 ساعة</button><button data-member-action="remove">🚫 إزالة من MATRIX Social</button>');
  $('matrixMemberActionList').innerHTML=actions.join('');
  memberActionModal.classList.remove('hidden');
 };
@@ -28,6 +28,12 @@ memberActionModal.addEventListener('click',async e=>{
  if(action==='message'){startDirectoryDM(id,member.username||'عضو');return;}
  if(action==='role'){manageMemberRole(id,member.username||'عضو',member.member_role);return;}
  if(action==='unban'){const {data,error}=await sbClient.rpc('matrix_social_clear_restriction',{p_user_id:id,p_action:'ban'});if(error||!data){toast(error?.message||'تعذر إلغاء الحظر.');return;}toast('تم إلغاء الحظر.');await loadMembers();return;}
+ if(action==='remove'){
+  if(!confirm('سيتم إيقاف العضو عن دخول MATRIX Social حتى ترفع الحظر يدويًا. لن يتم حذف حساب MATRIX أو رسائله. هل تريد المتابعة؟'))return;
+  const {data,error}=await sbClient.rpc('matrix_social_moderate_minutes',{p_user_id:id,p_minutes:5256000,p_reason:'إزالة العضو من MATRIX Social بواسطة الإدارة',p_action:'ban'});
+  if(error||!data){toast(error?.message||'تعذر إزالة العضو.');return;}
+  toast('تم إيقاف العضو عن MATRIX Social. يمكنك إلغاء الحظر من قائمته.');await loadMembers();return;
+ }
  if(action==='ban60'||action==='ban1440'){
   const minutes=action==='ban60'?60:1440;
   const {data,error}=await sbClient.rpc('matrix_social_moderate_minutes',{p_user_id:id,p_minutes:minutes,p_reason:'إجراء إدارة MATRIX Social',p_action:'ban'});
