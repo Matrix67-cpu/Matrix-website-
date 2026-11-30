@@ -334,6 +334,17 @@
 .media-composer{flex:none;max-height:42%;overflow:auto}
 .member-row.student-admin-row{width:100%;text-align:left;cursor:pointer}
 @media(max-width:760px){#sidebarChannelMount{max-height:30dvh}.media-home{padding:10px 10px calc(12px + env(safe-area-inset-bottom))}.media-feed{gap:8px}.media-composer{max-height:48%}.media-post-list{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Keep the publishing tools docked like a conversation composer and let posts fill the page. */
+.media-feed-tools{order:2;flex:none}
+.media-post-list{order:3;grid-template-columns:minmax(0,1fr);width:100%;}
+.media-composer{order:4;position:sticky;bottom:0;z-index:6;max-height:38dvh;overflow:auto;border-radius:16px 16px 0 0;padding:12px;background:rgba(25,18,22,.98);backdrop-filter:blur(18px);}
+.media-post-toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.media-post-toolbar .tool-btn{min-height:38px}
+.media-post-toolbar .media-send-post{margin-left:auto;background:#a80f1b;border-color:#e34a56;color:#fff;font-weight:900}
+.media-create-fab{display:none!important}
+.media-feed-head{order:1}
+@media(max-width:760px){.media-post-list{grid-template-columns:minmax(0,1fr)}.media-composer{max-height:42dvh;padding:10px}.media-post-toolbar{gap:6px}.media-post-toolbar .tool-btn{font-size:.7rem;padding:6px 8px}}
 </style>
 </head>
 <body>
@@ -558,6 +569,7 @@ const MATRIX_GROUP_FALLBACK=[
  {id:'9d3a7237-02fb-4cd7-8e6c-f78827267740',slug:'announcements',name:'Announcements',description:'Official announcements and important updates',group_kind:'announcements',is_joinable:true,allow_member_posts:false}
 ];
 window.MATRIX_GROUP_FALLBACK=MATRIX_GROUP_FALLBACK;
+const MATRIX_HIDDEN_LEGACY_GROUPS=new Set(['resources','student-lounge','exam-prep','first-year','second-year','third-year','fourth-year','student-help','study-partners','projects','ideas','general-talk','resources-sharing','important-notices']);
 async function loadGroups(){
  const root=$('groupList');
  // Render the verified directory immediately; never leave a permanent loading placeholder.
@@ -572,7 +584,7 @@ async function loadGroups(){
    result=await withTimeout(sbClient.rpc('matrix_social_list_groups'),4500);
   }
   if(result.error||!Array.isArray(result.data))throw result.error||new Error('تعذر تحديث قائمة المجموعات');
-  groups=result.data.filter(g=>['general','study-rooms','questions','announcements'].includes(g.slug)).sort((a,b)=>['general','study-rooms','questions','announcements'].indexOf(a.slug)-['general','study-rooms','questions','announcements'].indexOf(b.slug));
+  groups=result.data.filter(g=>!MATRIX_HIDDEN_LEGACY_GROUPS.has(g.slug)).sort((a,b)=>{const order=['general','study-rooms','questions','announcements'];const ai=order.indexOf(a.slug),bi=order.indexOf(b.slug);return (ai<0?99:ai)-(bi<0?99:bi)||new Date(a.created_at)-new Date(b.created_at);});
   renderGroups();
  }catch(error){
   console.warn('MATRIX group directory is using its verified local fallback:',error);
