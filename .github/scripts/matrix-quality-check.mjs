@@ -69,6 +69,24 @@ for (const path of ["index.html", "social.html"]) {
   requireText(/<!doctype html>/i.test(html), `${path} is missing its HTML doctype`);
   requireText(/<html\b[^>]*lang=/i.test(html), `${path} is missing a document language`);
 
+  // Inspect document markup only; generated HTML strings inside scripts may reuse IDs safely.
+  const staticMarkup = html
+    .replace(/<script\b[\s\S]*?<\/script\s*>/gi, "")
+    .replace(/<style\b[\s\S]*?<\/style\s*>/gi, "")
+    .replace(/<!--[\s\S]*?-->/g, "");
+  const ids = [...staticMarkup.matchAll(/\bid=["']([^"']+)["']/gi)].map((match) => match[1]);
+  const seenIds = new Set();
+  for (const id of ids) {
+    if (seenIds.has(id)) errors.push(`Duplicate static HTML id in ${path}: ${id}`);
+    seenIds.add(id);
+  }
+  for (const anchor of staticMarkup.matchAll(/<a\b[^>]*>/gi)) {
+    const tag = anchor[0];
+    if (/\btarget=["']_blank["']/i.test(tag) && !/\brel=["'][^"']*noopener/i.test(tag)) {
+      errors.push(`External target=_blank link must use rel=noopener in ${path}`);
+    }
+  }
+
   const blocks = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi)];
   for (let index = 0; index < blocks.length; index += 1) {
     const attributes = blocks[index][1] || "";
@@ -177,6 +195,13 @@ requireText(
   files["index.html"].includes("matrix_track_site_visit") &&
   files["index.html"].includes("openMatrixGuardian"),
   "Member directory, visitor tracking, and Guardian UI must remain wired into MATRIX",
+);
+requireText(
+  memberFunction.includes('authClient.rpc("matrix_member_presence")') &&
+  files["supabase/functions/matrix-admin-students/index.ts"].includes('authClient.rpc("matrix_member_presence")') &&
+  files["supabase/functions/matrix-assistant/index.ts"].includes('db.rpc("matrix_member_presence")') &&
+  files["supabase/functions/matrix-username-login/index.ts"].includes("/rest/v1/rpc/matrix_member_presence"),
+  "Every authenticated backend entry point must reject banned, invalid, or force-logged-out sessions",
 );
 requireText(
   /if\s*\(presenceError\)\s*\{/.test(files["index.html"]) &&
