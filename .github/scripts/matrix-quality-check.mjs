@@ -49,7 +49,9 @@ for (const [name, expected] of [['matrix-admin-students', 'true'], ['matrix-assi
   if (!section || !new RegExp(`verify_jwt\\s*=\\s*${expected}`).test(section[1])) fail(`Incorrect or missing verify_jwt setting for ${name}`);
 }
 const indexSource = read('index.html');
-if (!/file\\.size\\s*>\\s*50\\s*\\*\\s*1024\\s*\\*\\s*1024/.test(indexSource)) fail('Resource uploads must enforce the 50 MB client-side limit.');
+if (!/file\.size\s*>\s*50\s*\*\s*1024\s*\*\s*1024/.test(indexSource)) fail('Resource uploads must enforce the 50 MB client-side limit.');
+if (!indexSource.includes('studentCapIcon') || !indexSource.includes('adminLaptopIcon') || !indexSource.includes('menu-login-icon')) fail('Role-aware student/admin account icons are missing.');
+if (indexSource.includes('</details></button>')) fail('Invalid nested menu closing tag detected.');
 
 const ignore = read('.assetsignore');
 for (const file of ['MATRIX-FINAL-README.txt', 'README-GOOGLE-ONLY.txt', '.github/**', 'database/**', 'supabase/**', 'wrangler.jsonc']) {
