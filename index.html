@@ -1365,7 +1365,7 @@ https://...
           authParams.delete('matrixSocialLogin');
           const cleanUrl=window.location.pathname+(authParams.toString()?'?'+authParams.toString():'')+window.location.hash;
           window.history.replaceState({},document.title,cleanUrl);
-          if(data?.session){window.location.replace('./social.html');return;}
+          if(data?.session&&currentUser){window.location.replace('./social.html');return;}
           openStudentAuth();
         }
         const authError=authParams.get('error_description')||authParams.get('error');
