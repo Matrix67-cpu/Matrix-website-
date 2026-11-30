@@ -650,6 +650,7 @@
       groups = window.MATRIX_GROUP_FALLBACK.slice();
       renderGroups();
     }
+    if (window.matchMedia('(max-width:760px)').matches && typeof openDrawer === 'function') openDrawer();
     byId('mediaComposer')?.classList.toggle('hidden', !canManageChannels());
     const withTimeout = (promise, ms) => Promise.race([
       promise,
