@@ -25,6 +25,7 @@
     .member-copy small{font-size:.68rem;line-height:1.55}
     .members-sort{font-size:.75rem}
     .admin-contact-entry{display:block!important;flex:none;position:sticky;bottom:8px;z-index:3;width:calc(100% - 20px);margin:8px 10px!important;text-align:center!important;border-radius:14px!important;background:linear-gradient(120deg,#8e111b,#3b1118)!important;box-shadow:0 10px 28px #0006}
+    .admin-contact-entry.hidden{display:none!important}
     .side-foot{flex:none}
     .composer-wrap{padding:9px clamp(12px,2.5vw,28px) max(10px,env(safe-area-inset-bottom))!important}
     .composer textarea{min-height:42px!important;max-height:116px!important;border-radius:18px!important;padding:10px 15px!important;font-size:16px!important}
