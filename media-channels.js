@@ -36,6 +36,14 @@
     if (n < 1024 * 1024) return (n / 1024).toFixed(1) + ' KB';
     return (n / (1024 * 1024)).toFixed(1) + ' MB';
   };
+  const safeStorageName = (name, maxLength = 90) => {
+    const ascii = String(name || 'file').normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9._-]+/g, '_').replace(/_+/g, '_').replace(/^[_\-.]+|[_\-.]+$/g, '').slice(-maxLength);
+    return ascii || 'file';
+  };
+  let mediaVoiceRecorder = null;
+  let mediaVoiceStream = null;
+  let mediaVoiceChunks = [];
+  let mediaVoiceCancelled = false;
   const fileKind = (file) => {
     const mime = String(file?.mime_type || file?.type || '').toLowerCase();
     const name = String(file?.file_name || file?.name || '').toLowerCase();
@@ -82,19 +90,7 @@
       if (sidebarMount) sidebarMount.appendChild(zone);
     }
     const tools = document.querySelector('.media-attach-tools');
-    if (tools && !byId('matrixMediaCameraButton')) {
-      const cameraButton = document.createElement('button');
-      cameraButton.id = 'matrixMediaCameraButton';
-      cameraButton.type = 'button';
-      cameraButton.textContent = '▣ التقاط صورة';
-      tools.appendChild(cameraButton);
-      const cameraInput = document.createElement('input');
-      cameraInput.id = 'matrixMediaCameraInput';
-      cameraInput.type = 'file';
-      cameraInput.accept = 'image/*';
-      cameraInput.setAttribute('capture', 'environment');
-      cameraInput.className = 'hidden';
-      tools.appendChild(cameraInput);
+    if (tools && !byId('matrixMediaSelectedFiles')) {
       const fileInput = byId('mediaPostFiles');
       if (fileInput) fileInput.accept = FILE_ACCEPT;
       const list = document.createElement('div');
@@ -104,7 +100,7 @@
       const progress = document.createElement('div');
       progress.id = 'matrixMediaUploadProgress';
       progress.className = 'hidden';
-      progress.innerHTML = '<div class="matrix-media-progress" id="matrixMediaProgressTrack"><span id="matrixMediaProgressBar"></span></div><div class="matrix-media-upload-status" id="matrixMediaUploadStatus"></div><button type="button" id="matrixMediaCancelUpload" class="tool-btn">إلغاء الرفع</button>';
+      progress.innerHTML = '<div class="matrix-media-progress" id="matrixMediaProgressTrack"><span id="matrixMediaProgressBar"></span></div><div class="matrix-media-upload-status" id="matrixMediaUploadStatus"></div><button type="button" id="matrixMediaCancelUpload" class="tool-btn hidden">إلغاء الرفع</button>';
       list.insertAdjacentElement('afterend', progress);
     }
     const composer = byId('mediaComposer');
@@ -142,14 +138,27 @@
       if (byId('refreshMediaFeed')) byId('refreshMediaFeed').onclick = () => refreshMediaDirectory();
       const fileInput = byId('mediaPostFiles');
       if (fileInput) fileInput.onchange = (event) => { addSelectedFiles(Array.from(event.target.files || [])); fileInput.value = ''; };
-      const cameraButton = byId('matrixMediaCameraButton');
-      if (cameraButton) cameraButton.onclick = () => byId('matrixMediaCameraInput')?.click();
-      const cameraInput = byId('matrixMediaCameraInput');
-      if (cameraInput) cameraInput.onchange = (event) => { addSelectedFiles(Array.from(event.target.files || [])); cameraInput.value = ''; };
       const addChannel = byId('matrixAddChannel');
       if (addChannel) addChannel.onclick = () => openChannelEditor(null);
       const cancel = byId('matrixMediaCancelUpload');
       if (cancel) cancel.onclick = cancelPostUpload;
+      const attachToolbar = byId('mediaAttachToolbarButton');
+      if (attachToolbar) attachToolbar.onclick = () => byId('mediaPostFiles')?.click();
+      const emojiButton = byId('mediaEmojiButton');
+      if (emojiButton && !emojiButton.dataset.matrixBound) { emojiButton.dataset.matrixBound = '1'; emojiButton.onclick = () => toggleMediaEmojiPanel('emoji'); }
+      const stickerButton = byId('mediaStickerButton');
+      if (stickerButton && !stickerButton.dataset.matrixBound) { stickerButton.dataset.matrixBound = '1'; stickerButton.onclick = () => toggleMediaEmojiPanel('sticker'); }
+      const voiceButton = byId('mediaVoiceRecordButton');
+      if (voiceButton && !voiceButton.dataset.matrixBound) { voiceButton.dataset.matrixBound = '1'; voiceButton.onclick = toggleMediaVoiceRecording; }
+      const voiceCancel = byId('mediaVoiceCancelButton');
+      if (voiceCancel && !voiceCancel.dataset.matrixBound) { voiceCancel.dataset.matrixBound = '1'; voiceCancel.onclick = cancelMediaVoiceRecording; }
+      const postInput = byId('mediaPostBody');
+      if (postInput && !postInput.dataset.matrixBound) {
+        postInput.dataset.matrixBound = '1';
+        postInput.addEventListener('keydown', (event) => {
+          if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); publishChannelPost(); }
+        });
+      }
       const form = byId('matrixMediaChannelForm');
       if (form) form.addEventListener('submit', saveChannelFromForm);
       byId('matrixMediaChannelModal')?.addEventListener('click', (event) => { if (event.target === byId('matrixMediaChannelModal') || event.target.closest('[data-close-channel]')) closeChannelEditor(); });
@@ -166,6 +175,69 @@
       if (byId('publishMediaPost')) byId('publishMediaPost').onclick = () => publishMediaPost();
     }
     byId('matrixAddChannel')?.classList.toggle('hidden', !canManageChannels());
+  }
+
+  function insertMediaComposerText(value) {
+    const input = byId('mediaPostBody');
+    if (!input) return;
+    const start = input.selectionStart ?? input.value.length;
+    const end = input.selectionEnd ?? input.value.length;
+    input.setRangeText(value, start, end, 'end');
+    input.focus();
+  }
+  function toggleMediaEmojiPanel(mode) {
+    const panel = byId('mediaEmojiPanel');
+    if (!panel) return;
+    if (panel.classList.contains('show') && panel.dataset.mode === mode) {
+      panel.classList.remove('show'); panel.dataset.mode = ''; return;
+    }
+    const emojiItems = ['😀','😂','🥹','😍','🤔','😭','🔥','❤️','👍','👏','🎉','🙏','💯','✨','📚','💪','😎','🤝','💡','🫶'];
+    const stickerItems = ['🐱','🐼','🐸','🐧','🦊','🐻','🌟','💖','🎓','📖','🚀','🏆','☕','🧠','🫶','🎯'];
+    const items = mode === 'sticker' ? stickerItems : emojiItems;
+    panel.dataset.mode = mode;
+    panel.innerHTML = items.map((item) => '<button type="button"' + (mode === 'sticker' ? ' class="sticker-choice"' : '') + '>' + item + '</button>').join('');
+    panel.classList.add('show');
+    panel.querySelectorAll('button').forEach((button) => button.addEventListener('click', () => {
+      insertMediaComposerText(button.textContent || ''); panel.classList.remove('show');
+    }));
+  }
+  async function toggleMediaVoiceRecording() {
+    const button = byId('mediaVoiceRecordButton'), cancel = byId('mediaVoiceCancelButton');
+    if (mediaVoiceRecorder && mediaVoiceRecorder.state === 'recording') { mediaVoiceRecorder.stop(); if (button) button.textContent = 'جارٍ تجهيز التسجيل…'; return; }
+    if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) { notify('تسجيل الصوت غير مدعوم في هذا المتصفح.'); return; }
+    try {
+      mediaVoiceCancelled = false; mediaVoiceChunks = [];
+      mediaVoiceStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const mimeType = ['audio/webm;codecs=opus','audio/mp4','audio/webm'].find((type) => MediaRecorder.isTypeSupported?.(type)) || '';
+      mediaVoiceRecorder = new MediaRecorder(mediaVoiceStream, mimeType ? { mimeType } : undefined);
+      mediaVoiceRecorder.ondataavailable = (event) => { if (event.data?.size) mediaVoiceChunks.push(event.data); };
+      mediaVoiceRecorder.onerror = () => notify('تعذر تسجيل الصوت. حاول مرة أخرى.');
+      mediaVoiceRecorder.onstop = () => {
+        const recorder = mediaVoiceRecorder, chunks = mediaVoiceChunks.slice();
+        mediaVoiceStream?.getTracks().forEach((track) => track.stop());
+        mediaVoiceStream = null; mediaVoiceRecorder = null; mediaVoiceChunks = [];
+        if (!mediaVoiceCancelled && chunks.length) {
+          const type = recorder?.mimeType || 'audio/webm', extension = type.includes('mp4') ? 'm4a' : 'webm';
+          addSelectedFiles([new File([new Blob(chunks, { type })], 'MATRIX-voice-' + Date.now() + '.' + extension, { type, lastModified: Date.now() })]);
+          notify('تم تجهيز التسجيل الصوتي. اضغط إرسال لنشره.');
+        }
+        if (button) button.textContent = '🎙 تسجيل صوتي';
+        cancel?.classList.add('hidden');
+      };
+      mediaVoiceRecorder.start(300);
+      if (button) button.textContent = '■ إيقاف التسجيل';
+      cancel?.classList.remove('hidden');
+    } catch (error) {
+      mediaVoiceStream?.getTracks().forEach((track) => track.stop());
+      mediaVoiceStream = null; mediaVoiceRecorder = null;
+      if (button) button.textContent = '🎙 تسجيل صوتي';
+      cancel?.classList.add('hidden');
+      notify(error?.name === 'NotAllowedError' ? 'اسمح للمتصفح باستخدام الميكروفون لتسجيل المنشور.' : 'تعذر بدء التسجيل الصوتي.');
+    }
+  }
+  function cancelMediaVoiceRecording() {
+    if (!mediaVoiceRecorder || mediaVoiceRecorder.state !== 'recording') return;
+    mediaVoiceCancelled = true; mediaVoiceRecorder.stop();
   }
 
   function addSelectedFiles(files) {
@@ -355,7 +427,7 @@
     let newPath = null;
     try {
       if (image) {
-        newPath = 'channels/' + user.id + '/' + crypto.randomUUID() + '-' + image.name.replace(/[^\p{L}\p{N}._-]/gu, '_').slice(-70);
+        newPath = 'channels/' + user.id + '/' + crypto.randomUUID() + '-' + safeStorageName(image.name, 70);
         const { error } = await sbClient.storage.from('matrix-social-files').upload(newPath, image, { cacheControl: '3600', upsert: false, contentType: image.type });
         if (error) throw error;
       }
@@ -656,7 +728,7 @@
         for (let index = 0; index < files.length; index++) {
           const file = files[index];
           if (uploadCancelled) throw new DOMException('Upload cancelled', 'AbortError');
-          const safeName = file.name.replace(/[^\p{L}\p{N}._-]/gu, '_').slice(-90);
+          const safeName = safeStorageName(file.name, 90);
           const path = 'posts/' + user.id + '/' + crypto.randomUUID() + '-' + safeName;
           setUploadProgress(totalBytes ? completedBytes / totalBytes * 100 : 0, 'رفع الملف ' + (index + 1) + ' من ' + files.length + ': ' + file.name, file.size <= 6 * 1024 * 1024);
           await uploadOneMediaFile(file, path, (sent) => {
