@@ -1244,7 +1244,7 @@ https://...
       box.innerHTML=getMatrixCategories().filter(item=>item.visible!==false).map(item=>{
         const count=item.key==='exams'?examBanks.length+resources.filter(x=>x.category==='exams').length:resources.filter(x=>x.category===item.key).length;
         const unit=item.key==='exams'?'اختبار/ملف':'ملف';
-        return '<button class="category-card" data-category="'+safeText(item.key)+'" type="button" onclick="selectCategory(\''+safeText(item.key)+'\')"><div class="cat-top"><span class="cat-icon category-emoji">'+matrixCategoryIcon(item)+'</span><span class="cat-count" id="count-'+safeText(item.key)+'">'+count+' '+unit+'</span></div><div><h2>'+safeText(item.label)+'</h2><p>'+safeText(item.description||'')+'</p></div></button>';
+        return '<button class="category-card" data-category="'+safeText(item.key)+'" type="button" onclick="selectCategory(\''+safeText(item.key)+'\')"><div class="cat-top"><span class="cat-icon category-emoji">'+matrixCategoryIcon(item)+'</span><span class="cat-count" id="count-'+safeText(item.key)+'">'+count+' '+unit+'</span></div><div><h3>'+safeText(item.label)+'</h3><p>'+safeText(item.description||'')+'</p></div></button>';
       }).join('');
     }
     function renderCategoryOptions(){
