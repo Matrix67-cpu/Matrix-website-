@@ -3,6 +3,8 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
   "Content-Type": "application/json",
+  "Cache-Control": "no-store, max-age=0",
+  "Vary": "Authorization",
 };
 
 const RESERVED_USERNAMES = new Set(["matrix","msa","msat","admin","administrator","owner","matrix admin","matrix owner","matrixmsa","matrix_msa"]);
@@ -81,6 +83,19 @@ Deno.serve(async (req: Request) => {
     const session = await auth.json();
     if (!auth.ok || !session?.access_token || !session?.refresh_token) {
       return new Response(JSON.stringify({ error: "اسم المستخدم أو كلمة المرور غير صحيحة." }), { status: 401, headers: corsHeaders });
+    }
+    const presenceResponse = await fetch(`${url}/rest/v1/rpc/matrix_member_presence`, {
+      method: "POST",
+      headers: {
+        "apikey": anonKey,
+        "Authorization": `Bearer ${session.access_token}`,
+        "Content-Type": "application/json",
+      },
+      body: "{}",
+    });
+    const presence = await presenceResponse.json().catch(() => null);
+    if (!presenceResponse.ok || !presence || presence.profile_missing || presence.banned || presence.force_logout) {
+      return new Response(JSON.stringify({ error: "هذا الحساب غير نشط أو تم حظره. تواصل مع إدارة MATRIX." }), { status: 403, headers: corsHeaders });
     }
     return new Response(JSON.stringify({
       access_token: session.access_token,
