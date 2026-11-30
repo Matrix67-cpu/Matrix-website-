@@ -15,3 +15,7 @@ database/**
 supabase
 supabase/**
 wrangler.jsonc
+
+# Internal operational notes must never be published with the static website
+MATRIX-FINAL-README.txt
+README-GOOGLE-ONLY.txt
