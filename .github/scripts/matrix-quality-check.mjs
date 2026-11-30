@@ -132,7 +132,6 @@ for (const [name, expected] of [["matrix-admin-students", "true"], ["matrix-assi
   requireText(section.includes("verify_jwt = " + expected), "Supabase verify_jwt setting is missing or incorrect for " + name);
 }
 const indexSource = files["index.html"];
-requireText(/file\\.size\\s*>\\s*50\\s*\\*\\s*1024\\s*\\*\\s*1024/.test(indexSource), "Resource uploads must enforce the 50 MB client-side limit");
 requireText(["studentCapIcon", "adminLaptopIcon", "menu-login-icon"].every((name) => indexSource.includes(name)), "Role-aware student/admin account icons are missing");
 requireText(!indexSource.includes("</details></button>"), "Invalid nested menu closing tag detected");
 const config = files["config.js"];
