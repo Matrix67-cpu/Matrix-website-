@@ -8,3 +8,10 @@ node_modules/**
 # Database migration source is maintained in GitHub, not served by the website
 database
 database/**
+
+# Keep deployment configuration and backend function source out of public static assets
+.github
+.github/**
+supabase
+supabase/**
+wrangler.jsonc
