@@ -1864,6 +1864,7 @@ https://...
       const membersButton=document.getElementById('matrixMembersMenuButton');
       if(membersButton){
         membersButton.hidden=!adminSession;
+        membersButton.style.setProperty('display',adminSession?'flex':'none','important');
         membersButton.setAttribute('aria-hidden',String(!adminSession));
         membersButton.tabIndex=adminSession?0:-1;
       }
