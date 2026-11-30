@@ -47,6 +47,10 @@ const required = [
   ".assetsignore",
   "_headers",
   "exam-template.json",
+  "supabase/config.toml",
+  "supabase/functions/matrix-admin-students/index.ts",
+  "supabase/functions/matrix-assistant/index.ts",
+  "supabase/functions/matrix-username-login/index.ts",
 ];
 const files = Object.fromEntries(required.map((path) => [path, read(path)]));
 
@@ -127,6 +131,16 @@ requireText(
   !/(?:SUPABASE_SERVICE_ROLE_KEY\s*:|sb_secret_[A-Za-z0-9_-]{12,})/i.test(config),
   "A Supabase service-role or secret key must never be shipped in config.js",
 );
+
+const indexHtml = files["index.html"];
+requireText(indexHtml.includes("file.size>50*1024*1024"), "Resource uploads must enforce the 50 MB client-side limit");
+requireText(indexHtml.includes("studentCapIcon") && indexHtml.includes("adminLaptopIcon") && indexHtml.includes("menu-login-icon"), "Role-aware student/admin account icons are missing");
+requireText(!indexHtml.includes("</details></button>"), "Invalid nested menu closing tag detected");
+
+const supabaseConfig = files["supabase/config.toml"];
+for (const [name, expected] of [["matrix-admin-students", "true"], ["matrix-assistant", "true"], ["matrix-username-login", "false"]]) {
+  requireText(supabaseConfig.includes(`[functions.${name}]\nverify_jwt = ${expected}`), `Incorrect or missing verify_jwt setting for ${name}`);
+}
 
 const headerRules = files["_headers"];
 for (const header of [
