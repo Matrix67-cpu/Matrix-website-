@@ -189,7 +189,7 @@
     .account-icon{font-size:1.25rem;line-height:1}
     /* These two elements are moved directly under body by JS; no header/container can trap fixed positioning. */
     body>.site-menu-backdrop{display:none;position:fixed!important;inset:0!important;z-index:9998!important;background:#050507b8!important;backdrop-filter:blur(7px)!important}
-    body>.site-menu-list{display:none!important;position:fixed!important;left:auto!important;right:0!important;top:0!important;bottom:0!important;z-index:9999!important;width:min(86vw,360px)!important;min-width:0!important;height:100vh!important;height:100dvh!important;max-height:100dvh!important;margin:0!important;overflow-y:auto!important;overscroll-behavior:contain;border:1px solid #76232b!important;border-right:0!important;border-radius:22px 0 0 22px!important;padding:calc(18px + env(safe-area-inset-top)) 15px calc(24px + env(safe-area-inset-bottom))!important;box-shadow:-18px 0 55px #000b!important;transform:translateX(105%);align-content:start!important;backdrop-filter:blur(22px)!important;background:rgba(20,17,22,.94)!important}
+    body>.site-menu-list{display:none!important;position:fixed!important;left:auto!important;right:0!important;top:0!important;bottom:0!important;z-index:9999!important;width:min(80vw,380px)!important;min-width:0!important;height:100vh!important;height:100dvh!important;max-height:100dvh!important;margin:0!important;overflow-y:auto!important;overscroll-behavior:contain;border:1px solid #76232b!important;border-right:0!important;border-radius:22px 0 0 22px!important;padding:calc(18px + env(safe-area-inset-top)) 15px calc(24px + env(safe-area-inset-bottom))!important;box-shadow:-18px 0 55px #000b!important;transform:translateX(105%);align-content:start!important;backdrop-filter:blur(22px)!important;background:rgba(20,17,22,.94)!important}
     body.matrix-menu-open>.site-menu-backdrop{display:block!important}
     body.matrix-menu-open>.site-menu-list{display:grid!important;animation:matrixDrawerInRight .26s cubic-bezier(.2,.8,.2,1) forwards}
     .site-menu-close{position:sticky;top:0;z-index:2;border-radius:12px!important;min-height:48px}
@@ -227,14 +227,14 @@
       .resource-grid,.exam-grid{grid-template-columns:1fr}
       #studentAuthOverlay .dialog{width:min(92vw,390px)!important}
     }
-    @media(max-width:370px){.contact-owner-link{display:none}.contact-actions>div .btn{font-size:.72rem;padding:8px}.head-actions{grid-template-columns:44px minmax(0,1fr) 44px}}
+    @media(max-width:380px){.contact-owner-link{display:none}.contact-actions>div .btn{font-size:.72rem;padding:8px}.head-actions{grid-template-columns:44px minmax(0,1fr) 44px}}
     @media(prefers-reduced-motion:reduce){#studentAuthOverlay .dialog{animation:none}.site-menu-list{animation:none!important}}
 
 
     /* MATRIX mobile navigation/account drawers — final viewport-level positioning */
     .head-actions>.site-menu{filter:none!important;position:static!important;transform:none!important;contain:initial!important}
     .site-menu-backdrop{position:fixed!important;inset:0!important;z-index:9998!important}
-    .site-menu-list{position:fixed!important;top:0!important;bottom:0!important;left:0!important;right:auto!important;width:min(86vw,360px)!important;max-width:360px!important;height:100vh!important;height:100dvh!important;max-height:100dvh!important;margin:0!important;z-index:9999!important;overflow-y:auto!important;overscroll-behavior:contain!important;border-radius:0 22px 22px 0!important;padding:calc(16px + env(safe-area-inset-top)) 15px calc(22px + env(safe-area-inset-bottom))!important;box-shadow:18px 0 55px #000b!important}
+    .site-menu-list{position:fixed!important;top:0!important;bottom:0!important;left:0!important;right:auto!important;width:min(80vw,380px)!important;max-width:360px!important;height:100vh!important;height:100dvh!important;max-height:100dvh!important;margin:0!important;z-index:9999!important;overflow-y:auto!important;overscroll-behavior:contain!important;border-radius:0 22px 22px 0!important;padding:calc(16px + env(safe-area-inset-top)) 15px calc(22px + env(safe-area-inset-bottom))!important;box-shadow:18px 0 55px #000b!important}
     .menu-trigger{filter:drop-shadow(0 7px 14px #0003)}
     .account-icon{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px}
     .account-icon svg{width:23px;height:23px;display:block;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
@@ -295,7 +295,7 @@
     .quick-carousel-dots button.active{width:27px;border-radius:20px;background:var(--red);opacity:1;box-shadow:0 0 14px var(--accent-soft);}
     .statusline{margin-top:4px!important;font-size:.73rem!important;opacity:.72;}
     .site-menu-backdrop{position:fixed!important;inset:0!important;z-index:9998!important;background:#060609b8!important;backdrop-filter:blur(7px)!important;}
-    .site-menu-list{position:fixed!important;left:0!important;right:auto!important;top:0!important;bottom:0!important;width:min(87vw,370px)!important;max-width:370px!important;height:100dvh!important;max-height:100dvh!important;z-index:9999!important;overflow-y:auto!important;overscroll-behavior:contain!important;border:1px solid #ffffff1a!important;border-left:0!important;border-radius:0 25px 25px 0!important;padding:calc(19px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom))!important;background:linear-gradient(145deg,#1d1d25f2,#101014f4)!important;backdrop-filter:blur(24px)!important;box-shadow:20px 0 60px #000b!important;animation:matrixDrawerIn .25s cubic-bezier(.2,.8,.2,1)!important;align-content:start!important;}
+    .site-menu-list{position:fixed!important;left:0!important;right:auto!important;top:0!important;bottom:0!important;width:min(80vw,380px)!important;max-width:380px!important;height:100dvh!important;max-height:100dvh!important;z-index:9999!important;overflow-y:auto!important;overscroll-behavior:contain!important;border:1px solid #ffffff1a!important;border-left:0!important;border-radius:0 25px 25px 0!important;padding:calc(19px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom))!important;background:linear-gradient(145deg,#1d1d25f2,#101014f4)!important;backdrop-filter:blur(24px)!important;box-shadow:20px 0 60px #000b!important;animation:matrixDrawerIn .25s cubic-bezier(.2,.8,.2,1)!important;align-content:start!important;}
     .site-menu-list button{min-height:47px!important;border-radius:13px!important;background:#ffffff08!important;border-color:#ffffff13!important;display:flex;align-items:center;gap:11px;}
     .site-menu-list button:hover{background:var(--accent-soft)!important;border-color:var(--red)!important;}
     .site-menu-close{position:sticky!important;top:0!important;z-index:3!important;min-height:52px!important;border-radius:15px!important;background:linear-gradient(110deg,var(--accent-soft),#ffffff08)!important;border-color:color-mix(in srgb,var(--red) 65%,#fff 10%)!important;font-size:1.02rem!important;}
@@ -350,7 +350,7 @@
     /* Final hard override: drawers live as direct children of body, independent from page content. */
     body>.site-menu-backdrop{display:none!important;position:fixed!important;inset:0!important;z-index:9998!important}
     body.matrix-menu-open>.site-menu-backdrop{display:block!important}
-    body>.site-menu-list{display:none!important;position:fixed!important;inset:0 0 0 auto!important;left:auto!important;right:0!important;width:min(86vw,360px)!important;height:100dvh!important;max-height:100dvh!important;z-index:9999!important;transform:translateX(105%)!important;border-radius:22px 0 0 22px!important;border-right:0!important;border-left:1px solid #76232b!important;box-shadow:-18px 0 55px #000b!important;animation:none!important}
+    body>.site-menu-list{display:none!important;position:fixed!important;inset:0 0 0 auto!important;left:auto!important;right:0!important;width:min(80vw,380px)!important;height:100dvh!important;max-height:100dvh!important;z-index:9999!important;transform:translateX(105%)!important;border-radius:22px 0 0 22px!important;border-right:0!important;border-left:1px solid #76232b!important;box-shadow:-18px 0 55px #000b!important;animation:none!important}
     body.matrix-menu-open>.site-menu-list{display:grid!important;transform:translateX(0)!important;animation:matrixDrawerInRight .26s cubic-bezier(.2,.8,.2,1)!important}
     #studentAuthOverlay{direction:ltr!important;justify-content:flex-start!important;align-items:stretch!important}
     #studentAuthOverlay .dialog{direction:rtl!important;position:relative!important;margin:0 auto 0 0!important;border-radius:0 22px 22px 0!important;border-left:0!important;border-right:1px solid #76232b!important;box-shadow:18px 0 55px #000b!important;animation:matrixAccountInLeft .24s cubic-bezier(.2,.8,.2,1)!important}
@@ -358,7 +358,7 @@
     body{overflow-x:hidden}
     body.matrix-menu-open{overflow:hidden!important;}
     body>.site-menu-backdrop{position:fixed!important;inset:0!important;z-index:9998!important;background:rgba(5,5,8,.62)!important;backdrop-filter:blur(9px) saturate(125%)!important;-webkit-backdrop-filter:blur(9px) saturate(125%)!important}
-    body>.site-menu-list{display:grid!important;position:fixed!important;top:0!important;bottom:0!important;left:0!important;right:auto!important;inset-inline:auto!important;width:min(87vw,370px)!important;max-width:370px!important;height:100vh!important;height:100dvh!important;max-height:100dvh!important;z-index:9999!important;overflow-y:auto!important;overscroll-behavior:contain!important;touch-action:pan-y pinch-zoom!important;-webkit-overflow-scrolling:touch!important;padding:calc(18px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom))!important;margin:0!important;border:1px solid #ffffff24!important;border-left:0!important;border-radius:0 24px 24px 0!important;background:rgba(20,18,24,.88)!important;background:linear-gradient(145deg,rgba(32,29,37,.94),rgba(13,13,17,.96))!important;backdrop-filter:blur(26px) saturate(145%)!important;-webkit-backdrop-filter:blur(26px) saturate(145%)!important;box-shadow:18px 0 55px #000b!important;transform:translateX(-105%)!important;visibility:hidden!important;transition:transform .28s cubic-bezier(.2,.8,.2,1),visibility .28s!important;animation:none!important;align-content:start!important}
+    body>.site-menu-list{display:grid!important;position:fixed!important;top:0!important;bottom:0!important;left:0!important;right:auto!important;inset-inline:auto!important;width:min(80vw,380px)!important;max-width:380px!important;height:100vh!important;height:100dvh!important;max-height:100dvh!important;z-index:9999!important;overflow-y:auto!important;overscroll-behavior:contain!important;touch-action:pan-y pinch-zoom!important;-webkit-overflow-scrolling:touch!important;padding:calc(18px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom))!important;margin:0!important;border:1px solid #ffffff24!important;border-left:0!important;border-radius:0 24px 24px 0!important;background:rgba(20,18,24,.88)!important;background:linear-gradient(145deg,rgba(32,29,37,.94),rgba(13,13,17,.96))!important;backdrop-filter:blur(26px) saturate(145%)!important;-webkit-backdrop-filter:blur(26px) saturate(145%)!important;box-shadow:18px 0 55px #000b!important;transform:translateX(-105%)!important;visibility:hidden!important;transition:transform .28s cubic-bezier(.2,.8,.2,1),visibility .28s!important;animation:none!important;align-content:start!important}
     body.matrix-menu-open>.site-menu-list{display:grid!important;transform:translateX(0)!important;visibility:visible!important}
     #studentAuthOverlay{direction:ltr!important;justify-content:flex-end!important;align-items:stretch!important;padding:0!important;overflow:hidden!important;z-index:10010!important;background:rgba(5,5,8,.62)!important;backdrop-filter:blur(9px) saturate(125%)!important;-webkit-backdrop-filter:blur(9px) saturate(125%)!important}
     #studentAuthOverlay .dialog{direction:rtl!important;position:relative!important;margin:0 0 0 auto!important;width:min(90vw,410px)!important;height:100vh!important;height:100dvh!important;max-height:100dvh!important;overflow-y:auto!important;overscroll-behavior:contain!important;border-radius:22px 0 0 22px!important;border-left:1px solid #76232b!important;border-right:0!important;padding:calc(22px + env(safe-area-inset-top)) 20px calc(24px + env(safe-area-inset-bottom))!important;box-shadow:-18px 0 55px #000b!important;transform:translateX(105%)!important;transition:transform .28s cubic-bezier(.2,.8,.2,1)!important;animation:none!important}
@@ -374,7 +374,7 @@
 .site-menu-list{background:#151519!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;}
 body>.site-menu-backdrop{display:block!important;position:fixed!important;inset:0!important;z-index:19998!important;background:rgba(0,0,0,.58)!important;backdrop-filter:blur(5px)!important;-webkit-backdrop-filter:blur(5px)!important;opacity:0!important;visibility:hidden!important;pointer-events:none!important;transition:opacity .24s ease,visibility .24s ease!important;}
 body.matrix-menu-open>.site-menu-backdrop{opacity:1!important;visibility:visible!important;pointer-events:auto!important;}
-body>.site-menu-list{display:grid!important;position:fixed!important;top:0!important;bottom:0!important;left:0!important;right:auto!important;inset-inline:auto!important;width:min(86vw,360px)!important;min-width:0!important;height:100vh!important;height:100dvh!important;max-height:100dvh!important;overflow-y:auto!important;overscroll-behavior:contain!important;z-index:19999!important;margin:0!important;padding:calc(18px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom))!important;background:#151519!important;border:1px solid #76232b!important;border-left:0!important;border-radius:0 20px 20px 0!important;box-shadow:16px 0 44px rgba(0,0,0,.48)!important;transform:translate3d(-105%,0,0)!important;visibility:hidden!important;pointer-events:none!important;opacity:1!important;transition:transform .28s cubic-bezier(.22,.8,.25,1),visibility .28s!important;animation:none!important;align-content:start!important;}
+body>.site-menu-list{display:grid!important;position:fixed!important;top:0!important;bottom:0!important;left:0!important;right:auto!important;inset-inline:auto!important;width:min(80vw,380px)!important;min-width:0!important;height:100vh!important;height:100dvh!important;max-height:100dvh!important;overflow-y:auto!important;overscroll-behavior:contain!important;z-index:19999!important;margin:0!important;padding:calc(18px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom))!important;background:#151519!important;border:1px solid #76232b!important;border-left:0!important;border-radius:0 20px 20px 0!important;box-shadow:16px 0 44px rgba(0,0,0,.48)!important;transform:translate3d(-105%,0,0)!important;visibility:hidden!important;pointer-events:none!important;opacity:1!important;transition:transform .28s cubic-bezier(.22,.8,.25,1),visibility .28s!important;animation:none!important;align-content:start!important;}
 body.matrix-menu-open>.site-menu-list{transform:translate3d(0,0,0)!important;visibility:visible!important;pointer-events:auto!important;}
 body.matrix-menu-open{overflow:hidden!important;}
 .site-menu-list button,.site-menu-list a,.site-menu-list .menu-submenu{min-height:46px!important;}
@@ -525,7 +525,7 @@ body.light-theme .menu-whatsapp-contact{background:#edfff3;color:#17472b;border-
 .site-menu-list,body>.site-menu-list{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
 header{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
 .quick-card{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
-body>.site-menu-backdrop,#studentAuthOverlay{backdrop-filter:blur(2px)!important;-webkit-backdrop-filter:blur(2px)!important}
+body>.site-menu-backdrop,#studentAuthOverlay{backdrop-filter:blur(4px)!important;-webkit-backdrop-filter:blur(4px)!important}
 .site-menu-list,.matrix-icon-button,.btn,.quick-card,.category-card{transition:transform .18s cubic-bezier(.2,.8,.2,1),opacity .18s ease,border-color .18s ease,background-color .18s ease!important}
 .site-menu-list button:active,.matrix-icon-button:active,.btn:active,.quick-card:active,.category-card:active{transform:translate3d(0,0,0) scale(.985)!important}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto!important}.site-menu-list>.menu-submenu>.menu-submenu-panel{transition:none!important}}
@@ -576,7 +576,12 @@ body>.site-menu-backdrop,#studentAuthOverlay{backdrop-filter:blur(2px)!important
 .header-account-spacer{display:block;width:44px;height:44px;flex:0 0 44px;visibility:hidden;pointer-events:none}
 .menu-account-area{display:grid;gap:9px;margin-top:12px;padding:14px 4px calc(8px + env(safe-area-inset-bottom));border-top:1px solid rgba(255,255,255,.12)}
 .menu-login-button{display:flex!important;align-items:center!important;justify-content:center!important;gap:9px!important;min-height:48px!important;width:100%!important;border:1.5px solid #e50914!important;border-radius:16px!important;background:linear-gradient(135deg,rgba(229,9,20,.16),rgba(229,9,20,.06))!important;color:#ff5b64!important;font-size:1rem!important;font-weight:850!important;box-shadow:0 0 18px rgba(229,9,20,.12),inset 0 0 12px rgba(229,9,20,.04)!important;transition:transform .18s ease,box-shadow .18s ease,background .18s ease!important}
-.menu-login-button>span:first-child{display:grid;place-items:center;width:25px;height:25px;border:1px solid rgba(229,9,20,.45);border-radius:9px;font-size:17px;line-height:1}
+.menu-login-button>span:first-child{position:relative;display:grid;place-items:center;flex:0 0 42px;width:42px;height:42px;border:1.5px solid #e50914;border-radius:12px;background:rgba(229,9,20,.08);font-size:17px;line-height:1;box-shadow:inset 0 0 10px rgba(229,9,20,.08)}
+.menu-login-button>span:first-child svg{display:block;width:24px;height:24px;stroke:#fff;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;fill:none;transition:transform .22s cubic-bezier(.2,.8,.2,1)}
+@media(hover:hover){.menu-login-button:hover>span:first-child svg{transform:translateY(-1px) scale(1.05)}}
+.menu-login-button:active>span:first-child svg{transform:scale(.92) rotate(-3deg)}
+.menu-login-button[data-account-state="admin"]>span:first-child::after{content:"";position:absolute;top:-4px;right:-4px;width:9px;height:9px;border:2px solid #17171c;border-radius:50%;background:#22c55e;box-shadow:0 0 9px #22c55e}
+@media(prefers-reduced-motion:reduce){.menu-login-button>span:first-child svg{transition:none!important;transform:none!important}}
 .menu-login-button:active{transform:scale(.98)!important;box-shadow:0 0 10px rgba(229,9,20,.2)!important}
 .menu-suggestion-link{display:flex!important;align-items:center!important;justify-content:center!important;gap:7px!important;min-height:35px!important;padding:5px 10px!important;border:0!important;background:transparent!important;color:var(--muted)!important;font-size:.83rem!important;font-weight:650!important}
 .menu-suggestion-link svg{width:17px;height:17px;fill:none;stroke:#25d366;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
@@ -607,7 +612,7 @@ button,a{-webkit-tap-highlight-color:transparent}
 /* Final role-aware navigation and smooth, low-cost interaction states */
 footer .admin-link{display:inline-flex;align-items:center;justify-content:center;margin:12px auto 0;padding:8px 14px;border:1px solid rgba(229,9,20,.48);border-radius:12px;background:rgba(229,9,20,.08);color:#ff737b;font-weight:750;cursor:pointer}
 footer .admin-link[hidden]{display:none!important}
-.menu-login-button{min-height:46px!important;border-radius:14px!important;touch-action:manipulation}
+.menu-login-button{min-height:56px!important;border-radius:14px!important;padding:6px 12px!important;touch-action:manipulation}
 .menu-login-button:active,.menu-suggestion-link:active{transform:scale(.985)}
 .quick-card,.category-card{touch-action:pan-y;backface-visibility:hidden}
 @media(prefers-reduced-motion:reduce){.menu-login-button,.menu-suggestion-link,footer .admin-link{transition:none!important;animation:none!important}}
@@ -908,8 +913,8 @@ body{overscroll-behavior-y:auto}
             <button type="button" onclick="openInfo('support');closeSiteMenu()">ادعم MATRIX</button>
             <button type="button" id="installMatrixButton" class="install-menu-button" onclick="installMatrixApp()"><span aria-hidden="true">⬇️</span><span><strong>تحميل MATRIX</strong><small>ثبّت المنصة على جهازك</small></span></button>
             <div class="menu-account-area">
-              <button type="button" class="menu-login-button" id="menuAuthAction" onclick="handleMenuAuthAction()"><span aria-hidden="true" id="menuAuthIcon">↪</span><span id="menuAuthLabel">تسجيل الدخول</span></button>
-              <details class="menu-submenu suggestion-menu"><summary class="menu-suggestion-link"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.2 11.7a8.2 8.2 0 0 1-12 7.2L3 20l1.2-5.1a8.2 8.2 0 1 1 16-3.2Z"/><path d="M9 8.4c.2 2.7 2.3 4.8 5 5l1.1-1.1 2 .8c-.2 1.2-1.1 2-2.4 2-3.5-.2-6.5-3.2-6.7-6.7 0-1.3.8-2.2 2-2.4l.8 2Z"/></svg><span>اقترح علينا</span></summary><div class="menu-submenu-panel"><div class="menu-submenu-inner"><div class="suggestion-list-heading">تواصل عبر واتساب</div><div id="publicWhatsappPhones"><span class="menu-empty">لا توجد أرقام مضافة حاليًا</span></div></div></div></details></button>
+              <button type="button" class="menu-login-button" id="menuAuthAction" data-account-state="guest" onclick="handleMenuAuthAction()"><span aria-hidden="true" id="menuAuthIcon" class="menu-login-icon"><svg viewBox="0 0 24 24"><path d="M2.5 9.2 12 4.8l9.5 4.4L12 13.7 2.5 9.2Z"/><path d="M6.2 11v4.3c3.7 2.4 7.9 2.4 11.6 0V11M21.5 9.4v5.2"/></svg></span><span id="menuAuthLabel">تسجيل الدخول</span></button>
+              <details class="menu-submenu suggestion-menu"><summary class="menu-suggestion-link"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.2 11.7a8.2 8.2 0 0 1-12 7.2L3 20l1.2-5.1a8.2 8.2 0 1 1 16-3.2Z"/><path d="M9 8.4c.2 2.7 2.3 4.8 5 5l1.1-1.1 2 .8c-.2 1.2-1.1 2-2.4 2-3.5-.2-6.5-3.2-6.7-6.7 0-1.3.8-2.2 2-2.4l.8 2Z"/></svg><span>اقترح علينا</span></summary><div class="menu-submenu-panel"><div class="menu-submenu-inner"><div class="suggestion-list-heading">تواصل عبر واتساب</div><div id="publicWhatsappPhones"><span class="menu-empty">لا توجد أرقام مضافة حاليًا</span></div></div></div></details>
               <button type="button" class="menu-suggestion-link assistant-menu-link" onclick="openMatrixAssistant();closeSiteMenu()"><span class="assistant-menu-robot" aria-hidden="true">🤖</span><span>تواصل مع المساعد الآلي</span><span class="assistant-online-dot" aria-hidden="true"></span></button>
             </div>
           </div>
@@ -1068,7 +1073,7 @@ body{overscroll-behavior-y:auto}
           <div><label class="field-label" for="fileUpload">اختر ملف PDF أو Word أو صورة</label><input class="field" id="fileUpload" type="file" accept=".pdf,.doc,.docx,.ppt,.pptx,.jpg,.jpeg,.png"></div>
         </div>
         <label class="field-label" for="fileDescription">وصف مختصر (اختياري)</label><textarea class="area" id="fileDescription" style="min-height:75px" placeholder="تفاصيل بسيطة عن الملف"></textarea>
-        <div class="hint">الملف المرفوع سيُحفظ في مساحة التخزين السحابية ويظهر لجميع زوار الموقع. لا ترفع ملفًا إلا إذا كان مسموحًا لك بمشاركته.</div>
+        <div class="hint">الملف المرفوع سيُحفظ في مساحة التخزين السحابية ويظهر لجميع زوار الموقع. الحد الأقصى 50 ميجابايت لكل ملف. لا ترفع ملفًا إلا إذا كان مسموحًا لك بمشاركته.</div>
         <button class="btn btn-red" id="uploadButton" onclick="uploadResource()">رفع ونشر الملف</button><div class="matrix-progress" id="fileUploadProgress"><span></span></div><div id="uploadMessage" aria-live="polite"></div>
         <hr style="border:0;border-top:1px solid #333;margin:18px 0">
         <label class="field-label" for="externalUrl">أو أضف رابط ملف موجود على الإنترنت</label><input class="field" id="externalUrl" type="url" placeholder="https://...">
@@ -1805,21 +1810,17 @@ https://...
       }
     }
     function updateAccountButton(){
-      const button=document.getElementById('accountButton');
-      const state=!currentUser?'guest':(isAdmin&&isPrimaryAdminUser()?'admin':'student');
-      if(button){
-        const label='تسجيل دخول';
-        button.dataset.accountState=state;
-        button.innerHTML='<span class="account-label">تسجيل دخول</span>';
-        button.setAttribute('aria-label',label);button.title=label;
-      }
+      const state=!currentUser?'guest':(isAdmin?'admin':'student');
+      const studentCapIcon='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 9.2 12 4.8l9.5 4.4L12 13.7 2.5 9.2Z"/><path d="M6.2 11v4.3c3.7 2.4 7.9 2.4 11.6 0V11M21.5 9.4v5.2"/></svg>';
+      const adminLaptopIcon='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4" width="14" height="12" rx="1.5"/><path d="M3 20h18l-1.5-3h-15L3 20Z"/></svg>';
       const menuAction=document.getElementById('menuAuthAction');
       const menuLabel=document.getElementById('menuAuthLabel');
       const menuIcon=document.getElementById('menuAuthIcon');
       if(menuAction&&menuLabel){
         const signedIn=Boolean(currentUser);
+        menuAction.dataset.accountState=state;
         menuLabel.textContent=signedIn?'تسجيل خروج':'تسجيل الدخول';
-        if(menuIcon)menuIcon.textContent=signedIn?'↪':'↩';
+        if(menuIcon)menuIcon.innerHTML=state==='admin'?adminLaptopIcon:studentCapIcon;
         menuAction.setAttribute('aria-label',menuLabel.textContent);
         menuAction.title=menuLabel.textContent;
       }
@@ -2386,6 +2387,7 @@ https://...
       if(!ensureAdmin())return;clearMessage('uploadMessage');
       const category=document.getElementById('fileCategory').value,subject=document.getElementById('fileSubject').value.trim(),title=document.getElementById('fileTitle').value.trim(),file=document.getElementById('fileUpload').files[0],description=document.getElementById('fileDescription').value.trim();
       if(!subject||!title||!file){showMessage('uploadMessage','أدخل المادة والعنوان واختر ملفًا.','error');return;}
+      if(file.size>50*1024*1024){showMessage('uploadMessage','حجم الملف أكبر من 50 ميجابايت. اختر ملفًا أصغر.','error');return;}
       const btn=document.getElementById('uploadButton'),progress=document.getElementById('fileUploadProgress');btn.disabled=true;btn.textContent='جارٍ الرفع...';progress.classList.add('show');progress.querySelector('span').style.width='20%';
       try{
         const path=`${currentUser.id}/${Date.now()}_${safeFileName(file.name)}`;
