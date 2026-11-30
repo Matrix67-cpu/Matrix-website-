@@ -249,4 +249,7 @@ grant execute on function public.matrix_social_dm_clear_thread(uuid,text) to aut
 grant execute on function public.matrix_social_group_clear_thread(uuid,text) to authenticated;
 grant execute on function public.matrix_social_update_profile_media(text,text) to authenticated;
 
+create index if not exists matrix_social_dm_hidden_messages_message_idx on public.matrix_social_dm_hidden_messages(message_id);
+create index if not exists matrix_social_group_hidden_messages_message_idx on public.matrix_social_group_hidden_messages(message_id);
+
 notify pgrst, 'reload schema';
