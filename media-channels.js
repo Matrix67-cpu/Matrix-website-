@@ -68,6 +68,7 @@
     byId('mediaCreateFab')?.classList.toggle('hidden', !admin);
     byId('showMembersButton')?.classList.toggle('hidden', !admin);
     byId('adminDirectoryTopButton')?.classList.toggle('hidden', !admin);
+    byId('settingsShowMembersButton')?.classList.toggle('hidden', !admin);
     byId('membersButton')?.classList.toggle('hidden', !admin);
     byId('moderationButton')?.classList.toggle('hidden', !admin);
     byId('newDmButton')?.classList.toggle('hidden', !admin);
@@ -77,7 +78,7 @@
       try { await openMembers(); }
       catch (error) { notify('تعذر فتح قائمة الأعضاء: ' + (error?.message || 'حاول مرة أخرى.')); }
     };
-    ['showMembersButton','adminDirectoryTopButton'].forEach((id) => {
+    ['showMembersButton','adminDirectoryTopButton','settingsShowMembersButton','membersButton'].forEach((id) => {
       const button = byId(id);
       if (button) button.onclick = openDirectory;
     });
@@ -658,7 +659,7 @@
           chunkSize: 6 * 1024 * 1024,
           retryDelays: [0, 3000, 5000, 10000, 20000],
           headers: { authorization: 'Bearer ' + sessionData.session.access_token, apikey: cfg.SUPABASE_ANON_KEY },
-          metadata: { bucketName: 'matrix-social-files', objectName: path, contentType: file.type || 'application/octet-stream', cacheControl: '3600' },
+          metadata: { bucketName: 'matrix-social-files', objectName: path, fileName: safeStorageName(file.name, 90), contentType: file.type || 'application/octet-stream', cacheControl: '3600' },
           onProgress: (sent, total) => progressCallback(sent, total),
           onError: (error) => finish(reject, error),
           onSuccess: () => finish(resolve)
@@ -801,11 +802,12 @@
     ]);
     try {
       // The table has an authenticated SELECT policy; try it before the RPC.
+      const coreOrder = ['general', 'study-rooms', 'questions', 'announcements'];
       let result = await withTimeout(
         sbClient.from('matrix_social_groups')
           .select('id,slug,name,description,group_kind,is_joinable,allow_member_posts,created_at')
-          .order('created_at', { ascending: true }),
-        4000
+          .in('slug', coreOrder),
+        5000
       );
       if (result.error || !Array.isArray(result.data)) {
         result = await withTimeout(sbClient.rpc('matrix_social_list_groups'), 4000);
@@ -813,14 +815,12 @@
       if (result.error || !Array.isArray(result.data)) throw (result.error || new Error('تعذر تحديث دليل المجموعات.'));
       // Keep the sidebar limited to the four agreed core rooms.
       // Legacy rooms remain in the database with their messages untouched.
-      const coreOrder = ['general', 'study-rooms', 'questions', 'announcements'];
-      groups = result.data
-        .filter((group) => coreOrder.includes(group.slug))
-        .sort((a, b) => coreOrder.indexOf(a.slug) - coreOrder.indexOf(b.slug));
+      const bySlug = new Map(result.data.filter((group) => coreOrder.includes(group.slug)).map((group) => [group.slug, group]));
+      groups = coreOrder.map((slug) => bySlug.get(slug) || window.MATRIX_GROUP_FALLBACK.find((fallback) => fallback.slug === slug)).filter(Boolean);
       // If the live directory is briefly incomplete, preserve the four local entries.
-      if (groups.length !== coreOrder.length && Array.isArray(window.MATRIX_GROUP_FALLBACK)) {
-        const bySlug = new Map(groups.map((group) => [group.slug, group]));
-        groups = window.MATRIX_GROUP_FALLBACK.map((fallback) => bySlug.get(fallback.slug) || fallback);
+      if (groups.length !== coreOrder.length) {
+        const fallbackBySlug = new Map((window.MATRIX_GROUP_FALLBACK || []).map((fallback) => [fallback.slug, fallback]));
+        groups = coreOrder.map((slug) => bySlug.get(slug) || fallbackBySlug.get(slug)).filter(Boolean);
       }
       renderGroups();
       root.dataset.directoryMode = 'live';
