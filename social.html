@@ -374,6 +374,19 @@
 .media-post-list{display:grid!important;grid-template-columns:minmax(0,1fr)!important;align-items:stretch;gap:12px!important}
 .media-post{width:100%;min-width:0;max-width:none}
 .media-post-attachments{min-width:0}
+
+/* MATRIX MEDIA: keep posts scrollable and the admin composer docked like the chat composer. */
+.media-home{height:100%;min-height:0;overflow:hidden!important;padding:12px!important;justify-content:flex-start!important;align-items:stretch!important}
+.media-feed{height:100%;min-height:0;grid-template-rows:auto auto minmax(0,1fr) auto;gap:10px}
+.media-feed-head{order:1;flex:none;padding:4px 2px 10px}
+.media-feed-tools{order:2;flex:none}
+#mediaFeed{order:3;min-height:0;overflow-y:auto;overscroll-behavior-y:contain;align-content:start;padding:0 3px 14px;-webkit-overflow-scrolling:touch}
+#mediaComposer{order:4;position:sticky;bottom:0;z-index:20;padding:10px;gap:8px;border-radius:15px;background:rgba(17,17,20,.96);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+#mediaComposer .media-composer-title,#mediaPostStatus{display:none!important}
+#mediaComposer .media-post-tools{padding:0 0 2px;gap:7px}
+#mediaComposer .media-post-input-row textarea{min-height:58px;max-height:150px;resize:none}
+#mediaCreateFab{display:none!important}
+@media(max-width:760px){.media-home{padding:10px!important}.media-feed{gap:8px}.media-feed-head h1{font-size:1.35rem}.media-feed-head p{font-size:.72rem}.media-post-list{grid-template-columns:1fr!important}.media-composer{padding:9px!important}}
 </style>
 </head>
 <body>
@@ -749,7 +762,22 @@ function cancelVoiceRecording(){
  voiceCancelPending=true;voiceRecorder.stop();toast('تم إلغاء التسجيل الصوتي.');
 }
 function matrixSafeStorageName(name,maxLength=90){const ascii=String(name||'file').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/[^A-Za-z0-9._-]+/g,'_').replace(/_+/g,'_').replace(/^[_\-.]+|[_\-.]+$/g,'').slice(-maxLength);return ascii||'file';}
-async function attachFiles(files){const targetGroup=activeGroup;if(!targetGroup||!files?.length)return;if(!targetGroup.allow_member_posts&&!isModerator){toast('لا يمكن إرفاق ملفات في هذه الغرفة.');return;}for(const file of files){if(/\.(apk|exe|msi|bat|cmd|sh|js)$/i.test(file.name)&&!confirm('This is an executable or installable file. Only download or install it if you trust the sender. Continue?'))continue;if(file.size>50*1024*1024){toast(file.name+' exceeds the 50 MB file limit.');continue;}const safeName=matrixSafeStorageName(file.name,90);const path=(targetGroup.isDM?'dm-'+targetGroup.id:targetGroup.id)+'/'+user.id+'/'+crypto.randomUUID()+'-'+safeName;$('composerStatus').textContent='Uploading '+file.name+'…';let uploadError=null;if(file.size>6*1024*1024&&!window.tus?.Upload){toast('Resumable uploader is unavailable. Please reload the page and try again.');continue;}if(file.size>6*1024*1024&&window.tus?.Upload){const {data:{session}}=await sbClient.auth.getSession();await new Promise(resolve=>{const upload=new tus.Upload(file,{endpoint:cfg.SUPABASE_URL.replace('.supabase.co','.storage.supabase.co')+'/storage/v1/upload/resumable',chunkSize:6*1024*1024,retryDelays:[0,3000,5000,10000,20000],headers:{authorization:'Bearer '+session.access_token,apikey:cfg.SUPABASE_ANON_KEY},metadata:{bucketName:'matrix-social-files',objectName:path,contentType:file.type||'application/octet-stream',cacheControl:'3600'},onProgress:(uploaded,total)=>{$('composerStatus').textContent='Uploading '+file.name+' · '+Math.round(uploaded/total*100)+'%';},onError:e=>{uploadError=e;resolve();},onSuccess:()=>resolve()});upload.start();});}else{const {error}=await sbClient.storage.from('matrix-social-files').upload(path,file,{contentType:file.type||'application/octet-stream',upsert:false});uploadError=error;}if(uploadError){toast('Upload failed: '+(uploadError.message||uploadError));continue;}const payload=targetGroup.isDM?{thread_id:targetGroup.id,sender_id:user.id,body:'',attachment_path:path,attachment_name:file.name,attachment_mime:file.type||'application/octet-stream',attachment_size:file.size}:{group_id:targetGroup.id,sender_id:user.id,body:'',attachment_path:path,attachment_name:file.name,attachment_mime:file.type||'application/octet-stream',attachment_size:file.size};const {error}=await sbClient.from(targetGroup.isDM?'matrix_social_dm_messages':'matrix_social_messages').insert(payload);if(error){await sbClient.storage.from('matrix-social-files').remove([path]);toast('File uploaded but could not be posted.');}}$('composerStatus').textContent='Be kind. Keep the community helpful.';}
+async function attachFiles(files){const targetGroup=activeGroup;if(!targetGroup||!files?.length)return;if(!targetGroup.allow_member_posts&&!isModerator){toast('لا يمكن إرفاق ملفات في هذه الغرفة.');return;}for(const file of files){if(/\.(apk|exe|msi|bat|cmd|sh|js)$/i.test(file.name)&&!confirm('This is an executable or installable file. Only download or install it if you trust the sender. Continue?'))continue;if(file.size>50*1024*1024){toast(file.name+' exceeds the 50 MB file limit.');continue;}const safeName=matrixSafeStorageName(file.name,90);const path=(targetGroup.isDM?'dm-'+targetGroup.id:targetGroup.id)+'/'+user.id+'/'+crypto.randomUUID()+'-'+safeName;$('composerStatus').textContent='Uploading '+file.name+'…';let uploadError=null;
+if(targetGroup.isDM){
+ const {error}=await sbClient.storage.from('matrix-social-files').upload(path,file,{cacheControl:'3600',contentType:file.type||'application/octet-stream',upsert:false});
+ uploadError=error;
+}else if(file.size>6*1024*1024&&!window.tus?.Upload){
+ toast('خدمة رفع الملفات الكبيرة غير متاحة حاليًا. حدّث الصفحة وحاول مرة أخرى.');continue;
+}else if(file.size>6*1024*1024&&window.tus?.Upload){
+ const {data:{session}}=await sbClient.auth.getSession();
+ if(!session){toast('انتهت جلسة الدخول. سجّل الدخول مرة أخرى.');continue;}
+ await new Promise(resolve=>{
+  const upload=new tus.Upload(file,{endpoint:cfg.SUPABASE_URL.replace('.supabase.co','.storage.supabase.co')+'/storage/v1/upload/resumable',chunkSize:6*1024*1024,retryDelays:[0,3000,5000,10000,20000],headers:{authorization:'Bearer '+session.access_token,apikey:cfg.SUPABASE_ANON_KEY},metadata:{bucketName:'matrix-social-files',objectName:path,fileName:safeName,contentType:file.type||'application/octet-stream',cacheControl:'3600'},onProgress:(uploaded,total)=>{$('composerStatus').textContent='Uploading '+file.name+' · '+Math.round(uploaded/total*100)+'%';},onError:e=>{uploadError=e;resolve();},onSuccess:()=>resolve()});upload.start();
+ });
+}else{
+ const {error}=await sbClient.storage.from('matrix-social-files').upload(path,file,{cacheControl:'3600',contentType:file.type||'application/octet-stream',upsert:false});
+ uploadError=error;
+}if(uploadError){toast('Upload failed: '+(uploadError.message||uploadError));continue;}const payload=targetGroup.isDM?{thread_id:targetGroup.id,sender_id:user.id,body:'',attachment_path:path,attachment_name:file.name,attachment_mime:file.type||'application/octet-stream',attachment_size:file.size}:{group_id:targetGroup.id,sender_id:user.id,body:'',attachment_path:path,attachment_name:file.name,attachment_mime:file.type||'application/octet-stream',attachment_size:file.size};const {error}=await sbClient.from(targetGroup.isDM?'matrix_social_dm_messages':'matrix_social_messages').insert(payload);if(error){await sbClient.storage.from('matrix-social-files').remove([path]);toast('File uploaded but could not be posted.');}}$('composerStatus').textContent='Be kind. Keep the community helpful.';}
 async function openAttachment(path){const {data,error}=await sbClient.storage.from('matrix-social-files').createSignedUrl(path,3600);if(error){toast('Could not open this attachment.');return;}window.open(data.signedUrl,'_blank','noopener');}
 async function reportMessage(id){const reason=prompt('Why are you reporting this message?');if(!reason)return;const table=activeGroup?.isDM?'matrix_social_dm_messages':'matrix_social_messages';const {data:msg}=await sbClient.from(table).select('sender_id').eq('id',id).maybeSingle();const {error}=await sbClient.from('matrix_social_reports').insert({message_id:activeGroup?.isDM?null:id,reported_user_id:msg?.sender_id||null,reporter_id:user.id,reason:reason.slice(0,500)});toast(error?'Could not send report.':'Report submitted to MATRIX moderators.');}
 function deleteMessage(id){if(!user||!activeGroup)return;openDeleteOptions([id]);}
