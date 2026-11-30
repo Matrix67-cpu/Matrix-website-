@@ -107,4 +107,35 @@ reportModal.addEventListener('click',async e=>{const reason=e.target.closest('[d
 const priorRenderMembers=renderMembers;renderMembers=function(){priorRenderMembers();if(!user)return;const own=document.querySelector('.member-row[data-member-id="'+user.id+'"]');if(own&&selfPresenceOnline){const state=own.querySelector('.member-state');if(state)state.innerHTML='<i class="online"></i>Online';}};
 const priorPresenceSetup=setupPresence;setupPresence=async function(){await priorPresenceSetup();selfPresenceOnline=true;await updateOwnPresenceLabel(true);const syncOwn=()=>{const state=presenceChannel?.presenceState?.()||{};const joined=presenceChannel?.state==='joined';selfPresenceOnline=joined&&(!!state[user.id]?.length||selfPresenceOnline);if(selfPresenceOnline)updateOwnPresenceLabel(true);if(!$('membersOverlay').classList.contains('hidden'))renderMembers();};presenceChannel?.on('presence',{event:'sync'},syncOwn);window.setInterval(()=>{if(!user)return;const joined=presenceChannel?.state==='joined';if(joined){selfPresenceOnline=true;updateOwnPresenceLabel(true);}else{selfPresenceOnline=false;updateOwnPresenceLabel(false);}if(!$('membersOverlay').classList.contains('hidden'))renderMembers();},15000);window.addEventListener('pagehide',()=>{selfPresenceOnline=false;sbClient.rpc('matrix_social_touch_presence',{p_online:false});},{once:true});document.addEventListener('visibilitychange',()=>{if(!document.hidden&&user){sbClient.rpc('matrix_social_touch_presence',{p_online:true});if(presenceChannel?.state==='joined'){selfPresenceOnline=true;updateOwnPresenceLabel(true);}}});};
 
+
+/* A banned account is removed from the live Social session until an admin clears the ban. */
+const socialBanGate=document.createElement('div');
+socialBanGate.id='matrixSocialBanGate';
+socialBanGate.style.cssText='position:fixed;inset:0;z-index:30000;display:none;place-items:center;padding:22px;background:#08080bee;backdrop-filter:blur(12px);font-family:Cairo,system-ui,sans-serif;text-align:center';
+socialBanGate.innerHTML='<section style="width:min(440px,100%);padding:28px 22px;border:1px solid #7d2631;border-radius:22px;background:#171216;box-shadow:0 20px 70px #0009"><div style="font-size:2.4rem">⛔</div><h2 style="margin:10px 0;color:#fff">تم إيقاف الوصول إلى MATRIX Social</h2><p id="matrixSocialBanMessage" style="color:#ccc;line-height:1.8;font-size:.9rem">تم تقييد هذا الحساب بواسطة الإدارة. سيعود الوصول بعد رفع الحظر.</p><button id="matrixSocialBanRetry" style="margin-top:12px;padding:11px 20px;border:0;border-radius:11px;background:#8b2633;color:#fff;font-weight:700">إعادة التحقق</button></section>';
+document.body.appendChild(socialBanGate);
+async function checkSocialBan(){
+ if(!user)return false;
+ const {data,error}=await sbClient.from('matrix_social_restrictions').select('banned_until').eq('user_id',user.id).maybeSingle();
+ if(error)return false;
+ const banned=!!data?.banned_until&&(data.banned_until==='infinity'||new Date(data.banned_until)>new Date());
+ if(banned){
+  selfPresenceOnline=false;
+  try{await presenceChannel?.untrack();}catch(_){}
+  try{if(presenceChannel)await sbClient.removeChannel(presenceChannel);}catch(_){}
+  presenceChannel=null;
+  socialBanGate.style.display='grid';
+  return true;
+ }
+ socialBanGate.style.display='none';
+ return false;
+}
+const oldStartSocialForBan=startSocial;
+startSocial=async function(){
+ if(await checkSocialBan())return;
+ await oldStartSocialForBan();
+};
+$('matrixSocialBanRetry').onclick=async()=>{if(await checkSocialBan())return;window.location.reload();};
+window.setInterval(()=>{if(user)checkSocialBan();},20000);
+
 })();
