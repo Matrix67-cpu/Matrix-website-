@@ -2,10 +2,20 @@
 (() => {
   'use strict';
   const PRIMARY_CHANNEL_ID = '00000000-0000-4000-8000-000000000001';
+  const PRIMARY_CHANNEL_FALLBACK = {
+    id: PRIMARY_CHANNEL_ID,
+    slug: 'matrix-channel',
+    name: 'MATRIX Channel',
+    description: 'القناة الرئيسية الرسمية لمحتوى MATRIX وإعلاناته وموارده.',
+    image_path: null,
+    is_primary: true,
+    created_at: '2026-11-30T11:27:24.686Z',
+    signed_image: null
+  };
   const MAX_FILE_BYTES = 50 * 1024 * 1024;
   const MAX_TOTAL_BYTES = 200 * 1024 * 1024;
   const FILE_ACCEPT = 'image/*,video/*,audio/*,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.apk,.zip,.txt,.csv,.json';
-  let channelRows = [];
+  let channelRows = [{ ...PRIMARY_CHANNEL_FALLBACK }];
   let channelLoadPromise = null;
   let channelRealtime = null;
   let selectedFiles = [];
@@ -41,6 +51,18 @@
   const selectedChannel = () => channelRows.find((item) => item.id === selectedChannelId) || channelRows.find((item) => item.is_primary) || null;
   const canManageChannels = () => !!(typeof isModerator !== 'undefined' && isModerator);
   const notify = (message) => { if (typeof toast === 'function') toast(message); else console.info('[MATRIX MEDIA]', message); };
+  function syncAdminMediaUI() {
+    const admin = canManageChannels();
+    byId('mediaComposer')?.classList.toggle('hidden', !admin);
+    byId('mediaCreateFab')?.classList.toggle('hidden', !admin);
+    byId('showMembersButton')?.classList.toggle('hidden', !admin);
+    byId('membersButton')?.classList.toggle('hidden', !admin);
+    byId('moderationButton')?.classList.toggle('hidden', !admin);
+    byId('newDmButton')?.classList.toggle('hidden', !admin);
+    byId('studentAdminChatButton')?.classList.toggle('hidden', admin);
+    const membersButton = byId('showMembersButton');
+    if (membersButton && typeof openMembers === 'function') membersButton.onclick = () => openMembers();
+  }
 
   function mountChannelUI() {
     const feed = document.querySelector('.media-feed');
@@ -114,7 +136,7 @@
       const attach = byId('mediaAttachButton');
       if (attach) { attach.dataset.matrixBound = '1'; attach.textContent = '＋ اختيار ملفات'; attach.onclick = () => byId('mediaPostFiles')?.click(); }
       if (byId('mediaHomeButton')) byId('mediaHomeButton').onclick = () => openMediaHome();
-      if (byId('refreshMediaFeed')) byId('refreshMediaFeed').onclick = () => fetchMediaFeed();
+      if (byId('refreshMediaFeed')) byId('refreshMediaFeed').onclick = () => refreshMediaDirectory();
       const fileInput = byId('mediaPostFiles');
       if (fileInput) fileInput.onchange = (event) => { addSelectedFiles(Array.from(event.target.files || [])); fileInput.value = ''; };
       const cameraButton = byId('matrixMediaCameraButton');
@@ -181,21 +203,15 @@
     const label = byId('matrixPostChannelLabel');
     if (label) label.textContent = 'النشر في: ' + (selectedChannel()?.name || 'MATRIX Channel');
   }
-  const PRIMARY_CHANNEL_FALLBACK = {
-    id: PRIMARY_CHANNEL_ID,
-    slug: 'matrix-channel',
-    name: 'MATRIX Channel',
-    description: 'القناة الرئيسية الرسمية لمحتوى MATRIX وإعلاناته وموارده.',
-    image_path: null,
-    is_primary: true,
-    created_at: '2026-11-30T11:27:24.686Z',
-    signed_image: null
-  };
   async function loadMediaChannels(force = false) {
     if (!user || !sbClient) return [];
     if (channelLoadPromise && !force) return channelLoadPromise;
     channelLoadPromise = (async () => {
       mountChannelUI();
+      // Keep the real primary channel visible immediately while the directory refreshes.
+      if (!channelRows.length) channelRows = [{ ...PRIMARY_CHANNEL_FALLBACK }];
+      if (!selectedChannelId) selectedChannelId = PRIMARY_CHANNEL_ID;
+      renderChannelCards();
       try {
         const query = sbClient.from('matrix_media_channels')
           .select('id,slug,name,description,image_path,is_primary,created_at')
@@ -494,7 +510,8 @@
       if (!channelRows.length) await loadMediaChannels();
       if (!selectedChannelId) selectedChannelId = channelRows.find((channel) => channel.is_primary)?.id || PRIMARY_CHANNEL_ID;
       window.matrixSelectedMediaChannelId = selectedChannelId;
-      root.innerHTML = '<div class="media-empty">جارٍ تحميل منشورات القناة…</div>';
+      // Keep the current feed/empty state on screen during refresh instead of
+      // replacing it with a blocking loading card.
       const postsQuery = sbClient.from('matrix_social_posts')
         .select('id,channel_id,author_id,title,body,post_kind,is_pinned,created_at')
         .eq('channel_id', selectedChannelId).is('deleted_at', null)
@@ -554,6 +571,11 @@
         setTimeout(() => fetchChannelFeed(), 0);
       }
     }
+  }
+
+  async function refreshMediaDirectory() {
+    await loadMediaChannels(true);
+    await fetchChannelFeed();
   }
 
   async function uploadOneMediaFile(file, path, progressCallback) {
@@ -756,12 +778,13 @@
   }
 
   const originalStartSocial = startSocial;
-  // Channel/feed loading is secondary: it must never block login or the group directory.
+  // Resolve the role first, then restore all admin controls consistently.
   startSocial = async function(...args) {
-    loadMediaChannels(true).catch((error) => console.warn('MATRIX channels will retry after login:', error));
     const result = await originalStartSocial.apply(this, args);
-    // Re-apply the admin composer permission after the role check completes.
-    byId('mediaComposer')?.classList.toggle('hidden', !canManageChannels());
+    mountChannelUI();
+    syncAdminMediaUI();
+    renderChannelCards();
+    Promise.allSettled([loadMediaChannels(), fetchChannelFeed()]);
     return result;
   };
   loadGroups = async function() {
@@ -788,6 +811,8 @@
   };
 
   mountChannelUI();
+  renderChannelCards();
+  syncAdminMediaUI();
   if (byId('mediaAttachButton')) byId('mediaAttachButton').onclick = () => byId('mediaPostFiles')?.click();
   if (byId('publishMediaPost')) byId('publishMediaPost').onclick = () => publishChannelPost();
   const channelPhotoPreview = byId('matrixMediaChannelPhotoPreview');
