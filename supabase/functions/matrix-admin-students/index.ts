@@ -1,6 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 
-const PRIMARY_ADMIN_ID = "6174e3fa-1772-4942-8118-bdf87df28e65";
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
@@ -49,7 +48,7 @@ Deno.serve(async (req: Request) => {
     });
     const { data: authData, error: authError } = await authClient.auth.getUser(token);
     const user = authData?.user;
-    if (authError || !user || user.id !== PRIMARY_ADMIN_ID) {
+    if (authError || !user) {
       return json({ error: "Forbidden" }, 403);
     }
 
