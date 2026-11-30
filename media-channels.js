@@ -716,6 +716,7 @@
   openMediaHome = function() {
     closeDrawer?.();
     activeGroup = null;
+    if (typeof renderGroups === 'function') renderGroups();
     byId('chatPanel')?.classList.remove('show');
     byId('welcomePanel')?.classList.remove('hidden');
     byId('app')?.classList.remove('chat-open');
