@@ -925,7 +925,7 @@ body{overscroll-behavior-y:auto}
           </button>
           <button class="quick-card" type="button" onclick="openSuggestionWhatsApp()">
             <span class="quick-card-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M20 11.5a7.5 7.5 0 0 1-11 6.6L4 20l1.8-4.7A7.5 7.5 0 1 1 20 11.5Z"/><path d="M9 9c.7 2 2 3.3 4 4"/></svg></span>
-            <span class="quick-card-copy"><strong>اقترح علينا</strong><small>Dragon · شاركنا أفكارك لتطوير MATRIX</small></span>
+            <span class="quick-card-copy"><strong>اقترح علينا</strong><small>اختَر جهة التواصل المناسبة وشاركنا أفكارك</small></span>
           </button>
 
           <button class="quick-card" type="button" onclick="openLatestUpdates()">
@@ -1465,7 +1465,7 @@ https://...
       document.getElementById('infoContent').innerHTML=html;
       showMatrixOverlay('infoOverlay');
     }
-    function openSuggestionWhatsApp(){const first=getWhatsappPhones().find(item=>item.name&&String(item.phone||'').replace(/\D/g,'').length>=10);const phone=normalizeWhatsappPhone(first?.phone||siteSettings.phone||'01069550974');if(!phone){alert('لا يوجد رقم واتساب مضبوط.');return;}window.open('https://wa.me/'+phone,'_blank','noopener,noreferrer');closeSiteMenu();}
+    function openSuggestionWhatsApp(){const menu=document.querySelector('.site-menu');const trigger=menu?.querySelector('summary');if(menu&&!menu.open)trigger?.click();const list=document.querySelector('.suggestion-menu');if(list){list.open=true;requestAnimationFrame(()=>list.scrollIntoView({block:'nearest',behavior:'smooth'}));}}
     function toggleContactEditor(button){const card=button.closest('.contact-editor-card');if(!card)return;const fields=card.querySelectorAll('input');const enable=[...fields].some(field=>field.disabled);fields.forEach(field=>field.disabled=!enable);button.textContent=enable?'✓ تم':'✎ تعديل';}
     function renderWhatsappPhoneEditor(){
       const box=document.getElementById('whatsappPhoneEditor');if(!box)return;const rows=getWhatsappPhones();
