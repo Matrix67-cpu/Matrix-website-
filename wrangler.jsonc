@@ -1,4 +1,4 @@
-// Production deploys are triggered automatically by pushes to main via GitHub Actions.
+// Production deploys are triggered by the connected Cloudflare Workers Builds integration on main.
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "shiny-truth-4b38",
