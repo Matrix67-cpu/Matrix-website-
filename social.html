@@ -92,7 +92,11 @@
 @media(min-width:761px){.mobile-menu,.drawer-backdrop{display:none!important}}
 
 /* MATRIX MEDIA */
-.media-home{justify-content:flex-start!important;align-items:stretch!important;text-align:left!important;padding:clamp(16px,3vw,34px)!important;overflow-y:auto}
+.media-home{justify-content:flex-start!important;align-items:stretch!important;text-align:left!important;padding:clamp(16px,3vw,34px)!important;overflow-x:hidden;overflow-y:auto;scroll-behavior:smooth;-webkit-overflow-scrolling:touch;overscroll-behavior-y:contain;touch-action:pan-y}
+/* Keep vertical page movement and horizontal channel browsing smooth on touch devices. */
+.media-channel-strip{touch-action:pan-x; -webkit-overflow-scrolling:touch; overscroll-behavior-x:contain; scroll-behavior:smooth}
+.messages,.group-list,.dm-list,.chat-options-menu{ -webkit-overflow-scrolling:touch; overscroll-behavior:contain}
+.media-home img,.media-home video,.media-home iframe{max-width:100%}
 .media-feed{width:min(920px,100%);margin:0 auto;display:grid;gap:16px}
 .media-feed-head{display:flex;align-items:flex-end;justify-content:space-between;gap:15px;padding:8px 2px 16px;border-bottom:1px solid #ffffff16}
 .media-kicker{color:#ff858a;font-size:.68rem;font-weight:900;letter-spacing:2px}
