@@ -415,4 +415,5 @@ $('membersButton').onclick=socialMembers;$('newDmButton').onclick=startDirectMes
 $('moderationButton').onclick=socialModeration;
 $('messages').addEventListener('click',e=>{const r=e.target.closest('[data-react]');if(r){socialReact(r.dataset.react);return;}const q=e.target.closest('[data-reply]');if(q){socialReply(q.dataset.reply);return;}const ed=e.target.closest('[data-edit]');if(ed){socialEdit(ed.dataset.edit);return;}const pin=e.target.closest('[data-pin]');if(pin)socialPin(pin.dataset.pin);});
 </script>
+<script src="./social-enhancements.js"></script>
 </body></html>
