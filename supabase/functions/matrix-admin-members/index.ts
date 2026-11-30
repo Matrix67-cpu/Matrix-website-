@@ -38,10 +38,17 @@ Deno.serve(async (req: Request) => {
     if (!url) return json({ error: "Server configuration error" }, 500);
     const publishableKey = readKey("SUPABASE_ANON_KEY", "SUPABASE_PUBLISHABLE_KEYS");
     const secretKey = readKey("SUPABASE_SERVICE_ROLE_KEY", "SUPABASE_SECRET_KEYS");
-    const authClient = createClient(url, publishableKey, { auth: { autoRefreshToken: false, persistSession: false } });
+    const authClient = createClient(url, publishableKey, {
+      global: { headers: { Authorization: `Bearer ${token}` } },
+      auth: { autoRefreshToken: false, persistSession: false },
+    });
     const { data: authData, error: authError } = await authClient.auth.getUser(token);
     const requester = authData?.user;
     if (authError || !requester) return json({ error: "Unauthorized" }, 401);
+    const { data: presence, error: presenceError } = await authClient.rpc("matrix_member_presence");
+    if (presenceError || !presence || presence.profile_missing || presence.banned || presence.force_logout) {
+      return json({ error: "Account is not active. Sign in again or contact MATRIX support." }, 403);
+    }
     const admin = createClient(url, secretKey, { auth: { autoRefreshToken: false, persistSession: false } });
     const { data: requesterProfile, error: requesterError } = await admin
       .from("profiles").select("role").eq("id", requester.id).maybeSingle();
