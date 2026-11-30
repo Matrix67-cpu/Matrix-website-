@@ -17,6 +17,7 @@
   let selectedChannelId = PRIMARY_CHANNEL_ID;
   let feedReloadTimer = null;
   let feedBusy = false;
+  let feedRefreshPending = false;
   const byId = (id) => document.getElementById(id);
   const esc = (value) => String(value ?? '').replace(/[&<>"']/g, (ch) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
   const sizeLabel = (bytes) => {
@@ -440,7 +441,8 @@
 
   async function fetchChannelFeed() {
     const root = byId('mediaFeed');
-    if (!root || !user || feedBusy) return;
+    if (!root || !user) return;
+    if (feedBusy) { feedRefreshPending = true; return; }
     feedBusy = true;
     try {
       if (!channelRows.length) await loadMediaChannels();
@@ -494,6 +496,10 @@
       byId('matrixRetryFeed')?.addEventListener('click', () => fetchChannelFeed());
     } finally {
       feedBusy = false;
+      if (feedRefreshPending) {
+        feedRefreshPending = false;
+        setTimeout(() => fetchChannelFeed(), 0);
+      }
     }
   }
 
@@ -579,8 +585,8 @@
             const overall = totalBytes ? ((completedBytes + sent) / totalBytes) * 100 : 0;
             setUploadProgress(overall, 'جارٍ رفع ' + file.name + ' · ' + Math.round(overall) + '%');
           });
-          if (uploadCancelled) throw new DOMException('Upload cancelled', 'AbortError');
           uploadedPaths.push(path);
+          if (uploadCancelled) throw new DOMException('Upload cancelled', 'AbortError');
           attachmentRows.push({ post_id: post.id, uploader_id: user.id, storage_path: path, file_name: file.name, mime_type: file.type || 'application/octet-stream', file_size: file.size });
           completedBytes += file.size;
           setUploadProgress(totalBytes ? completedBytes / totalBytes * 100 : 100, 'تم رفع ' + (index + 1) + ' من ' + files.length + ' ملفات.');

@@ -52,6 +52,15 @@ begin
   end if;
 end $$;
 
+create index if not exists matrix_media_channels_created_by_idx
+  on public.matrix_media_channels(created_by) where created_by is not null;
+
+create index if not exists matrix_social_post_attachments_post_id_idx
+  on public.matrix_social_post_attachments(post_id);
+
+create index if not exists matrix_social_post_attachments_uploader_id_idx
+  on public.matrix_social_post_attachments(uploader_id);
+
 create index if not exists matrix_social_posts_channel_feed_idx
   on public.matrix_social_posts(channel_id, is_pinned desc, created_at desc)
   where deleted_at is null;
