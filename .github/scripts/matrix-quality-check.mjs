@@ -242,7 +242,7 @@ for (const header of [
 
 const sw = files["sw.js"];
 requireText(
-  /const CACHE_NAME = ["']matrix-app-shell-v\\d+["']/.test(sw),
+  /const CACHE_NAME = ["']matrix-app-shell-v\d+["']/.test(sw),
   "Service worker cache version must be explicit and versioned",
 );
 for (const requiredAsset of ["./index.html", "./config.js", "./social.html", "./social-ux.js", "./media-channels.js"]) {
