@@ -160,11 +160,12 @@
   $('membersSearch')?.addEventListener('input', () => renderMembers());
   $('refreshMembersButton')?.addEventListener('click', () => loadMembers());
   ['showMembersButton','adminDirectoryTopButton','settingsShowMembersButton','membersButton'].forEach(id => {
-    $(id)?.addEventListener('click', event => {
+    const button = $(id);
+    if (button) button.onclick = event => {
       event.preventDefault();
       if (!isModerator) return;
       openMembers();
-    });
+    };
   });
 
   // Place Admin Direct at the bottom of the navigation for students only.
