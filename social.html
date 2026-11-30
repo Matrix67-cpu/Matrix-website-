@@ -148,6 +148,8 @@
 .chat-options-menu{width:min(320px,calc(100vw - 24px));max-width:calc(100vw - 24px)}
 .chat-options-menu button{white-space:normal;overflow-wrap:anywhere;word-break:normal;overflow:visible;text-overflow:clip;min-height:42px;line-height:1.45}
 @media(max-width:760px){.chat-options-menu{right:0;left:auto;max-height:62dvh}.group-row{gap:3px}.group-admin-actions{gap:2px}.group-admin-actions button{width:28px;height:30px;flex:none}}
+
+.media-attach-tools{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.media-attach-tools button{border:1px solid #554047;border-radius:10px;background:#21181d;color:#ffdce0;padding:9px 12px;font-weight:800;font-size:.78rem}.media-attach-tools span{color:var(--muted);font-size:.7rem;overflow-wrap:anywhere}.media-post-attachments{display:grid;gap:9px;min-width:0}.media-post-attachments img,.media-post-attachments video{display:block;width:100%;max-height:520px;object-fit:contain;border:1px solid #34343b;border-radius:13px;background:#08080a}.media-post-attachments audio{width:100%}.media-post-file{display:flex;align-items:center;gap:9px;padding:11px;border:1px solid #48404a;border-radius:11px;background:#0e0e12;color:#ffdce0;text-decoration:none;overflow-wrap:anywhere;font-size:.8rem}
 </style>
 </head>
 <body>
@@ -178,6 +180,7 @@
     <select id="mediaPostKind" class="media-select" aria-label="نوع المنشور"><option value="announcement">إعلان مهم</option><option value="update">تحديث من MATRIX</option><option value="resource">معلومة أو مصدر</option><option value="question">سؤال للنقاش</option></select>
     <input id="mediaPostTitle" class="media-input" maxlength="180" placeholder="عنوان المنشور (اختياري)">
     <textarea id="mediaPostBody" class="media-textarea" maxlength="10000" rows="3" placeholder="شارك الطلاب معلومة أو إعلانًا مهمًا..."></textarea>
+    <div class="media-attach-tools"><button type="button" id="mediaAttachButton">＋ إضافة صور أو فيديو أو ملفات</button><span id="mediaAttachmentNames">يمكنك اختيار أكثر من ملف · الحد الأقصى 50MB لكل ملف</span><input type="file" id="mediaPostFiles" class="hidden" multiple></div>
     <div class="media-compose-actions"><span>المنشورات الرسمية ينشرها فريق MATRIX فقط</span><button id="publishMediaPost" type="button">نشر المنشور ↗</button></div>
    </div>
    <div class="media-feed-tools"><strong>آخر المنشورات</strong><button id="refreshMediaFeed" type="button">↻ تحديث</button></div>
@@ -241,13 +244,21 @@ async function claimUsername(){const name=$('usernameInput').value.trim().replac
 let mediaPostsCache=[],mediaFeedChannel=null;
 function subscribeMediaFeed(){if(mediaFeedChannel)sbClient.removeChannel(mediaFeedChannel);mediaFeedChannel=sbClient.channel('matrix-media-feed').on('postgres_changes',{event:'*',schema:'public',table:'matrix_social_posts'},()=>fetchMediaFeed()).on('postgres_changes',{event:'*',schema:'public',table:'matrix_social_post_comments'},()=>fetchMediaFeed()).on('postgres_changes',{event:'*',schema:'public',table:'matrix_social_post_reactions'},()=>fetchMediaFeed()).subscribe();}
 function mediaPostKindLabel(kind){return ({announcement:'إعلان مهم',update:'تحديث MATRIX',resource:'معلومة أو مصدر',question:'سؤال للنقاش'})[kind]||'منشور';}
-function renderMediaPost(post,comments,reactions){
+function renderMediaPost(post,comments,reactions,attachments){
  const author=profiles.get(post.author_id)||{},name=author.display_mode==='anonymous'?'Anonymous':(author.username||'MATRIX Team'),counts={};
  (reactions||[]).forEach(r=>counts[r.emoji]=(counts[r.emoji]||0)+1);
  const mine=new Set((reactions||[]).filter(r=>r.user_id===user.id).map(r=>r.emoji));
  const reactionButtons=['❤️','👍','😂','🔥','👏'].map(e=>'<button type="button" data-post-react="'+post.id+'" data-emoji="'+e+'" class="'+(mine.has(e)?'active':'')+'">'+e+' <span>'+(counts[e]||0)+'</span></button>').join('');
  const commentMarkup=(comments||[]).map(c=>{const cp=profiles.get(c.author_id)||{};return '<div class="media-comment"><strong>'+escapeHtml(cp.display_mode==='anonymous'?'Anonymous':(cp.username||'MATRIX student'))+'</strong><span>'+escapeHtml(c.body)+'</span>'+(c.author_id===user.id||isModerator?'<button type="button" data-comment-delete="'+c.id+'" title="Delete comment">×</button>':'')+'</div>';}).join('');
- return '<article class="media-post '+(post.is_pinned?'pinned':'')+'" data-post="'+post.id+'"><div class="media-post-top"><div class="media-author"><div class="media-author-avatar">'+escapeHtml(name.slice(0,1).toUpperCase())+'</div><div class="media-author-meta"><strong>'+escapeHtml(name)+'</strong><small>'+new Date(post.created_at).toLocaleString()+'</small></div></div><span class="media-tag">'+mediaPostKindLabel(post.post_kind)+'</span></div>'+(post.title?'<h2>'+escapeHtml(post.title)+'</h2>':'')+'<div class="media-post-body">'+escapeHtml(post.body)+'</div><div class="media-post-actions">'+reactionButtons+'<button type="button" data-comment-focus="'+post.id+'">💬 '+(comments||[]).length+' تعليق</button>'+(isModerator?'<span class="media-admin-actions"><button type="button" data-post-edit="'+post.id+'">تعديل</button><button type="button" data-post-pin="'+post.id+'">'+(post.is_pinned?'إلغاء التثبيت':'تثبيت')+'</button><button type="button" data-post-delete="'+post.id+'">حذف</button></span>':'')+'</div><div class="media-comments">'+commentMarkup+'<form class="media-comment-form" data-comment-form="'+post.id+'"><input maxlength="3000" placeholder="اكتب تعليقك..." aria-label="اكتب تعليقك"><button type="submit">إرسال</button></form></div></article>';
+ const attachmentMarkup=(attachments||[]).map(a=>{
+  const url=a.signed_url||'',mime=String(a.mime_type||'').toLowerCase(),name=escapeHtml(a.file_name||'ملف مرفق');
+  if(!url)return '<div class="media-post-file">📎 '+name+' · تعذر تحميل المعاينة</div>';
+  if(mime.startsWith('image/'))return '<img src="'+escapeHtml(url)+'" alt="'+name+'" loading="lazy">';
+  if(mime.startsWith('video/'))return '<video controls playsinline preload="metadata" src="'+escapeHtml(url)+'"></video>';
+  if(mime.startsWith('audio/'))return '<audio controls preload="none" src="'+escapeHtml(url)+'"></audio>';
+  return '<a class="media-post-file" href="'+escapeHtml(url)+'" target="_blank" rel="noopener noreferrer" download="'+name+'">📎 '+name+' · فتح / تنزيل</a>';
+ }).join('');
+ return '<article class="media-post '+(post.is_pinned?'pinned':'')+'" data-post="'+post.id+'"><div class="media-post-top"><div class="media-author"><div class="media-author-avatar">'+escapeHtml(name.slice(0,1).toUpperCase())+'</div><div class="media-author-meta"><strong>'+escapeHtml(name)+'</strong><small>'+new Date(post.created_at).toLocaleString()+'</small></div></div><span class="media-tag">'+mediaPostKindLabel(post.post_kind)+'</span></div>'+(post.title?'<h2>'+escapeHtml(post.title)+'</h2>':'')+'<div class="media-post-body">'+escapeHtml(post.body)+'</div>'+(attachmentMarkup?'<div class="media-post-attachments">'+attachmentMarkup+'</div>':'')+'<div class="media-post-actions">'+reactionButtons+'<button type="button" data-comment-focus="'+post.id+'">💬 '+(comments||[]).length+' تعليق</button>'+(isModerator?'<span class="media-admin-actions"><button type="button" data-post-edit="'+post.id+'">تعديل</button><button type="button" data-post-pin="'+post.id+'">'+(post.is_pinned?'إلغاء التثبيت':'تثبيت')+'</button><button type="button" data-post-delete="'+post.id+'">حذف</button></span>':'')+'</div><div class="media-comments">'+commentMarkup+'<form class="media-comment-form" data-comment-form="'+post.id+'"><input maxlength="3000" placeholder="اكتب تعليقك..." aria-label="اكتب تعليقك"><button type="submit">إرسال</button></form></div></article>';
 }
 async function fetchMediaFeed(){
  const root=$('mediaFeed');if(!root||!user)return;
@@ -256,22 +267,49 @@ async function fetchMediaFeed(){
  mediaPostsCache=posts||[];
  if(!mediaPostsCache.length){root.innerHTML='<div class="media-empty">لسه مفيش منشورات. تابع هنا الإعلانات والتحديثات المهمة من MATRIX.</div>';$('mediaComposer').classList.toggle('hidden',!isModerator);return;}
  const ids=mediaPostsCache.map(p=>p.id);
- const [{data:comments},{data:reactions}]=await Promise.all([
+ const [{data:comments},{data:reactions},{data:attachments}]=await Promise.all([
   sbClient.from('matrix_social_post_comments').select('id,post_id,author_id,body,created_at').in('post_id',ids).is('deleted_at',null).order('created_at',{ascending:true}),
-  sbClient.from('matrix_social_post_reactions').select('post_id,user_id,emoji').in('post_id',ids)
+  sbClient.from('matrix_social_post_reactions').select('post_id,user_id,emoji').in('post_id',ids),
+  sbClient.from('matrix_social_post_attachments').select('id,post_id,file_name,mime_type,file_size,storage_path').in('post_id',ids)
  ]);
+ const signedAttachments=await Promise.all((attachments||[]).map(async a=>{const {data,error}=await sbClient.storage.from('matrix-social-files').createSignedUrl(a.storage_path,3600);return {...a,signed_url:error?null:data?.signedUrl||null};}));
  const authorIds=[...new Set([...mediaPostsCache.map(p=>p.author_id),...(comments||[]).map(c=>c.author_id)])].filter(id=>!profiles.has(id));
  if(authorIds.length){const {data:ps}=await sbClient.from('matrix_social_profiles').select('user_id,username,display_mode,avatar_url,cover_url').in('user_id',authorIds);(ps||[]).forEach(p=>profiles.set(p.user_id,p));}
  $('mediaComposer').classList.toggle('hidden',!isModerator);
- root.innerHTML=mediaPostsCache.map(p=>renderMediaPost(p,(comments||[]).filter(c=>c.post_id===p.id),(reactions||[]).filter(r=>r.post_id===p.id))).join('');
+ root.innerHTML=mediaPostsCache.map(p=>renderMediaPost(p,(comments||[]).filter(c=>c.post_id===p.id),(reactions||[]).filter(r=>r.post_id===p.id),signedAttachments.filter(a=>a.post_id===p.id))).join('');
+}
+async function uploadMediaPostFile(file,path){
+ if(file.size>6*1024*1024&&window.tus?.Upload){
+  const {data:{session}}=await sbClient.auth.getSession();if(!session)throw new Error('انتهت جلسة الدخول.');
+  await new Promise((resolve,reject)=>{const upload=new tus.Upload(file,{endpoint:cfg.SUPABASE_URL.replace('.supabase.co','.storage.supabase.co')+'/storage/v1/upload/resumable',chunkSize:6*1024*1024,retryDelays:[0,3000,5000,10000,20000],headers:{authorization:'Bearer '+session.access_token,apikey:cfg.SUPABASE_ANON_KEY},metadata:{bucketName:'matrix-social-files',objectName:path,contentType:file.type||'application/octet-stream',cacheControl:'3600'},onError:reject,onSuccess:resolve});upload.start();});
+  return;
+ }
+ const {error}=await sbClient.storage.from('matrix-social-files').upload(path,file,{cacheControl:'3600',upsert:false,contentType:file.type||'application/octet-stream'});
+ if(error)throw error;
 }
 async function publishMediaPost(){
- if(!isModerator)return;const title=$('mediaPostTitle').value.trim(),body=$('mediaPostBody').value.trim(),kind=$('mediaPostKind').value;
- if(!body){toast('اكتب محتوى المنشور أولًا.');return;}
- const button=$('publishMediaPost');button.disabled=true;
- const {error}=await sbClient.from('matrix_social_posts').insert({author_id:user.id,title,body,post_kind:kind});
- button.disabled=false;if(error){toast('تعذر نشر المنشور: '+error.message);return;}
- $('mediaPostTitle').value='';$('mediaPostBody').value='';toast('تم نشر المنشور في MATRIX MEDIA.');await fetchMediaFeed();
+ if(!isModerator)return;
+ const title=$('mediaPostTitle').value.trim(),body=$('mediaPostBody').value.trim(),kind=$('mediaPostKind').value,files=Array.from($('mediaPostFiles').files||[]);
+ if(!body&&!files.length){toast('اكتب محتوى المنشور أو أرفق ملفًا.');return;}
+ if(files.some(file=>file.size>50*1024*1024)){toast('الحد الأقصى لكل ملف 50MB.');return;}
+ const button=$('publishMediaPost');button.disabled=true;button.textContent='جارٍ النشر والرفع…';
+ const {data:post,error}=await sbClient.from('matrix_social_posts').insert({author_id:user.id,title,body,post_kind:kind}).select('id').single();
+ if(error){button.disabled=false;button.textContent='نشر المنشور ↗';toast('تعذر نشر المنشور: '+error.message);return;}
+ const uploaded=[];
+ try{
+  for(const file of files){
+   const safeName=file.name.replace(/[^\p{L}\p{N}._-]/gu,'_').slice(-90),path='posts/'+user.id+'/'+crypto.randomUUID()+'-'+safeName;
+   await uploadMediaPostFile(file,path);uploaded.push({post_id:post.id,uploader_id:user.id,storage_path:path,file_name:file.name,mime_type:file.type||'application/octet-stream',file_size:file.size});
+  }
+  if(uploaded.length){const {error:attachError}=await sbClient.from('matrix_social_post_attachments').insert(uploaded);if(attachError)throw attachError;}
+ }catch(error){
+  if(uploaded.length)await sbClient.storage.from('matrix-social-files').remove(uploaded.map(x=>x.storage_path));
+  await sbClient.from('matrix_social_posts').delete().eq('id',post.id);
+  button.disabled=false;button.textContent='نشر المنشور ↗';toast('فشل رفع المرفقات، ولم يتم نشر المنشور. '+(error.message||''));return;
+ }
+ button.disabled=false;button.textContent='نشر المنشور ↗';
+ $('mediaPostTitle').value='';$('mediaPostBody').value='';$('mediaPostFiles').value='';$('mediaAttachmentNames').textContent='يمكنك اختيار أكثر من ملف · الحد الأقصى 50MB لكل ملف';
+ toast('تم نشر المنشور ومرفقاته.');await fetchMediaFeed();
 }
 async function toggleMediaReaction(postId,emoji){
  const {data:existing}=await sbClient.from('matrix_social_post_reactions').select('post_id').eq('post_id',postId).eq('user_id',user.id).eq('emoji',emoji).maybeSingle();
@@ -293,7 +331,9 @@ async function pinMediaPost(id,pinned){
  if(error){toast('تعذر تثبيت المنشور.');return;}await fetchMediaFeed();
 }
 async function deleteMediaPost(id){
- if(!isModerator||!confirm('هل تريد حذف المنشور وجميع تعليقاته وتفاعلاته؟'))return;
+ if(!isModerator||!confirm('هل تريد حذف المنشور وجميع تعليقاته وتفاعلاته ومرفقاته؟'))return;
+ const {data:files}=await sbClient.from('matrix_social_post_attachments').select('storage_path').eq('post_id',id);
+ if(files?.length){const {error:storageError}=await sbClient.storage.from('matrix-social-files').remove(files.map(x=>x.storage_path));if(storageError){toast('تعذر حذف مرفقات المنشور. لم يتم حذف المنشور.');return;}}
  const {error}=await sbClient.from('matrix_social_posts').delete().eq('id',id);
  if(error){toast('تعذر حذف المنشور.');return;}await fetchMediaFeed();
 }
@@ -387,6 +427,8 @@ async function signOut(){if(presenceChannel)await sbClient.removeChannel(presenc
 async function profileSettings(){const next=prompt('Change username (2–32 characters):',socialProfile.username);if(next===null)return;$('usernameInput').value=next;const {data,error}=await sbClient.rpc('matrix_social_claim_username',{p_username:next});if(error||!data?.ok){toast(data?.code==='username_taken'?'Username already taken.':'Could not update username.');return;}socialProfile.username=data.username;$('myName').textContent=socialProfile.display_mode==='anonymous'?'Anonymous':data.username;$('myAvatar').textContent=data.username.slice(0,1).toUpperCase();toast('Username updated.');}
 
 async function showModeration(){if(!isModerator)return;const {data,error}=await sbClient.from('matrix_social_reports').select('id,message_id,reported_user_id,reporter_id,reason,status,created_at').eq('status','open').order('created_at',{ascending:false}).limit(50);if(error){toast('Could not load reports.');return;}const text=(data||[]).map(x=>x.id.slice(0,8)+' — '+x.reason).join('\n')||'No open reports.';alert('OPEN REPORTS\n\n'+text);}
+$('mediaAttachButton').onclick=()=>$('mediaPostFiles').click();
+$('mediaPostFiles').onchange=e=>{$('mediaAttachmentNames').textContent=[...e.target.files].map(f=>f.name).join(' · ')||'يمكنك اختيار أكثر من ملف · الحد الأقصى 50MB لكل ملف';};
 $('mediaHomeButton').onclick=openMediaHome;$('publishMediaPost').onclick=publishMediaPost;$('refreshMediaFeed').onclick=fetchMediaFeed;$('mediaFeed').addEventListener('click',e=>{const r=e.target.closest('[data-post-react]');if(r){toggleMediaReaction(r.dataset.postReact,r.dataset.emoji);return;}const p=e.target.closest('[data-post-pin]');if(p){const post=mediaPostsCache.find(x=>x.id===p.dataset.postPin);if(post)pinMediaPost(post.id,post.is_pinned);return;}const d=e.target.closest('[data-post-delete]');if(d){deleteMediaPost(d.dataset.postDelete);return;}const ed=e.target.closest('[data-post-edit]');if(ed){editMediaPost(ed.dataset.postEdit);return;}const f=e.target.closest('[data-comment-focus]');if(f)f.closest('.media-post')?.querySelector('.media-comment-form input')?.focus();const cd=e.target.closest('[data-comment-delete]');if(cd){sbClient.from('matrix_social_post_comments').delete().eq('id',cd.dataset.commentDelete).then(({error})=>{if(error)toast('تعذر حذف التعليق.');else fetchMediaFeed();});}});$('mediaFeed').addEventListener('submit',e=>{const f=e.target.closest('[data-comment-form]');if(!f)return;e.preventDefault();const input=f.querySelector('input'),body=input.value;input.value='';submitMediaComment(f.dataset.commentForm,body);});$('mediaHomeButton').onclick=openMediaHome;$('publishMediaPost').onclick=publishMediaPost;
 $('signInButton').onclick=signIn;$('signUpButton').onclick=signUp;$('authModeSwitch').onclick=()=>setAuthMode(authMode==='login'?'signup':'login');$('googleSignInButton').onclick=signInWithGoogle;$('forgotPasswordButton').onclick=sendPasswordReset;$('claimUsernameButton').onclick=claimUsername;$('sendButton').onclick=sendMessage;$('homeButton').onclick=()=>location.href='./index.html';$('mobileMenuButton').onclick=openDrawer;$('drawerBackdrop').onclick=closeDrawer;$('addGroupButton').onclick=addSocialGroup;$('profileButton').onclick=profileSettings;$('moderationButton').onclick=showModeration;$('emojiButton').onclick=()=>renderEmojiPanel(emojiList);$('stickerButton').onclick=renderStickerPanel;$('attachButton').onclick=()=>$('fileInput').click();$('fileInput').onchange=e=>attachFiles(e.target.files);$('groupSearch').oninput=renderGroups;$('membersButton').onclick=openMembers;$('showMembersButton').onclick=openMembers;$('closeMembersButton').onclick=()=>$('membersOverlay').classList.add('hidden');$('membersOverlay').onclick=e=>{if(e.target===$('membersOverlay'))$('membersOverlay').classList.add('hidden');};$('membersSearch').oninput=renderMembers;$('refreshMembersButton').onclick=loadMembers;$('messages').onclick=e=>{if(e.target.closest('#loadOlderMessages')){loadOlderMessages();return;}if(e.target.closest('video,audio'))return;const a=e.target.closest('[data-path]');if(a){e.preventDefault();openAttachment(a.dataset.path);return;}const r=e.target.closest('[data-report]');if(r){reportMessage(r.dataset.report);return;}const d=e.target.closest('[data-delete]');if(d){deleteMessage(d.dataset.delete);return;}const selectable=e.target.closest('.message.selectable');if(selectable&&!e.target.closest('button,a,input')){const input=selectable.querySelector('.message-select');if(input){input.checked=!input.checked;input.dispatchEvent(new Event('change',{bubbles:true}));}}};$('messages').addEventListener('change',e=>{const input=e.target.closest('[data-select-message]');if(!input)return;if(input.checked)selectedMessageIds.add(input.dataset.selectMessage);else selectedMessageIds.delete(input.dataset.selectMessage);updateChatOptions();});$('chatOptionsButton').onclick=toggleChatOptions;$('chatOptionsMenu').onclick=e=>{const action=e.target.closest('[data-chat-action]');if(action)handleChatMenuAction(action.dataset.chatAction);};$('messageActionOverlay').onclick=e=>{if(e.target===$('messageActionOverlay')||e.target.closest('[data-close-message-action]')){closeDeleteOptions();return;}const scope=e.target.closest('[data-delete-scope]');if(scope)executeMessageDelete(scope.dataset.deleteScope);};$('usernameSuggestions').onclick=e=>{if(e.target.tagName==='BUTTON')$('usernameInput').value=e.target.textContent;};
 $('messageInput').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendMessage();}});$('messageInput').addEventListener('input',()=>{if(!presenceChannel)return;clearTimeout(typingTimer);typingTimer=setTimeout(()=>presenceChannel.track({online_at:new Date().toISOString(),username:socialProfile.username,typing:!activeGroup?.isDM&&$('messageInput').value.trim().length>0,active_group:activeGroup?.isDM?null:(activeGroup?.id||null)}),350);});
