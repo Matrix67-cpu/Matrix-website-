@@ -241,6 +241,19 @@ for (const header of [
 }
 
 const sw = files["sw.js"];
+requireText(
+  /const CACHE_NAME = ["']matrix-app-shell-v\\d+["']/.test(sw),
+  "Service worker cache version must be explicit and versioned",
+);
+for (const requiredAsset of ["./index.html", "./config.js", "./social.html", "./social-ux.js", "./media-channels.js"]) {
+  requireText(sw.includes(requiredAsset), `Service worker app shell is missing ${requiredAsset}`);
+}
+requireText(
+  sw.includes("url.pathname.includes('/auth/')") &&
+  sw.includes("url.pathname.includes('/rest/')") &&
+  sw.includes("url.pathname.includes('/storage/')"),
+  "Service worker must never cache authenticated API, auth, or storage responses",
+);
 const shellMatch = sw.match(/const\s+APP_SHELL\s*=\s*(\[[\s\S]*?\]);/);
 if (!shellMatch) {
   errors.push("Service worker APP_SHELL declaration could not be found");
