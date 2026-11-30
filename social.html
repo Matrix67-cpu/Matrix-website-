@@ -345,6 +345,34 @@
 #mediaCreateFab:not(.hidden){display:flex!important}
 .media-feed-head{order:1}
 @media(max-width:760px){.media-post-list{grid-template-columns:minmax(0,1fr)}.media-composer{max-height:42dvh;padding:10px}.media-post-toolbar{gap:6px}.media-post-toolbar .tool-btn{font-size:.7rem;padding:6px 8px}}
+
+/* MATRIX MEDIA — chat-like publishing bar and visible group/member directory */
+.media-composer{display:grid;gap:9px;padding:13px;border:1px solid #494047;border-radius:16px;background:linear-gradient(145deg,#141216,#0d0d11);text-align:left}
+.media-composer-title{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.media-composer-title strong{font-size:.9rem}.media-composer-title span{font-size:.68rem;color:#aaa}
+.media-head-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.media-show-members{min-height:34px;border:1px solid #5d343c;border-radius:10px;background:#25171c;color:#ffdce0;padding:7px 10px;font-size:.7rem;font-weight:800}
+.media-show-members:hover{border-color:#d34c59}
+.media-post-tools{display:flex;gap:7px;overflow-x:auto;overscroll-behavior-x:contain;white-space:nowrap;scrollbar-width:thin;padding:2px 0 5px}
+.media-post-tools .tool-btn{flex:none;min-height:42px;padding:8px 12px;border-radius:10px;font-size:.78rem}
+.media-post-input-row{display:flex;align-items:flex-end;gap:9px}
+.media-post-input-row textarea{flex:1;min-width:0;min-height:52px;max-height:180px;resize:vertical;border:1px solid #393941;border-radius:13px;background:#08080b;color:#fff;padding:12px 14px;font:inherit;font-size:1rem;line-height:1.55;outline:0}
+.media-post-input-row textarea:focus{border-color:#a94450}
+.media-post-input-row .send{width:54px;height:52px;flex:none;border-radius:13px;font-size:1.2rem}
+#mediaPostStatus{font-size:.69rem;color:#aaa;padding:1px 2px 0;min-height:16px}
+.media-post .media-admin-actions{display:flex;gap:5px;flex-wrap:wrap;margin-left:auto}
+.media-post .media-admin-actions button{border:1px solid #484048;border-radius:8px;background:#1d191e;color:#e9dfe4;padding:6px 8px;font-size:.65rem}
+#groupList{display:flex!important;flex-direction:column!important;flex:1 1 210px!important;min-height:180px!important;overflow-y:auto!important;visibility:visible!important}
+#groupList .group-item{display:flex!important;flex:none!important;visibility:visible!important}
+@media(max-width:760px){
+ .media-composer{padding:10px;border-radius:13px}
+ .media-post-tools{gap:5px}
+ .media-post-tools .tool-btn{font-size:.72rem;padding:7px 10px;min-height:40px}
+ .media-post-input-row .send{width:48px;height:48px}
+ .media-head-actions{width:100%;justify-content:space-between}
+ #groupList{min-height:210px!important;flex:1 1 210px!important}
+}
+
 </style>
 </head>
 <body>
@@ -366,7 +394,7 @@
 
  <section class="welcome media-home" id="welcomePanel">
   <div class="media-feed">
-   <div class="media-feed-head"><div><span class="media-kicker">MATRIX COMMUNITY</span><h1>MATRIX MEDIA</h1><p>كل جديد ومهم في مكان واحد — إعلانات، أخبار، ومشاركات مجتمع MATRIX.</p></div><div class="media-live">● LIVE COMMUNITY</div></div>
+   <div class="media-feed-head"><div><span class="media-kicker">MATRIX COMMUNITY</span><h1>MATRIX MEDIA</h1><p>كل جديد ومهم في مكان واحد — إعلانات، أخبار، ومشاركات مجتمع MATRIX.</p></div><div class="media-head-actions"><button type="button" id="mediaShowMembersButton" class="media-show-members hidden">♙ عرض جميع الطلاب</button><div class="media-live">● LIVE COMMUNITY</div></div></div>
    <div class="media-composer hidden" id="mediaComposer">
     <div class="media-composer-title"><strong>منشور جديد</strong><span>للأدمن فقط</span></div>
     <div class="emoji-panel" id="mediaEmojiPanel"></div>
