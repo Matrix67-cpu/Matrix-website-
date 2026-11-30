@@ -48,8 +48,8 @@
     .brand{border:0;background:transparent;color:inherit;cursor:pointer;font:inherit}
     /* MATRIX left-side navigation drawer */
     .site-menu[open] .site-menu-backdrop{display:block}
-    .site-menu-backdrop{display:none;position:fixed;inset:0;z-index:199;background:#000a;backdrop-filter:blur(2px)}
-    .site-menu-list{position:fixed!important;z-index:200!important;left:0!important;right:auto!important;top:0!important;bottom:0!important;width:min(86vw,350px);min-width:0!important;height:100vh;height:100dvh;max-height:100dvh;overflow-y:auto;overscroll-behavior:contain;border-radius:0 18px 18px 0!important;padding:16px!important;padding-bottom:calc(20px + env(safe-area-inset-bottom))!important;box-shadow:12px 0 42px #0009!important;animation:matrixDrawerIn .22s ease-out;align-content:start}
+    .site-menu-backdrop{display:none;position:fixed;inset:0;z-index:199;background:#000a;backdrop-filter:blur(4px)}
+    .site-menu-list{position:fixed!important;z-index:200!important;left:0!important;right:auto!important;top:0!important;bottom:0!important;width:min(80vw,380px);min-width:0!important;height:100vh;height:100dvh;max-height:100dvh;overflow-y:auto;overscroll-behavior:contain;border-radius:0 18px 18px 0!important;padding:16px!important;padding-bottom:calc(20px + env(safe-area-inset-bottom))!important;box-shadow:12px 0 42px #0009!important;animation:matrixDrawerIn .22s ease-out;align-content:start}
     .site-menu-list button{text-align:right}
     .site-menu-close{display:flex!important;align-items:center;justify-content:space-between;width:100%;margin-bottom:6px;padding:10px 12px!important;background:#281014!important;border-color:#76232b!important;color:#fff!important;font-weight:900}
     .site-menu-close span:last-child{font-size:1.35rem;line-height:1}
@@ -1068,7 +1068,7 @@ body{overscroll-behavior-y:auto}
           <div><label class="field-label" for="fileUpload">اختر ملف PDF أو Word أو صورة</label><input class="field" id="fileUpload" type="file" accept=".pdf,.doc,.docx,.ppt,.pptx,.jpg,.jpeg,.png"></div>
         </div>
         <label class="field-label" for="fileDescription">وصف مختصر (اختياري)</label><textarea class="area" id="fileDescription" style="min-height:75px" placeholder="تفاصيل بسيطة عن الملف"></textarea>
-        <div class="hint">الملف المرفوع سيُحفظ في مساحة التخزين السحابية ويظهر لجميع زوار الموقع. لا ترفع ملفًا إلا إذا كان مسموحًا لك بمشاركته.</div>
+        <div class="hint">الملف المرفوع سيُحفظ في مساحة التخزين السحابية ويظهر لجميع زوار الموقع. الحد الأقصى 50 ميجابايت لكل ملف. لا ترفع ملفًا إلا إذا كان مسموحًا لك بمشاركته.</div>
         <button class="btn btn-red" id="uploadButton" onclick="uploadResource()">رفع ونشر الملف</button><div class="matrix-progress" id="fileUploadProgress"><span></span></div><div id="uploadMessage" aria-live="polite"></div>
         <hr style="border:0;border-top:1px solid #333;margin:18px 0">
         <label class="field-label" for="externalUrl">أو أضف رابط ملف موجود على الإنترنت</label><input class="field" id="externalUrl" type="url" placeholder="https://...">
