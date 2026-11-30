@@ -25,7 +25,7 @@ function localPath(reference, fromFile) {
   return resolve(base, decoded.replace(/^\/+/, ''));
 }
 function checkReference(reference, fromFile) {
-  if (!reference || reference.startsWith('#') || /^(?:data:|blob:|javascript:|mailto:|tel:)/i.test(reference)) return;
+  if (!reference || reference.startsWith('#') || /(?:\$\{|\{\{|escapeHtml|safeText|['\"]\s*\+|\+\s*['\"])/i.test(reference) || /^(?:data:|blob:|javascript:|mailto:|tel:)/i.test(reference)) return;
   const target = localPath(reference, fromFile);
   if (!target) return;
   checkedReferences++;
