@@ -1817,7 +1817,7 @@ https://...
         if(!data||!['admin','student'].includes(data.role)){
           console.warn('تعذر العثور على دور صالح للحساب؛ سيتم إنهاء الجلسة.');
           await db.auth.signOut();
-          currentUser=null;isAdmin=false;currentRole=null;updateAccountButton();
+          currentUser=null;isAdmin=false;currentRole=null;stopMatrixPresenceHeartbeat();updateAccountButton();
           return false;
         }
         currentRole=data.role;
@@ -1830,7 +1830,7 @@ https://...
       }catch(error){
         console.error('تعذر التحقق من دور الحساب؛ سيتم إنهاء الجلسة:',error);
         try{await db.auth.signOut();}catch(signOutError){console.warn('تعذر إنهاء جلسة الحساب:',signOutError);}
-        currentUser=null;isAdmin=false;currentRole=null;updateAccountButton();
+        currentUser=null;isAdmin=false;currentRole=null;stopMatrixPresenceHeartbeat();updateAccountButton();
         return false;
       }
     }
@@ -2069,7 +2069,7 @@ https://...
     async function logoutAccount(){
       try{
         if(db){const {error}=await db.auth.signOut();if(error)throw error;}
-        currentUser=null;isAdmin=false;currentRole=null;
+        currentUser=null;isAdmin=false;currentRole=null;stopMatrixPresenceHeartbeat();
         closeSiteMenu();closeOverlay('studentAuthOverlay',true);closeOverlay('adminOverlay',true);closeOverlay('loginOverlay',true);
         updateAccountButton();renderContent();
         if(typeof showMatrixToast==='function')showMatrixToast('تم تسجيل الخروج بنجاح');
@@ -2150,7 +2150,7 @@ https://...
       }
       isAdmin=true;currentRole='admin';updateAccountButton();renderContent();await renderManage();return true;
     }
-    async function logoutAdmin(){if(db)await db.auth.signOut();currentUser=null;isAdmin=false;currentRole=null;updateAccountButton();closeOverlay('adminOverlay',true);closeOverlay('loginOverlay',true);renderContent();}
+    async function logoutAdmin(){if(db)await db.auth.signOut();currentUser=null;isAdmin=false;currentRole=null;stopMatrixPresenceHeartbeat();updateAccountButton();closeOverlay('adminOverlay',true);closeOverlay('loginOverlay',true);renderContent();}
     function showAdminView(view,button){document.querySelectorAll('.admin-tab').forEach(x=>x.classList.remove('active'));document.querySelectorAll('.admin-view').forEach(x=>x.classList.remove('active'));button.classList.add('active');document.getElementById('admin-'+view).classList.add('active');if(view==='manage')renderManage();if(view==='countdown')renderCountdownAdminList();if(view==='students')loadStudentAccounts();if(view==='assistant')loadAssistantInbox();if(view==='contact'){document.getElementById('settingsPhone').value=siteSettings.phone||'01069550974';renderWhatsappGroupEditor();clearMessage('contactSettingsMessage');}}
     let assistantThreadId=null,assistantOwnerId=null,assistantBusy=false,assistantShownReplyIds=new Set(),assistantSelectedMessages=[];
     function formatAssistantText(value){
