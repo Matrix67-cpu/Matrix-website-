@@ -866,6 +866,19 @@ body{overscroll-behavior-y:auto}
 }
 @media(prefers-reduced-motion:reduce){.quick-carousel-track{scroll-behavior:auto!important;}}
 </style>
+
+<style id="matrix-wide-brand-refresh">
+  .matrix-topbar{max-width:1280px!important}
+  header .wrap{width:min(1280px,calc(100% - 30px))!important}
+  .matrix-topbar>.brand{font-size:clamp(2.2rem,7vw,4rem)!important;gap:14px!important}
+  .matrix-topbar>.brand .brand-mark{width:58px!important;height:58px!important}
+  .tagline{font-size:1.02rem!important;letter-spacing:.035em}
+  @media(max-width:650px){
+    .matrix-topbar>.brand{font-size:clamp(1.8rem,8.2vw,2.65rem)!important;gap:8px!important}
+    .matrix-topbar>.brand .brand-mark{width:46px!important;height:46px!important}
+    header .wrap{width:calc(100% - 22px)!important}
+  }
+</style>
 </head>
 <body>
   <div class="matrix-splash" id="matrixSplash" aria-label="MATRIX" role="status"><div class="matrix-splash-inner"><svg class="matrix-lightning-mark" viewBox="0 0 260 230" role="img" aria-label="MATRIX"><path class="matrix-lightning-path" d="M25 190 L25 48 L78 132 L130 28 L182 132 L235 48 L235 190"/><path class="matrix-lightning-core" d="M25 190 L25 48 L78 132 L130 28 L182 132 L235 48 L235 190"/><path class="matrix-lightning-streak" d="M5 145 Q75 110 130 94 T255 52"/></svg><div class="matrix-splash-word">MATRIX</div><div class="matrix-splash-line"></div></div></div>
@@ -1407,7 +1420,7 @@ https://...
       if(groupBox){const groups=(siteSettings.groups||[]).filter(g=>g.name&&/^https:\/\//i.test(g.url||''));groupBox.innerHTML=groups.map(g=>'<a class="menu-group-link" href="'+safeText(g.url)+'" target="_blank" rel="noopener noreferrer"><span aria-hidden="true">◉ </span>'+safeText(g.name)+'</a>').join('')||'<span class="menu-empty">لا توجد جروبات مضافة حاليًا</span>';}
       renderWhatsappPhoneEditor();renderWhatsappGroupEditor();
     }
-    function startMatrixClock(){const hour=document.getElementById('matrixClockHour'),minute=document.getElementById('matrixClockMinute'),second=document.getElementById('matrixClockSecond');if(!hour||!minute||!second)return;const tick=()=>{const zone=siteSettings.timeZone||'Africa/Cairo';let parts;try{parts=new Intl.DateTimeFormat('en-GB',{timeZone:zone,hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'}).formatToParts(new Date());}catch(_){parts=new Intl.DateTimeFormat('en-GB',{timeZone:'Africa/Cairo',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'}).formatToParts(new Date());}const get=k=>Number(parts.find(p=>p.type===k)?.value||0);const h=get('hour'),m=get('minute'),s=get('second');hour.style.transform='translateX(-50%) rotate('+(h%12*30+m*.5)+'deg)';minute.style.transform='translateX(-50%) rotate('+(m*6+s*.1)+'deg)';second.style.transform='translateX(-50%) rotate('+(s*6)+'deg)';document.getElementById('matrixClockTime').textContent=new Intl.DateTimeFormat('en-GB',{timeZone:zone,hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'}).format(new Date());document.getElementById('matrixClockDate').textContent=new Intl.DateTimeFormat('en-GB',{timeZone:zone,weekday:'short',day:'2-digit',month:'short',year:'numeric'}).format(new Date());document.getElementById('matrixClockCity').textContent=siteSettings.timeCity||'Cairo · Egypt';};tick();setInterval(tick,1000);}
+    function startMatrixClock(){const hour=document.getElementById('matrixClockHour'),minute=document.getElementById('matrixClockMinute'),second=document.getElementById('matrixClockSecond');if(!hour||!minute||!second)return;const tick=()=>{const zone=siteSettings.timeZone||'Africa/Cairo';let parts;try{parts=new Intl.DateTimeFormat('en-GB',{timeZone:zone,hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'}).formatToParts(new Date());}catch(_){parts=new Intl.DateTimeFormat('en-GB',{timeZone:'Africa/Cairo',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'}).formatToParts(new Date());}const get=k=>Number(parts.find(p=>p.type===k)?.value||0);const h=get('hour'),m=get('minute'),s=get('second');hour.style.transform='translateX(-50%) rotate('+(h%12*30+m*.5)+'deg)';minute.style.transform='translateX(-50%) rotate('+(m*6+s*.1)+'deg)';second.style.transform='translateX(-50%) rotate('+(s*6)+'deg)';document.getElementById('matrixClockTime').textContent=new Intl.DateTimeFormat('en-US',{timeZone:zone,hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:true}).format(new Date());document.getElementById('matrixClockDate').textContent=new Intl.DateTimeFormat('en-GB',{timeZone:zone,weekday:'short',day:'2-digit',month:'short',year:'numeric'}).format(new Date());document.getElementById('matrixClockCity').textContent=siteSettings.timeCity||'Cairo · Egypt';};tick();setInterval(tick,1000);}
     function initDetachedMatrixMenu(){
       const menu=document.querySelector('.site-menu');
       if(!menu||menu.dataset.portalReady==='1')return;
