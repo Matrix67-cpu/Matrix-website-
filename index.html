@@ -1362,7 +1362,7 @@ https://...
       catch(error){console.warn('تعذر تحميل إعدادات التواصل:',error);syncMatrixCategoryMaps();renderHomeCategoryCards();renderCategoryCards();renderCategoryOptions();renderContactSettings();}
     }
     function normalizeWhatsappPhone(value){return String(value||'').replace(/[^0-9]/g,'').replace(/^0/,'20');}
-    function getWhatsappPhones(){const rows=Array.isArray(siteSettings.phones)?siteSettings.phones:[];if(rows.length)return rows;const legacy=siteSettings.phone||'01069550974';return legacy?[{name:siteSettings.suggestionName||'Dragon',phone:legacy}]:[];}
+    function getWhatsappPhones(){if(Array.isArray(siteSettings.phones))return siteSettings.phones;const legacy=siteSettings.phone||'01069550974';return legacy?[{name:siteSettings.suggestionName||'Dragon',phone:legacy}]:[];}
     function renderContactSettings(){
       const ownerPhone=String(siteSettings.ownerPhone||'01000194770').replace(/[^0-9+]/g,'');
       const ownerUrl='tel:'+ownerPhone;
