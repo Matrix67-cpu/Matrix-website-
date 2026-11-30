@@ -646,18 +646,43 @@
     const root = byId('groupList');
     if (!user || !sbClient || !root) return;
     root.innerHTML = '<div style="padding:15px;color:#aaa;font-size:.8rem">جارٍ تحميل المحادثات والمجموعات…</div>';
+    const withTimeout = (promise, ms, label) => Promise.race([
+      promise,
+      new Promise((resolve) => setTimeout(() => resolve({ data: null, error: new Error(label) }), ms))
+    ]);
     try {
-      const { data, error } = await sbClient.from('matrix_social_groups').select('*').order('created_at');
-      if (error) throw error;
-      // Keep the complete community directory visible for every member.
-      // Joining happens only when a user opens a specific group.
-      groups = data || [];
+      let result = await withTimeout(
+        sbClient.rpc('matrix_social_list_groups'),
+        8000,
+        'انتهت مهلة تحميل دليل المجموعات.'
+      );
+      if (result.error || !Array.isArray(result.data)) {
+        result = await withTimeout(
+          sbClient.from('matrix_social_groups')
+            .select('id,slug,name,description,group_kind,is_joinable,allow_member_posts,created_at')
+            .order('created_at', { ascending: true }),
+          8000,
+          'تعذر الاتصال بجدول المجموعات.'
+        );
+      }
+      if (result.error || !Array.isArray(result.data)) throw (result.error || new Error('لم تصل بيانات المجموعات بشكل صحيح.'));
+      // Keep every configured group visible. Membership is created only when a group is opened.
+      groups = result.data.slice().sort((a, b) =>
+        (a.slug === 'general' ? -1 : b.slug === 'general' ? 1 : 0) ||
+        new Date(a.created_at) - new Date(b.created_at)
+      );
       renderGroups();
       byId('mediaComposer')?.classList.toggle('hidden', !canManageChannels());
       await Promise.allSettled([loadDMs(), fetchChannelFeed()]);
+      if (typeof activeGroup !== 'undefined' && !activeGroup) {
+        const general = groups.find((group) => group.slug === 'general' || group.name === 'General Chat');
+        if (general && typeof openGroup === 'function') await openGroup(general.id);
+      }
     } catch (error) {
       console.error('MATRIX group directory failed:', error);
       root.innerHTML = '<div class="media-empty" style="margin:12px">تعذر تحميل قائمة المجموعات. ' + esc(error?.message || 'تحقق من الاتصال وحاول مجددًا.') + '<br><button type="button" id="matrixRetryGroups" class="tool-btn">إعادة المحاولة</button></div>';
+      const quick = byId('matrixGroupQuickNav');
+      if (quick) quick.innerHTML = '<span class="quicknav-loading">تعذر تحميل المجموعات</span>';
       byId('matrixRetryGroups')?.addEventListener('click', () => loadSocialGroupsSafely());
     }
   }
