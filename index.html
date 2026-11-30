@@ -2623,9 +2623,9 @@ https://...
     function openMatrixMemberActions(userId){
       if(!ensureAdmin())return;const m=matrixMembersCache.find(x=>x.id===userId),sheet=document.getElementById('matrixMemberActionSheet');if(!m||!sheet)return;matrixMemberActionId=userId;
       const owner=m.id===MATRIX_PRIMARY_ADMIN_ID,self=m.id===currentUser?.id,roles=isPrimaryAdminUser()&&!owner,moderate=!owner&&(m.role!=='admin'||isPrimaryAdminUser());
-      let buttons=self?'<p class="hint">هذا حسابك الحالي؛ لا يمكن تنفيذ إجراءات إدارية عليه من هنا.</p>':'<button type="button" onclick="performMatrixMemberAction(\\'logout\\')">تسجيل خروج من كل الأجهزة</button>';
-      if(!self&&roles)buttons+=m.role==='admin'?'<button type="button" onclick="performMatrixMemberAction(\\'demote\\')">إلغاء صلاحية Admin</button>':'<button type="button" onclick="performMatrixMemberAction(\\'promote\\')">تعيين Admin</button>';
-      if(!self&&moderate)buttons+=m.is_banned?'<button type="button" class="unban" onclick="performMatrixMemberAction(\\'unban\\')">فك الحظر</button>':'<button type="button" class="ban" onclick="performMatrixMemberAction(\\'ban\\')">حظر العضو</button>';
+      let buttons=self?'<p class="hint">هذا حسابك الحالي؛ لا يمكن تنفيذ إجراءات إدارية عليه من هنا.</p>':'<button type="button" onclick="performMatrixMemberAction(\'logout\')">تسجيل خروج من كل الأجهزة</button>';
+      if(!self&&roles)buttons+=m.role==='admin'?'<button type="button" onclick="performMatrixMemberAction(\'demote\')">إلغاء صلاحية Admin</button>':'<button type="button" onclick="performMatrixMemberAction(\'promote\')">تعيين Admin</button>';
+      if(!self&&moderate)buttons+=m.is_banned?'<button type="button" class="unban" onclick="performMatrixMemberAction(\'unban\')">فك الحظر</button>':'<button type="button" class="ban" onclick="performMatrixMemberAction(\'ban\')">حظر العضو</button>';
       if(owner)buttons='<p class="hint">حساب المالك الأساسي محمي ولا يمكن إدارته من هذه القائمة.</p>';else if(!self&&!moderate&&!roles)buttons='<p class="hint">إدارة حسابات الأدمن متاحة للمالك الأساسي فقط.</p>';
       sheet.innerHTML='<div class="matrix-member-action-head"><div><strong>'+safeText(m.name)+'</strong><small>'+safeText(m.email||'')+'</small></div><button type="button" onclick="closeMatrixMemberActions()" aria-label="إغلاق">×</button></div><div class="matrix-member-action-buttons">'+buttons+'</div>';
       sheet.hidden=false;requestAnimationFrame(()=>sheet.classList.add('show'));
