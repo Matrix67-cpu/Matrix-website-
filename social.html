@@ -438,31 +438,33 @@ async function boot(){
  }
  $('usernameScreen').classList.remove('hidden');
 }
-async function startSocial(){if(!user||!socialProfile)return;$('myName').textContent=socialProfile.display_mode==='anonymous'?'Anonymous':socialProfile.username;$('myAvatar').textContent=(socialProfile.username||'M').slice(0,1).toUpperCase();applyProfileMediaPreview();const [{data:roleData,error:roleError},{data:mod,error:modError}]=await Promise.all([sbClient.from('profiles').select('role').eq('id',user.id).maybeSingle(),sbClient.from('matrix_social_moderators').select('user_id').eq('user_id',user.id).maybeSingle()]);if(roleError||!roleData){showAuth();setError('authError','تعذر التحقق من حساب MATRIX. سجّل الدخول مرة أخرى أو تواصل مع الإدارة.');await sbClient.auth.signOut();return;}isModerator=roleData.role==='admin'||(!modError&&!!mod);$('moderationButton').classList.toggle('hidden',!isModerator);$('membersButton').classList.toggle('hidden',!isModerator);$('showMembersButton').classList.toggle('hidden',!isModerator);$('myStatus').textContent='جارٍ الاتصال…';await loadGroups();subscribeMediaFeed();await setupPresence();}
+async function startSocial(){if(!user||!socialProfile)return;$('myName').textContent=socialProfile.display_mode==='anonymous'?'Anonymous':socialProfile.username;$('myAvatar').textContent=(socialProfile.username||'M').slice(0,1).toUpperCase();applyProfileMediaPreview();const [{data:roleData,error:roleError},{data:mod,error:modError}]=await Promise.all([sbClient.from('profiles').select('role').eq('id',user.id).maybeSingle(),sbClient.from('matrix_social_moderators').select('user_id').eq('user_id',user.id).maybeSingle()]);if(roleError||!roleData){showAuth();setError('authError','تعذر التحقق من حساب MATRIX. سجّل الدخول مرة أخرى أو تواصل مع الإدارة.');await sbClient.auth.signOut();return;}isModerator=roleData.role==='admin'||user.id===MATRIX_OWNER_ID||(!modError&&!!mod);$('moderationButton').classList.toggle('hidden',!isModerator);$('membersButton').classList.toggle('hidden',!isModerator);$('showMembersButton').classList.toggle('hidden',!isModerator);$('myStatus').textContent='جارٍ الاتصال…';await loadGroups();subscribeMediaFeed();await setupPresence();}
 async function loadGroups(){
  const root=$('groupList');
  root.innerHTML='<div class="group-loading">جارٍ تحميل المجموعات…</div>';
- const groupsRequest=await Promise.race([
-  sbClient.from('matrix_social_groups').select('*').order('created_at'),
-  new Promise(resolve=>setTimeout(()=>resolve({data:null,error:{message:'انتهت مهلة تحميل المجموعات. أعد المحاولة.'}}),12000))
+ let groupsRequest=await Promise.race([
+  sbClient.rpc('matrix_social_list_groups'),
+  new Promise(resolve=>setTimeout(()=>resolve({data:null,error:{message:'انتهت مهلة تحميل المجموعات.'}}),8000))
  ]);
- if(groupsRequest.error){
-  root.innerHTML='<div class="group-load-error">تعذر تحميل المجموعات حاليًا.<button type="button" id="retryGroupsButton">إعادة المحاولة</button></div>';
+ if(groupsRequest.error||!Array.isArray(groupsRequest.data)){
+  groupsRequest=await Promise.race([
+   sbClient.from('matrix_social_groups').select('id,slug,name,description,group_kind,is_joinable,allow_member_posts,created_at').order('created_at'),
+   new Promise(resolve=>setTimeout(()=>resolve({data:null,error:{message:'تعذر الاتصال بقائمة المجموعات.'}}),8000))
+  ]);
+ }
+ if(groupsRequest.error||!Array.isArray(groupsRequest.data)){
+  root.innerHTML='<div class="group-load-error">تعذر تحميل المجموعات.<button type="button" id="retryGroupsButton">إعادة المحاولة</button></div>';
   $('retryGroupsButton').onclick=loadGroups;
-  toast('تعذر تحميل المجموعات. يمكنك إعادة المحاولة من القائمة.');
+  toast('تعذر تحميل المجموعات. أعد المحاولة من القائمة.');
   return;
  }
- const optoutRequest=await Promise.race([
-  sbClient.from('matrix_social_group_optouts').select('group_id').eq('user_id',user.id),
-  new Promise(resolve=>setTimeout(()=>resolve({data:[],error:{message:'timeout'}}),5000))
- ]);
- const leftGroups=new Set((optoutRequest.data||[]).map(x=>x.group_id));
- groups=(groupsRequest.data||[]).filter(g=>!leftGroups.has(g.id));
- if(optoutRequest.error)toast('تم عرض المجموعات، لكن تعذر تحميل قائمة المجموعات التي غادرتها.');
- groups.sort((a,b)=>(a.name==='General Chat'?-1:b.name==='General Chat'?1:0)||new Date(a.created_at)-new Date(b.created_at));
+ // Keep all configured groups visible even if the user previously left one.
+ groups=groupsRequest.data.slice().sort((a,b)=>(a.slug==='general'?-1:b.slug==='general'?1:0)||new Date(a.created_at)-new Date(b.created_at));
  renderGroups();
  $('mediaComposer').classList.toggle('hidden',!isModerator);
  await Promise.allSettled([loadDMs(),fetchMediaFeed()]);
+ const general=groups.find(g=>g.slug==='general'||g.name==='General Chat');
+ if(general&&!activeGroup)await openGroup(general.id);
 }
 function groupDisplayName(group){return group?.name==='General Chat'?'General Message':(group?.name||'');}
 function renderGroups(){
