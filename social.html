@@ -388,6 +388,88 @@
 #mediaComposer .media-post-input-row textarea{min-height:58px;max-height:150px;resize:none}
 #mediaCreateFab{display:none!important}
 @media(max-width:760px){.media-home{padding:10px!important}.media-feed{gap:8px}.media-feed-head h1{font-size:1.35rem}.media-feed-head p{font-size:.72rem}.media-post-list{grid-template-columns:1fr!important}.media-composer{padding:9px!important}}
+
+/* MATRIX MEDIA refresh — dark, compact, channel-first interface inspired by the supplied reference. */
+:root{
+ --bg:#0b0c0f;--panel:#15171b;--panel2:#1b1e23;--line:#2b3037;
+ --red:#b63b46;--red2:#8f2934;--text:#f4f5f6;--muted:#a3a9b1;
+ --green:#38d99a;--shadow:0 18px 48px #0009;
+}
+body{background:#0b0c0f}
+.app{background:radial-gradient(850px 420px at 72% -240px,#29242a 0%,transparent 68%),#0b0c0f}
+.sidebar{background:#111317;border-color:#292e35}
+.side-head,.topbar,.composer-wrap{background:#14171b;border-color:#292e35}
+.brand-mark{border-color:#4a9e85;color:#62d6ad;box-shadow:0 0 20px #38d99a20}
+.profile-mini,.search,.field,.composer textarea{background:#0d1013;border-color:#30363e}
+.status-dot{background:#38d99a;box-shadow:0 0 10px #38d99a80}
+.side-label{color:#75d9b4}
+.group-item.active{background:linear-gradient(100deg,#19372f,#171b1d);border-color:#326b59}
+.group-art{background:linear-gradient(145deg,#214b3d,#171f1d);border-color:#3d806a}
+.topbar{backdrop-filter:blur(16px)}
+.back-home,.icon-btn,.top-actions button,.side-foot button,.tool-btn{background:#1a1e23;border-color:#343b43}
+.back-home:hover,.icon-btn:hover,.top-actions button:hover,.tool-btn:hover{border-color:#4a9e85}
+.media-home{padding:clamp(12px,2.4vw,28px)}
+.media-feed{width:min(100%,920px);margin:0 auto;gap:16px}
+.media-feed-head{padding:clamp(15px,2.4vw,24px);border:1px solid #30363d;border-radius:22px;background:linear-gradient(135deg,#1a2022,#131619 72%);box-shadow:0 14px 34px #0004}
+.media-feed-head h1{letter-spacing:.01em}
+.media-kicker{color:#78d7b6;letter-spacing:.13em}
+.media-live{border:1px solid #326b59;background:#153328;color:#8de5c3;border-radius:999px;padding:7px 12px;font-size:.72rem}
+.media-channel-zone{padding:15px;border:1px solid #30363d;border-radius:20px;background:#14181c}
+.media-channel-topline{align-items:center}
+.media-channel-topline strong{font-size:1rem}
+.media-channel-add{border:1px solid #3c826b;background:#19372f;color:#b8f2dc;border-radius:11px;padding:8px 12px}
+.media-channel-strip{gap:9px}
+.media-channel-card{background:#1a1e23;border:1px solid #303840;border-radius:15px;padding:10px 12px}
+.media-channel-card.active{background:linear-gradient(120deg,#19372f,#1a2022);border-color:#4a9e85;box-shadow:0 8px 24px #0004}
+.media-channel-avatar{border-radius:13px;background-color:#203b33;border-color:#3f806a}
+.media-composer{border:1px solid #303840;border-radius:20px;background:#15191d;padding:15px;box-shadow:0 12px 28px #0003}
+.media-composer-title{display:flex!important;align-items:center;justify-content:space-between;margin-bottom:10px}
+.media-composer-title strong{font-size:.96rem}
+.media-composer-title span{font-size:.7rem;color:#8de5c3;background:#16352c;border:1px solid #326b59;padding:3px 8px;border-radius:99px}
+#mediaComposer .media-post-input-row textarea{background:#0d1114;border:1px solid #343d44;border-radius:15px;min-height:58px;padding:13px;color:#f5f7f8}
+#mediaComposer .send,.send{background:#277d61;color:#fff;border-radius:13px;box-shadow:0 7px 18px #1d775333}
+#mediaComposer .send:hover,.send:not(:disabled):hover{background:#329a78}
+#mediaComposer .media-post-tools{flex-wrap:wrap}
+.media-feed-tools{display:flex;align-items:center;justify-content:space-between;padding:0 3px}
+.media-feed-tools strong{font-size:1rem}
+.media-feed-tools button{border:1px solid #353d44;background:#191e22;border-radius:10px;padding:7px 11px;color:#dce3e2}
+.media-post-list{gap:13px}
+.media-post{background:linear-gradient(150deg,#1a1e23,#14171b);border:1px solid #303840;border-radius:20px;padding:16px;box-shadow:0 12px 30px #0003}
+.media-post-top{align-items:center}
+.media-author-avatar{background:linear-gradient(145deg,#2e765c,#193d32);border:1px solid #55a987}
+.media-tag{border:1px solid #3c8068;background:#163329;color:#9be6c9;border-radius:99px}
+.media-post-body{line-height:1.85;color:#eef1f2}
+.media-post-attachments img,.media-post-attachments video{border-radius:15px;border:1px solid #343d44;max-height:560px;object-fit:contain;background:#080a0c}
+.media-post-actions{border-top:1px solid #2c3339;padding-top:10px}
+.media-post-actions button{border:1px solid #333c43;background:#1a2024;border-radius:10px;color:#e5ece9;padding:6px 10px}
+.media-post-actions button.active{border-color:#4a9e85;background:#18372e}
+.media-comment-form input{background:#0e1215;border:1px solid #333c43;border-radius:11px;color:#fff}
+.media-comment-form button{background:#26785d;border-radius:10px}
+.media-post-file{border:1px solid #374149;background:#171d21;border-radius:12px;color:#b8ebd7}
+.chat .messages{background:radial-gradient(ellipse at 50% 0%,#1b2020 0%,#101316 55%,#0d1013 100%)}
+.bubble{background:#1d2327;border-color:#303a40}
+.mine .bubble{background:#174333;border-color:#276d52}
+.message-meta{color:#9ba6a5}
+.composer-wrap{border-top:1px solid #303840}
+.composer textarea{border-radius:18px}
+.reply-preview{background:#1b2925;border-color:#326b59}
+.members-card,.message-action-card,.auth-card,.username-card{background:#15191d;border-color:#35413f}
+.primary{background:#287d60}
+.primary:hover{background:#329a78}
+@media(max-width:760px){
+ .media-home{padding:10px!important}
+ .media-feed{gap:10px}
+ .media-feed-head{border-radius:17px;padding:14px}
+ .media-feed-head h1{font-size:1.4rem}
+ .media-channel-zone,.media-composer,.media-post{border-radius:16px}
+ .media-post{padding:13px}
+ .media-post-list{grid-template-columns:1fr!important}
+ .media-composer{padding:11px!important}
+ .media-feed-tools{padding:2px 3px}
+ .composer-wrap{padding-bottom:max(12px,env(safe-area-inset-bottom))}
+}
+@media(prefers-reduced-motion:reduce){.media-post,.group-item,.send{transition:none!important}}
+
 </style>
 </head>
 <body>
