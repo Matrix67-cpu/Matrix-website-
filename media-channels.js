@@ -673,11 +673,13 @@
       );
       renderGroups();
       byId('mediaComposer')?.classList.toggle('hidden', !canManageChannels());
-      await Promise.allSettled([loadDMs(), fetchChannelFeed()]);
+      // Open General Message as soon as the directory is ready so the chat composer
+      // is available without waiting for the media feed or direct-message requests.
       if (typeof activeGroup !== 'undefined' && !activeGroup) {
         const general = groups.find((group) => group.slug === 'general' || group.name === 'General Chat');
         if (general && typeof openGroup === 'function') await openGroup(general.id);
       }
+      await Promise.allSettled([loadDMs(), fetchChannelFeed()]);
     } catch (error) {
       console.error('MATRIX group directory failed:', error);
       root.innerHTML = '<div class="media-empty" style="margin:12px">تعذر تحميل قائمة المجموعات. ' + esc(error?.message || 'تحقق من الاتصال وحاول مجددًا.') + '<br><button type="button" id="matrixRetryGroups" class="tool-btn">إعادة المحاولة</button></div>';
