@@ -1348,6 +1348,7 @@ https://...
                 closeOverlay('studentAuthOverlay');
                 const message=isAdmin?'تم تسجيل دخول الإدارة بنجاح.':'تم تسجيل دخولك إلى MATRIX بنجاح.';
                 console.info(message);
+                completeMatrixSocialAuth();
               }else{
                 showMessage('studentAuthMessage','تم الرجوع من مزود الدخول، لكن تعذر التحقق من دور الحساب في MATRIX. راجع إعداد حسابك.','error');
               }
@@ -1359,6 +1360,14 @@ https://...
         await loadPublicContent();
         const {data}=await db.auth.getSession();if(data?.session){await restoreAuthSession(data.session.user);}updateAccountButton();
         const authParams=new URLSearchParams(window.location.search);
+        if(authParams.get('matrixSocialLogin')==='1'){
+          try{sessionStorage.setItem('matrix-social-return','./social.html');}catch(_){}
+          authParams.delete('matrixSocialLogin');
+          const cleanUrl=window.location.pathname+(authParams.toString()?'?'+authParams.toString():'')+window.location.hash;
+          window.history.replaceState({},document.title,cleanUrl);
+          if(data?.session&&currentUser){window.location.replace('./social.html');return;}
+          openStudentAuth();
+        }
         const authError=authParams.get('error_description')||authParams.get('error');
         if(authError){
           const readable=authError.replace(/\+/g,' ').slice(0,240);
@@ -1978,6 +1987,10 @@ https://...
       if(error)throw new Error(await readMatrixAuthError(error));
       if(data?.available!==true)throw new Error(data?.reason==='reserved'?'اسم المستخدم ده محجوز لحساب إدارة MATRIX. اختر اسمًا آخر.':'اسم المستخدم مستخدم بالفعل. اختر اسمًا آخر.');
     }
+    function completeMatrixSocialAuth(){
+      try{const target=sessionStorage.getItem('matrix-social-return');if(target){sessionStorage.removeItem('matrix-social-return');window.location.replace(target);return true;}}catch(_){}
+      return false;
+    }
     async function submitStudentAuth(){
       clearMessage('studentAuthMessage');
       if(!db){showMessage('studentAuthMessage','خدمة الحسابات غير متاحة حاليًا. حاول مرة أخرى لاحقًا.','error');return;}
@@ -2000,7 +2013,7 @@ https://...
           if(data.session&&data.user){
             const ok=await restoreAuthSession(data.user);
             if(!ok||!currentRole)throw new Error('تم إنشاء الحساب، لكن تعذر التحقق من صلاحياته. حاول تسجيل الدخول مرة أخرى أو تواصل مع إدارة MATRIX.');
-            document.getElementById('studentAuthForm').style.display='none';document.getElementById('studentSignedInPanel').style.display='block';document.getElementById('studentSignedInText').textContent='تم إنشاء حسابك وتسجيل الدخول بنجاح.';showMessage('studentAuthMessage','أهلًا بك في MATRIX!');
+            document.getElementById('studentAuthForm').style.display='none';document.getElementById('studentSignedInPanel').style.display='block';document.getElementById('studentSignedInText').textContent='تم إنشاء حسابك وتسجيل الدخول بنجاح.';showMessage('studentAuthMessage','أهلًا بك في MATRIX!');completeMatrixSocialAuth();
           }else{setStudentAuthMode('login');showMessage('studentAuthMessage','تم إنشاء طلب الحساب. راجع بريدك الإلكتروني لتأكيد الحساب، ثم سجّل الدخول باسم المستخدم أو البريد الإلكتروني.');}
         }else{
           let data,error;
@@ -2020,6 +2033,7 @@ https://...
           document.getElementById('studentSignedInText').textContent=isAdmin?'تم تسجيل الدخول بحساب الإدارة.':'تم تسجيل الدخول بحساب الطالب بنجاح.';
           showMessage('studentAuthMessage','أهلًا بك في MATRIX!');
           if(isAdmin){closeOverlay('studentAuthOverlay',true);showMatrixOverlay('adminOverlay');}
+          completeMatrixSocialAuth();
         }
       }catch(error){showMessage('studentAuthMessage',await readMatrixAuthError(error),'error');}
       finally{button.disabled=false;button.textContent=studentAuthMode==='signup'?'إنشاء الحساب':'دخول';}
