@@ -16,6 +16,8 @@ contextModal.addEventListener('click',async e=>{
  if(kind==='info')showReaders(id);
  else if(kind==='copy'){const text=document.querySelector('[data-message="'+id+'"] .bubble')?.innerText||'';try{await navigator.clipboard.writeText(text);toast('تم نسخ الرسالة.');}catch(_){toast('تعذر النسخ من هذا المتصفح.');}}
  else if(kind==='reply')socialReply(id);
+ else if(kind==='react')openReactionPicker(id);
+ else if(kind==='edit')openMessageEditor(id);
  else if(kind==='report')reportMessage(id);
  else if(kind==='delete')deleteMessage(id);
 });
@@ -60,9 +62,27 @@ function showMessageContext(id){
  const article=document.querySelector('[data-message="'+id+'"]');if(!article)return;
  contextMessageId=id;const mine=article.dataset.sender===user?.id;
  const actions=(isModerator?'<button data-msg-action="info">ⓘ معلومات الرسالة · من قرأها؟</button>':'')+
- '<button data-msg-action="copy">نسخ الرسالة</button><button data-msg-action="reply">رد على الرسالة</button><button data-msg-action="report">إبلاغ</button>'+
- (mine?'<button data-msg-action="delete">حذف الرسالة</button>':'');
- contextModal.querySelector('.matrix-enhance-card').innerHTML='<header class="matrix-enhance-head"><h3>⋮ خيارات الرسالة</h3><button type="button" data-enhance-close>×</button></header><div class="matrix-enhance-results">'+actions+'</div>';
+ '<button data-msg-action="react">❤️ تفاعل مع الرسالة</button><button data-msg-action="copy">نسخ الرسالة</button><button data-msg-action="reply">رد على الرسالة</button><button data-msg-action="report">إبلاغ</button>'+
+ (mine?'<button data-msg-action="edit">✎ تعديل الرسالة</button>':'')+
+ (isModerator||mine?'<button data-msg-action="delete">حذف الرسالة</button>':'');
+ contextModal.querySelector('.matrix-enhance-card').innerHTML='<header class="matrix-enhance-head"><h3>خيارات الرسالة</h3><button type="button" data-enhance-close>×</button></header><div class="matrix-enhance-results">'+actions+'</div>';
+ contextModal.classList.remove('hidden');
+}
+async function openMessageEditor(id){
+ const article=document.querySelector('[data-message="'+id+'"]');
+ if(!article||article.dataset.sender!==user?.id){toast('تقدر تعدّل رسائلك أنت فقط.');return;}
+ const table=activeGroup?.isDM?'matrix_social_dm_messages':'matrix_social_messages';
+ const {data,error}=await sbClient.from(table).select('body').eq('id',id).eq('sender_id',user.id).maybeSingle();
+ if(error||!data){toast('تعذر تحميل الرسالة للتعديل.');return;}
+ const card=contextModal.querySelector('.matrix-enhance-card');
+ card.innerHTML='<header class="matrix-enhance-head"><h3>تعديل الرسالة</h3><button type="button" data-enhance-close>×</button></header><div class="matrix-enhance-results" style="padding:14px"><textarea id="matrixMessageEditText" rows="5" maxlength="8000" style="width:100%;resize:vertical;min-height:120px;padding:12px;border:1px solid #45454f;border-radius:12px;background:#09090d;color:#fff;font:inherit"></textarea><div style="display:flex;gap:8px;margin-top:10px"><button type="button" id="matrixMessageEditSave" style="flex:1;padding:10px;border:0;border-radius:10px;background:#a52230;color:#fff;font-weight:800">حفظ التعديل</button><button type="button" data-enhance-close style="padding:10px 14px;border:1px solid #444;border-radius:10px;background:#222;color:#fff">إلغاء</button></div></div>';
+ const field=card.querySelector('#matrixMessageEditText');field.value=data.body||'';field.focus();
+ card.querySelector('#matrixMessageEditSave').onclick=async()=>{
+  const body=field.value.trim();if(!body){toast('لا يمكن حفظ رسالة فارغة.');return;}
+  const {error:updateError}=await sbClient.from(table).update({body,edited_at:new Date().toISOString()}).eq('id',id).eq('sender_id',user.id);
+  if(updateError){toast('تعذر حفظ التعديل: '+updateError.message);return;}
+  contextModal.classList.add('hidden');await loadMessages();toast('تم تعديل الرسالة.');
+ };
  contextModal.classList.remove('hidden');
 }
 const baseLoadMessages=loadMessages;loadMessages=async function(){await baseLoadMessages();await markRead();};
@@ -96,7 +116,7 @@ reactionPop.addEventListener('click',e=>{if(e.target.closest('[data-reaction-clo
 document.addEventListener('click',e=>{if(!reactionPop.contains(e.target)&&!e.target.closest('[data-react]'))closeReactionPicker();});
 const messageArea=$('messages');
 messageArea?.addEventListener('click',e=>{const report=e.target.closest('[data-report]');if(report){e.preventDefault();e.stopPropagation();reportMessage(report.dataset.report);}});
-if(messageArea){messageArea.addEventListener('pointerdown',e=>{const node=e.target.closest('[data-message]');if(!node||e.target.closest('button,a,input,video,audio,textarea'))return;clearTimeout(reactionHoldTimer);reactionStartPoint={x:e.clientX,y:e.clientY,id:node.dataset.message,triggered:false};reactionHoldTimer=setTimeout(()=>{if(!reactionStartPoint||reactionStartPoint.id!==node.dataset.message)return;reactionStartPoint.triggered=true;try{if(navigator.vibrate)navigator.vibrate(12);}catch(_){}openReactionPicker(node.dataset.message);},480);},{passive:true});messageArea.addEventListener('pointermove',e=>{if(!reactionStartPoint)return;if(Math.abs(e.clientX-reactionStartPoint.x)>11||Math.abs(e.clientY-reactionStartPoint.y)>11){reactionStartPoint.moved=true;clearTimeout(reactionHoldTimer);}},{passive:true});messageArea.addEventListener('pointerup',()=>{clearTimeout(reactionHoldTimer);if(!reactionStartPoint)return;const id=reactionStartPoint.id,held=reactionStartPoint.triggered;reactionStartPoint=null;if(held||reactionStartPoint?.moved)return;const now=Date.now();if(lastTapId===id&&now-lastTapAt<360){lastTapAt=0;lastTapId=null;applyReaction(id,'❤️');}else{lastTapAt=now;lastTapId=id;}},{passive:true});messageArea.addEventListener('pointercancel',()=>{clearTimeout(reactionHoldTimer);reactionStartPoint=null;},{passive:true});messageArea.addEventListener('contextmenu',e=>{if(e.target.closest('[data-message]'))e.preventDefault();});}
+if(messageArea){messageArea.addEventListener('pointerdown',e=>{const node=e.target.closest('[data-message]');if(!node||e.target.closest('button,a,input,video,audio,textarea'))return;if(e.pointerType==='mouse'&&e.button!==0)return;clearTimeout(reactionHoldTimer);reactionStartPoint={x:e.clientX,y:e.clientY,id:node.dataset.message,triggered:false,moved:false};reactionHoldTimer=setTimeout(()=>{if(!reactionStartPoint||reactionStartPoint.id!==node.dataset.message||reactionStartPoint.moved)return;reactionStartPoint.triggered=true;try{if(navigator.vibrate)navigator.vibrate(12);}catch(_){}showMessageContext(node.dataset.message);},520);},{passive:true});messageArea.addEventListener('pointermove',e=>{if(!reactionStartPoint)return;if(Math.abs(e.clientX-reactionStartPoint.x)>11||Math.abs(e.clientY-reactionStartPoint.y)>11){reactionStartPoint.moved=true;clearTimeout(reactionHoldTimer);}},{passive:true});messageArea.addEventListener('pointerup',()=>{clearTimeout(reactionHoldTimer);if(!reactionStartPoint)return;const id=reactionStartPoint.id,held=reactionStartPoint.triggered,moved=reactionStartPoint.moved;reactionStartPoint=null;if(held||moved)return;const now=Date.now();if(lastTapId===id&&now-lastTapAt<360){lastTapAt=0;lastTapId=null;applyReaction(id,'❤️');}else{lastTapAt=now;lastTapId=id;}},{passive:true});messageArea.addEventListener('pointercancel',()=>{clearTimeout(reactionHoldTimer);reactionStartPoint=null;},{passive:true});messageArea.addEventListener('contextmenu',e=>{if(e.target.closest('[data-message]'))e.preventDefault();});}
 const reportModal=overlay('matrixReportModal','الإبلاغ عن رسالة','<div id="matrixReportBody" class="matrix-report-options"></div><div class="matrix-report-note" id="matrixReportNote">اختر سبب الإبلاغ حتى يصل البلاغ واضحًا للإدارة.</div>');
 let reportTargetId=null,reportSenderId=null;
 reportMessage=async function(id){if(!activeGroup||!user)return;reportTargetId=id;reportSenderId=null;const table=activeGroup.isDM?'matrix_social_dm_messages':'matrix_social_messages';const {data:msg,error}=await sbClient.from(table).select('sender_id').eq('id',id).maybeSingle();if(error||!msg){toast('تعذر تحميل الرسالة للإبلاغ عنها.');return;}reportSenderId=msg.sender_id;const reasons=['رسائل مزعجة أو تكرار','إساءة أو تنمّر','محتوى غير لائق','احتيال أو روابط مشبوهة','معلومات مضللة','سبب آخر'];$('matrixReportBody').innerHTML=reasons.map((r,i)=>'<button type="button" data-report-reason="'+i+'">'+r+'</button>').join('');if(isModerator)$('matrixReportBody').insertAdjacentHTML('beforeend','<button type="button" class="danger" data-ban-sender>حظر مرسل الرسالة</button>');$('matrixReportNote').textContent='اختر سبب الإبلاغ. لن يتم حظر العضو بمجرد إرسال البلاغ.';reportModal.classList.remove('hidden');};
