@@ -44,12 +44,17 @@ Deno.serve(async (req: Request) => {
     const secretKey = readKey("SUPABASE_SERVICE_ROLE_KEY", "SUPABASE_SECRET_KEYS");
 
     const authClient = createClient(url, publishableKey, {
+      global: { headers: { Authorization: `Bearer ${token}` } },
       auth: { autoRefreshToken: false, persistSession: false },
     });
     const { data: authData, error: authError } = await authClient.auth.getUser(token);
     const user = authData?.user;
     if (authError || !user) {
       return json({ error: "Forbidden" }, 403);
+    }
+    const { data: presence, error: presenceError } = await authClient.rpc("matrix_member_presence");
+    if (presenceError || !presence || presence.profile_missing || presence.banned || presence.force_logout) {
+      return json({ error: "Account is not active. Sign in again or contact MATRIX support." }, 403);
     }
 
     const admin = createClient(url, secretKey, {
