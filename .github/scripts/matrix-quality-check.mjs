@@ -164,6 +164,20 @@ requireText(indexHtml.includes("file.size>50*1024*1024"), "Resource uploads must
 requireText(indexHtml.includes("studentCapIcon") && indexHtml.includes("adminLaptopIcon") && indexHtml.includes("menu-login-icon"), "Role-aware student/admin account icons are missing");
 requireText(!indexHtml.includes("</details></button>"), "Invalid nested menu closing tag detected");
 requireText(indexHtml.includes('role="navigation" aria-label="قائمة MATRIX الجانبية"'), "MATRIX side drawer must expose a labeled navigation landmark");
+requireText(
+  indexHtml.includes("const adminSession=Boolean(currentUser&&isAdmin&&currentRole==='admin')") &&
+  indexHtml.includes("membersButton.hidden=!adminSession") &&
+  indexHtml.includes("membersButton.setAttribute('aria-hidden',String(!adminSession))") &&
+  indexHtml.includes("membersButton.tabIndex=adminSession?0:-1"),
+  "The all-members menu entry must be hidden and removed from keyboard navigation for every non-admin session",
+);
+requireText(
+  indexHtml.includes("if(membersOverlay?.classList.contains('show'))closeMatrixMembers();") &&
+  indexHtml.includes("matrixMembersCache=[];") &&
+  indexHtml.includes(".matrix-members-menu-button[hidden]{display:none!important}") &&
+  indexHtml.includes("function openMatrixMembers(){\\n      if(!ensureAdmin())return"),
+  "Non-admin transitions must close and clear the members panel, and opening it must remain admin-guarded",
+);
 const socialHtml = files["social.html"];
 for (const label of [
   'id="channelsSideLabel">القنوات</div>',
