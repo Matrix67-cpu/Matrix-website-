@@ -773,7 +773,8 @@ $('signInButton').onclick=signIn;$('signUpButton').onclick=signUp;$('authModeSwi
 $('messageInput').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendMessage();}});$('messageInput').addEventListener('input',()=>{if(!presenceChannel)return;clearTimeout(typingTimer);typingTimer=setTimeout(()=>presenceChannel.track({online_at:new Date().toISOString(),username:socialProfile.username,typing:!activeGroup?.isDM&&$('messageInput').value.trim().length>0,active_group:activeGroup?.isDM?null:(activeGroup?.id||null)}),350);});
 $('profileButton').addEventListener('contextmenu',e=>{e.preventDefault();toggleAnonymous();});
 setAuthMode('login');
-boot();
+// Boot starts after the dependent social modules have loaded.
+
 </script>
 
 <script>
@@ -820,5 +821,6 @@ $('messages').addEventListener('click',e=>{const r=e.target.closest('[data-react
 </script>
 <script src="./social-enhancements.js"></script>
 <script src="./media-channels.js"></script>
+<script>window.addEventListener('DOMContentLoaded', () => boot(), { once: true });</script>
 
 </body></html>
