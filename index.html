@@ -1861,7 +1861,16 @@ https://...
       if(adminLink)adminLink.hidden=!adminSession;
       if(controlCard)controlCard.hidden=!adminSession;
       const membersButton=document.getElementById('matrixMembersMenuButton');
-      if(membersButton)membersButton.hidden=!adminSession;
+      if(membersButton){
+        membersButton.hidden=!adminSession;
+        membersButton.setAttribute('aria-hidden',String(!adminSession));
+        membersButton.tabIndex=adminSession?0:-1;
+      }
+      if(!adminSession){
+        const membersOverlay=document.getElementById('matrixMembersOverlay');
+        if(membersOverlay?.classList.contains('show'))closeMatrixMembers();
+        matrixMembersCache=[];
+      }
       updateMatrixWelcome();
     }
     function handleMenuAuthAction(){
