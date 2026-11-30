@@ -67,6 +67,7 @@
     byId('mediaComposer')?.classList.toggle('hidden', !admin);
     byId('mediaCreateFab')?.classList.toggle('hidden', !admin);
     byId('showMembersButton')?.classList.toggle('hidden', !admin);
+    byId('adminDirectoryTopButton')?.classList.toggle('hidden', !admin);
     byId('membersButton')?.classList.toggle('hidden', !admin);
     byId('moderationButton')?.classList.toggle('hidden', !admin);
     byId('newDmButton')?.classList.toggle('hidden', !admin);
