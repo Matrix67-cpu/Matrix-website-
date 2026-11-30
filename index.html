@@ -1332,7 +1332,7 @@ https://...
     async function init(){
       syncMatrixCategoryMaps();renderHomeCategoryCards();renderCategoryCards();renderCategoryOptions();
       if(cloudConfigured()&&window.supabase?.createClient){
-        const c=window.MATRIX_CONFIG;db=window.supabase.createClient(c.SUPABASE_URL,c.SUPABASE_ANON_KEY);
+        const c=window.MATRIX_CONFIG;db=window.supabase.createClient(c.SUPABASE_URL,c.SUPABASE_ANON_KEY,{auth:{storageKey:'sb-zlsmtkesrwwibhgmmmta-auth-token',persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
         db.auth.onAuthStateChange((event,session)=>{
           if(event==='PASSWORD_RECOVERY'){
             showMatrixOverlay('studentRecoveryOverlay');
