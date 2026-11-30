@@ -126,6 +126,15 @@ for (const pattern of [
   requireText(ignore.split(/\r?\n/).some((line) => line.trim() === pattern), `.assetsignore must exclude ${pattern}`);
 }
 
+const supabaseConfig = files["supabase/config.toml"];
+for (const [name, expected] of [["matrix-admin-students", "true"], ["matrix-assistant", "true"], ["matrix-username-login", "false"]]) {
+  const section = supabaseConfig.split("[functions." + name + "]")[1]?.split("\n[")[0] || "";
+  requireText(section.includes("verify_jwt = " + expected), "Supabase verify_jwt setting is missing or incorrect for " + name);
+}
+const indexSource = files["index.html"];
+requireText(indexSource.includes("file.size > 50 * 1024 * 1024"), "Resource uploads must enforce the 50 MB client-side limit");
+requireText(["studentCapIcon", "adminLaptopIcon", "menu-login-icon"].every((name) => indexSource.includes(name)), "Role-aware student/admin account icons are missing");
+requireText(!indexSource.includes("</details></button>"), "Invalid nested menu closing tag detected");
 const config = files["config.js"];
 requireText(
   !/(?:SUPABASE_SERVICE_ROLE_KEY\s*:|sb_secret_[A-Za-z0-9_-]{12,})/i.test(config),
