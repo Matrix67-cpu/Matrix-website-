@@ -2386,6 +2386,7 @@ https://...
       if(!ensureAdmin())return;clearMessage('uploadMessage');
       const category=document.getElementById('fileCategory').value,subject=document.getElementById('fileSubject').value.trim(),title=document.getElementById('fileTitle').value.trim(),file=document.getElementById('fileUpload').files[0],description=document.getElementById('fileDescription').value.trim();
       if(!subject||!title||!file){showMessage('uploadMessage','أدخل المادة والعنوان واختر ملفًا.','error');return;}
+      if(file.size>50*1024*1024){showMessage('uploadMessage','حجم الملف أكبر من 50 ميجابايت. اختر ملفًا أصغر.','error');return;}
       const btn=document.getElementById('uploadButton'),progress=document.getElementById('fileUploadProgress');btn.disabled=true;btn.textContent='جارٍ الرفع...';progress.classList.add('show');progress.querySelector('span').style.width='20%';
       try{
         const path=`${currentUser.id}/${Date.now()}_${safeFileName(file.name)}`;
