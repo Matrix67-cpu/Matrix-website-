@@ -50,6 +50,8 @@ const required = [
   "exam-template.json",
   "supabase/config.toml",
   "supabase/functions/matrix-admin-students/index.ts",
+  "supabase/functions/matrix-admin-members/index.ts",
+  "database/20261201_matrix_member_directory_and_controls.sql",
   "supabase/functions/matrix-assistant/index.ts",
   "supabase/functions/matrix-username-login/index.ts",
 ];
@@ -143,9 +145,42 @@ requireText(indexHtml.includes("studentCapIcon") && indexHtml.includes("adminLap
 requireText(!indexHtml.includes("</details></button>"), "Invalid nested menu closing tag detected");
 
 const supabaseConfig = files["supabase/config.toml"];
-for (const [name, expected] of [["matrix-admin-students", "true"], ["matrix-assistant", "true"], ["matrix-username-login", "false"]]) {
+for (const [name, expected] of [["matrix-admin-students", "true"], ["matrix-admin-members", "true"], ["matrix-assistant", "true"], ["matrix-username-login", "false"]]) {
   requireText(supabaseConfig.includes(`[functions.${name}]\nverify_jwt = ${expected}`), `Incorrect or missing verify_jwt setting for ${name}`);
 }
+
+const memberFunction = files["supabase/functions/matrix-admin-members/index.ts"];
+requireText(
+  memberFunction.includes("const PRIMARY_ADMIN_ID") &&
+  memberFunction.includes("Only the primary owner can change administrator roles.") &&
+  memberFunction.includes("targetId === PRIMARY_ADMIN_ID") &&
+  memberFunction.includes("requesterProfile?.role !== \"admin\""),
+  "Member management must authenticate admins, protect the primary owner, and reserve role changes for the primary owner",
+);
+const memberMigration = files["database/20261201_matrix_member_directory_and_controls.sql"];
+for (const fragment of [
+  "create table if not exists public.matrix_site_visitors",
+  "alter table public.matrix_site_visitors enable row level security",
+  "create or replace function public.matrix_track_site_visit",
+  "create or replace function public.matrix_member_presence",
+  "force_logout_at",
+  "is_banned",
+]) {
+  requireText(memberMigration.includes(fragment), `Member directory migration is missing required security/presence element: ${fragment}`);
+}
+requireText(
+  files["index.html"].includes("matrixMembersMenuButton") &&
+  files["index.html"].includes("matrixMembersOverlay") &&
+  files["index.html"].includes("matrix-admin-members") &&
+  files["index.html"].includes("matrix_track_site_visit") &&
+  files["index.html"].includes("openMatrixGuardian"),
+  "Member directory, visitor tracking, and Guardian UI must remain wired into MATRIX",
+);
+requireText(
+  /if\\s*\\(presenceError\\)\\s*\\{/.test(files["index.html"]) &&
+  files["index.html"].includes("رفض الجلسة احترازيًا"),
+  "Authentication must fail closed when the account-security presence check cannot be verified",
+);
 
 const headerRules = files["_headers"];
 for (const header of [
