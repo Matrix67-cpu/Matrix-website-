@@ -35,7 +35,7 @@ function checkReference(reference, fromFile) {
 const required = [
   'index.html', 'social.html', 'config.js', 'sw.js',
   'manifest.webmanifest', 'social-enhancements.js', 'media-channels.js',
-  'icons/matrix-logo.webp', 'icons/matrix-icon-192.svg',
+  'icons/matrix-logo.webp', 'icons/matrix-icon-192.svg', '_headers',
   'supabase/config.toml',
   'supabase/functions/matrix-admin-students/index.ts',
   'supabase/functions/matrix-assistant/index.ts',
@@ -52,6 +52,11 @@ const indexSource = read('index.html');
 if (!/file\.size\s*>\s*50\s*\*\s*1024\s*\*\s*1024/.test(indexSource)) fail('Resource uploads must enforce the 50 MB client-side limit.');
 if (!indexSource.includes('studentCapIcon') || !indexSource.includes('adminLaptopIcon') || !indexSource.includes('menu-login-icon')) fail('Role-aware student/admin account icons are missing.');
 if (indexSource.includes('</details></button>')) fail('Invalid nested menu closing tag detected.');
+
+const securityHeaders = read('_headers');
+for (const header of ['Strict-Transport-Security: max-age=31536000', 'X-Content-Type-Options: nosniff', 'X-Frame-Options: SAMEORIGIN', 'Referrer-Policy: strict-origin-when-cross-origin']) {
+  if (!securityHeaders.includes(header)) fail(`Missing baseline security header: ${header}`);
+}
 
 const ignore = read('.assetsignore');
 for (const file of ['MATRIX-FINAL-README.txt', 'README-GOOGLE-ONLY.txt', '.github/**', 'database/**', 'supabase/**', 'wrangler.jsonc']) {
