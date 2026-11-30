@@ -370,6 +370,10 @@
  #groupList{min-height:210px!important;flex:1 1 210px!important}
 }
 
+/* Posts are a vertical feed, like a group conversation: one post per row. */
+.media-post-list{display:grid!important;grid-template-columns:minmax(0,1fr)!important;align-items:stretch;gap:12px!important}
+.media-post{width:100%;min-width:0;max-width:none}
+.media-post-attachments{min-width:0}
 </style>
 </head>
 <body>
