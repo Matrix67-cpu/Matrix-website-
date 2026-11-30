@@ -787,6 +787,7 @@
   async function loadSocialGroupsSafely() {
     const root = byId('groupList');
     if (!user || !sbClient || !root) return;
+    if (byId('groupSearch')) byId('groupSearch').value = '';
     // Use the verified directory as an immediate offline-safe first paint.
     if (Array.isArray(window.MATRIX_GROUP_FALLBACK)) {
       groups = window.MATRIX_GROUP_FALLBACK.slice();
