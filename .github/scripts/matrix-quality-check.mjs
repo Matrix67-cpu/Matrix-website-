@@ -192,7 +192,7 @@ for (const path of ["matrix-media-redesign.css"]) {
   );
 }
 requireText(
-  /hour12:\\s*true/.test(files["index.html"]) &&
+  files["index.html"].includes("hour12:true") &&
   files["index.html"].includes("function goHome()") &&
   files["index.html"].includes("window.addEventListener('popstate'"),
   "12-hour clock and browser-back navigation must remain implemented",
