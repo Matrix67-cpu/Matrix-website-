@@ -81,6 +81,10 @@
       list.insertAdjacentElement('afterend', progress);
     }
     const composer = byId('mediaComposer');
+    if (composer) {
+      composer.classList.toggle('hidden', !canManageChannels());
+      composer.setAttribute('aria-label', 'أدوات نشر منشورات MATRIX');
+    }
     if (composer && !byId('matrixPostChannelLabel')) {
       const label = document.createElement('div');
       label.id = 'matrixPostChannelLabel';
@@ -456,6 +460,7 @@
       if (error) throw error;
       mediaPostsCache = posts || [];
       byId('mediaComposer')?.classList.toggle('hidden', !canManageChannels());
+      byId('publishMediaPost')?.toggleAttribute('aria-disabled', !canManageChannels());
       if (!mediaPostsCache.length) {
         root.innerHTML = '<div class="media-empty">القناة دي لسه مفيهاش منشورات. أول إعلان أو محتوى من فريق MATRIX هيظهر هنا.</div>';
         return;
@@ -644,16 +649,12 @@
     try {
       const { data, error } = await sbClient.from('matrix_social_groups').select('*').order('created_at');
       if (error) throw error;
-      const { data: optouts, error: optoutError } = await sbClient.from('matrix_social_group_optouts').select('group_id').eq('user_id', user.id);
-      if (optoutError) throw optoutError;
-      const leftGroups = new Set((optouts || []).map((item) => item.group_id));
-      groups = (data || []).filter((group) => !leftGroups.has(group.id));
-      const joins = await Promise.all(groups.filter((group) => group.is_joinable).map((group) => sbClient.rpc('matrix_social_join_group', { p_group_id: group.id })));
-      if (joins.some((result) => result.error)) notify('تم تحميل المجموعات، لكن تعذر الانضمام إلى بعض الغرف.');
+      // Keep the complete community directory visible for every member.
+      // Joining happens only when a user opens a specific group.
+      groups = data || [];
       renderGroups();
-      await loadDMs();
-      await fetchChannelFeed();
       byId('mediaComposer')?.classList.toggle('hidden', !canManageChannels());
+      await Promise.allSettled([loadDMs(), fetchChannelFeed()]);
     } catch (error) {
       console.error('MATRIX group directory failed:', error);
       root.innerHTML = '<div class="media-empty" style="margin:12px">تعذر تحميل قائمة المجموعات. ' + esc(error?.message || 'تحقق من الاتصال وحاول مجددًا.') + '<br><button type="button" id="matrixRetryGroups" class="tool-btn">إعادة المحاولة</button></div>';
