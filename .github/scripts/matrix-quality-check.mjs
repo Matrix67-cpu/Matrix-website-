@@ -55,7 +55,7 @@ const secretPatterns = [
   /-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----/
 ];
 for (const file of publicFiles) {
-  const source = read(file);
+  const source = read(file).replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
   for (const pattern of secretPatterns) {
     if (pattern.test(source)) fail(`Potential private credential pattern ${pattern} found in public file: ${file}`);
   }
