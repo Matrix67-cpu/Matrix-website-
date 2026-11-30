@@ -93,6 +93,40 @@ create policy matrix_social_posts_read
     )
   );
 
+drop policy if exists matrix_social_posts_read on public.matrix_social_posts;
+create policy matrix_social_posts_read
+  on public.matrix_social_posts for select to authenticated
+  using (
+    deleted_at is null
+    and exists (
+      select 1 from public.matrix_media_channels c
+      where c.id = channel_id and c.archived_at is null
+    )
+  );
+
+drop policy if exists matrix_social_post_comments_read on public.matrix_social_post_comments;
+create policy matrix_social_post_comments_read
+  on public.matrix_social_post_comments for select to authenticated
+  using (
+    deleted_at is null
+    and exists (
+      select 1 from public.matrix_social_posts p
+      join public.matrix_media_channels c on c.id = p.channel_id
+      where p.id = post_id and p.deleted_at is null and c.archived_at is null
+    )
+  );
+
+drop policy if exists matrix_social_post_reactions_read on public.matrix_social_post_reactions;
+create policy matrix_social_post_reactions_read
+  on public.matrix_social_post_reactions for select to authenticated
+  using (
+    exists (
+      select 1 from public.matrix_social_posts p
+      join public.matrix_media_channels c on c.id = p.channel_id
+      where p.id = post_id and p.deleted_at is null and c.archived_at is null
+    )
+  );
+
 drop policy if exists matrix_social_posts_publish on public.matrix_social_posts;
 create policy matrix_social_posts_publish
   on public.matrix_social_posts for insert to authenticated

@@ -10,6 +10,7 @@
   let channelRealtime = null;
   let selectedFiles = [];
   let activeTusUpload = null;
+  let activeTusCancel = null;
   let uploadCancelled = false;
   let suppressChannelClick = false;
   let channelHoldTimer = null;
@@ -104,6 +105,8 @@
     if (!byId('mediaAttachButton')?.dataset.matrixBound) {
       const attach = byId('mediaAttachButton');
       if (attach) { attach.dataset.matrixBound = '1'; attach.textContent = '＋ اختيار ملفات'; attach.onclick = () => byId('mediaPostFiles')?.click(); }
+      if (byId('mediaHomeButton')) byId('mediaHomeButton').onclick = () => openMediaHome();
+      if (byId('refreshMediaFeed')) byId('refreshMediaFeed').onclick = () => fetchMediaFeed();
       const fileInput = byId('mediaPostFiles');
       if (fileInput) fileInput.onchange = (event) => { addSelectedFiles(Array.from(event.target.files || [])); fileInput.value = ''; };
       const cameraButton = byId('matrixMediaCameraButton');
@@ -127,7 +130,6 @@
       byId('matrixMediaChannelStrip')?.addEventListener('contextmenu', onChannelContextMenu);
       byId('mediaFeed')?.addEventListener('click', onMediaPostActions);
       document.addEventListener('click', closePostMenusOnOutside, true);
-      byId('refreshMediaFeed')?.addEventListener('click', () => fetchMediaFeed());
       if (byId('publishMediaPost')) byId('publishMediaPost').onclick = () => publishMediaPost();
     }
     byId('matrixAddChannel')?.classList.toggle('hidden', !canManageChannels());
@@ -482,6 +484,10 @@
         (reactionsResult.data || []).filter((reaction) => reaction.post_id === post.id),
         signedAttachments.filter((attachment) => attachment.post_id === post.id)
       )).join('');
+      const deepLinkedPost = new URLSearchParams(window.location.search).get('post');
+      if (deepLinkedPost && mediaPostsCache.some((post) => post.id === deepLinkedPost)) {
+        setTimeout(() => root.querySelector('[data-post="' + deepLinkedPost + '"]')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 80);
+      }
     } catch (error) {
       console.error('MATRIX channel feed failed:', error);
       root.innerHTML = '<div class="media-empty">تعذر تحميل محتوى القناة. ' + esc(error?.message || 'تحقق من الاتصال وحاول مرة أخرى.') + '<br><button type="button" id="matrixRetryFeed" class="tool-btn">إعادة المحاولة</button></div>';
@@ -498,7 +504,7 @@
       const url = String(cfg.SUPABASE_URL).replace('.supabase.co', '.storage.supabase.co') + '/storage/v1/upload/resumable';
       await new Promise((resolve, reject) => {
         let settled = false;
-        const finish = (fn, value) => { if (settled) return; settled = true; activeTusUpload = null; fn(value); };
+        const finish = (fn, value) => { if (settled) return; settled = true; activeTusUpload = null; activeTusCancel = null; fn(value); };
         const upload = new window.tus.Upload(file, {
           endpoint: url,
           chunkSize: 6 * 1024 * 1024,
@@ -510,6 +516,7 @@
           onSuccess: () => finish(resolve)
         });
         activeTusUpload = upload;
+        activeTusCancel = () => finish(reject, new DOMException('Upload cancelled', 'AbortError'));
         if (uploadCancelled) { upload.abort(true).then(() => finish(reject, new DOMException('Upload cancelled', 'AbortError'))).catch((error) => finish(reject, error)); return; }
         upload.start();
       });
@@ -617,7 +624,9 @@
     }
     uploadCancelled = true;
     if (activeTusUpload) {
-      try { await activeTusUpload.abort(true); } catch (_) {}
+      const upload = activeTusUpload;
+      try { await upload.abort(true); } catch (_) {}
+      activeTusCancel?.();
       activeTusUpload = null;
     }
   }
