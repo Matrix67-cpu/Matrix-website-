@@ -43,6 +43,7 @@ const required = [
   "media-channels.js",
   "sw.js",
   "manifest.webmanifest",
+  "social.webmanifest",
   "wrangler.jsonc",
   ".assetsignore",
   "_headers",
@@ -92,6 +93,10 @@ let manifest = {};
 try {
   manifest = JSON.parse(files["manifest.webmanifest"]);
   requireText(Boolean(manifest.name && manifest.start_url && manifest.display), "PWA manifest is missing required name/start_url/display fields");
+  const socialManifest = JSON.parse(files["social.webmanifest"]);
+  requireText(Boolean(socialManifest.name && socialManifest.start_url === "./social.html" && socialManifest.display), "Social PWA manifest must launch directly into social.html");
+  requireText(socialManifest.scope === "./", "Social PWA manifest scope must remain within the MATRIX app");
+  requireText(files["social.html"].includes('<html lang="ar"'), "MATRIX Social document language must be Arabic");
   for (const icon of manifest.icons || []) {
     const path = String(icon.src || "").replace(/^\.\//, "");
     if (!path) continue;
