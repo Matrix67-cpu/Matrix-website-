@@ -306,3 +306,23 @@ button,input,textarea{font-family:inherit}
 @media(prefers-reduced-motion:reduce){
   *,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}
 }
+
+/* Arabic-first alignment while preserving the reference's left-to-right composer controls. */
+.sidebar,.main{direction:rtl}
+.side-head,.search-wrap,.side-label,.group-list,.dm-list,.profile-meta,.room-heading,
+.welcome,.media-feed,.media-post,.media-composer,.members-card,.settings-card{direction:rtl}
+.group-item,.dm-item{text-align:right!important}
+.group-copy{text-align:right}
+.topbar{direction:rtl}
+.media-feed-head>div:first-child{text-align:right}
+.media-feed-tools{direction:rtl}
+.media-post-input-row{direction:rtl}
+.media-post-input-row textarea{direction:rtl;text-align:right}
+.composer{direction:ltr!important}
+.composer textarea{direction:rtl!important;text-align:right!important}
+.composer-tools{direction:ltr}
+@media(max-width:760px){
+ .sidebar{direction:rtl}
+ .group-item,.dm-item{text-align:right!important}
+ .members-card{direction:rtl}
+}
