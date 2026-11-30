@@ -701,13 +701,17 @@
   }
 
   const originalStartSocial = startSocial;
+  // Channel/feed loading is secondary: it must never block login or the group directory.
   startSocial = async function(...args) {
-    await loadMediaChannels(true);
+    loadMediaChannels(true).catch((error) => console.warn('MATRIX channels will retry after login:', error));
     return originalStartSocial.apply(this, args);
   };
   loadGroups = async function() {
-    await loadMediaChannels();
-    return loadSocialGroupsSafely();
+    // Paint groups first. Channel loading runs independently and cannot leave the
+    // user stuck on "جارٍ تحميل المجموعات…" if its request is slow or unavailable.
+    const groupsReady = loadSocialGroupsSafely();
+    loadMediaChannels().catch((error) => console.warn('MATRIX channel list unavailable:', error));
+    return groupsReady;
   };
   fetchMediaFeed = fetchChannelFeed;
   publishMediaPost = publishChannelPost;
