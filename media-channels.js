@@ -53,6 +53,8 @@
       zone.setAttribute('aria-label', 'قنوات MATRIX MEDIA');
       zone.innerHTML = '<div class="media-channel-topline"><div><strong>قنوات MATRIX</strong><br><small>اختر القناة لعرض محتواها</small></div><button id="matrixAddChannel" class="media-channel-add hidden" type="button">＋ قناة جديدة</button></div><div id="matrixMediaChannelStrip" class="media-channel-strip" role="list" aria-label="القنوات"><div class="media-channel-empty">جارٍ تحميل القنوات…</div></div>';
       head.insertAdjacentElement('afterend', zone);
+      const sidebarMount = byId('sidebarChannelMount');
+      if (sidebarMount) sidebarMount.appendChild(zone);
     }
     const tools = document.querySelector('.media-attach-tools');
     if (tools && !byId('matrixMediaCameraButton')) {
@@ -81,6 +83,7 @@
       list.insertAdjacentElement('afterend', progress);
     }
     const composer = byId('mediaComposer');
+    if (composer && feed && composer.parentElement !== feed) feed.appendChild(composer);
     if (composer) {
       composer.classList.toggle('hidden', !canManageChannels());
       composer.setAttribute('aria-label', 'أدوات نشر منشورات MATRIX');
@@ -212,6 +215,7 @@
     if (suppressChannelClick) { suppressChannelClick = false; return; }
     selectedChannelId = card.dataset.mediaChannel;
     window.matrixSelectedMediaChannelId = selectedChannelId;
+    if (typeof activeGroup !== 'undefined' && activeGroup && typeof openMediaHome === 'function') openMediaHome();
     try { localStorage.setItem('matrix-selected-media-channel', selectedChannelId); } catch (_) {}
     renderChannelCards();
     fetchMediaFeed();
