@@ -236,6 +236,33 @@
 .media-composer{scroll-margin-top:14px}.media-composer-title{gap:12px}.media-composer-title strong{font-size:1rem}
 @media(max-width:760px){.matrix-social-nav{height:58px;gap:7px;padding:6px 9px}.matrix-social-nav button{padding:6px 9px;grid-template-columns:27px 1fr;column-gap:7px}.matrix-social-nav button>span{width:27px;height:27px}.matrix-social-nav button strong{font-size:.72rem}.matrix-social-nav button small{font-size:.61rem}.media-create-fab{right:14px;bottom:calc(16px + env(safe-area-inset-bottom));min-height:48px;padding:12px 16px}.media-post-list{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.media-post{padding:10px;gap:9px;border-radius:14px}.media-post-top{align-items:flex-start;flex-wrap:wrap;gap:6px}.media-author-avatar{width:30px;height:30px;border-radius:10px}.media-author-meta strong{font-size:.69rem}.media-author-meta small{font-size:.58rem}.media-tag{font-size:.56rem;padding:4px 6px}.media-post h2{font-size:.83rem}.media-post-body{font-size:.73rem;line-height:1.65;display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden}.media-post-attachments img,.media-post-attachments video{max-height:190px;object-fit:cover}.media-post-actions{gap:4px}.media-post-actions button,.media-admin-actions button{font-size:.61rem;padding:6px 7px}.media-comments{font-size:.68rem}.media-comment-form input{font-size:16px}.media-channel-card{flex-basis:145px}}
 @media(max-width:370px){.media-post-list{grid-template-columns:1fr}.media-post-body{display:block}}
+
+/* Persistent Social/Media switcher and visible group shortcuts */
+.matrix-social-nav{height:62px;flex:none;display:flex;align-items:center;justify-content:center;gap:10px;padding:7px 14px;border-bottom:1px solid var(--line);background:rgba(15,15,19,.97);z-index:5}
+.matrix-social-nav button{min-width:0;flex:1;max-width:260px;display:grid;grid-template-columns:30px 1fr;grid-template-rows:auto auto;align-items:center;column-gap:9px;text-align:left;padding:7px 12px;border:1px solid #343039;border-radius:13px;background:#17171c;color:#bdb9c1}
+.matrix-social-nav button>span{grid-row:span 2;width:30px;height:30px;display:grid;place-items:center;border-radius:10px;background:#2b171d;color:#ff9aa1;font-size:1.1rem}
+.matrix-social-nav button strong{font-size:.78rem;line-height:1.25}.matrix-social-nav button small{font-size:.64rem;color:#9e9ba4}
+.matrix-social-nav button.active{border-color:#9b3a45;background:linear-gradient(110deg,#38151d,#1c171c);color:#fff;box-shadow:0 0 0 1px #e5091418}
+.matrix-group-quicknav{height:57px;flex:none;display:flex;align-items:center;gap:8px;overflow-x:auto;overflow-y:hidden;padding:7px 12px;border-bottom:1px solid #ffffff12;background:#101014;scrollbar-width:thin;overscroll-behavior-x:contain}
+.matrix-group-quicknav button{flex:none;max-width:190px;display:flex;align-items:center;gap:7px;padding:7px 11px;border:1px solid #343039;border-radius:999px;background:#19181e;color:#e7e4e8;font-size:.72rem;white-space:nowrap}
+.matrix-group-quicknav button span:first-child{width:23px;height:23px;display:grid;place-items:center;border-radius:50%;background:#401821;color:#ffabb1}
+.matrix-group-quicknav button.active{border-color:#a33b48;background:#35151d;color:#fff}
+.matrix-group-quicknav .quicknav-loading{color:#aaa;font-size:.72rem;padding:0 8px}
+.media-create-fab{position:fixed;z-index:30;right:clamp(14px,3vw,30px);bottom:calc(20px + env(safe-area-inset-bottom));display:flex;align-items:center;gap:8px;padding:13px 18px;border:1px solid #ff6874;border-radius:999px;background:linear-gradient(135deg,#f01828,#a90c19);color:#fff;font-size:.85rem;font-weight:900;box-shadow:0 12px 34px #0009,0 0 0 5px #e509141c}
+.media-create-fab.hidden{display:none!important}.media-create-fab:active{transform:scale(.97)}
+@media(max-width:760px){
+ .matrix-social-nav{height:58px;gap:7px;padding:6px 9px}
+ .matrix-social-nav button{padding:6px 9px;grid-template-columns:27px 1fr;column-gap:7px}
+ .matrix-social-nav button>span{width:27px;height:27px}
+ .matrix-social-nav button strong{font-size:.72rem}.matrix-social-nav button small{font-size:.61rem}
+ .matrix-group-quicknav{height:53px;padding:6px 9px;gap:6px}
+ .matrix-group-quicknav button{font-size:.68rem;padding:6px 9px;max-width:155px}
+ .media-create-fab{right:14px;bottom:calc(16px + env(safe-area-inset-bottom));min-height:48px;padding:12px 16px}
+ .media-post-list{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+ .media-post{padding:10px;gap:9px;border-radius:14px}
+ .media-post h2{font-size:.83rem}.media-post-body{font-size:.73rem;line-height:1.65}
+}
+@media(max-width:370px){.media-post-list{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -257,6 +284,7 @@
   <button type="button" data-social-tab="posts" class="active"><span>▣</span><strong>MATRIX MEDIA</strong><small>المنشورات</small></button>
   <button type="button" data-social-tab="chat"><span>☏</span><strong>MATRIX SOCIAL</strong><small>المحادثات</small></button>
  </nav>
+ <div class="matrix-group-quicknav" id="matrixGroupQuickNav" aria-label="المجموعات والمحادثات"><span class="quicknav-loading">جارٍ تحميل المجموعات…</span></div>
  <section class="welcome media-home" id="welcomePanel">
   <div class="media-feed">
    <div class="media-feed-head"><div><span class="media-kicker">MATRIX COMMUNITY</span><h1>MATRIX MEDIA</h1><p>كل جديد ومهم في مكان واحد — إعلانات، أخبار، ومشاركات مجتمع MATRIX.</p></div><div class="media-live">● LIVE COMMUNITY</div></div>
@@ -427,7 +455,7 @@ async function deleteMediaPost(id){
 function setSocialTab(name){document.querySelectorAll('[data-social-tab]').forEach(b=>b.classList.toggle('active',b.dataset.socialTab===name));}
 function openMediaHome(){
  closeDrawer();activeGroup=null;$('chatPanel').classList.remove('show');$('welcomePanel').classList.remove('hidden');$('app').classList.remove('chat-open');
- $('roomTitle').textContent='MATRIX MEDIA';$('roomSubtitle').textContent='Posts, announcements & important updates';setSocialTab('posts');fetchMediaFeed();
+ $('roomTitle').textContent='MATRIX MEDIA';$('roomSubtitle').textContent='Posts, announcements & important updates';renderGroups();setSocialTab('posts');fetchMediaFeed();
 }
 
 async function boot(){
@@ -491,6 +519,7 @@ function renderGroups(){
  $('groupList').querySelectorAll('[data-id]').forEach(b=>b.onclick=()=>openGroup(b.dataset.id));
  $('groupList').querySelectorAll('[data-edit-group]').forEach(b=>b.onclick=e=>{e.stopPropagation();editSocialGroup(b.dataset.editGroup);});
  $('groupList').querySelectorAll('[data-delete-group]').forEach(b=>b.onclick=e=>{e.stopPropagation();deleteSocialGroup(b.dataset.deleteGroup);});
+ const quick=$('matrixGroupQuickNav');if(quick){quick.innerHTML=groups.length?groups.map(g=>'<button type="button" data-quick-group="'+g.id+'" class="'+(activeGroup?.id===g.id?'active':'')+'"><span>'+(g.slug==='general'?'●':g.group_kind==='announcements'?'📢':g.group_kind==='study'?'📚':'💬')+'</span><strong>'+escapeHtml(groupDisplayName(g))+'</strong></button>').join(''):'<span class="quicknav-loading">لا توجد مجموعات متاحة حاليًا</span>';quick.querySelectorAll('[data-quick-group]').forEach(b=>b.onclick=()=>openGroup(b.dataset.quickGroup));}
 }
 function openDrawer(){if(!window.matchMedia('(max-width:760px)').matches)return;$('app').classList.add('drawer-open');$('drawerBackdrop').classList.remove('hidden');}
 function closeDrawer(){$('app').classList.remove('drawer-open');$('drawerBackdrop').classList.add('hidden');}
@@ -501,7 +530,7 @@ async function openGroup(id){
  clearSocialReply();closeDrawer();activeGroup=groups.find(g=>g.id===id);if(!activeGroup)return;
  selectedMessageIds.clear();messageSelectionMode=false;$('chatOptionsMenu')?.classList.add('hidden');renderGroups();
  $('app').classList.add('chat-open');$('welcomePanel').classList.add('hidden');$('chatPanel').classList.add('show');
- $('roomTitle').textContent=groupDisplayName(activeGroup);$('roomSubtitle').textContent=activeGroup.description;
+ $('roomTitle').textContent=groupDisplayName(activeGroup);$('roomSubtitle').textContent=activeGroup.description;renderGroups();
  const wall=['#09090b','#111827','#1b1420','#17201c'];$('messages').style.backgroundColor=localStorage.getItem('matrix-social-wallpaper-'+activeGroup.id)||wall[0];
  const muted=localStorage.getItem('matrix-social-muted-'+activeGroup.id)==='on';$('notificationsButton').textContent=muted?'Unmute notifications':'Mute notifications';
  let joined=true;
