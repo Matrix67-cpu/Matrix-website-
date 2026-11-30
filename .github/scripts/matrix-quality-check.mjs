@@ -163,6 +163,17 @@ const indexHtml = files["index.html"];
 requireText(indexHtml.includes("file.size>50*1024*1024"), "Resource uploads must enforce the 50 MB client-side limit");
 requireText(indexHtml.includes("studentCapIcon") && indexHtml.includes("adminLaptopIcon") && indexHtml.includes("menu-login-icon"), "Role-aware student/admin account icons are missing");
 requireText(!indexHtml.includes("</details></button>"), "Invalid nested menu closing tag detected");
+requireText(indexHtml.includes('role="navigation" aria-label="قائمة MATRIX الجانبية"'), "MATRIX side drawer must expose a labeled navigation landmark");
+const socialHtml = files["social.html"];
+for (const label of [
+  'id="channelsSideLabel">القنوات</div>',
+  'placeholder="اكتب منشورًا... (اضغط Enter للنشر)"',
+  'placeholder="اكتب رسالة... (اضغط Enter للإرسال)"',
+  'data-chat-action="leave" class="danger">مغادرة المجموعة',
+  'id="claimUsernameButton">حفظ اسم المستخدم</button>',
+]) {
+  requireText(socialHtml.includes(label), `MATRIX Social Arabic UI label is missing: ${label}`);
+}
 
 const supabaseConfig = files["supabase/config.toml"];
 for (const [name, expected] of [["matrix-admin-students", "true"], ["matrix-admin-members", "true"], ["matrix-assistant", "true"], ["matrix-username-login", "false"]]) {
