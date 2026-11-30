@@ -1,3 +1,4 @@
+// Production deploys are triggered automatically by pushes to main via GitHub Actions.
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "shiny-truth-4b38",
