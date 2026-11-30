@@ -5,6 +5,37 @@ let adminRows=[],receiptChannel=null,holdTimer=null;
 const style=document.createElement('style');
 style.textContent='.dm-admin-row{display:flex;align-items:center;gap:7px;margin:3px 4px;padding:6px 7px;border:1px solid #ffffff12;border-radius:11px;background:#ffffff04}.dm-admin-row .dm-item{flex:1;min-width:0;border:0;padding:5px;background:transparent}.dm-admin-row .avatar{background-position:center;background-size:cover}.dm-admin-menu{position:relative}.dm-admin-menu>button{width:30px;height:30px;border:1px solid #ffffff20;border-radius:9px;background:#ffffff08;color:#eee;font-size:1.2rem}.dm-admin-menu-pop{position:absolute;z-index:140;right:0;top:34px;min-width:170px;padding:6px;border:1px solid #ffffff24;border-radius:12px;background:#1a1a20;box-shadow:0 12px 35px #0009}.dm-admin-menu-pop button{display:block;width:100%;padding:9px;border:0;border-radius:8px;background:transparent;color:#eee;text-align:right;font-size:.78rem}.matrix-enhance-overlay{position:fixed;inset:0;z-index:12000;display:grid;place-items:center;padding:16px;background:#000b;backdrop-filter:blur(10px)}.matrix-enhance-overlay.hidden{display:none!important}.matrix-enhance-card{width:min(480px,100%);max-height:78dvh;display:flex;flex-direction:column;overflow:hidden;border:1px solid #ffffff25;border-radius:20px;background:#15151b}.matrix-enhance-head{display:flex;align-items:center;justify-content:space-between;padding:16px 18px;border-bottom:1px solid #ffffff15}.matrix-enhance-head h3{margin:0;font-size:1rem}.matrix-enhance-head button{width:32px;height:32px;border:0;border-radius:9px;background:#ffffff12;color:#fff;font-size:1.2rem}.matrix-enhance-search{margin:13px 15px 8px;padding:11px 13px;border:1px solid #44444d;border-radius:11px;background:#09090d;color:#fff}.matrix-enhance-results,.matrix-read-info{min-height:80px;overflow:auto;padding:0 12px 14px}.matrix-enhance-result,.matrix-reader{display:flex;align-items:center;gap:10px;padding:10px;border-bottom:1px solid #ffffff10}.matrix-enhance-result>span:nth-child(2),.matrix-reader-copy{flex:1;min-width:0}.matrix-enhance-result small,.matrix-reader-copy small{display:block;color:#aaa;font-size:.7rem}.matrix-enhance-result button{width:34px;height:34px;border:1px solid #2f8051;border-radius:10px;background:#123322;color:#9af0b7;font-size:1.2rem}.matrix-enhance-results [data-msg-action]{display:block;width:100%;padding:11px;border:0;border-bottom:1px solid #ffffff12;background:transparent;color:#eee;text-align:right;font:inherit;font-size:.82rem}.matrix-enhance-results [data-msg-action]:hover{background:#ffffff10}.matrix-enhance-empty{padding:18px 10px;text-align:center;color:#aaa;font-size:.8rem}.matrix-read-status{margin:3px;text-align:right;color:#999;font-size:.67rem}.matrix-read-status.read{color:#53b9ff}.matrix-reader-avatar{width:34px;height:34px;display:grid;place-items:center;border-radius:50%;background:#4b1720;border:1px solid #8c3541;font-weight:800}.member-state .last-seen{color:#aaa;font-size:.62rem}';
 document.head.appendChild(style);
+const memberActionModal=overlay('matrixMemberActions','إدارة العضو','<div id="matrixMemberActionList" class="matrix-enhance-results"></div>');
+let memberActionTarget=null;
+window.openMatrixMemberActions=function(id){
+ if(!isModerator||!id||id===user?.id)return;
+ const member=directoryCache.find(x=>x.user_id===id);if(!member)return;
+ memberActionTarget=id;
+ const restriction=member.restriction||{};
+ const banned=!!restriction.banned_until&&(restriction.banned_until==='infinity'||new Date(restriction.banned_until)>new Date());
+ const ownerUser=user.id===ownerId;
+ const actions=['<button data-member-action="message">✉ مراسلة العضو</button>'];
+ if(ownerUser&&member.member_role!=='owner')actions.push('<button data-member-action="role">'+(member.member_role==='admin'?'إزالة صلاحية الأدمن':'تعيين كأدمن')+'</button>');
+ if(banned)actions.push('<button data-member-action="unban">✓ إلغاء الحظر</button>');
+ else actions.push('<button data-member-action="ban60">⛔ حظر لمدة ساعة</button><button data-member-action="ban1440">⛔ حظر لمدة 24 ساعة</button>');
+ $('matrixMemberActionList').innerHTML=actions.join('');
+ memberActionModal.classList.remove('hidden');
+};
+memberActionModal.addEventListener('click',async e=>{
+ const b=e.target.closest('[data-member-action]');if(!b)return;
+ const id=memberActionTarget,member=directoryCache.find(x=>x.user_id===id);if(!id||!member)return;
+ const action=b.dataset.memberAction;memberActionModal.classList.add('hidden');
+ if(action==='message'){startDirectoryDM(id,member.username||'عضو');return;}
+ if(action==='role'){manageMemberRole(id,member.username||'عضو',member.member_role);return;}
+ if(action==='unban'){const {data,error}=await sbClient.rpc('matrix_social_clear_restriction',{p_user_id:id,p_action:'ban'});if(error||!data){toast(error?.message||'تعذر إلغاء الحظر.');return;}toast('تم إلغاء الحظر.');await loadMembers();return;}
+ if(action==='ban60'||action==='ban1440'){
+  const minutes=action==='ban60'?60:1440;
+  const {data,error}=await sbClient.rpc('matrix_social_moderate_minutes',{p_user_id:id,p_minutes:minutes,p_reason:'إجراء إدارة MATRIX Social',p_action:'ban'});
+  if(error||!data){toast(error?.message||'تعذر تطبيق الحظر.');return;}
+  toast(minutes===60?'تم حظر العضو لمدة ساعة.':'تم حظر العضو لمدة 24 ساعة.');await loadMembers();
+ }
+});
+
 function overlay(id,title,body){let e=document.getElementById(id);if(e)return e;e=document.createElement('div');e.id=id;e.className='matrix-enhance-overlay hidden';e.innerHTML='<section class="matrix-enhance-card"><header class="matrix-enhance-head"><h3>'+title+'</h3><button type="button" data-enhance-close>×</button></header>'+body+'</section>';e.onclick=x=>{if(x.target===e||x.target.closest('[data-enhance-close]'))e.classList.add('hidden');};document.body.appendChild(e);return e;}
 const adminModal=overlay('matrixAdminPicker','إضافة أدمن جديد','<input id="matrixAdminSearch" class="matrix-enhance-search" type="search" placeholder="اكتب اسم المستخدم حرفًا حرفًا..."><div id="matrixAdminResults" class="matrix-enhance-results"></div>');
 const readerModal=overlay('matrixReadInfo','معلومات الرسالة','<div id="matrixReadInfoBody" class="matrix-read-info"></div>');
