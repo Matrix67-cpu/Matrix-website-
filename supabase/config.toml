@@ -3,6 +3,9 @@ project_id = "zlsmtkesrwwibhgmmmta"
 [functions.matrix-admin-students]
 verify_jwt = true
 
+[functions.matrix-admin-members]
+verify_jwt = true
+
 [functions.matrix-assistant]
 verify_jwt = true
 
