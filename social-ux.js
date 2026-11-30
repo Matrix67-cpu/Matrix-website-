@@ -206,7 +206,7 @@
       try { history.replaceState({...history.state,matrixSocialView:'posts'},'',''+location.pathname+location.search); } catch (_) {}
     }
   });
-  $('roomBackButton')?.addEventListener('click', event => {
+  $('roomBackButton').onclick = event => {
     event.preventDefault();
     if ($('chatPanel')?.classList.contains('show')) {
       if (socialNav === 'chat' && location.hash === '#chat') history.back();
@@ -214,7 +214,7 @@
     } else {
       location.href = './index.html';
     }
-  });
+  };
   $('homeButton')?.addEventListener('click', () => { location.href = './index.html'; });
   $('mobileMenuButton')?.addEventListener('click', () => {
     $('app')?.classList.toggle('drawer-open');
