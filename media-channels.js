@@ -488,6 +488,8 @@
     if (!root || !user) return;
     if (feedBusy) { feedRefreshPending = true; return; }
     feedBusy = true;
+    // Show the admin editor immediately; never make it wait for posts to finish loading.
+    byId('mediaComposer')?.classList.toggle('hidden', !canManageChannels());
     try {
       if (!channelRows.length) await loadMediaChannels();
       if (!selectedChannelId) selectedChannelId = channelRows.find((channel) => channel.is_primary)?.id || PRIMARY_CHANNEL_ID;
@@ -757,7 +759,10 @@
   // Channel/feed loading is secondary: it must never block login or the group directory.
   startSocial = async function(...args) {
     loadMediaChannels(true).catch((error) => console.warn('MATRIX channels will retry after login:', error));
-    return originalStartSocial.apply(this, args);
+    const result = await originalStartSocial.apply(this, args);
+    // Re-apply the admin composer permission after the role check completes.
+    byId('mediaComposer')?.classList.toggle('hidden', !canManageChannels());
+    return result;
   };
   loadGroups = async function() {
     // Paint groups first. Channel loading runs independently and cannot leave the
