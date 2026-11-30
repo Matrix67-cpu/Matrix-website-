@@ -1,5 +1,5 @@
 import { existsSync, readFileSync, writeFileSync, rmSync } from 'node:fs';
-import { resolve, dirname, isDirectory } from 'node:path';
+import { resolve, dirname } from 'node:path';
 import { tmpdir } from 'node:os';
 import { spawnSync } from 'node:child_process';
 
@@ -32,7 +32,6 @@ function checkReference(reference, fromFile) {
   if (!existsSync(target)) fail(`Broken local asset reference in ${fromFile}: ${reference}`);
 }
 
-// Required application shell and its supporting files.
 const required = [
   'index.html', 'social.html', 'config.js', 'sw.js',
   'manifest.webmanifest', 'social-enhancements.js', 'media-channels.js',
@@ -40,13 +39,11 @@ const required = [
 ];
 for (const file of required) if (!exists(file)) fail(`Missing required application file: ${file}`);
 
-// Internal operational documentation and build configuration must not be public assets.
 const ignore = read('.assetsignore');
 for (const file of ['MATRIX-FINAL-README.txt', 'README-GOOGLE-ONLY.txt', '.github/**', 'database/**', 'supabase/**', 'wrangler.jsonc']) {
   if (!ignore.includes(file)) fail(`.assetsignore must exclude ${file}`);
 }
 
-// Never allow private backend credentials into browser-delivered source.
 const publicFiles = ['index.html', 'social.html', 'config.js', 'sw.js', 'social-enhancements.js', 'media-channels.js'];
 const secretPatterns = [
   /SUPABASE_SERVICE_ROLE/i,
@@ -64,7 +61,6 @@ for (const file of publicFiles) {
   }
 }
 
-// Check every local script/link/image reference in the primary pages.
 for (const file of ['index.html', 'social.html']) {
   const html = read(file);
   const tags = html.match(/<(?:script|link|img|source|video|audio)\b[^>]*>/gi) || [];
@@ -73,7 +69,6 @@ for (const file of ['index.html', 'social.html']) {
     if (attr) checkReference(attr[2].trim(), file);
   }
 
-  // Parse-check inline JavaScript using the same Node runtime used by Workers Builds.
   const blocks = html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi);
   let blockIndex = 0;
   for (const block of blocks) {
@@ -96,7 +91,6 @@ for (const file of ['index.html', 'social.html']) {
   }
 }
 
-// Parse-check standalone JavaScript files without executing browser code.
 for (const file of ['config.js', 'sw.js', 'social-enhancements.js', 'media-channels.js']) {
   if (!exists(file)) continue;
   const result = spawnSync(process.execPath, ['--check', resolve(root, file)], { encoding: 'utf8' });
@@ -104,7 +98,6 @@ for (const file of ['config.js', 'sw.js', 'social-enhancements.js', 'media-chann
   if (result.status !== 0) fail(`JavaScript syntax error in ${file}:\n${result.stderr || result.stdout || 'node --check failed'}`);
 }
 
-// Verify the PWA manifest and every pre-cached app-shell asset.
 try { JSON.parse(read('manifest.webmanifest')); }
 catch (error) { fail(`Invalid manifest.webmanifest: ${error.message}`); }
 const serviceWorker = read('sw.js');
