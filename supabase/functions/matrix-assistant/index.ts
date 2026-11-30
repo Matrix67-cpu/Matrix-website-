@@ -55,7 +55,9 @@ Deno.serve(async(req:Request)=>{
   const url=Deno.env.get("SUPABASE_URL");if(!url)return json({error:"خدمة المساعد غير مهيأة حاليًا."},500);
   const db=createClient(url,readPublishableKey(),{global:{headers:{Authorization:"Bearer "+token}},auth:{autoRefreshToken:false,persistSession:false}});
   const {data:authData,error:authError}=await db.auth.getUser(token);const user=authData?.user;if(authError||!user)return json({error:"انتهت جلسة الدخول. سجّل الدخول مرة أخرى."},401);
-  const {data:profile,error:profileError}=await db.from("profiles").select("role").eq("id",user.id).maybeSingle();if(profileError)throw profileError;if(profile?.role!=="student")return json({error:"المساعد متاح لحسابات الطلاب فقط."},403);
+  const {data:presence,error:presenceError}=await db.rpc("matrix_member_presence");
+  if(presenceError||!presence||presence.profile_missing||presence.banned||presence.force_logout)return json({error:"الحساب غير نشط أو انتهت جلسته. سجّل الدخول مرة أخرى."},403);
+  const {data:profile,error:profileError}=await db.from("profiles").select("role").eq("id",user.id).maybeSingle();if(profileError)throw profileError;if(profile?.role!=="student"||presence.role!=="student")return json({error:"المساعد متاح لحسابات الطلاب فقط."},403);
   const payload=await req.json().catch(()=>({}));const action=typeof payload.action==="string"?payload.action:"";const message=typeof payload.message==="string"?payload.message.trim():"";const threadId=typeof payload.thread_id==="string"?payload.thread_id:null;
   if(action==="clear_history"){
    const {data:clearedCount,error:clearError}=await db.rpc("matrix_student_clear_history");
