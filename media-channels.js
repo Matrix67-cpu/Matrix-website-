@@ -673,12 +673,8 @@
       );
       renderGroups();
       byId('mediaComposer')?.classList.toggle('hidden', !canManageChannels());
-      // Open General Message as soon as the directory is ready so the chat composer
-      // is available without waiting for the media feed or direct-message requests.
-      if (typeof activeGroup !== 'undefined' && !activeGroup) {
-        const general = groups.find((group) => group.slug === 'general' || group.name === 'General Chat');
-        if (general && typeof openGroup === 'function') await openGroup(general.id);
-      }
+      // Keep the landing view on the community directory. A conversation (and its
+      // message composer) opens only after the user chooses a group or direct message.
       await Promise.allSettled([loadDMs(), fetchChannelFeed()]);
     } catch (error) {
       console.error('MATRIX group directory failed:', error);
