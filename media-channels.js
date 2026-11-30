@@ -181,32 +181,68 @@
     const label = byId('matrixPostChannelLabel');
     if (label) label.textContent = 'النشر في: ' + (selectedChannel()?.name || 'MATRIX Channel');
   }
+  const PRIMARY_CHANNEL_FALLBACK = {
+    id: PRIMARY_CHANNEL_ID,
+    slug: 'matrix-channel',
+    name: 'MATRIX Channel',
+    description: 'القناة الرئيسية الرسمية لمحتوى MATRIX وإعلاناته وموارده.',
+    image_path: null,
+    is_primary: true,
+    created_at: '2026-11-30T11:27:24.686Z',
+    signed_image: null
+  };
   async function loadMediaChannels(force = false) {
     if (!user || !sbClient) return [];
     if (channelLoadPromise && !force) return channelLoadPromise;
     channelLoadPromise = (async () => {
       mountChannelUI();
-      const { data, error } = await sbClient.from('matrix_media_channels').select('id,slug,name,description,image_path,is_primary,created_at').is('archived_at', null).order('is_primary', { ascending: false }).order('created_at', { ascending: true });
-      if (error) {
-        const strip = byId('matrixMediaChannelStrip');
-        if (strip) strip.innerHTML = '<div class="media-channel-empty">تعذر تحميل القنوات. ' + esc(error.message) + '</div><button type="button" id="matrixRetryChannels" class="tool-btn">إعادة المحاولة</button>';
-        byId('matrixRetryChannels')?.addEventListener('click', () => loadMediaChannels(true));
-        channelLoadPromise = null;
-        return [];
+      try {
+        const query = sbClient.from('matrix_media_channels')
+          .select('id,slug,name,description,image_path,is_primary,created_at')
+          .is('archived_at', null)
+          .order('is_primary', { ascending: false })
+          .order('created_at', { ascending: true });
+        const result = await Promise.race([
+          query,
+          new Promise((resolve) => setTimeout(() => resolve({ data: null, error: new Error('timeout') }), 6500))
+        ]);
+        if (result.error || !Array.isArray(result.data)) throw (result.error || new Error('تعذر تحميل القنوات.'));
+        channelRows = await Promise.all((result.data || []).map(async (channel) => {
+          if (!channel.image_path) return { ...channel, signed_image: null };
+          try {
+            const signedResult = await Promise.race([
+              sbClient.storage.from('matrix-social-files').createSignedUrl(channel.image_path, 3600),
+              new Promise((resolve) => setTimeout(() => resolve({ data: null, error: new Error('timeout') }), 3500))
+            ]);
+            return { ...channel, signed_image: signedResult.error ? null : signedResult.data?.signedUrl || null };
+          } catch (_) {
+            return { ...channel, signed_image: null };
+          }
+        }));
+        if (!channelRows.length) channelRows = [{ ...PRIMARY_CHANNEL_FALLBACK }];
+      } catch (error) {
+        console.warn('MATRIX primary channel is using its safe local fallback:', error);
+        // The verified primary channel stays visible even during a slow database response.
+        channelRows = [{ ...PRIMARY_CHANNEL_FALLBACK }];
       }
-      channelRows = await Promise.all((data || []).map(async (channel) => {
-        if (!channel.image_path) return { ...channel, signed_image: null };
-        const { data: signed, error: signedError } = await sbClient.storage.from('matrix-social-files').createSignedUrl(channel.image_path, 3600);
-        return { ...channel, signed_image: signedError ? null : signed?.signedUrl || null };
-      }));
       const saved = (() => { try { return localStorage.getItem('matrix-selected-media-channel'); } catch (_) { return null; } })();
       const requested = selectedChannelId || saved || PRIMARY_CHANNEL_ID;
-      selectedChannelId = channelRows.some((channel) => channel.id === requested) ? requested : (channelRows.find((channel) => channel.is_primary)?.id || PRIMARY_CHANNEL_ID);
+      selectedChannelId = channelRows.some((channel) => channel.id === requested)
+        ? requested
+        : (channelRows.find((channel) => channel.is_primary)?.id || PRIMARY_CHANNEL_ID);
       window.matrixSelectedMediaChannelId = selectedChannelId;
       renderChannelCards();
       channelLoadPromise = null;
       return channelRows;
-    })();
+    })().catch((error) => {
+      console.error('MATRIX channel directory failed:', error);
+      channelRows = [{ ...PRIMARY_CHANNEL_FALLBACK }];
+      selectedChannelId = PRIMARY_CHANNEL_ID;
+      window.matrixSelectedMediaChannelId = selectedChannelId;
+      renderChannelCards();
+      channelLoadPromise = null;
+      return channelRows;
+    });
     return channelLoadPromise;
   }
   function onChannelStripClick(event) {
@@ -457,11 +493,17 @@
       if (!selectedChannelId) selectedChannelId = channelRows.find((channel) => channel.is_primary)?.id || PRIMARY_CHANNEL_ID;
       window.matrixSelectedMediaChannelId = selectedChannelId;
       root.innerHTML = '<div class="media-empty">جارٍ تحميل منشورات القناة…</div>';
-      const { data: posts, error } = await sbClient.from('matrix_social_posts')
+      const postsQuery = sbClient.from('matrix_social_posts')
         .select('id,channel_id,author_id,title,body,post_kind,is_pinned,created_at')
         .eq('channel_id', selectedChannelId).is('deleted_at', null)
         .order('is_pinned', { ascending: false }).order('created_at', { ascending: false }).limit(50);
-      if (error) throw error;
+      const postsResult = await Promise.race([
+        postsQuery,
+        new Promise((resolve) => setTimeout(() => resolve({ data: null, error: new Error('timeout') }), 8000))
+      ]);
+      const { data: posts, error } = postsResult;
+      if (error || !Array.isArray(posts)) throw (error || new Error('تعذر تحميل منشورات القناة.'));
+
       mediaPostsCache = posts || [];
       byId('mediaComposer')?.classList.toggle('hidden', !canManageChannels());
       byId('publishMediaPost')?.toggleAttribute('aria-disabled', !canManageChannels());
@@ -672,10 +714,17 @@
         result = await withTimeout(sbClient.rpc('matrix_social_list_groups'), 4000);
       }
       if (result.error || !Array.isArray(result.data)) throw (result.error || new Error('تعذر تحديث دليل المجموعات.'));
-      groups = result.data.slice().sort((a, b) =>
-        (a.slug === 'general' ? -1 : b.slug === 'general' ? 1 : 0) ||
-        new Date(a.created_at || 0) - new Date(b.created_at || 0)
-      );
+      // Keep the sidebar limited to the four agreed core rooms.
+      // Legacy rooms remain in the database with their messages untouched.
+      const coreOrder = ['general', 'study-rooms', 'questions', 'announcements'];
+      groups = result.data
+        .filter((group) => coreOrder.includes(group.slug))
+        .sort((a, b) => coreOrder.indexOf(a.slug) - coreOrder.indexOf(b.slug));
+      // If the live directory is briefly incomplete, preserve the four local entries.
+      if (groups.length !== coreOrder.length && Array.isArray(window.MATRIX_GROUP_FALLBACK)) {
+        const bySlug = new Map(groups.map((group) => [group.slug, group]));
+        groups = window.MATRIX_GROUP_FALLBACK.map((fallback) => bySlug.get(fallback.slug) || fallback);
+      }
       renderGroups();
       root.dataset.directoryMode = 'live';
     } catch (error) {
