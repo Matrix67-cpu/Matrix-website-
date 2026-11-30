@@ -1361,16 +1361,18 @@ https://...
       catch(error){console.warn('تعذر تحميل إعدادات التواصل:',error);syncMatrixCategoryMaps();renderHomeCategoryCards();renderCategoryCards();renderCategoryOptions();renderContactSettings();}
     }
     function normalizeWhatsappPhone(value){return String(value||'').replace(/[^0-9]/g,'').replace(/^0/,'20');}
+    function getWhatsappPhones(){const rows=Array.isArray(siteSettings.phones)?siteSettings.phones:[];if(rows.length)return rows;const legacy=siteSettings.phone||'01069550974';return legacy?[{name:siteSettings.suggestionName||'Dragon',phone:legacy}]:[];}
     function renderContactSettings(){
       const ownerPhone=String(siteSettings.ownerPhone||'01000194770').replace(/[^0-9+]/g,'');
       const ownerUrl='tel:'+ownerPhone;
       const ownerLink=document.getElementById('contactOwnerLink');const ownerName=document.getElementById('contactOwnerName');
       [ownerLink,ownerName].forEach(link=>{if(link){link.href=ownerUrl;link.removeAttribute('target');link.removeAttribute('rel');}});
       const ownerInput=document.getElementById('settingsOwnerPhone');if(ownerInput)ownerInput.value=siteSettings.ownerPhone||'01000194770';
-      const suggestionInput=document.getElementById('settingsPhone');if(suggestionInput)suggestionInput.value=siteSettings.phone||'01069550974';
+      const phoneBox=document.getElementById('publicWhatsappPhones');
+      if(phoneBox){const phones=getWhatsappPhones().filter(item=>item.name&&String(item.phone||'').replace(/\D/g,'').length>=10);phoneBox.innerHTML=phones.map(item=>{const normalized=normalizeWhatsappPhone(item.phone);const display=String(item.phone).trim();return '<a class="menu-whatsapp-contact" href="https://wa.me/'+safeText(normalized)+'" target="_blank" rel="noopener noreferrer"><span><strong>'+safeText(item.name)+'</strong><small dir="ltr">'+safeText(display)+'</small></span><span aria-hidden="true">◉</span></a>';}).join('')||'<span class="menu-empty">لا توجد أرقام مضافة حاليًا</span>';}
       const groupBox=document.getElementById('publicWhatsappGroups');
-      if(groupBox){const groups=(siteSettings.groups||[]).filter(g=>g.name&&/^https:\/\//i.test(g.url||''));groupBox.innerHTML=groups.map(g=>`<a class="menu-group-link" href="${safeText(g.url)}" target="_blank" rel="noopener noreferrer">${safeText(g.name)}</a>`).join('')||'<span class="menu-empty">لا توجد جروبات مضافة حاليًا</span>';}
-      renderWhatsappGroupEditor();
+      if(groupBox){const groups=(siteSettings.groups||[]).filter(g=>g.name&&/^https:\/\//i.test(g.url||''));groupBox.innerHTML=groups.map(g=>'<a class="menu-group-link" href="'+safeText(g.url)+'" target="_blank" rel="noopener noreferrer"><span aria-hidden="true">◉ </span>'+safeText(g.name)+'</a>').join('')||'<span class="menu-empty">لا توجد جروبات مضافة حاليًا</span>';}
+      renderWhatsappPhoneEditor();renderWhatsappGroupEditor();
     }
     function initDetachedMatrixMenu(){
       const menu=document.querySelector('.site-menu');
@@ -1451,21 +1453,31 @@ https://...
       document.getElementById('infoContent').innerHTML=html;
       showMatrixOverlay('infoOverlay');
     }
-    function openSuggestionWhatsApp(){const phone=normalizeWhatsappPhone(siteSettings.phone||'01069550974');if(!phone){alert('رقم واتساب الاقتراحات غير مضبوط.');return;}window.open('https://wa.me/'+phone,'_blank','noopener,noreferrer');closeSiteMenu();}
+    function openSuggestionWhatsApp(){const first=getWhatsappPhones().find(item=>item.name&&String(item.phone||'').replace(/\D/g,'').length>=10);const phone=normalizeWhatsappPhone(first?.phone||siteSettings.phone||'01069550974');if(!phone){alert('لا يوجد رقم واتساب مضبوط.');return;}window.open('https://wa.me/'+phone,'_blank','noopener,noreferrer');closeSiteMenu();}
+    function toggleContactEditor(button){const card=button.closest('.contact-editor-card');if(!card)return;const fields=card.querySelectorAll('input');const enable=[...fields].some(field=>field.disabled);fields.forEach(field=>field.disabled=!enable);button.textContent=enable?'✓ تم':'✎ تعديل';}
+    function renderWhatsappPhoneEditor(){
+      const box=document.getElementById('whatsappPhoneEditor');if(!box)return;
+      const rows=getWhatsappPhones();
+      box.innerHTML=rows.map((item,i)=>'<article class="contact-editor-card"><div class="contact-editor-head"><details><summary>'+safeText(item.name||'رقم واتساب جديد')+' · '+safeText(item.phone||'أدخل الرقم')+'</summary></details><div><button type="button" class="contact-edit-button" onclick="toggleContactEditor(this)">✎ تعديل</button> <button type="button" class="contact-remove-button" onclick="removeWhatsappPhoneRow('+i+')">حذف</button></div></div><div class="contact-editor-fields"><div><label class="field-label">الاسم الظاهر</label><input class="field" data-phone-name="'+i+'" value="'+safeText(item.name||'')+'" placeholder="مثال: Dragon" disabled></div><div><label class="field-label">رقم واتساب</label><input class="field" data-phone-number="'+i+'" type="tel" inputmode="tel" value="'+safeText(item.phone||'')+'" placeholder="010xxxxxxxx" disabled></div></div></article>').join('')||'<div class="empty">لم تضف أي أرقام بعد. اضغط + لإضافة رقم واتساب.</div>';
+    }
+    function addWhatsappPhoneRow(){if(!ensureAdmin())return;siteSettings.phones=getWhatsappPhones();siteSettings.phones.push({name:'',phone:''});renderWhatsappPhoneEditor();const i=siteSettings.phones.length-1;document.querySelectorAll('[data-phone-name="'+i+'"],[data-phone-number="'+i+'"]').forEach(field=>field.disabled=false);document.querySelector('[data-phone-name="'+i+'"]')?.focus();}
+    function removeWhatsappPhoneRow(index){if(!ensureAdmin())return;siteSettings.phones=getWhatsappPhones();siteSettings.phones.splice(index,1);renderWhatsappPhoneEditor();}
     function renderWhatsappGroupEditor(){
       const box=document.getElementById('whatsappGroupEditor');if(!box)return;
-      box.innerHTML=(siteSettings.groups||[]).map((g,i)=>`<div class="q-card" style="display:grid;grid-template-columns:1fr 1fr auto;gap:8px;align-items:end"><div><label class="field-label">اسم الجروب</label><input class="field" data-group-name="${i}" value="${safeText(g.name||'')}" placeholder="مثال: جروب الفرقة الرابعة"></div><div><label class="field-label">رابط دعوة واتساب</label><input class="field" data-group-url="${i}" type="url" value="${safeText(g.url||'')}" placeholder="https://chat.whatsapp.com/..."></div><button class="btn btn-ghost btn-small" onclick="removeWhatsappGroupRow(${i})">حذف</button></div>`).join('')||'<div class="empty">لم تضف أي جروبات بعد.</div>';
+      box.innerHTML=(siteSettings.groups||[]).map((g,i)=>'<article class="contact-editor-card"><div class="contact-editor-head"><details><summary>'+safeText(g.name||'جروب جديد')+'</summary></details><div><button type="button" class="contact-edit-button" onclick="toggleContactEditor(this)">✎ تعديل</button> <button type="button" class="contact-remove-button" onclick="removeWhatsappGroupRow('+i+')">حذف</button></div></div><div class="contact-editor-fields"><div><label class="field-label">اسم الجروب</label><input class="field" data-group-name="'+i+'" value="'+safeText(g.name||'')+'" placeholder="مثال: جروب الفرقة الرابعة" disabled></div><div><label class="field-label">رابط دعوة واتساب</label><input class="field" data-group-url="'+i+'" type="url" value="'+safeText(g.url||'')+'" placeholder="https://chat.whatsapp.com/..." disabled></div></div></article>').join('')||'<div class="empty">لم تضف أي جروبات بعد.</div>';
     }
-    function addWhatsappGroupRow(){if(!ensureAdmin())return;siteSettings.groups=siteSettings.groups||[];siteSettings.groups.push({name:'',url:''});renderWhatsappGroupEditor();}
+    function addWhatsappGroupRow(){if(!ensureAdmin())return;siteSettings.groups=siteSettings.groups||[];siteSettings.groups.push({name:'',url:''});renderWhatsappGroupEditor();const i=siteSettings.groups.length-1;document.querySelectorAll('[data-group-name="'+i+'"],[data-group-url="'+i+'"]').forEach(field=>field.disabled=false);document.querySelector('[data-group-name="'+i+'"]')?.focus();}
     function removeWhatsappGroupRow(index){if(!ensureAdmin())return;siteSettings.groups.splice(index,1);renderWhatsappGroupEditor();}
     async function saveContactSettings(){
       if(!ensureAdmin())return;clearMessage('contactSettingsMessage');
-      const phone=document.getElementById('settingsPhone').value.trim();
       const ownerPhone=document.getElementById('settingsOwnerPhone').value.trim();
-      if(phone.replace(/\D/g,'').length<10||ownerPhone.replace(/\D/g,'').length<10){showMessage('contactSettingsMessage','تأكد من كتابة رقم هاتف ورقم واتساب صحيحين.','error');return;}
-      const groupRows=[...document.querySelectorAll('[data-group-name]')].map(input=>{const i=Number(input.dataset.groupName);const urlInput=document.querySelector(`[data-group-url="${i}"]`);return {name:input.value.trim(),url:(urlInput?.value||'').trim()};}).filter(g=>g.name||g.url);
+      if(ownerPhone.replace(/\D/g,'').length<10){showMessage('contactSettingsMessage','تأكد من كتابة رقم «تواصل معنا» بشكل صحيح.','error');return;}
+      const phoneRows=[...document.querySelectorAll('[data-phone-name]')].map(input=>{const i=Number(input.dataset.phoneName);const number=document.querySelector('[data-phone-number="'+i+'"]')?.value.trim()||'';return {name:input.value.trim(),phone:number};}).filter(item=>item.name||item.phone);
+      if(phoneRows.some(item=>!item.name||item.phone.replace(/\D/g,'').length<10)){showMessage('contactSettingsMessage','أكمل الاسم ورقم واتساب صحيحًا لكل جهة تواصل.','error');return;}
+      const groupRows=[...document.querySelectorAll('[data-group-name]')].map(input=>{const i=Number(input.dataset.groupName);const urlInput=document.querySelector('[data-group-url="'+i+'"]');return {name:input.value.trim(),url:(urlInput?.value||'').trim()};}).filter(g=>g.name||g.url);
       if(groupRows.some(g=>!g.name||!/^https:\/\//i.test(g.url))){showMessage('contactSettingsMessage','أكمل اسم ورابط كل جروب، ويجب أن يبدأ الرابط بـ https://','error');return;}
-      try{const settings={...siteSettings,phone,ownerPhone,groups:groupRows};const {error}=await db.from('site_settings').upsert({id:true,settings},{onConflict:'id'});if(error)throw error;siteSettings=settings;renderContactSettings();showMessage('contactSettingsMessage','تم حفظ بيانات التواصل بنجاح.');}
+      if(!phoneRows.length){showMessage('contactSettingsMessage','أضف رقم واتساب واحدًا على الأقل لقسم «اقترح علينا».','error');return;}
+      try{const settings={...siteSettings,phone:phoneRows[0].phone,phones:phoneRows,ownerPhone,groups:groupRows};const {error}=await db.from('site_settings').upsert({id:true,settings},{onConflict:'id'});if(error)throw error;siteSettings=settings;renderContactSettings();showMessage('contactSettingsMessage','تم حفظ أرقام وجروبات الواتساب بنجاح.');}
       catch(error){showMessage('contactSettingsMessage','تعذر حفظ الإعدادات: '+error.message,'error');}
     }
     async function loadPublicContent(){
