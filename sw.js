@@ -1,5 +1,6 @@
-const CACHE_NAME = 'matrix-app-shell-v67';
+const CACHE_NAME = 'matrix-app-shell-v68';
 const APP_SHELL = ['./', './index.html', './manifest.webmanifest', './config.js', './social.html', './social-enhancements.js', './media-channels.js', './icons/matrix-logo.webp', './icons/matrix-icon-192.svg'];
+const APP_SHELL_PATHS = new Set(APP_SHELL.map((asset) => new URL(asset, self.location.href).pathname));
 
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(APP_SHELL)));
@@ -36,6 +37,12 @@ self.addEventListener('fetch', (event) => {
       }
       return response;
     }).catch(async () => (await caches.match(pageKey)) || (await caches.match('./index.html')) || (await caches.match('./')) || matrixReconnectPage()));
+    return;
+  }
+
+  if (APP_SHELL_PATHS.has(url.pathname)) {
+    // The shell files are pre-cached during installation; serve them offline as well.
+    event.respondWith(caches.match(request, { ignoreSearch: true }).then((cached) => cached || fetch(request)));
     return;
   }
 
