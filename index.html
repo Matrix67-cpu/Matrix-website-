@@ -1851,7 +1851,14 @@ https://...
           }
           matrixPresenceVerified=true;
         }else{
-          console.warn('تعذر التحقق المؤقت من حضور الحساب؛ سيتم الاحتفاظ بالجلسة وتعطيل صلاحيات الإدارة حتى نجاح التحقق:',presenceError);
+          // Fail closed: retain no authenticated application state when account security
+          // cannot be verified. Supabase persistence still handles normal page refreshes.
+          console.warn('رفض الجلسة احترازيًا لتعذر التحقق من أمان الحساب:',presenceError);
+          await db.auth.signOut();
+          currentUser=null;isAdmin=false;currentRole=null;matrixPresenceVerified=false;
+          stopMatrixPresenceHeartbeat();updateAccountButton();
+          if(document.getElementById('studentAuthMessage'))showMessage('studentAuthMessage','تعذر التحقق من أمان الحساب حاليًا؛ تم رفض الجلسة احترازيًا. حاول تسجيل الدخول مرة أخرى بعد لحظات.','error');
+          return false;
         }
         const {data,error}=await db.from('profiles').select('role').eq('id',user.id).maybeSingle();
         if(error)throw error;
