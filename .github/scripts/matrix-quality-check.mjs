@@ -171,22 +171,27 @@ requireText(
 );
 
 // Keep the public support flow honest and aligned with the verified manual InstaPay path.
+const supportAmountInput = indexHtml.match(/<input[^>]*id="matrixSupportCustomAmount"[^>]*>/)?.[0] ?? "";
 requireText(
-  indexHtml.includes('data-amount="50"') &&
-  indexHtml.includes('data-amount="100"') &&
-  indexHtml.includes('data-amount="200"') &&
-  indexHtml.includes('data-amount="500"') &&
-  indexHtml.includes('data-amount="1000"') &&
-  indexHtml.includes('id="matrixSupportCustomAmount"') &&
-  indexHtml.includes('min="50" max="1000"'),
-  "Support must offer the approved contribution amounts and constrain custom amounts to EGP 50–1000",
+  indexHtml.includes("const amounts=[[30,'0.55'],[35,'0.64'],[50,'0.92'],[100,'1.84'],[200,'3.68'],[500,'9.19'],[1000,'18.38']]") &&
+  supportAmountInput.includes('min="30"') &&
+  !supportAmountInput.includes("max=") &&
+  indexHtml.includes("Or enter any amount you choose (EGP 30 or more)") &&
+  indexHtml.includes("أو اكتب أي مبلغ تختاره (30 جنيه أو أكثر)") &&
+  indexHtml.includes("function matrixSupportAmountLabel(value)") &&
+  indexHtml.includes("Number.isSafeInteger(value)||value<30") &&
+  indexHtml.includes("MATRIX_SUPPORT_USD_RATE") &&
+  indexHtml.includes("matrix-support-styles"),
+  "Support must show all seven student-friendly presets in both languages, enforce a 30 EGP minimum, allow open-ended custom whole EGP amounts, and use the responsive support layout",
 );
 requireText(
   indexHtml.includes("01028068881") &&
   indexHtml.includes("function copySupportNumber()") &&
   indexHtml.includes("navigator.clipboard.writeText('01028068881')") &&
-  indexHtml.includes("اسم المستفيد: <strong>سامي أنور</strong>"),
-  "Support must keep the approved InstaPay phone number, beneficiary label, and copy action",
+  indexHtml.includes("سامي أنور") &&
+  indexHtml.includes("اسم المستفيد") &&
+  indexHtml.includes("Beneficiary:"),
+  "Support must retain the approved InstaPay number, recipient name, Arabic and English beneficiary copy, and copy action",
 );
 requireText(
   indexHtml.includes("التحويل يدوي وليس دفعًا إلكترونيًا تلقائيًا") &&
