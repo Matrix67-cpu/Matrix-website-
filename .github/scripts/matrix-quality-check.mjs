@@ -181,6 +181,7 @@ requireText(
   indexHtml.includes("function matrixSupportAmountLabel(value)") &&
   indexHtml.includes("Number.isSafeInteger(value)||value<30") &&
   indexHtml.includes("MATRIX_SUPPORT_USD_RATE") &&
+  indexHtml.includes("(en?'Support MATRIX':'ادعم MATRIX')") &&
   indexHtml.includes("matrix-support-styles"),
   "Support must show all seven student-friendly presets in both languages, enforce a 30 EGP minimum, allow open-ended custom whole EGP amounts, and use the responsive support layout",
 );
