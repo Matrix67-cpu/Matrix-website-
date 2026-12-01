@@ -229,10 +229,21 @@ requireText(
   files["supabase/functions/matrix-username-login/index.ts"].includes("/rest/v1/rpc/matrix_member_presence"),
   "Every authenticated backend entry point must reject banned, invalid, or force-logged-out sessions",
 );
+const presenceErrorBlock = files["index.html"].match(/if\s*\(presenceError\)\s*\{([\s\S]*?)\}\s*else if/);
 requireText(
-  /if\s*\(presenceError\)\s*\{/.test(files["index.html"]) &&
-  files["index.html"].includes("رفض الجلسة احترازيًا"),
-  "Authentication must fail closed when the account-security presence check cannot be verified",
+  Boolean(presenceErrorBlock) &&
+  !/auth\.signOut\s*\(/.test(presenceErrorBlock?.[1] || "") &&
+  (presenceErrorBlock?.[1] || "").includes("ستظل جلسة الدخول محفوظة") &&
+  files["index.html"].includes("isAdmin=data.role==='admin'&&matrixPresenceVerified"),
+  "A temporary presence-check failure must preserve the authenticated session while keeping admin access closed",
+);
+requireText(
+  files["index.html"].includes("const matrixAuthRestoreTasks=new Map()") &&
+  files["index.html"].includes("if(existing)return existing") &&
+  files["index.html"].includes("if(!db||!currentUser||!currentRole)return;") &&
+  files["index.html"].includes("matrixPresenceTimer=setInterval(matrixPresencePing,25000)") &&
+  files["index.html"].includes("presence.banned||presence.force_logout||presence.profile_missing"),
+  "Session restoration must be deduplicated, heartbeat must not race initialization, and explicit security revocations must still sign out",
 );
 
 for (const path of ["matrix-media-redesign.css"]) {
