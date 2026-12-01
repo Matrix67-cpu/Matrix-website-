@@ -1,5 +1,5 @@
-const CACHE_NAME = 'matrix-app-shell-v84';
-const APP_SHELL = ['./', './index.html', './manifest.webmanifest', './config.js', './social.html', './social.webmanifest', './social-enhancements.js', './media-channels.js', './social-ux.js', './matrix-media-redesign.css', './icons/matrix-logo.webp', './icons/matrix-icon-192.svg'];
+const CACHE_NAME = 'matrix-app-shell-v85';
+const APP_SHELL = ['./', './index.html', './manifest.webmanifest', './config.js', './icons/matrix-logo.webp', './icons/matrix-icon-192.svg'];
 const APP_SHELL_PATHS = new Set(APP_SHELL.map((asset) => new URL(asset, self.location.href).pathname));
 
 self.addEventListener('install', (event) => {
@@ -29,7 +29,7 @@ self.addEventListener('fetch', (event) => {
   if (url.pathname.includes('/api/') || url.pathname.includes('/auth/') || url.pathname.includes('/rest/') || url.pathname.includes('/storage/')) return;
 
   if (request.mode === 'navigate') {
-    const pageKey = (url.pathname.endsWith('/social.html') || url.pathname.endsWith('/social')) ? './social.html' : './index.html';
+    const pageKey = './index.html';
     event.respondWith(fetch(request).then((response) => {
       if (response && response.ok) {
         const copy = response.clone();
