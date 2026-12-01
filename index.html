@@ -2655,11 +2655,324 @@ https://...
       document.getElementById('infoContent').innerHTML='<div style="text-align:center;padding:26px 8px"><div style="font-size:2.5rem;color:#ff777d;margin-bottom:12px">✦</div><h3 style="margin:0 0 8px">الميزة قيد التجهيز</h3><p style="color:var(--muted);line-height:1.9;margin:0">تم وضع هذا القسم ضمن تصور MATRIX القادم. سيُفعّل بعد استكمال تصميمه وربطه بالخدمات اللازمة.</p><span class="pill" style="display:inline-block;margin-top:15px">قريبًا</span></div>';
       showMatrixOverlay('infoOverlay');
     }
-    function openInfo(which){const content={about:`<h3>من نحن</h3><p>MATRIX منصة تعليمية تهدف إلى تنظيم الملفات الدراسية والشرح وحلول الشيتات والامتحانات التفاعلية في مكان واحد، لتسهيل الوصول إلى المحتوى ومراجعته.</p>`,privacy:`<h3>سياسة الخصوصية</h3><p>تستخدم المنصة خدمات Supabase لتسجيل الدخول وحفظ الملفات والامتحانات وإعدادات الموقع. وقد تُعالج بيانات الحساب اللازمة لتشغيل الدخول، كما تُعرض المواد والامتحانات المنشورة لزوار المنصة.</p><p>لا تكتب كلمات المرور أو البيانات البنكية أو المعلومات الشخصية الحساسة داخل نماذج المحتوى. تُرسل الاستفسارات والاقتراحات إلى جهة التواصل عبر واتساب، ولا يوجد صندوق رسائل داخلي داخل المنصة.</p><p>تستخدم إحصائية الزوار معرّفًا عشوائيًا محفوظًا في متصفحك لتمييز الزيارات المتكررة وحساب عدد المتصفحات الفريدة وإجمالي الزيارات. لا تعتمد هذه الإحصائية على عنوان IP أو اسمك، ويمكن أن يتغير العدد إذا مسحت بيانات المتصفح أو استخدمت جهازًا آخر.</p><p>قد تُحدّث هذه السياسة إذا أضيفت وظائف جديدة أو تغيرت طريقة معالجة البيانات.</p>`,terms:`<h3>شروط الاستخدام</h3><p>استخدم MATRIX للأغراض التعليمية وبما يحترم حقوق أصحاب الملفات والمحتوى. لا ترفع مواد لا تملك حق مشاركتها، ولا تستخدم المنصة لنشر محتوى ضار أو مخالف للقانون.</p><p>قد تتغير الملفات أو تتوقف بعض الوظائف لأغراض الصيانة والتحديث. ويجب على المستخدم مراجعة الإجابات والمحتوى وعدم اعتبار المنصة بديلًا عن مصادر الدراسة الرسمية.</p>`,contact:`<h3>تواصل معنا</h3><p>محمد سامي أنور إسماعيل</p><p style="text-align:center"><a class="btn btn-ghost" href="tel:01000194770">اتصال مباشر 01000194770</a></p>`,support:`<div class="matrix-support-hero"><div class="matrix-support-icon" aria-hidden="true">♥</div><span class="matrix-support-kicker">كن سببًا في استمرار التطوير</span><h3>ادعم MATRIX</h3><p>مساهمتك اختيارية وتساعدنا في الاستضافة والصيانة وإضافة مميزات جديدة. وكل خدمات MATRIX التعليمية الأساسية تظل متاحة للجميع.</p></div><div class="matrix-support-panel"><strong class="matrix-support-label">اختار قيمة المساهمة</strong><div class="matrix-support-amounts" role="group" aria-label="اختيار مبلغ الدعم"><button type="button" class="matrix-support-amount" data-amount="50" onclick="selectMatrixSupportAmount(50)">50 جنيه</button><button type="button" class="matrix-support-amount" data-amount="100" onclick="selectMatrixSupportAmount(100)">100 جنيه</button><button type="button" class="matrix-support-amount" data-amount="200" onclick="selectMatrixSupportAmount(200)">200 جنيه</button><button type="button" class="matrix-support-amount" data-amount="500" onclick="selectMatrixSupportAmount(500)">500 جنيه</button><button type="button" class="matrix-support-amount" data-amount="1000" onclick="selectMatrixSupportAmount(1000)">1000 جنيه</button></div><label class="field-label" for="matrixSupportCustomAmount">أو اكتب مبلغًا آخر (من 50 إلى 1000 جنيه)</label><input class="field" id="matrixSupportCustomAmount" type="number" inputmode="numeric" min="50" max="1000" step="1" placeholder="اكتب المبلغ بالجنيه" oninput="setMatrixSupportCustomAmount(this.value)"><div class="matrix-support-selected">المبلغ المختار: <strong id="matrixSupportSelectedAmount">لم يتم الاختيار بعد</strong></div></div><div class="matrix-support-payment"><div><span>التحويل عبر</span><strong>InstaPay</strong></div><div class="support-number" id="supportNumber">01028068881</div><p class="matrix-support-beneficiary">اسم المستفيد: <strong>سامي أنور</strong></p><button class="btn btn-red" style="width:100%" onclick="copySupportNumber()">نسخ رقم InstaPay</button><p class="hint">افتح تطبيق InstaPay، وابحث برقم الهاتف، وتأكد من ظهور اسم المستفيد الصحيح قبل التحويل. اكتب المبلغ الذي اخترته بنفسك داخل التطبيق.</p><div class="warning">ملاحظة: التحويل يدوي وليس دفعًا إلكترونيًا تلقائيًا؛ لن تتغير أي حالة داخل MATRIX بمجرد اختيار المبلغ. احتفظ بإيصال التحويل.</div></div>`};document.getElementById('infoTitle').textContent=({about:'من نحن',privacy:'سياسة الخصوصية',terms:'شروط الاستخدام',contact:'تواصل معنا',support:'ادعم MATRIX'})[which]||'MATRIX';document.getElementById('infoContent').innerHTML=content[which]||'';showMatrixOverlay('infoOverlay');closeSiteMenu(true);}
+    function openInfo(which){const content={about:`<h3>من نحن</h3><p>MATRIX منصة تعليمية تهدف إلى تنظيم الملفات الدراسية والشرح وحلول الشيتات والامتحانات التفاعلية في مكان واحد، لتسهيل الوصول إلى المحتوى ومراجعته.</p>`,privacy:`<h3>سياسة الخصوصية</h3><p>تستخدم المنصة خدمات Supabase لتسجيل الدخول وحفظ الملفات والامتحانات وإعدادات الموقع. وقد تُعالج بيانات الحساب اللازمة لتشغيل الدخول، كما تُعرض المواد والامتحانات المنشورة لزوار المنصة.</p><p>لا تكتب كلمات المرور أو البيانات البنكية أو المعلومات الشخصية الحساسة داخل نماذج المحتوى. تُرسل الاستفسارات والاقتراحات إلى جهة التواصل عبر واتساب، ولا يوجد صندوق رسائل داخلي داخل المنصة.</p><p>تستخدم إحصائية الزوار معرّفًا عشوائيًا محفوظًا في متصفحك لتمييز الزيارات المتكررة وحساب عدد المتصفحات الفريدة وإجمالي الزيارات. لا تعتمد هذه الإحصائية على عنوان IP أو اسمك، ويمكن أن يتغير العدد إذا مسحت بيانات المتصفح أو استخدمت جهازًا آخر.</p><p>قد تُحدّث هذه السياسة إذا أضيفت وظائف جديدة أو تغيرت طريقة معالجة البيانات.</p>`,terms:`<h3>شروط الاستخدام</h3><p>استخدم MATRIX للأغراض التعليمية وبما يحترم حقوق أصحاب الملفات والمحتوى. لا ترفع مواد لا تملك حق مشاركتها، ولا تستخدم المنصة لنشر محتوى ضار أو مخالف للقانون.</p><p>قد تتغير الملفات أو تتوقف بعض الوظائف لأغراض الصيانة والتحديث. ويجب على المستخدم مراجعة الإجابات والمحتوى وعدم اعتبار المنصة بديلًا عن مصادر الدراسة الرسمية.</p>`,contact:`<h3>تواصل معنا</h3><p>محمد سامي أنور إسماعيل</p><p style="text-align:center"><a class="btn btn-ghost" href="tel:01000194770">اتصال مباشر 01000194770</a></p>`,support:`<div class="matrix-support-hero"><div class="matrix-support-icon" aria-hidden="true">♥</div><span class="matrix-support-kicker">كن سببًا في استمرار التطوير</span><h3>ادعم MATRIX</h3><p>مساهمتك اختيارية وتساعدنا في الاستضافة والصيانة وإضافة مميزات جديدة. وكل خدمات MATRIX التعليمية الأساسية تظل متاحة للجميع.</p></div><div class="matrix-support-panel"><strong class="matrix-support-label">اختار قيمة المساهمة</strong><div class="matrix-support-amounts" role="group" aria-label="اختيار مبلغ الدعم"><button type="button" class="matrix-support-amount" data-amount="30" onclick="selectMatrixSupportAmount(30)">30 جنيه <small>≈ $0.55</small></button><button type="button" class="matrix-support-amount" data-amount="35" onclick="selectMatrixSupportAmount(35)">35 جنيه <small>≈ $0.64</small></button><button type="button" class="matrix-support-amount" data-amount="50" onclick="selectMatrixSupportAmount(50)">50 جنيه <small>≈ $0.92</small></button><button type="button" class="matrix-support-amount" data-amount="100" onclick="selectMatrixSupportAmount(100)">100 جنيه <small>≈ $1.84</small></button><button type="button" class="matrix-support-amount" data-amount="200" onclick="selectMatrixSupportAmount(200)">200 جنيه <small>≈ $3.68</small></button><button type="button" class="matrix-support-amount" data-amount="500" onclick="selectMatrixSupportAmount(500)">500 جنيه <small>≈ $9.19</small></button><button type="button" class="matrix-support-amount" data-amount="1000" onclick="selectMatrixSupportAmount(1000)">1000 جنيه <small>≈ $18.38</small></button></div><label class="field-label" for="matrixSupportCustomAmount">أو اكتب أي مبلغ تختاره (30 جنيه أو أكثر)</label><input class="field" id="matrixSupportCustomAmount" type="number" inputmode="numeric" min="30" step="1" placeholder="اكتب المبلغ بالجنيه — بدون حد أقصى" oninput="setMatrixSupportCustomAmount(this.value)"><p class="hint">المقابل بالدولار تقريبي للتوضيح فقط (على أساس مرجعي نحو 54.4 جنيه لكل دولار بتاريخ 1 ديسمبر 2026)، وقد يتغير سعر الصرف. التحويل الفعلي بالجنيه المصري.</p><div class="matrix-support-selected">المبلغ المختار: <strong id="matrixSupportSelectedAmount">لم يتم الاختيار بعد</strong></div></div><div class="matrix-support-payment"><div><span>التحويل عبر</span><strong>InstaPay</strong></div><div class="support-number" id="supportNumber">01028068881</div><p class="matrix-support-beneficiary">اسم المستفيد: <strong>سامي أنور</strong></p><button class="btn btn-red" style="width:100%" onclick="copySupportNumber()">نسخ رقم InstaPay</button><p class="hint">افتح تطبيق InstaPay، وابحث برقم الهاتف، وتأكد من ظهور اسم المستفيد الصحيح قبل التحويل. اكتب المبلغ الذي اخترته بنفسك داخل التطبيق.</p><div class="warning">ملاحظة: التحويل يدوي وليس دفعًا إلكترونيًا تلقائيًا؛ لن تتغير أي حالة داخل MATRIX بمجرد اختيار المبلغ. احتفظ بإيصال التحويل.</div></div>`};document.getElementById('infoTitle').textContent=({about:'من نحن',privacy:'سياسة الخصوصية',terms:'شروط الاستخدام',contact:'تواصل معنا',support:'ادعم MATRIX'})[which]||'MATRIX';document.getElementById('infoContent').innerHTML=content[which]||'';showMatrixOverlay('infoOverlay');closeSiteMenu(true);}
 
     let matrixSupportAmount=0;
-    function selectMatrixSupportAmount(amount){const value=Number(amount);if(!Number.isInteger(value)||value<50||value>1000)return;matrixSupportAmount=value;const field=document.getElementById('matrixSupportCustomAmount');if(field)field.value='';document.querySelectorAll('.matrix-support-amount').forEach(button=>button.classList.toggle('active',Number(button.dataset.amount)===value));const label=document.getElementById('matrixSupportSelectedAmount');if(label)label.textContent=value.toLocaleString('ar-EG')+' جنيه';}
-    function setMatrixSupportCustomAmount(raw){const field=document.getElementById('matrixSupportCustomAmount');const value=Number(raw);document.querySelectorAll('.matrix-support-amount').forEach(button=>button.classList.remove('active'));if(raw===''||!Number.isFinite(value)){matrixSupportAmount=0;document.getElementById('matrixSupportSelectedAmount').textContent='لم يتم الاختيار بعد';return;}if(!Number.isInteger(value)||value<50||value>1000){matrixSupportAmount=0;document.getElementById('matrixSupportSelectedAmount').textContent='المبلغ يجب أن يكون من 50 إلى 1000 جنيه';return;}matrixSupportAmount=value;document.getElementById('matrixSupportSelectedAmount').textContent=value.toLocaleString('ar-EG')+' جنيه';}
+    const MATRIX_SUPPORT_USD_RATE=54.4; // Approximate reference rate; actual contributions are transferred in EGP.
+    function matrixSupportAmountLabel(value){return value.toLocaleString('ar-EG')+' جنيه (حوالي     async function copySupportNumber(){try{await navigator.clipboard.writeText('01028068881');alert('تم نسخ رقم InstaPay.');}catch{alert('رقم InstaPay: 01028068881');}}
+    document.addEventListener('keydown',e=>{if(e.key==='Escape'){const open=[...document.querySelectorAll('.overlay.show')];if(open.length)closeOverlay(open[open.length-1].id);}});
+    window.addEventListener('DOMContentLoaded',()=>{history.replaceState({matrixView:'home'},'',window.location.href);init();startCountdownTicker();initQuickCarousel();updateAccountButton();});
+  </script>
+
+<script>
+
+// MATRIX install experience: use the browser's native install prompt when available.
+let deferredMatrixInstallPrompt = null;
+function matrixIsInstalled(){
+  return (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
+}
+function updateMatrixInstallButton(){
+  const button=document.getElementById('installMatrixButton');if(!button)return;
+  if(matrixIsInstalled()){
+    button.disabled=true;button.innerHTML='<span aria-hidden="true">✓</span><span><strong>تم تثبيت MATRIX</strong><small>افتحه من قائمة التطبيقات</small></span>';
+  }else{
+    button.disabled=false;
+    button.innerHTML=deferredMatrixInstallPrompt
+      ?'<span aria-hidden="true">📲</span><span><strong>تثبيت MATRIX</strong><small>تثبيت كتطبيق مستقل</small></span>'
+      :'<span aria-hidden="true">📲</span><span><strong>تثبيت MATRIX</strong><small>افتح نافذة التثبيت من Chrome</small></span>';
+  }
+}
+function showMatrixInstallHelp(){
+  const overlay=document.getElementById('installHelpOverlay');if(overlay)showMatrixOverlay('installHelpOverlay');
+}
+async function installMatrixApp(){
+  closeSiteMenu(true);
+  if(matrixIsInstalled()){alert('MATRIX مثبت بالفعل على جهازك. افتحه من قائمة التطبيقات.');updateMatrixInstallButton();return;}
+  if(deferredMatrixInstallPrompt){
+    const promptEvent=deferredMatrixInstallPrompt;deferredMatrixInstallPrompt=null;
+    try{
+      await promptEvent.prompt();const choice=await promptEvent.userChoice;
+      if(choice?.outcome==='accepted'){
+        const button=document.getElementById('installMatrixButton');
+        if(button)button.innerHTML='<span aria-hidden="true">⏳</span><span><strong>جارٍ تثبيت MATRIX</strong><small>انتظر اكتمال تثبيت التطبيق</small></span>';
+      }else updateMatrixInstallButton();
+    }catch(error){console.warn('MATRIX native install prompt unavailable:',error);showMatrixInstallHelp();updateMatrixInstallButton();}
+    return;
+  }
+  showMatrixInstallHelp();
+}
+window.addEventListener('beforeinstallprompt', event => {
+  event.preventDefault();
+  deferredMatrixInstallPrompt = event;
+  updateMatrixInstallButton();
+});
+window.addEventListener('appinstalled', () => {
+  deferredMatrixInstallPrompt = null;
+  updateMatrixInstallButton();
+});
+window.addEventListener('DOMContentLoaded', updateMatrixInstallButton);
+window.addEventListener('pageshow', updateMatrixInstallButton);
+
+</script>
+
+<script>
+// MATRIX PWA: register the app shell and smoothly activate published updates.
+if ('serviceWorker' in navigator) {
+  let hadMatrixController = !!navigator.serviceWorker.controller;
+  let matrixReloadingForUpdate = false;
+  const matrixUpdateNotice = () => document.getElementById('matrixUpdateNotice');
+  const showMatrixUpdateNotice = () => matrixUpdateNotice()?.classList.add('show');
+  const hideMatrixUpdateNotice = () => matrixUpdateNotice()?.classList.remove('show');
+  navigator.serviceWorker.addEventListener('controllerchange', function () {
+    if (!hadMatrixController || matrixReloadingForUpdate) return;
+    matrixReloadingForUpdate = true;
+    showMatrixUpdateNotice();
+    window.location.reload();
+  });
+  window.addEventListener('load', function () {
+    navigator.serviceWorker.register('./sw.js', { scope: './' }).then(function (registration) {
+      // Show the update screen only when an already-installed app receives a new version.
+      if (hadMatrixController && registration.waiting) showMatrixUpdateNotice();
+      registration.addEventListener('updatefound', function () {
+        const installing = registration.installing;
+        if (!hadMatrixController || !installing) return;
+        showMatrixUpdateNotice();
+        installing.addEventListener('statechange', function () {
+          if (installing.state === 'redundant') hideMatrixUpdateNotice();
+        });
+      });
+      // Ask for the newest worker quietly; no user setup or buttons required.
+      registration.update().catch(function () {});
+    }).catch(function (error) {
+      hideMatrixUpdateNotice();
+      console.warn('MATRIX app install support could not be initialized:', error);
+    });
+  }, { once: true });
+}
+</script>
+
+<div class="overlay matrix-edit-overlay" id="matrixEditOverlay" role="dialog" aria-modal="true" aria-labelledby="matrixEditHeading"><div class="matrix-edit-dialog"><div class="dialog-head"><h3 id="matrixEditHeading">تعديل الملف</h3><button class="close" onclick="closeMatrixEdit()" aria-label="إغلاق">×</button></div><input type="hidden" id="matrixEditId"><input type="hidden" id="matrixEditKind"><label class="field-label" for="matrixEditTitleField">اسم الملف</label><input class="field" id="matrixEditTitleField"><label class="field-label" for="matrixEditSubject">اسم المادة</label><input class="field" id="matrixEditSubject"><label class="field-label" for="matrixEditCategory">القسم</label><select class="field" id="matrixEditCategory"></select><label class="field-label" for="matrixEditDescription">الوصف</label><textarea class="area" id="matrixEditDescription" style="min-height:80px"></textarea><label class="field-label" for="matrixEditUrl">الرابط (اختياري)</label><input class="field" id="matrixEditUrl" type="url" placeholder="https://..."><div class="matrix-progress" id="matrixEditProgress"><span></span></div><div style="display:flex;gap:8px;margin-top:14px"><button class="btn btn-red" id="matrixEditSave" onclick="saveMatrixEdit()">حفظ التعديلات</button><button class="btn btn-ghost" onclick="closeMatrixEdit()">إلغاء</button></div></div></div><div class="matrix-toast" id="matrixToast" role="status" aria-live="polite">تم الحفظ بنجاح ✓</div><button class="matrix-back-top" id="matrixBackTop" onclick="window.scrollTo({top:0,behavior:'smooth'})" aria-label="العودة لأعلى">↑</button>
+
+<script>
+(function(){
+  const splash=document.getElementById('matrixSplash');
+  if(!splash)return;
+  let finished=false;
+  const finish=()=>{
+    if(finished)return;
+    finished=true;
+    splash.classList.add('is-hidden');
+  };
+  const isInstalled=window.matchMedia?.('(display-mode: standalone)').matches||window.navigator.standalone===true;
+  if(isInstalled)splash.classList.add('is-installed-app');
+  const revealDelay=isInstalled?3800:720;
+  window.addEventListener('load',()=>window.setTimeout(finish,revealDelay),{once:true});
+  window.setTimeout(finish,isInstalled?5200:1450);
+})();
+</script>
+
+<script id="matrix-language-and-motion">
+(function(){
+  const translations={
+    'منصتك الدراسية المتكاملة':'Your complete study platform',
+    'تواصل معنا':'Contact us',
+    'أدعية المذاكرة والامتحانات':'Study & Exam Duas',
+    'أدعية قبل المذاكرة وأثناءها ويوم الامتحان':'Duas before studying, during study and on exam day',
+    'اقترح علينا':'Suggest an idea',
+    'Dragon · شاركنا أفكارك لتطوير MATRIX':'Dragon · Share ideas to improve MATRIX',
+    'آخر التحديثات':'Latest updates',
+    'ابحث في MATRIX':'Search MATRIX',
+    'قائمة MATRIX':'MATRIX Menu',
+    'المذاكرة والشرح':'Study & Lessons',
+    'حل الشيتات':'Worksheet Solutions',
+    'تجميعات الاختبارات':'Exam Collections',
+    'الامتحانات والأدعية':'Exams & Duas',
+    'الامتحانات':'Exams',
+    'جدول الامتحانات':'Exam Schedule',
+    'البحث في MATRIX':'Search MATRIX',
+    'انضم إلى جروباتنا على الواتساب':'Join our WhatsApp groups',
+    'الوضع الفاتح / الداكن':'Light / Dark mode',
+    'داكن':'Dark',
+    'فاتح':'Light',
+    'أهلاً بك في MATRIX':'Welcome to MATRIX',
+    'اختار القسم اللي محتاجه وابدأ رحلتك الدراسية':'Choose a section and start your study journey',
+    'سعداء بوجودك في MATRIX. اختار القسم وابدأ مذاكرتك.':'Glad to have you on MATRIX. Choose a section and start studying.',
+    'المحاضرات والملخصات والشرح':'Lectures, summaries and lessons',
+    'الشيتات والحلول الخاصة بها':'Worksheets and their solutions',
+    'التجميعات والرسائل والروابط':'Collections, messages and links',
+    'اختبر نفسك وتابع نتيجتك':'Test yourself and track your results',
+    'جدول امتحاناتك والعداد التنازلي لكل مادة':'Your exam schedule and countdown for every subject',
+    'مساحة التواصل والمشاركة — قريبًا':'Connect and share — coming soon',
+    'قريبًا':'Coming soon',
+    'العودة لأعلى':'Back to top',
+    'إغلاق':'Close',
+    'حفظ':'Save',
+    'إلغاء':'Cancel',
+    'بحث':'Search',
+    'كل المواد':'All subjects',
+    'الكل':'All',
+    'لا توجد نتائج':'No results found',
+    'جارٍ تجهيز المنصة':'Preparing your platform',
+    'السمات':'Themes',
+    'أحمر':'Red',
+    'أزرق':'Blue',
+    'بنفسجي':'Purple',
+    'أخضر':'Green',
+    'المواد':'Subjects',
+    'اسم المادة':'Subject name',
+    'اسم الملف':'File name',
+    'الوصف':'Description',
+    'الرابط':'Link',
+    'إضافة':'Add',
+    'تعديل':'Edit',
+    'حذف':'Delete',
+    'تثبيت':'Pin',
+    'إزالة التثبيت':'Unpin',
+    'تسجيل الدخول':'Sign in',
+    'تسجيل الخروج':'Sign out',
+    'مرحبًا بك':'Welcome',
+    'أدعية قبل المذاكرة':'Duas before studying',
+    'أدعية أثناء المذاكرة':'Duas during studying',
+    'أدعية يوم الامتحان':'Duas on exam day',
+    'الوقت المتبقي':'Time remaining',
+    'اليوم':'Days',
+    'ساعة':'Hours',
+    'دقيقة':'Minutes',
+    'ثانية':'Seconds',
+    'سجل محادثاتك':'Your conversations',
+    'محادثة جديدة':'New conversation',
+    'سجل المحادثات':'Conversation history',
+    'مسح السجل':'Clear History',
+    '🗑️ مسح السجل':'🗑️ Clear History',
+    'مسح سجل المحادثات':'Clear conversation history',
+    'سجل المحادثات المحفوظة':'Saved conversation history',
+    'الطالب مسح سجله':'Student cleared their history',
+    'سلة المهملات فارغة.':'Trash is empty.',
+    'لا توجد محادثات تطابق البحث.':'No conversations match your search.',
+    'هذه محادثة محفوظة لدى الإدارة. مسح الطالب لسجله لا يحذف هذه النسخة.':'This conversation is retained by MATRIX administration. Clearing the student history does not delete this copy.',
+    'مسح سجل الوارد':'Clear inbox history',
+    'الوارد':'Inbox',
+    'سلة المهملات':'Trash',
+    '🗂️ سجل المحادثات':'🗂️ Conversation history',
+    'جارٍ المسح...':'Clearing...',
+    'تثبيت MATRIX':'Install MATRIX',
+    'تثبيت كتطبيق مستقل':'Install as an app',
+    'افتح نافذة التثبيت من Chrome':'Open the install prompt in Chrome',
+    'تم تثبيت MATRIX':'MATRIX is installed',
+    'جارٍ تحميل محادثاتك...':'Loading your conversations...',
+    'المحادثات السابقة':'Previous conversations',
+    'اختَر جهة التواصل المناسبة وشاركنا أفكارك':'Choose the right contact option and share your ideas',
+    'أحدث الملفات والاختبارات':'Latest files and quizzes',
+    'وصل للمحتوى بسرعة':'Find content quickly',
+    'المكتبة متصلة':'Library connected',
+    'منصة MATRIX الدراسية':'MATRIX learning platform',
+    'متابعة وحماية تجربة الطالب — قريبًا':'Supporting and protecting the student experience — coming soon',
+    'جميع الحقوق محفوظة':'All rights reserved',
+    'تم الحفظ بنجاح ✓':'Saved successfully ✓',
+    'من نحن':'About us',
+    'سياسة الخصوصية':'Privacy policy',
+    'شروط الاستخدام':'Terms of use',
+    'ادعم MATRIX':'Support MATRIX',
+    'تواصل عبر واتساب':'Contact via WhatsApp',
+    'تواصل مع المساعد الآلي':'Chat with the AI assistant',
+    'الصفحة الرئيسية':'Home',
+    'العودة للرئيسية':'Back to home',
+    'البريد الإلكتروني':'Email',
+    'كلمة المرور':'Password',
+    'نسيت كلمة المرور؟':'Forgot password?',
+    'إنشاء حساب':'Create account',
+    'ليس لديك حساب؟':'Don’t have an account?',
+    'تسجيل الدخول باستخدام Google':'Continue with Google'
+  };
+  const originalText=new WeakMap(), originalAttrs=new WeakMap();
+  const excluded=new Set(['SCRIPT','STYLE','NOSCRIPT','TEXTAREA','INPUT','CODE','PRE']);
+  function updateText(node,lang){
+    if(!node||!node.parentElement||excluded.has(node.parentElement.tagName))return;
+    let state=originalText.get(node);
+    if(!state){state={original:node.nodeValue,applied:node.nodeValue};originalText.set(node,state);}
+    else if(node.nodeValue!==state.applied){state.original=node.nodeValue;}
+    const raw=state.original,trimmed=raw.trim();
+    const next=lang==='en'&&translations[trimmed]!==undefined?raw.replace(trimmed,translations[trimmed]):raw;
+    if(node.nodeValue!==next){node.nodeValue=next;}
+    state.applied=next;
+  }
+  function updateAttributes(el,lang){
+    if(!el||excluded.has(el.tagName))return;
+    ['placeholder','title','aria-label'].forEach(attr=>{
+      if(!el.hasAttribute(attr))return;
+      let state=originalAttrs.get(el);if(!state){state={};originalAttrs.set(el,state);}
+      const current=el.getAttribute(attr);
+      if(state[attr]===undefined)state[attr]={original:current,applied:current};
+      else if(current!==state[attr].applied)state[attr].original=current;
+      const raw=state[attr].original;
+      const next=lang==='en'?(translations[raw]||raw):raw;
+      if(current!==next)el.setAttribute(attr,next);
+      state[attr].applied=next;
+    });
+  }
+  function translateTree(root,lang){
+    if(!root)return;
+    if(root.nodeType===Node.TEXT_NODE){updateText(root,lang);return;}
+    if(root.nodeType!==Node.ELEMENT_NODE&&root!==document)return;
+    if(root.nodeType===Node.ELEMENT_NODE){updateAttributes(root,lang);if(excluded.has(root.tagName))return;}
+    const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
+    let node;while((node=walker.nextNode()))updateText(node,lang);
+    if(root.querySelectorAll)root.querySelectorAll('[placeholder],[title],[aria-label]').forEach(el=>updateAttributes(el,lang));
+  }
+  function setLanguage(lang,save){
+    const next=lang==='en'?'en':'ar';
+    document.documentElement.lang=next;
+    document.documentElement.dir=next==='en'?'ltr':'rtl';
+    document.body.classList.toggle('matrix-lang-en',next==='en');
+    translateTree(document.body,next);
+    const label=document.getElementById('matrixLanguageLabel');
+    const toggle=document.getElementById('matrixLanguageToggle');
+    if(label)label.textContent=next==='en'?'AR':'EN';
+    if(toggle){toggle.setAttribute('aria-label',next==='en'?'Switch language to Arabic':'Switch language to English');toggle.setAttribute('title',next==='en'?'Switch to Arabic':'Switch to English');}
+    if(save!==false){try{localStorage.setItem('matrix-language',next);}catch(e){}}
+    window.matrixLanguage=next;
+  }
+  window.setMatrixLanguage=setLanguage;
+  window.toggleMatrixLanguage=function(){setLanguage(window.matrixLanguage==='en'?'ar':'en');};
+  let saved='ar';try{saved=localStorage.getItem('matrix-language')||'ar';}catch(e){}
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>setLanguage(saved,false),{once:true});else setLanguage(saved,false);
+  const observer=new MutationObserver(records=>{
+    if(window.matrixLanguage!=='en')return;
+    records.forEach(record=>record.addedNodes.forEach(node=>translateTree(node,'en')));
+  });
+  observer.observe(document.body,{childList:true,subtree:true});
+})();
+</script>
+
+    <div class="overlay" id="matrixAssistantOverlay" role="dialog" aria-modal="true" aria-labelledby="matrixAssistantTitle">
+      <div class="dialog wide assistant-dialog">
+        <div class="dialog-head"><div class="assistant-heading"><span class="assistant-avatar" aria-hidden="true">🤖</span><div><h2 id="matrixAssistantTitle">مساعد MATRIX</h2><small>موجود لمساعدتك في المنصة</small></div></div><button class="close" onclick="closeOverlay('matrixAssistantOverlay')" aria-label="إغلاق">×</button></div>
+        <div class="assistant-notice">محادثاتك وطلباتك بتظهر هنا لحد ما تختار Clear History. المسح بيخفيها من حسابك فقط، والنسخ الأصلية والرسائل بتفضل محفوظة لدى إدارة MATRIX. لا ترسل كلمات مرور أو بيانات حساسة.</div>
+        <div class="assistant-workspace">
+          <aside class="assistant-history-panel"><div class="assistant-history-actions"><strong>سجل المحادثات</strong><div class="assistant-history-buttons"><button type="button" class="btn btn-ghost btn-small" onclick="clearStudentAssistantHistory()" title="Clear History" aria-label="Clear History">Clear History</button><button type="button" class="btn btn-red btn-small" onclick="newMatrixAssistantConversation()" title="بدء محادثة جديدة">＋ جديد</button></div></div>
+            <div id="matrixAssistantThreadList" class="assistant-thread-list" aria-label="المحادثات السابقة"><div class="hint">جارٍ تحميل محادثاتك...</div></div><p class="hint" style="margin:0">تقدر تخفي كل سجلك من حسابك في أي وقت باستخدام Clear History.</p></aside>
+          <section class="assistant-conversation-panel"><div class="assistant-toolbar"><strong>المحادثة الحالية</strong><span class="assistant-detail-meta">اسأل براحتك</span></div>
+            <div id="matrixAssistantMessages" class="assistant-chat-messages" aria-live="polite"><div class="assistant-bubble bot"><span>أهلًا بيك 👋 اسألني عن استخدام MATRIX أو أي سؤال بسيط، ولو احتجت تدخل الإدارة هحوّل رسالتك ليها.</span></div></div>
+            <form class="assistant-chat-form" onsubmit="event.preventDefault();sendMatrixAssistantMessage()"><textarea id="matrixAssistantInput" class="field" rows="2" maxlength="1800" placeholder="اكتب رسالتك هنا..." aria-label="رسالتك للمساعد"></textarea><button class="btn btn-red" id="matrixAssistantSend" type="submit">إرسال</button></form>
+            <p id="matrixAssistantStatus" class="hint" aria-live="polite">المحادثة تُحفظ تلقائيًا في سجل حسابك.</p></section>
+        </div>
+      </div>
+    </div>
+    <div class="overlay" id="matrixCategoryEditorOverlay" role="dialog" aria-modal="true" aria-labelledby="matrixCategoryEditorTitle">
+      <div class="dialog">
+        <div class="dialog-head"><h2 id="matrixCategoryEditorTitle">إضافة قسم جديد</h2><button class="close" onclick="closeOverlay('matrixCategoryEditorOverlay')" aria-label="إغلاق">×</button></div>
+        <label class="field-label" for="matrixCategoryName">اسم القسم</label><input class="field" id="matrixCategoryName" maxlength="45" placeholder="مثال: ملخصات الأطفال">
+        <label class="field-label" for="matrixCategoryDescription">وصف مختصر</label><input class="field" id="matrixCategoryDescription" maxlength="90" placeholder="مثال: ملخصات ومحاضرات قسم الطفولة">
+        <label class="field-label" for="matrixCategoryIcon">الأيقونة</label><select class="field" id="matrixCategoryIcon"><option>📚</option><option>📝</option><option>🗂️</option><option>🎯</option><option>🧒</option><option>📒</option><option>🎓</option><option>📁</option><option>🧩</option><option>✨</option><option>🧠</option><option>📌</option><option>🗒️</option><option>🧪</option><option>💡</option></select>
+        <button type="button" class="btn btn-ghost btn-small" onclick="document.getElementById(&quot;matrixCategoryIcon&quot;).value=suggestMatrixCategoryIcon(document.getElementById(&quot;matrixCategoryName&quot;).value)">اقتراح أيقونة مناسبة</button><p class="hint">الاقتراح يعتمد على كلمات اسم القسم، ويمكنك اختيار أيقونة أخرى بنفسك.</p>
+        <button class="btn btn-red" onclick="saveMatrixCategory()">حفظ القسم</button>
+      </div>
+    </div>
+</body>
+</html>
++(value/MATRIX_SUPPORT_USD_RATE).toFixed(2)+')';}
+    function selectMatrixSupportAmount(amount){const value=Number(amount);if(!Number.isSafeInteger(value)||value<30)return;matrixSupportAmount=value;const field=document.getElementById('matrixSupportCustomAmount');if(field)field.value='';document.querySelectorAll('.matrix-support-amount').forEach(button=>button.classList.toggle('active',Number(button.dataset.amount)===value));const label=document.getElementById('matrixSupportSelectedAmount');if(label)label.textContent=matrixSupportAmountLabel(value);}
+    function setMatrixSupportCustomAmount(raw){const value=Number(raw);document.querySelectorAll('.matrix-support-amount').forEach(button=>button.classList.remove('active'));const label=document.getElementById('matrixSupportSelectedAmount');if(raw===''||!Number.isFinite(value)){matrixSupportAmount=0;if(label)label.textContent='لم يتم الاختيار بعد';return;}if(!Number.isSafeInteger(value)||value<30){matrixSupportAmount=0;if(label)label.textContent='الحد الأدنى 30 جنيه';return;}matrixSupportAmount=value;if(label)label.textContent=matrixSupportAmountLabel(value);}
     async function copySupportNumber(){try{await navigator.clipboard.writeText('01028068881');alert('تم نسخ رقم InstaPay.');}catch{alert('رقم InstaPay: 01028068881');}}
     document.addEventListener('keydown',e=>{if(e.key==='Escape'){const open=[...document.querySelectorAll('.overlay.show')];if(open.length)closeOverlay(open[open.length-1].id);}});
     window.addEventListener('DOMContentLoaded',()=>{history.replaceState({matrixView:'home'},'',window.location.href);init();startCountdownTicker();initQuickCarousel();updateAccountButton();});
