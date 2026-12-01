@@ -171,15 +171,15 @@ requireText(
 );
 
 // Keep the public support flow honest and aligned with the verified manual InstaPay path.
+const supportAmountInput = indexHtml.match(/<input\\b[^>]*id="matrixSupportCustomAmount"[^>]*>/)?.[0] ?? "";
 requireText(
-  indexHtml.includes('data-amount="50"') &&
-  indexHtml.includes('data-amount="100"') &&
-  indexHtml.includes('data-amount="200"') &&
-  indexHtml.includes('data-amount="500"') &&
-  indexHtml.includes('data-amount="1000"') &&
-  indexHtml.includes('id="matrixSupportCustomAmount"') &&
-  indexHtml.includes('min="50" max="1000"'),
-  "Support must offer the approved contribution amounts and constrain custom amounts to EGP 50–1000",
+  ["30", "35", "50", "100", "200", "500", "1000"].every((amount) => indexHtml.includes(`data-amount="${amount}"`)) &&
+  supportAmountInput.includes('min="30"') &&
+  !/\\bmax\\s*=/.test(supportAmountInput) &&
+  indexHtml.includes("function matrixSupportAmountLabel(value)") &&
+  indexHtml.includes("Number.isSafeInteger(value)||value<30") &&
+  indexHtml.includes("MATRIX_SUPPORT_USD_RATE"),
+  "Support must offer EGP 30, 35, 50, 100, 200, 500 and 1000, accept whole custom amounts from EGP 30 upward without a maximum, and show approximate USD values",
 );
 requireText(
   indexHtml.includes("01028068881") &&
