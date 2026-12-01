@@ -171,11 +171,11 @@ requireText(
 );
 
 // Keep the public support flow honest and aligned with the verified manual InstaPay path.
-const supportAmountInput = indexHtml.match(/<input\\b[^>]*id="matrixSupportCustomAmount"[^>]*>/)?.[0] ?? "";
+const supportAmountInput = indexHtml.match(/<input[^>]*id="matrixSupportCustomAmount"[^>]*>/)?.[0] ?? "";
 requireText(
   ["30", "35", "50", "100", "200", "500", "1000"].every((amount) => indexHtml.includes(`data-amount="${amount}"`)) &&
   supportAmountInput.includes('min="30"') &&
-  !/\\bmax\\s*=/.test(supportAmountInput) &&
+  !supportAmountInput.includes("max=") &&
   indexHtml.includes("function matrixSupportAmountLabel(value)") &&
   indexHtml.includes("Number.isSafeInteger(value)||value<30") &&
   indexHtml.includes("MATRIX_SUPPORT_USD_RATE"),
