@@ -673,7 +673,21 @@ button,a{touch-action:manipulation}
     @keyframes matrixLogoEnter{0%{opacity:0;transform:scale(.72) rotate(-4deg);filter:blur(8px)}65%{opacity:1;transform:scale(1.045) rotate(1deg);filter:blur(0)}100%{opacity:1;transform:scale(1) rotate(0)}}
     @keyframes matrixLogoPulse{0%,100%{transform:scale(1);filter:drop-shadow(0 0 12px #ed102b70)}50%{transform:scale(1.025);filter:drop-shadow(0 0 26px #ff1838c9)}}
     @keyframes matrixLogoShine{0%{transform:translateX(-145%) skewX(-12deg);opacity:0}18%{opacity:1}100%{transform:translateX(145%) skewX(-12deg);opacity:0}}
-    @media(prefers-reduced-motion:reduce){.matrix-splash-inner,.matrix-splash-logo,.matrix-splash-inner::after{animation:none!important}.matrix-splash-inner{opacity:1;transform:none}}
+    /* Cinematic launch effects are exclusive to the installed MATRIX app */
+    .matrix-splash.is-installed-app .matrix-splash-inner{isolation:isolate}
+    .matrix-splash.is-installed-app .matrix-splash-inner::before{content:"";position:absolute;z-index:-1;inset:-8%;border:1px solid #ff263d55;border-radius:50%;box-shadow:0 0 18px #ed102b30,inset 0 0 18px #ed102b20;animation:matrixOrbitPulse 2.2s ease-out .2s both}
+    .matrix-splash.is-installed-app .matrix-splash-inner::after{inset:-5%;background:linear-gradient(118deg,transparent 32%,#ffffff00 42%,#fff 49%,#ff263d 51%,transparent 60%);animation:matrixLogoShine 1.35s ease-out .7s both}
+    .matrix-energy-ring{position:absolute;z-index:-1;inset:-15%;border:2px solid transparent;border-top-color:#ff243d;border-right-color:#ff243d88;border-radius:50%;filter:drop-shadow(0 0 8px #ff1838);animation:matrixEnergySpin 1.8s cubic-bezier(.4,0,.2,1) .15s both}
+    .matrix-energy-ring::before,.matrix-energy-ring::after{content:"";position:absolute;width:8px;height:8px;border-radius:50%;background:#fff;box-shadow:0 0 8px 3px #ff193c,0 0 22px 8px #ff193c;top:9%;left:18%}
+    .matrix-energy-ring::after{width:5px;height:5px;top:auto;left:auto;right:12%;bottom:20%;animation:matrixSparkBlink .55s ease-in-out .5s 3}
+    .matrix-energy-aura{position:absolute;z-index:-2;inset:-28%;border-radius:50%;background:radial-gradient(circle,#ff142c2b 0%,#ff142c0c 42%,transparent 70%);animation:matrixAura 2.4s ease-in-out .2s both}
+    .matrix-energy-floor{position:absolute;z-index:-2;left:12%;right:12%;bottom:-13%;height:12%;border-radius:50%;background:#ff102b;filter:blur(22px);opacity:0;animation:matrixFloorGlow 1.4s ease-out .55s both}
+    @keyframes matrixEnergySpin{0%{opacity:0;transform:rotate(-95deg) scale(.72)}30%{opacity:1}100%{opacity:.82;transform:rotate(265deg) scale(1.08)}}
+    @keyframes matrixOrbitPulse{0%{opacity:0;transform:scale(.68)}35%{opacity:1}100%{opacity:.35;transform:scale(1.16)}}
+    @keyframes matrixAura{0%,100%{opacity:.35;transform:scale(.82)}50%{opacity:1;transform:scale(1.12)}}
+    @keyframes matrixFloorGlow{0%{opacity:0;transform:scaleX(.3)}45%{opacity:.65}100%{opacity:.2;transform:scaleX(1.2)}}
+    @keyframes matrixSparkBlink{0%,100%{opacity:.3;transform:scale(.7)}50%{opacity:1;transform:scale(1.5)}}
+    @media(prefers-reduced-motion:reduce){.matrix-splash-inner,.matrix-splash-logo,.matrix-splash-inner::after,.matrix-energy-ring,.matrix-energy-aura,.matrix-energy-floor{animation:none!important}.matrix-splash-inner{opacity:1;transform:none}}
 
     /* MATRIX interaction polish — deliberately separate from the existing splash animation */
     :root{--matrix-ease:cubic-bezier(.22,.8,.25,1)}
@@ -884,7 +898,7 @@ body{overscroll-behavior-y:auto}
 </style>
 </head>
 <body>
-  <div class="matrix-splash" id="matrixSplash" aria-label="MATRIX" role="status"><div class="matrix-splash-inner"><img class="matrix-splash-logo" src="./icons/matrix-logo.webp" alt="MATRIX" fetchpriority="high" decoding="async"></div></div>
+  <div class="matrix-splash" id="matrixSplash" aria-label="MATRIX" role="status"><div class="matrix-splash-inner"><span class="matrix-energy-aura" aria-hidden="true"></span><span class="matrix-energy-floor" aria-hidden="true"></span><span class="matrix-energy-ring" aria-hidden="true"></span><img class="matrix-splash-logo" src="./icons/matrix-logo.webp" alt="MATRIX" fetchpriority="high" decoding="async"></div></div>
   <div class="matrix-update-notice" id="matrixUpdateNotice" role="status" aria-live="assertive" aria-label="MATRIX is updating">
     <div class="matrix-update-card"><div class="matrix-update-ring" aria-hidden="true"></div><div class="matrix-update-title">MATRIX IS UPDATING</div><div class="matrix-update-ar">جاري تحديث MATRIX</div><p class="matrix-update-copy">بنجهّز أحدث نسخة من المنصة. خليك معانا لحظات، الصفحة هتتحدث تلقائيًا.</p><span class="matrix-update-dots" aria-hidden="true"><i></i><i></i><i></i></span></div>
   </div>
@@ -2810,10 +2824,13 @@ if ('serviceWorker' in navigator) {
     finished=true;
     splash.classList.add('is-hidden');
   };
+  const isInstalled=window.matchMedia?.('(display-mode: standalone)').matches||window.navigator.standalone===true;
+  if(isInstalled)splash.classList.add('is-installed-app');
   const logo=splash.querySelector('.matrix-splash-logo');
   if(logo&&!logo.complete)logo.addEventListener('error',()=>{splash.classList.add('matrix-splash-fallback');},{once:true});
-  window.addEventListener('load',()=>window.setTimeout(finish,2600),{once:true});
-  window.setTimeout(finish,4800);
+  const revealDelay=isInstalled?3400:2600;
+  window.addEventListener('load',()=>window.setTimeout(finish,revealDelay),{once:true});
+  window.setTimeout(finish,isInstalled?5200:4800);
 })();
 </script>
 
