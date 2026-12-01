@@ -172,14 +172,15 @@ requireText(
 
 // Keep the public support flow honest and aligned with the verified manual InstaPay path.
 requireText(
+  indexHtml.includes('data-amount="20"') &&
+  indexHtml.includes('data-amount="30"') &&
   indexHtml.includes('data-amount="50"') &&
   indexHtml.includes('data-amount="100"') &&
   indexHtml.includes('data-amount="200"') &&
-  indexHtml.includes('data-amount="500"') &&
-  indexHtml.includes('data-amount="1000"') &&
   indexHtml.includes('id="matrixSupportCustomAmount"') &&
-  indexHtml.includes('min="50" max="1000"'),
-  "Support must offer the approved contribution amounts and constrain custom amounts to EGP 50–1000",
+  indexHtml.includes('min="20"') &&
+  !indexHtml.includes('max="1000"'),
+  "Support must offer student-friendly amounts, enforce a 20 EGP minimum, and allow open-ended custom amounts",
 );
 requireText(
   indexHtml.includes("01028068881") &&
