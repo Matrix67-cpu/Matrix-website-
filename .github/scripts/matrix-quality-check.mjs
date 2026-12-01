@@ -169,6 +169,32 @@ requireText(
   indexHtml.includes("if(!ensureAdmin())return;showMatrixOverlay('matrixMembersOverlay')"),
   "Non-admin transitions must close and clear the members panel, and opening it must remain admin-guarded",
 );
+
+// Keep the public support flow honest and aligned with the verified manual InstaPay path.
+requireText(
+  indexHtml.includes('data-amount="50"') &&
+  indexHtml.includes('data-amount="100"') &&
+  indexHtml.includes('data-amount="200"') &&
+  indexHtml.includes('data-amount="500"') &&
+  indexHtml.includes('data-amount="1000"') &&
+  indexHtml.includes('id="matrixSupportCustomAmount"') &&
+  indexHtml.includes('min="50" max="1000"'),
+  "Support must offer the approved contribution amounts and constrain custom amounts to EGP 50–1000",
+);
+requireText(
+  indexHtml.includes("01028068881") &&
+  indexHtml.includes("function copySupportNumber()") &&
+  indexHtml.includes("navigator.clipboard.writeText('01028068881')") &&
+  indexHtml.includes("اسم المستفيد: <strong>سامي أنور</strong>"),
+  "Support must keep the approved InstaPay phone number, beneficiary label, and copy action",
+);
+requireText(
+  indexHtml.includes("التحويل يدوي وليس دفعًا إلكترونيًا تلقائيًا") &&
+  !/samyanwerhsap@instapay|@instapay/i.test(indexHtml) &&
+  !/Visa|Mastercard|Paymob/i.test(indexHtml),
+  "Support must disclose manual transfer honestly, keep the private IPA hidden, and never advertise an unconfigured card gateway",
+);
+
 const supabaseConfig = files["supabase/config.toml"];
 for (const [name, expected] of [["matrix-admin-students", "true"], ["matrix-admin-members", "true"], ["matrix-assistant", "true"]]) {
   requireText(supabaseConfig.includes(`[functions.${name}]\nverify_jwt = ${expected}`), `Incorrect or missing verify_jwt setting for ${name}`);
