@@ -1829,12 +1829,19 @@ https://...
     }
 
     let matrixPresenceVerified=false;
+    const matrixAuthRestoreTasks=new Map();
     async function restoreAuthSession(user){
+      if(!user?.id)return false;
+      const existing=matrixAuthRestoreTasks.get(user.id);
+      if(existing)return existing;
+      const task=Promise.resolve().then(()=>restoreAuthSessionInternal(user));
+      matrixAuthRestoreTasks.set(user.id,task);
+      try{return await task;}
+      finally{if(matrixAuthRestoreTasks.get(user.id)===task)matrixAuthRestoreTasks.delete(user.id);}
+    }
+    async function restoreAuthSessionInternal(user){
       currentUser=user;isAdmin=false;currentRole=null;matrixPresenceVerified=false;
       try{
-        // A temporary presence/RPC outage must never erase a valid Supabase login.
-        // Retry once, then keep the session while withholding admin privileges until
-        // a successful security heartbeat confirms the account is still permitted.
         let presence=null,presenceError=null;
         for(let attempt=0;attempt<2;attempt++){
           const result=await db.rpc('matrix_member_presence');
@@ -1843,47 +1850,36 @@ https://...
           if(attempt===0)await new Promise(resolve=>setTimeout(resolve,700));
         }
         if(presenceError){
-          // Fail closed: retain no authenticated application state when account security
-          // cannot be verified. Supabase persistence still handles normal page refreshes.
-          console.warn('رفض الجلسة احترازيًا لتعذر التحقق من أمان الحساب:',presenceError);
-          await db.auth.signOut();
-          currentUser=null;isAdmin=false;currentRole=null;matrixPresenceVerified=false;
-          stopMatrixPresenceHeartbeat();updateAccountButton();
-          if(document.getElementById('studentAuthMessage'))showMessage('studentAuthMessage','تعذر التحقق من أمان الحساب حاليًا؛ تم رفض الجلسة احترازيًا. حاول تسجيل الدخول مرة أخرى بعد لحظات.','error');
-          return false;
-        }
-        if(!presence){
-          await db.auth.signOut();currentUser=null;isAdmin=false;currentRole=null;
-          stopMatrixPresenceHeartbeat();updateAccountButton();
-          if(document.getElementById('studentAuthMessage'))showMessage('studentAuthMessage','تعذر التحقق من حالة الحساب.','error');
-          return false;
-        }
-        if(presence.banned||presence.force_logout||presence.profile_missing){
-          await db.auth.signOut();currentUser=null;isAdmin=false;currentRole=null;
+          // Authentication is independent from the optional presence check.
+          // Keep the Supabase session, but do not grant admin privileges until verified.
+          console.warn('تعذر التحقق من حضور الحساب مؤقتًا؛ ستظل جلسة الدخول محفوظة:',presenceError);
+        }else if(!presence){
+          console.warn('لم يرجع فحص حضور الحساب نتيجة؛ ستظل الجلسة محفوظة مع تعطيل صلاحيات الإدارة مؤقتًا.');
+        }else if(presence.banned||presence.force_logout||presence.profile_missing){
+          await db.auth.signOut();currentUser=null;isAdmin=false;currentRole=null;matrixPresenceVerified=false;
           stopMatrixPresenceHeartbeat();updateAccountButton();
           const message=presence.banned?'هذا الحساب محظور من استخدام MATRIX.':'تم إنهاء الجلسة بواسطة إدارة MATRIX.';
           if(document.getElementById('studentAuthMessage'))showMessage('studentAuthMessage',message,'error');
           return false;
         }
-        matrixPresenceVerified=true;
         const {data,error}=await db.from('profiles').select('role').eq('id',user.id).maybeSingle();
         if(error)throw error;
         if(!data||!['admin','student'].includes(data.role)){
           console.warn('تعذر العثور على دور صالح للحساب؛ سيتم رفض الحساب.');
-          await db.auth.signOut();
-          currentUser=null;isAdmin=false;currentRole=null;stopMatrixPresenceHeartbeat();updateAccountButton();
+          await db.auth.signOut();currentUser=null;isAdmin=false;currentRole=null;matrixPresenceVerified=false;
+          stopMatrixPresenceHeartbeat();updateAccountButton();
           return false;
         }
         currentRole=data.role;
+        matrixPresenceVerified=Boolean(presence&&!presenceError&&!presence.banned&&!presence.force_logout&&!presence.profile_missing&&presence.role===data.role);
         isAdmin=data.role==='admin'&&matrixPresenceVerified;
         startMatrixPresenceHeartbeat();
         if(data.role==='student')await ensureMatrixSocialUsername(user);
         if(isAdmin){renderContent();await renderManage();}
         updateAccountButton();
+        if(!matrixPresenceVerified&&document.getElementById('studentAuthMessage'))showMessage('studentAuthMessage','تم الاحتفاظ بتسجيل الدخول. جارٍ إعادة التحقق من أمان الحساب؛ صلاحيات الإدارة تظل مغلقة حتى اكتمال التحقق.','error');
         return true;
       }catch(error){
-        // Keep the persisted Supabase session on transient network/database failures.
-        // No admin access is granted until the presence check succeeds.
         console.error('تعذر إكمال التحقق من الحساب؛ تم الاحتفاظ بالجلسة للمحاولة مجددًا:',error);
         currentUser=user;isAdmin=false;currentRole=null;matrixPresenceVerified=false;
         stopMatrixPresenceHeartbeat();updateAccountButton();
@@ -2682,24 +2678,28 @@ https://...
     }
     function stopMatrixPresenceHeartbeat(){if(matrixPresenceTimer){clearInterval(matrixPresenceTimer);matrixPresenceTimer=null;}}
     async function matrixPresencePing(){
-      if(!db||!currentUser)return;
+      if(!db||!currentUser||!currentRole)return;
+      const expectedRole=currentRole;
       try{const {data,error}=await db.rpc('matrix_member_presence');if(error)throw error;
-        if(data?.banned||data?.force_logout||data?.profile_missing||data?.role!==currentRole){
+        if(!data){throw new Error('Presence verification returned no result');}
+        if(data.banned||data.force_logout||data.profile_missing||data.role!==expectedRole){
           await db.auth.signOut();currentUser=null;isAdmin=false;currentRole=null;matrixPresenceVerified=false;stopMatrixPresenceHeartbeat();updateAccountButton();
-          const message=data?.banned?'تم حظر هذا الحساب من استخدام MATRIX.':'انتهت جلسة الحساب وفق إعدادات الإدارة. سجّل الدخول مجددًا إذا كان مسموحًا لك.';
+          const message=data.banned?'تم حظر هذا الحساب من استخدام MATRIX.':'انتهت جلسة الحساب وفق إعدادات الإدارة. سجّل الدخول مجددًا إذا كان مسموحًا لك.';
           if(document.getElementById('studentAuthMessage'))showMessage('studentAuthMessage',message,'error');
           return;
         }
         if(!matrixPresenceVerified){
           matrixPresenceVerified=true;
-          isAdmin=currentRole==='admin';
+          isAdmin=expectedRole==='admin';
           updateAccountButton();
           if(isAdmin){renderContent();await renderManage();}
         }
       }catch(error){console.warn('تعذر تحديث حضور الحساب؛ ستظل الجلسة محفوظة وتُعاد المحاولة لاحقًا:',error);}
     }
     function startMatrixPresenceHeartbeat(){
-      stopMatrixPresenceHeartbeat();if(!db||!currentUser)return;matrixPresencePing();matrixPresenceTimer=setInterval(matrixPresencePing,25000);
+      stopMatrixPresenceHeartbeat();if(!db||!currentUser)return;
+      // The initial restore already checked presence. Do not race it with an immediate second ping.
+      matrixPresenceTimer=setInterval(matrixPresencePing,25000);
       if(!window.matrixPresenceVisibilityBound){document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')matrixPresencePing();});window.matrixPresenceVisibilityBound=true;}
     }
     function openMatrixMembers(){
