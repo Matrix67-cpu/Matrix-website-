@@ -37,15 +37,9 @@ function syntaxCheck(source, filename) {
 
 const required = [
   "index.html",
-  "social.html",
   "config.js",
-  "social-enhancements.js",
-  "social-ux.js",
-  "media-channels.js",
-  "matrix-media-redesign.css",
   "sw.js",
   "manifest.webmanifest",
-  "social.webmanifest",
   "wrangler.jsonc",
   ".assetsignore",
   "_headers",
@@ -55,15 +49,14 @@ const required = [
   "supabase/functions/matrix-admin-members/index.ts",
   "database/20261201_matrix_member_directory_and_controls.sql",
   "supabase/functions/matrix-assistant/index.ts",
-  "supabase/functions/matrix-username-login/index.ts",
 ];
 const files = Object.fromEntries(required.map((path) => [path, read(path)]));
 
-for (const path of ["config.js", "social-enhancements.js", "social-ux.js", "media-channels.js", "sw.js"]) {
+for (const path of ["config.js", "sw.js"]) {
   if (files[path]) syntaxCheck(files[path], path);
 }
 
-for (const path of ["index.html", "social.html"]) {
+for (const path of ["index.html"]) {
   const html = files[path];
   if (!html) continue;
   requireText(/<!doctype html>/i.test(html), `${path} is missing its HTML doctype`);
@@ -115,10 +108,6 @@ let manifest = {};
 try {
   manifest = JSON.parse(files["manifest.webmanifest"]);
   requireText(Boolean(manifest.name && manifest.start_url && manifest.display), "PWA manifest is missing required name/start_url/display fields");
-  const socialManifest = JSON.parse(files["social.webmanifest"]);
-  requireText(Boolean(socialManifest.name && socialManifest.start_url === "./social.html" && socialManifest.display), "Social PWA manifest must launch directly into social.html");
-  requireText(socialManifest.scope === "./", "Social PWA manifest scope must remain within the MATRIX app");
-  requireText(files["social.html"].includes('<html lang="ar"'), "MATRIX Social document language must be Arabic");
   for (const icon of manifest.icons || []) {
     const path = String(icon.src || "").replace(/^\.\//, "");
     if (!path) continue;
@@ -160,6 +149,7 @@ requireText(
 );
 
 const indexHtml = files["index.html"];
+requireText(!/matrixSocial|matrix_social|social\\.html|MATRIX Social|matrix-username-login|studentUsername|matrix_username|MATRIX MEDIA/i.test(indexHtml), "Retired Social functionality must not remain in the main app");
 requireText(indexHtml.includes("file.size>50*1024*1024"), "Resource uploads must enforce the 50 MB client-side limit");
 requireText(indexHtml.includes("studentCapIcon") && indexHtml.includes("adminLaptopIcon") && indexHtml.includes("menu-login-icon"), "Role-aware student/admin account icons are missing");
 requireText(!indexHtml.includes("</details></button>"), "Invalid nested menu closing tag detected");
@@ -179,19 +169,8 @@ requireText(
   indexHtml.includes("if(!ensureAdmin())return;showMatrixOverlay('matrixMembersOverlay')"),
   "Non-admin transitions must close and clear the members panel, and opening it must remain admin-guarded",
 );
-const socialHtml = files["social.html"];
-for (const label of [
-  'id="channelsSideLabel">القنوات</div>',
-  'placeholder="اكتب منشورًا... (اضغط Enter للنشر)"',
-  'placeholder="اكتب رسالة... (اضغط Enter للإرسال)"',
-  'data-chat-action="leave" class="danger">مغادرة المجموعة',
-  'id="claimUsernameButton">حفظ اسم المستخدم</button>',
-]) {
-  requireText(socialHtml.includes(label), `MATRIX Social Arabic UI label is missing: ${label}`);
-}
-
 const supabaseConfig = files["supabase/config.toml"];
-for (const [name, expected] of [["matrix-admin-students", "true"], ["matrix-admin-members", "true"], ["matrix-assistant", "true"], ["matrix-username-login", "false"]]) {
+for (const [name, expected] of [["matrix-admin-students", "true"], ["matrix-admin-members", "true"], ["matrix-assistant", "true"]]) {
   requireText(supabaseConfig.includes(`[functions.${name}]\nverify_jwt = ${expected}`), `Incorrect or missing verify_jwt setting for ${name}`);
 }
 
@@ -225,8 +204,7 @@ requireText(
 requireText(
   memberFunction.includes('authClient.rpc("matrix_member_presence")') &&
   files["supabase/functions/matrix-admin-students/index.ts"].includes('authClient.rpc("matrix_member_presence")') &&
-  files["supabase/functions/matrix-assistant/index.ts"].includes('db.rpc("matrix_member_presence")') &&
-  files["supabase/functions/matrix-username-login/index.ts"].includes("/rest/v1/rpc/matrix_member_presence"),
+  files["supabase/functions/matrix-assistant/index.ts"].includes('db.rpc("matrix_member_presence")'),
   "Every authenticated backend entry point must reject banned, invalid, or force-logged-out sessions",
 );
 const presenceErrorBlock = files["index.html"].match(/if\s*\(presenceError\)\s*\{([\s\S]*?)\}\s*else if/);
@@ -246,13 +224,6 @@ requireText(
   "Session restoration must be deduplicated, heartbeat must not race initialization, and explicit security revocations must still sign out",
 );
 
-for (const path of ["matrix-media-redesign.css"]) {
-  const css = files[path];
-  requireText(
-    (css.match(/{/g) || []).length === (css.match(/}/g) || []).length,
-    `CSS block braces are unbalanced in ${path}`,
-  );
-}
 requireText(
   files["index.html"].includes("hour12:true") &&
   files["index.html"].includes("function goHome()") &&
@@ -282,7 +253,7 @@ requireText(
   /const CACHE_NAME = ["']matrix-app-shell-v\d+["']/.test(sw),
   "Service worker cache version must be explicit and versioned",
 );
-for (const requiredAsset of ["./index.html", "./config.js", "./social.html", "./social-ux.js", "./media-channels.js"]) {
+for (const requiredAsset of ["./index.html", "./config.js"]) {
   requireText(sw.includes(requiredAsset), `Service worker app shell is missing ${requiredAsset}`);
 }
 requireText(
