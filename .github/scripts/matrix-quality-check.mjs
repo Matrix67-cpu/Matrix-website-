@@ -315,6 +315,33 @@ if (!shellMatch) {
   }
 }
 
+
+const pwaManifest = JSON.parse(files["manifest.webmanifest"]);
+requireText(
+  pwaManifest.display === "standalone" && pwaManifest.start_url === "./" && pwaManifest.scope === "./",
+  "MATRIX install manifest must launch as a standalone app within its own scope",
+);
+requireText(
+  (pwaManifest.icons || []).some((icon) => icon.sizes === "192x192") &&
+  (pwaManifest.icons || []).some((icon) => icon.sizes === "512x512"),
+  "MATRIX install manifest must provide both 192px and 512px app icons",
+);
+const pwaPage = files["index.html"];
+for (const [condition, message] of [
+  [pwaPage.includes("window.addEventListener('beforeinstallprompt'") && pwaPage.includes("event.preventDefault()"), "MATRIX must capture the browser's native install prompt"],
+  [pwaPage.includes("window.addEventListener('appinstalled'"), "MATRIX must detect successful app installation"],
+  [pwaPage.includes("navigator.serviceWorker.register('./sw.js'") && pwaPage.includes("registration.update()"), "MATRIX must register its service worker and check for published updates"],
+  [pwaPage.includes("registration.addEventListener('updatefound'") && pwaPage.includes("navigator.serviceWorker.addEventListener('controllerchange'"), "MATRIX must handle service-worker updates without leaving the installed app stale"],
+]) requireText(condition, message);
+requireText(
+  sw.includes("self.skipWaiting()") && sw.includes("self.clients.claim()"),
+  "Service worker must activate the new app shell and take control after installation",
+);
+requireText(
+  sw.includes("if (request.mode === 'navigate')") && sw.includes("fetch(request).then") && sw.includes("cache.put(pageKey, copy)"),
+  "App navigation must prefer the live network and refresh its offline page cache after successful responses",
+);
+
 if (errors.length) {
   console.error(`MATRIX pre-deploy checks failed (${errors.length} issue(s), ${checks} checks):`);
   for (const error of errors) console.error(` - ${error}`);
