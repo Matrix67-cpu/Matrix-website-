@@ -667,18 +667,13 @@ button,a{touch-action:manipulation}
     /* MATRIX lightning intro — independent from the installed app icon */
     .matrix-splash{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 46%,#26070d 0%,#09090c 57%,#050507 100%);opacity:1;visibility:visible;transition:opacity .28s ease,visibility .28s ease}
     .matrix-splash.is-hidden{opacity:0;visibility:hidden;pointer-events:none}
-    .matrix-splash-inner{display:grid;justify-items:center;gap:10px;animation:matrixImpact .72s cubic-bezier(.16,.82,.24,1) both}
-    .matrix-lightning-mark{width:clamp(150px,43vw,220px);height:auto;overflow:visible;filter:drop-shadow(0 0 10px #ed102b99)}
-    .matrix-lightning-path{fill:none;stroke:#ff1838;stroke-width:13;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:620;stroke-dashoffset:620;animation:matrixDraw .52s cubic-bezier(.55,.05,.25,1) .06s forwards}
-    .matrix-lightning-core{fill:none;stroke:#fff0f2;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:620;stroke-dashoffset:620;animation:matrixDraw .42s ease .12s forwards}
-    .matrix-lightning-streak{fill:none;stroke:#ff2946;stroke-width:5;stroke-linecap:round;stroke-dasharray:180;stroke-dashoffset:180;animation:matrixStreak .34s ease-out .28s forwards}
-    .matrix-splash-word{font-size:clamp(1.35rem,5.8vw,1.9rem);font-weight:900;letter-spacing:.38em;color:#f7f7f8;direction:ltr;text-indent:.38em;opacity:0;transform:translateY(7px);animation:matrixWordFlash .34s ease .48s forwards}
-    .matrix-splash-line{width:54px;height:2px;border-radius:5px;background:linear-gradient(90deg,transparent,#ed102b,transparent);opacity:0;animation:matrixWordFlash .28s ease .62s forwards}
-    @keyframes matrixDraw{to{stroke-dashoffset:0}}
-    @keyframes matrixStreak{0%{stroke-dashoffset:180;opacity:0}35%{opacity:1}100%{stroke-dashoffset:0;opacity:0}}
-    @keyframes matrixImpact{0%{opacity:0;transform:scale(.82)}18%{opacity:1;transform:scale(1.08)}38%{transform:scale(.98)}100%{opacity:1;transform:scale(1)}}
-    @keyframes matrixWordFlash{to{opacity:1;transform:translateY(0)}}
-    @media(prefers-reduced-motion:reduce){.matrix-splash-inner,.matrix-lightning-path,.matrix-lightning-core,.matrix-lightning-streak,.matrix-splash-word,.matrix-splash-line{animation:none!important}.matrix-lightning-path,.matrix-lightning-core{stroke-dashoffset:0}.matrix-splash-word,.matrix-splash-line{opacity:1;transform:none}}
+    .matrix-splash-inner{position:relative;display:grid;place-items:center;width:min(72vw,390px);aspect-ratio:1;animation:matrixLogoEnter .9s cubic-bezier(.16,.82,.24,1) both}
+    .matrix-splash-logo{display:block;width:100%;height:100%;object-fit:contain;border-radius:4px;filter:drop-shadow(0 0 12px #ed102b70);animation:matrixLogoPulse 1.65s ease-in-out .85s infinite}
+    .matrix-splash-inner::after{content:"";position:absolute;inset:-3%;pointer-events:none;background:linear-gradient(118deg,transparent 35%,#ffffff00 43%,#ffffffc9 49%,#ff263d99 52%,transparent 61%);transform:translateX(-145%) skewX(-12deg);mix-blend-mode:screen;animation:matrixLogoShine 1.15s ease-out .45s both}
+    @keyframes matrixLogoEnter{0%{opacity:0;transform:scale(.72) rotate(-4deg);filter:blur(8px)}65%{opacity:1;transform:scale(1.045) rotate(1deg);filter:blur(0)}100%{opacity:1;transform:scale(1) rotate(0)}}
+    @keyframes matrixLogoPulse{0%,100%{transform:scale(1);filter:drop-shadow(0 0 12px #ed102b70)}50%{transform:scale(1.025);filter:drop-shadow(0 0 26px #ff1838c9)}}
+    @keyframes matrixLogoShine{0%{transform:translateX(-145%) skewX(-12deg);opacity:0}18%{opacity:1}100%{transform:translateX(145%) skewX(-12deg);opacity:0}}
+    @media(prefers-reduced-motion:reduce){.matrix-splash-inner,.matrix-splash-logo,.matrix-splash-inner::after{animation:none!important}.matrix-splash-inner{opacity:1;transform:none}}
 
     /* MATRIX interaction polish — deliberately separate from the existing splash animation */
     :root{--matrix-ease:cubic-bezier(.22,.8,.25,1)}
@@ -889,7 +884,7 @@ body{overscroll-behavior-y:auto}
 </style>
 </head>
 <body>
-  <div class="matrix-splash" id="matrixSplash" aria-label="MATRIX" role="status"><div class="matrix-splash-inner"><svg class="matrix-lightning-mark" viewBox="0 0 260 230" role="img" aria-label="MATRIX"><path class="matrix-lightning-path" d="M25 190 L25 48 L78 132 L130 28 L182 132 L235 48 L235 190"/><path class="matrix-lightning-core" d="M25 190 L25 48 L78 132 L130 28 L182 132 L235 48 L235 190"/><path class="matrix-lightning-streak" d="M5 145 Q75 110 130 94 T255 52"/></svg><div class="matrix-splash-word">MATRIX</div><div class="matrix-splash-line"></div></div></div>
+  <div class="matrix-splash" id="matrixSplash" aria-label="MATRIX" role="status"><div class="matrix-splash-inner"><img class="matrix-splash-logo" src="./icons/matrix-logo.webp" alt="MATRIX" fetchpriority="high" decoding="async"></div></div>
   <div class="matrix-update-notice" id="matrixUpdateNotice" role="status" aria-live="assertive" aria-label="MATRIX is updating">
     <div class="matrix-update-card"><div class="matrix-update-ring" aria-hidden="true"></div><div class="matrix-update-title">MATRIX IS UPDATING</div><div class="matrix-update-ar">جاري تحديث MATRIX</div><p class="matrix-update-copy">بنجهّز أحدث نسخة من المنصة. خليك معانا لحظات، الصفحة هتتحدث تلقائيًا.</p><span class="matrix-update-dots" aria-hidden="true"><i></i><i></i><i></i></span></div>
   </div>
@@ -2809,9 +2804,16 @@ if ('serviceWorker' in navigator) {
 (function(){
   const splash=document.getElementById('matrixSplash');
   if(!splash)return;
-  const finish=()=>splash.classList.add('is-hidden');
-  window.addEventListener('load',()=>window.setTimeout(finish,720),{once:true});
-  window.setTimeout(finish,1450);
+  let finished=false;
+  const finish=()=>{
+    if(finished)return;
+    finished=true;
+    splash.classList.add('is-hidden');
+  };
+  const logo=splash.querySelector('.matrix-splash-logo');
+  if(logo&&!logo.complete)logo.addEventListener('error',()=>{splash.classList.add('matrix-splash-fallback');},{once:true});
+  window.addEventListener('load',()=>window.setTimeout(finish,2600),{once:true});
+  window.setTimeout(finish,4800);
 })();
 </script>
 
