@@ -1842,15 +1842,7 @@ https://...
           if(!presenceError)break;
           if(attempt===0)await new Promise(resolve=>setTimeout(resolve,700));
         }
-        if(!presenceError){
-          if(!presence||presence.banned||presence.force_logout||presence.profile_missing){
-            await db.auth.signOut();currentUser=null;isAdmin=false;currentRole=null;stopMatrixPresenceHeartbeat();updateAccountButton();
-            const message=presence?.banned?'هذا الحساب محظور من استخدام MATRIX.':'تم إنهاء الجلسة بواسطة إدارة MATRIX.';
-            if(document.getElementById('studentAuthMessage'))showMessage('studentAuthMessage',message,'error');
-            return false;
-          }
-          matrixPresenceVerified=true;
-        }else{
+        if(presenceError){
           // Fail closed: retain no authenticated application state when account security
           // cannot be verified. Supabase persistence still handles normal page refreshes.
           console.warn('رفض الجلسة احترازيًا لتعذر التحقق من أمان الحساب:',presenceError);
@@ -1860,6 +1852,20 @@ https://...
           if(document.getElementById('studentAuthMessage'))showMessage('studentAuthMessage','تعذر التحقق من أمان الحساب حاليًا؛ تم رفض الجلسة احترازيًا. حاول تسجيل الدخول مرة أخرى بعد لحظات.','error');
           return false;
         }
+        if(!presence){
+          await db.auth.signOut();currentUser=null;isAdmin=false;currentRole=null;
+          stopMatrixPresenceHeartbeat();updateAccountButton();
+          if(document.getElementById('studentAuthMessage'))showMessage('studentAuthMessage','تعذر التحقق من حالة الحساب.','error');
+          return false;
+        }
+        if(presence.banned||presence.force_logout||presence.profile_missing){
+          await db.auth.signOut();currentUser=null;isAdmin=false;currentRole=null;
+          stopMatrixPresenceHeartbeat();updateAccountButton();
+          const message=presence.banned?'هذا الحساب محظور من استخدام MATRIX.':'تم إنهاء الجلسة بواسطة إدارة MATRIX.';
+          if(document.getElementById('studentAuthMessage'))showMessage('studentAuthMessage',message,'error');
+          return false;
+        }
+        matrixPresenceVerified=true;
         const {data,error}=await db.from('profiles').select('role').eq('id',user.id).maybeSingle();
         if(error)throw error;
         if(!data||!['admin','student'].includes(data.role)){
