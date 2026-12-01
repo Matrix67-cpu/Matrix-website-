@@ -1986,13 +1986,29 @@ https://...
     async function ensureMatrixSocialUsername(user){
       if(!db||!user||user.user_metadata?.role==='admin')return true;
       try{
+        const {data:authState,error:authStateError}=await db.auth.getSession();
+        if(authStateError)throw authStateError;
+        if(!authState?.session?.user||authState.session.user.id!==user.id){
+          console.warn('جلسة MATRIX غير جاهزة لخطوة اختيار اسم المستخدم.');
+          showMessage('studentAuthMessage','جلسة الدخول غير مكتملة. سجّل الدخول مرة أخرى لإتمام اختيار اسم المستخدم.','error');
+          return true;
+        }
         const {data,error}=await db.from('matrix_social_profiles').select('user_id,username').eq('user_id',user.id).maybeSingle();
         if(error)throw error;
         if(data)return true;
         const suggested=String(user.user_metadata?.matrix_username||'').trim();
         if(suggested){
           const {data:claim,error:claimError}=await db.rpc('matrix_social_claim_username',{p_username:suggested});
-          if(!claimError&&claim?.ok)return true;
+          if(claimError)throw claimError;
+          if(claim?.ok){
+            const {data:verified,error:verifyError}=await db.from('matrix_social_profiles').select('user_id').eq('user_id',user.id).maybeSingle();
+            if(verifyError)throw verifyError;
+            if(verified)return true;
+          }
+          if(claim?.code==='auth_required'){
+            showMessage('studentAuthMessage','انتهت جلسة الدخول قبل حفظ الاسم. سجّل الدخول مرة أخرى.','error');
+            return true;
+          }
           if(claim?.code==='username_taken')showMessage('matrixUsernameMessage','اسم المستخدم المقترح مستخدم بالفعل. اختر اسمًا آخر.','error');else if(claim?.code==='username_reserved')showMessage('matrixUsernameMessage','اسم المستخدم محجوز لحساب الإدارة. اختر اسمًا آخر.','error');
         }
         showMatrixOverlay('matrixUsernameOverlay');
@@ -2009,13 +2025,33 @@ https://...
       if(name.length<2||name.length>32){showMessage('matrixUsernameMessage','اسم المستخدم يجب أن يكون من 2 إلى 32 حرفًا.','error');return;}
       const button=document.getElementById('matrixUsernameSave');button.disabled=true;
       try{
+        const {data:authState,error:authStateError}=await db.auth.getSession();
+        if(authStateError)throw authStateError;
+        if(!authState?.session?.user?.id||authState.session.user.id!==currentUser?.id){
+          showMessage('matrixUsernameMessage','جلسة الدخول غير صالحة أو انتهت. سجّل الدخول مرة أخرى ثم اختر اسمك.','error');
+          return;
+        }
         const {data,error}=await db.rpc('matrix_social_claim_username',{p_username:name});
         if(error)throw error;
-        if(!data?.ok){showMessage('matrixUsernameMessage',data?.code==='username_taken'?'اسم المستخدم مستخدم بالفعل. جرّب اسمًا آخر.':data?.code==='username_reserved'?'اسم المستخدم محجوز للإدارة ولا يمكن استخدامه.':data?.code==='username_locked'?'اسم المستخدم تم تثبيته بالفعل ولا يمكن تغييره.':'اسم المستخدم غير صالح.','error');return;}
+        if(!data?.ok){
+          const messages={
+            auth_required:'انتهت جلسة الدخول. سجّل الدخول مرة أخرى ثم أعد المحاولة.',
+            username_taken:'اسم المستخدم مستخدم بالفعل. جرّب اسمًا آخر.',
+            username_reserved:'اسم المستخدم محجوز للإدارة ولا يمكن استخدامه.',
+            username_locked:'اسم المستخدم تم تثبيته بالفعل ولا يمكن تغييره.',
+            invalid_username:'اسم المستخدم غير صالح. استخدم من 2 إلى 32 حرفًا.'
+          };
+          showMessage('matrixUsernameMessage',messages[data?.code]||'تعذر حفظ اسم المستخدم. حاول مرة أخرى.','error');
+          return;
+        }
+        const {data:verified,error:verifyError}=await db.from('matrix_social_profiles').select('user_id,username').eq('user_id',authState.session.user.id).maybeSingle();
+        if(verifyError)throw verifyError;
+        if(!verified||verified.username!==data.username)throw new Error('لم يتم تأكيد حفظ اسم المستخدم في قاعدة البيانات.');
         closeOverlay('matrixUsernameOverlay',true);
         if(typeof showMatrixToast==='function')showMatrixToast('تم حفظ اسم المستخدم بنجاح');
-      }catch(error){showMessage('matrixUsernameMessage','تعذر حفظ اسم المستخدم: '+(error.message||'حاول مرة أخرى.'),'error');}
-      finally{button.disabled=false;}
+      }catch(error){
+        showMessage('matrixUsernameMessage','تعذر حفظ اسم المستخدم: '+(error.message||'حاول مرة أخرى.'),'error');
+      }finally{button.disabled=false;}
     }
 
     async function readMatrixAuthError(error){
