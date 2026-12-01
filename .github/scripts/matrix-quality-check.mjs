@@ -173,13 +173,16 @@ requireText(
 // Keep the public support flow honest and aligned with the verified manual InstaPay path.
 const supportAmountInput = indexHtml.match(/<input[^>]*id="matrixSupportCustomAmount"[^>]*>/)?.[0] ?? "";
 requireText(
-  ["30", "35", "50", "100", "200", "500", "1000"].every((amount) => indexHtml.includes(`data-amount="${amount}"`)) &&
+  indexHtml.includes("const amounts=[[30,'0.55'],[35,'0.64'],[50,'0.92'],[100,'1.84'],[200,'3.68'],[500,'9.19'],[1000,'18.38']]") &&
   supportAmountInput.includes('min="30"') &&
   !supportAmountInput.includes("max=") &&
+  indexHtml.includes("Or enter any amount you choose (EGP 30 or more)") &&
+  indexHtml.includes("أو اكتب أي مبلغ تختاره (30 جنيه أو أكثر)") &&
   indexHtml.includes("function matrixSupportAmountLabel(value)") &&
   indexHtml.includes("Number.isSafeInteger(value)||value<30") &&
-  indexHtml.includes("MATRIX_SUPPORT_USD_RATE"),
-  "Support must offer EGP 30, 35, 50, 100, 200, 500 and 1000, accept whole custom amounts from EGP 30 upward without a maximum, and show approximate USD values",
+  indexHtml.includes("MATRIX_SUPPORT_USD_RATE") &&
+  indexHtml.includes("matrix-support-styles"),
+  "Support must show all seven student-friendly presets in both languages, enforce a 30 EGP minimum, allow open-ended custom whole EGP amounts, and use the responsive support layout",
 );
 requireText(
   indexHtml.includes("01028068881") &&
