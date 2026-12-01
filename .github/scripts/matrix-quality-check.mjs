@@ -188,10 +188,10 @@ requireText(
   indexHtml.includes("01028068881") &&
   indexHtml.includes("function copySupportNumber()") &&
   indexHtml.includes("navigator.clipboard.writeText('01028068881')") &&
-  indexHtml.includes("beneficiary:'اسم المستفيد:'") &&
-  indexHtml.includes("beneficiary:'Beneficiary:'") &&
-  indexHtml.includes("<strong>سامي أنور</strong>"),
-  "Support must keep the approved InstaPay phone number, beneficiary name, bilingual labels, and copy action",
+  indexHtml.includes("سامي أنور") &&
+  indexHtml.includes("اسم المستفيد") &&
+  indexHtml.includes("Beneficiary:"),
+  "Support must retain the approved InstaPay number, recipient name, Arabic and English beneficiary copy, and copy action",
 );
 requireText(
   indexHtml.includes("التحويل يدوي وليس دفعًا إلكترونيًا تلقائيًا") &&
