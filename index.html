@@ -2146,7 +2146,7 @@ https://...
           }
           if(error)throw error;
           const ok=await restoreAuthSession(data.user);
-          if(!ok||!currentRole){await db.auth.signOut();currentUser=null;isAdmin=false;currentRole=null;updateAccountButton();throw new Error('لم نتمكن من التحقق من ملف الحساب. تواصل مع إدارة MATRIX.');}
+          if(!ok){throw new Error('تعذر التحقق من صلاحية الحساب. إذا كانت المشكلة مؤقتة فستظل جلسة الدخول محفوظة ويمكن إعادة المحاولة دون إدخال كلمة المرور.');}if(!currentRole){showMessage('studentAuthMessage','تم حفظ جلسة الدخول، لكن التحقق من دور الحساب متعذر مؤقتًا. أعد تحميل الصفحة بعد لحظات دون تسجيل الدخول مجددًا.','error');}
           document.getElementById('studentAuthForm').style.display='none';document.getElementById('studentSignedInPanel').style.display='block';
           document.getElementById('studentSignedInText').textContent=isAdmin?'تم تسجيل الدخول بحساب الإدارة.':'تم تسجيل الدخول بحساب الطالب بنجاح.';
           showMessage('studentAuthMessage','أهلًا بك في MATRIX!');
