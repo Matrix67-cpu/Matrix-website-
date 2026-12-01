@@ -149,7 +149,7 @@ requireText(
 );
 
 const indexHtml = files["index.html"];
-requireText(!/matrixSocial|matrix_social|social\\.html|MATRIX Social|matrix-username-login|studentUsername|matrix_username|MATRIX MEDIA/i.test(indexHtml), "Retired Social functionality must not remain in the main app");
+requireText(!/matrixSocial|matrix_social|social\.html|MATRIX Social|matrix-username-login|studentUsername|matrix_username|MATRIX MEDIA/i.test(indexHtml), "Retired Social functionality must not remain in the main app");
 requireText(indexHtml.includes("file.size>50*1024*1024"), "Resource uploads must enforce the 50 MB client-side limit");
 requireText(indexHtml.includes("studentCapIcon") && indexHtml.includes("adminLaptopIcon") && indexHtml.includes("menu-login-icon"), "Role-aware student/admin account icons are missing");
 requireText(!indexHtml.includes("</details></button>"), "Invalid nested menu closing tag detected");
