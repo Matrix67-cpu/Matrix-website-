@@ -913,6 +913,33 @@ body{overscroll-behavior-y:auto}
 @media(max-width:560px){.matrix-members-overlay{padding:8px!important}.matrix-members-dialog{max-height:92dvh!important;border-radius:20px!important}.matrix-members-stats{gap:6px}.matrix-member-stat{padding:9px 7px}.matrix-member-stat span{font-size:.64rem}.matrix-member-stat small{font-size:.59rem}.matrix-members-toolbar{gap:6px}.matrix-members-toolbar .field{font-size:.78rem}.matrix-members-table-wrap{max-height:45dvh}}@media(prefers-reduced-motion:reduce){.matrix-members-table tbody tr,.matrix-member-action-sheet{transition:none}}
 
 </style>
+<style id="matrix-support-styles">
+  #infoContent .matrix-support-hero{padding:20px 18px;margin-bottom:14px;text-align:center;border:1px solid #7c2028;border-radius:16px;background:radial-gradient(circle at top,#40151b 0%,#171114 70%);box-shadow:0 12px 28px #0004}
+  #infoContent .matrix-support-icon{width:54px;height:54px;margin:0 auto 9px;display:grid;place-items:center;border-radius:50%;background:#e5091418;border:1px solid #e5091452;color:#ff737a;font-size:1.65rem}
+  #infoContent .matrix-support-kicker{display:block;color:#ff9298;font-size:.78rem;font-weight:800;letter-spacing:.04em}
+  #infoContent .matrix-support-hero h3{margin:5px 0 7px;font-size:1.35rem}
+  #infoContent .matrix-support-hero p{margin:0;color:#d0c7ca;line-height:1.8;font-size:.9rem}
+  #infoContent .matrix-support-panel,#infoContent .matrix-support-payment{padding:16px;margin-top:12px;border:1px solid #343039;border-radius:15px;background:linear-gradient(145deg,#17171b,#111114)}
+  #infoContent .matrix-support-label{display:block;margin-bottom:11px;font-size:.95rem}
+  #infoContent .matrix-support-amounts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+  #infoContent .matrix-support-amount{min-width:0;min-height:60px;padding:8px 5px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border:1px solid #45404a;border-radius:11px;background:#0d0d10;color:#f7f5f6;font-weight:800;font-size:.9rem;line-height:1.35;transition:border-color .18s,background .18s,transform .18s}
+  #infoContent .matrix-support-amount:hover{border-color:#a82b35;transform:translateY(-1px)}
+  #infoContent .matrix-support-amount.active{border-color:#ed3b46;background:#42151b;box-shadow:inset 0 0 0 1px #ed3b4640}
+  #infoContent .matrix-support-amount:focus-visible{outline:2px solid #ff858b;outline-offset:2px}
+  #infoContent .matrix-support-amount small{font-weight:600}
+  #infoContent .matrix-support-panel .field-label{display:block;margin:14px 0 7px}
+  #infoContent #matrixSupportCustomAmount{width:100%;min-height:46px}
+  #infoContent .matrix-support-selected{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:13px;padding:11px 12px;border-radius:10px;background:#ffffff08;color:#d8d3d6;font-size:.88rem}
+  #infoContent .matrix-support-selected strong{color:#fff}
+  #infoContent .matrix-support-payment>div:first-child{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+  #infoContent .matrix-support-payment>div:first-child strong{color:#9ce2b1}
+  #infoContent .matrix-support-payment .support-number{padding:12px;border:1px dashed #6b3339;border-radius:11px;background:#09090b;color:#fff;text-align:center;direction:ltr;font-size:1.2rem;font-weight:900;letter-spacing:.08em}
+  #infoContent .matrix-support-beneficiary{margin:9px 0;color:#d5d0d3;text-align:center}
+  #infoContent .matrix-support-payment .hint{line-height:1.75}
+  #infoContent .matrix-support-payment .warning{margin-top:12px;line-height:1.75}
+  @media(max-width:420px){#infoContent .matrix-support-amounts{grid-template-columns:repeat(2,minmax(0,1fr))}#infoContent .matrix-support-panel,#infoContent .matrix-support-payment{padding:13px}}
+  @media(min-width:421px) and (max-width:640px){#infoContent .matrix-support-amounts{grid-template-columns:repeat(3,minmax(0,1fr))}}
+</style>
 </head>
 <body>
   <div class="matrix-splash" id="matrixSplash" aria-label="MATRIX" role="status"><div class="matrix-splash-inner"><span class="matrix-app-aura" aria-hidden="true"></span><span class="matrix-energy-ring" aria-hidden="true"></span><svg class="matrix-lightning-mark" viewBox="0 0 260 230" role="img" aria-label="MATRIX"><path class="matrix-lightning-path" d="M25 190 L25 48 L78 132 L130 28 L182 132 L235 48 L235 190"/><path class="matrix-lightning-core" d="M25 190 L25 48 L78 132 L130 28 L182 132 L235 48 L235 190"/><path class="matrix-lightning-streak" d="M5 145 Q75 110 130 94 T255 52"/></svg><div class="matrix-splash-word" aria-label="MATRIX"><span style="--letter-index:0">M</span><span style="--letter-index:1">A</span><span style="--letter-index:2">T</span><span style="--letter-index:3">R</span><span style="--letter-index:4">I</span><span style="--letter-index:5">X</span></div><div class="matrix-splash-line"></div></div></div>
