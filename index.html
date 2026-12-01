@@ -2024,7 +2024,7 @@ https://...
       const identifier=document.getElementById('studentEmail').value.trim();
       const password=document.getElementById('studentPassword').value;
       const confirm=document.getElementById('studentPasswordConfirm').value;
-      if(!identifier||!password){showMessage('studentAuthMessage','اكتب البريد الإلكتروني أو اسم المستخدم وكلمة المرور.','error');return;}
+      if(!identifier||!password){showMessage('studentAuthMessage','اكتب البريد الإلكتروني وكلمة المرور.','error');return;}
       if(password.length<6){showMessage('studentAuthMessage','كلمة المرور يجب ألا تقل عن 6 أحرف.','error');return;}
       if(studentAuthMode==='signup'){
         if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(identifier)){showMessage('studentAuthMessage','اكتب بريدًا إلكترونيًا صحيحًا لإنشاء الحساب.','error');return;}
@@ -2038,7 +2038,7 @@ https://...
             const ok=await restoreAuthSession(data.user);
             if(!ok||!currentRole)throw new Error('تم إنشاء الحساب، لكن تعذر التحقق من صلاحياته. حاول تسجيل الدخول مرة أخرى أو تواصل مع إدارة MATRIX.');
             document.getElementById('studentAuthForm').style.display='none';document.getElementById('studentSignedInPanel').style.display='block';document.getElementById('studentSignedInText').textContent='تم إنشاء حسابك وتسجيل الدخول بنجاح.';showMessage('studentAuthMessage','أهلًا بك في MATRIX!');
-          }else{setStudentAuthMode('login');showMessage('studentAuthMessage','تم إنشاء طلب الحساب. راجع بريدك الإلكتروني لتأكيد الحساب، ثم سجّل الدخول بالبريد الإلكتروني..');}
+          }else{setStudentAuthMode('login');showMessage('studentAuthMessage','تم إنشاء طلب الحساب. راجع بريدك الإلكتروني لتأكيد الحساب، ثم سجّل الدخول بالبريد الإلكتروني.');}
         }else{
           const {data,error}=await db.auth.signInWithPassword({email:identifier,password});
           if(error)throw error;
