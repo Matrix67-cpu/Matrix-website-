@@ -49,6 +49,8 @@ const required = [
   "supabase/functions/matrix-admin-members/index.ts",
   "database/20261201_matrix_member_directory_and_controls.sql",
   "supabase/functions/matrix-assistant/index.ts",
+  "supabase/functions/matrix-exams/index.ts",
+  "supabase/migrations/20261202000000_matrix_exam_attempts.sql",
 ];
 const files = Object.fromEntries(required.map((path) => [path, read(path)]));
 
@@ -202,9 +204,15 @@ requireText(
 );
 
 const supabaseConfig = files["supabase/config.toml"];
-for (const [name, expected] of [["matrix-admin-students", "true"], ["matrix-admin-members", "true"], ["matrix-assistant", "true"]]) {
+for (const [name, expected] of [["matrix-admin-students", "true"], ["matrix-admin-members", "true"], ["matrix-assistant", "true"], ["matrix-exams", "false"]]) {
   requireText(supabaseConfig.includes(`[functions.${name}]\nverify_jwt = ${expected}`), `Incorrect or missing verify_jwt setting for ${name}`);
 }
+
+const examFunction = files["supabase/functions/matrix-exams/index.ts"];
+requireText(examFunction.includes("auth.getUser(token)") && examFunction.includes("matrix_member_presence") && examFunction.includes("exam_attempts") && examFunction.includes("question.answerIndex") && examFunction.includes("sanitizeQuestion"), "Exam delivery must validate sessions, grade on the server, and save authenticated attempts without exposing answer keys");
+const examMigration = files["supabase/migrations/20261202000000_matrix_exam_attempts.sql"];
+requireText(examMigration.includes("revoke select (questions) on table public.exams from anon, authenticated") && examMigration.includes("alter table public.exam_attempts enable row level security") && examMigration.includes("exam_attempts_read_own") && examMigration.includes("exam_attempts_admin_read"), "Exam answer keys and attempt history must be protected by column privileges and owner/admin RLS");
+requireText(indexHtml.includes("question_count") && indexHtml.includes("functions.invoke('matrix-exams'") && indexHtml.includes("loadExamHistory()") && !indexHtml.includes("select('id,title,subject,questions"), "The browser must load exam questions through the server and expose a student attempt-history view");
 
 const memberFunction = files["supabase/functions/matrix-admin-members/index.ts"];
 requireText(
