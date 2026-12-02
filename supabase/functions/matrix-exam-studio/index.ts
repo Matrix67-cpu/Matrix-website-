@@ -338,11 +338,17 @@ Deno.serve(async (req: Request) => {
       if (claimError) throw claimError;
       if (!claimed) return json({ done: false, retry: true, message: "يتم العمل على هذا الجزء بالفعل." }, 409);
 
+      const { data: previousChunk, error: previousError } = await service.from("matrix_exam_source_chunks")
+        .select("analysis").eq("source_id", sourceId).eq("status", "processed")
+        .lt("chunk_index", chunk.chunk_index).order("chunk_index", { ascending: false }).limit(1).maybeSingle();
+      if (previousError) throw previousError;
+      const previousChapterContext = (Array.isArray(previousChunk?.analysis?.sections) ? previousChunk.analysis.sections : [])
+        .map((x) => ({ key: x.chapter_key, title: x.chapter_title })).slice(-8);
       let analysis;
       try {
         analysis = await askModel(
-        "أنت محلل مصادر تعليمية دقيق. صنّف الجزء فقط، ولا تضف معرفة خارج النص. إذا كان يحتوي أسئلة أصلية فانقل نص السؤال والاختيارات حرفيًا داخل verbatim_block وquestion_verbatim، ولا تصلح الإملاء ولا تعيد الصياغة. إذا لم تستطع النقل الحرفي فلا تخمّن السؤال؛ اتركه خارج original_questions. لا تستنتج إجابة غير مذكورة. استخرج نقاطًا تعليمية قصيرة مرتبطة باقتباس حرفي من النص. أعد JSON مطابقًا للمخطط.",
-        `عنوان المصدر: ${source.title}\nالمادة: ${source.subject}\nرقم الجزء: ${chunk.chunk_index}\nموقع الجزء: ${JSON.stringify(chunk.source_location)}\n\nنص المصدر:\n${chunk.content}`,
+        "أنت محلل مصادر تعليمية دقيق. حلّل هذا الجزء وحده ولا تضف معرفة خارج النص. اكتشف كل الفصول والأبواب والعناوين التعليمية الموجودة داخل الجزء، وأخرج قسمًا مستقلًا لكل فصل يظهر فيه؛ لا تكتفِ بفصل واحد إذا احتوى الجزء على أكثر من فصل. إذا كان الجزء امتدادًا لفصل بدأ في الجزء السابق، فاستخدم نفس اسم الفصل ومفتاحه قدر الإمكان. إذا احتوى أسئلة أصلية فانقل نص السؤال والاختيارات حرفيًا داخل verbatim_block وquestion_verbatim، ولا تصلح الإملاء ولا تعيد الصياغة. لا تستنتج إجابة غير مذكورة. استخرج نقاطًا تعليمية مرتبطة باقتباس حرفي دقيق من النص. لا تخترع فصلًا أو سؤالًا أو اقتباسًا. أعد JSON مطابقًا للمخطط.",
+        `عنوان المصدر: ${source.title}\nالمادة: ${source.subject}\nرقم الجزء: ${chunk.chunk_index}\nموقع الجزء: ${JSON.stringify(chunk.source_location)}\nسياق الفصول في الجزء السابق: ${JSON.stringify(previousChapterContext)}\n\nنص المصدر:\n${chunk.content}`,
         "matrix_source_analysis",
         analysisSchema,
       );
@@ -530,8 +536,9 @@ Deno.serve(async (req: Request) => {
         if (group.length > 500 || group.some((q) => q.answer_index === null || !q.source_excerpt || (Array.isArray(q.quality_flags) && q.quality_flags.length > 0) || !Array.isArray(q.options) || q.answer_index < 0 || q.answer_index >= q.options.length)) {
           return json({ error: `تعذر نشر الفصل ${chapterKey}: عدد الأسئلة أو الإجابات غير صالح.` }, 409);
         }
-        if (draft.content_kind === "learning_material" && group.length < 60) {
-          return json({ error: `الفصل ${chapterKey} يحتوي ${group.length} سؤالًا فقط. يلزم استكمال 60 سؤالًا على الأقل أو معالجة نقص المصدر قبل النشر.` }, 409);
+        const generatedCount = group.filter((q) => q.origin === "generated").length;
+        if ((draft.content_kind === "learning_material" || generatedCount > 0) && generatedCount < 60) {
+          return json({ error: `الفصل ${chapterKey} يحتوي ${generatedCount} سؤالًا مولدًا فقط. يلزم استكمال 60 سؤالًا على الأقل أو معالجة نقص المصدر قبل النشر.` }, 409);
         }
         const chapterTitle = group[0].chapter_title || chapterKey;
         const examQuestions = group.map((q) => ({

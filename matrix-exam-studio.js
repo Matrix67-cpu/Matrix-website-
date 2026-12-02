@@ -135,7 +135,8 @@
         setProgress(100, "");
         return;
       }
-      state.busy = false;\n      await processSource(created.source.id);
+      state.busy = false;
+      await processSource(created.source.id);
     } catch (error) {
       showMessage(error.message, "error");
     } finally {

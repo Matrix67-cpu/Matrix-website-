@@ -1041,7 +1041,8 @@ body{overscroll-behavior-y:auto}
   @media(min-width:421px) and (max-width:640px){#infoContent .matrix-support-amounts{grid-template-columns:repeat(3,minmax(0,1fr))}}
 </style>
   <link rel="stylesheet" href="./matrix-modern.css">
-  <link rel="stylesheet" href="./matrix-exam-studio.css">\n</head>
+  <link rel="stylesheet" href="./matrix-exam-studio.css">
+</head>
 <body>
   <div class="matrix-splash" id="matrixSplash" aria-label="MATRIX" role="status"><div class="matrix-splash-inner"><span class="matrix-app-aura" aria-hidden="true"></span><span class="matrix-energy-ring" aria-hidden="true"></span><svg class="matrix-lightning-mark" viewBox="0 0 260 230" role="img" aria-label="MATRIX"><path class="matrix-lightning-path" d="M25 190 L25 48 L78 132 L130 28 L182 132 L235 48 L235 190"/><path class="matrix-lightning-core" d="M25 190 L25 48 L78 132 L130 28 L182 132 L235 48 L235 190"/><path class="matrix-lightning-streak" d="M5 145 Q75 110 130 94 T255 52"/></svg><div class="matrix-splash-word" aria-label="MATRIX"><span style="--letter-index:0">M</span><span style="--letter-index:1">A</span><span style="--letter-index:2">T</span><span style="--letter-index:3">R</span><span style="--letter-index:4">I</span><span style="--letter-index:5">X</span></div><div class="matrix-splash-line"></div></div></div>
   <div class="matrix-update-notice" id="matrixUpdateNotice" role="status" aria-live="assertive" aria-label="MATRIX is updating">
@@ -1270,7 +1271,7 @@ body{overscroll-behavior-y:auto}
         <div class="matrix-exam-studio-sources"><h3>المصادر المحفوظة</h3><div id="matrixExamStudioSources"><div class="empty">جارٍ تحميل المصادر...</div></div></div>
         <div id="matrixExamStudioWorkspace" class="matrix-exam-studio-workspace"></div>
       </div>
-      \n      <div class="admin-view active" id="admin-files">
+      <div class="admin-view active" id="admin-files">
         <div class="form-grid">
           <div><label class="field-label" for="fileCategory">القسم</label><select class="field" id="fileCategory"><option value="summaries">المذاكرة والشرح</option><option value="solutions">حل الشيتات</option><option value="library">الملفات الدراسية</option><option value="exams">ملفات الامتحانات</option></select></div>
           <div><label class="field-label" for="fileSubject">المادة</label><input class="field" id="fileSubject" placeholder="اكتب اسم المادة"></div>
@@ -3329,5 +3330,6 @@ if ('serviceWorker' in navigator) {
         <button class="btn btn-red" onclick="saveMatrixCategory()">حفظ القسم</button>
       </div>
     </div>
-  <script src="./matrix-exam-studio.js"></script>\n</body>
+  <script src="./matrix-exam-studio.js"></script>
+</body>
 </html>
