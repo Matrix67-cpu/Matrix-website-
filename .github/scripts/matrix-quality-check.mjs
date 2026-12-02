@@ -358,11 +358,11 @@ requireText(
 );
 
 
-const examFunction = files["supabase/functions/matrix-exams/index.ts"];
+const examAnalyticsFunction = files["supabase/functions/matrix-exams/index.ts"];
 requireText(
-  examFunction.includes('if(action==="admin-stats")') &&
-  examFunction.includes('verifiedRole!=="admin"') &&
-  examFunction.includes('.limit(5000)') &&
+  examAnalyticsFunction.includes('if(action==="admin-stats")') &&
+  examAnalyticsFunction.includes('verifiedRole!=="admin"') &&
+  examAnalyticsFunction.includes('.limit(5000)') &&
   files["index.html"].includes('id="admin-examstats"') &&
   files["index.html"].includes("loadAdminExamStats()") &&
   files["index.html"].includes("showAdminView('examstats',this)") === false &&
