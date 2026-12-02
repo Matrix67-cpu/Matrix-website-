@@ -458,18 +458,40 @@
         allChapters.push({ key, title: group[0]?.chapter_title || key });
       }
     }
-    const chaptersHtml = allChapters.map((chapter) => {
+    const chaptersHtml = allChapters.map((chapter, chapterIndex) => {
       const group = groups.get(chapter.key) || [];
       const original = group.filter((q) => q.origin === "original").length;
       const generated = group.filter((q) => q.origin === "generated").length;
       const approved = group.filter((q) => q.review_status === "approved").length;
       const canGenerate = draft.content_kind !== "exam";
-      return `<section class="matrix-exam-studio-chapter">
+      const questionsHtml = group.map((q, index) => renderQuestion(q, index, group.length)).join("");
+      return `<section class="matrix-exam-studio-chapter" data-chapter-key="${escapeHtml(chapter.key)}">
         <div class="matrix-exam-studio-chapter-head">
           <div><h4>${escapeHtml(chapter.title || chapter.key)}</h4><small>${group.length} سؤال · أصلي: ${original} · مولد: ${generated} · معتمد: ${approved}</small></div>
-          ${canGenerate ? `<button class="btn btn-ghost btn-small" type="button" data-generate-chapter="${escapeHtml(chapter.key)}">إنشاء 30 صح/خطأ + 30 اختيار</button>` : ""}
+          <div class="matrix-exam-studio-chapter-tools">
+            <input class="field" data-chapter-title value="${escapeHtml(chapter.title || chapter.key)}" aria-label="اسم الفصل">
+            <button class="btn btn-ghost btn-small" type="button" data-chapter-action="rename">حفظ الاسم</button>
+            <button class="btn btn-ghost btn-small" type="button" data-chapter-action="up" ${chapterIndex === 0 ? "disabled" : ""}>↑</button>
+            <button class="btn btn-ghost btn-small" type="button" data-chapter-action="down" ${chapterIndex === allChapters.length - 1 ? "disabled" : ""}>↓</button>
+            <button class="btn btn-ghost btn-small" type="button" data-chapter-action="delete">حذف الفصل</button>
+            ${canGenerate ? `<button class="btn btn-ghost btn-small" type="button" data-generate-chapter="${escapeHtml(chapter.key)}">إنشاء 30 صح/خطأ + 30 اختيار</button>` : ""}
+          </div>
         </div>
-        <div class="matrix-exam-studio-questions">${group.map(renderQuestion).join("") || '<div class="empty">لم تُستخرج أسئلة لهذا الفصل بعد. إذا كان المحتوى شرحًا، استخدم زر إنشاء الأسئلة.</div>'}</div>
+        <div class="matrix-exam-studio-questions">${questionsHtml || '<div class="empty">لم تُستخرج أسئلة لهذا الفصل بعد. إذا كان المحتوى شرحًا، استخدم زر إنشاء الأسئلة.</div>'}</div>
+        <details class="matrix-exam-studio-manual"><summary>إضافة سؤال يدوي إلى هذا الفصل</summary>
+          <label class="field-label">نص السؤال</label><textarea class="area" rows="2" data-manual-field="question"></textarea>
+          <div class="form-grid">
+            <div><label class="field-label">نوع السؤال</label><select class="field" data-manual-field="type"><option value="multiple_choice">اختيار من متعدد</option><option value="true_false">صح أو خطأ</option><option value="other">نوع آخر</option></select></div>
+            <div><label class="field-label">رقم الإجابة الصحيحة (يبدأ من 0)</label><input class="field" type="number" min="0" value="0" data-manual-field="answer"></div>
+          </div>
+          <label class="field-label">الاختيارات — كل اختيار في سطر (للصح والخطأ: صح ثم غلط)</label><textarea class="area" rows="4" data-manual-field="options">صح
+غلط</textarea>
+          <label class="field-label">اقتباس حرفي من المصدر</label><textarea class="area" rows="3" data-manual-field="source_excerpt"></textarea>
+          <label class="field-label">شرح الإجابة (اختياري)</label><textarea class="area" rows="2" data-manual-field="explanation"></textarea>
+          <label class="field-label">الهدف التعليمي (اختياري)</label><input class="field" data-manual-field="objective">
+          <label class="field-label">المستوى المعرفي</label><select class="field" data-manual-field="level"><option value="unknown">غير محدد</option><option value="remembering">التذكر</option><option value="understanding">الفهم</option><option value="discrimination">التمييز</option><option value="application">التطبيق</option><option value="analysis">التحليل</option></select>
+          <button class="btn btn-red btn-small" type="button" data-add-manual-question>إضافة السؤال للمسودة</button>
+        </details>
       </section>`;
     }).join("");
     workspace.innerHTML = `<div class="matrix-exam-studio-draft-head">
@@ -497,13 +519,41 @@
       const card = button.closest("[data-question-id]");
       const id = card?.dataset.questionId;
       if (!id) return;
-      if (button.dataset.questionAction === "save") saveQuestion(id, card);
-      if (button.dataset.questionAction === "approve") reviewQuestion(id, "approved");
-      if (button.dataset.questionAction === "reject") reviewQuestion(id, "rejected");
+      const action = button.dataset.questionAction;
+      if (action === "save") saveQuestion(id, card);
+      if (action === "approve") reviewQuestion(id, "approved");
+      if (action === "reject") reviewQuestion(id, "rejected");
+      if (action === "delete") deleteQuestion(id);
+      if (action === "move-up") moveQuestion(card, -1);
+      if (action === "move-down") moveQuestion(card, 1);
     }));
+    workspace.querySelectorAll("[data-chapter-action]").forEach((button) => button.addEventListener("click", () => {
+      const section = button.closest("[data-chapter-key]");
+      const action = button.dataset.chapterAction;
+      if (action === "rename") renameChapter(section);
+      if (action === "up") moveChapter(section, -1);
+      if (action === "down") moveChapter(section, 1);
+      if (action === "delete") deleteChapter(section);
+    }));
+    workspace.querySelectorAll("[data-add-manual-question]").forEach((button) => button.addEventListener("click", () => addManualQuestion(button)));
   }
 
-  function renderQuestion(question) {
+  function renderQuestion(question, index = 0, total = 1) {
+    const id = escapeHtml(question.id);
+    const options = Array.isArray(question.options) ? question.options.join("\n") : "";
+    const flags = Array.isArray(question.quality_flags) ? question.quality_flags.join("، ") : "";
+    const status = question.review_status === "approved" ? "معتمد" : question.review_status === "rejected" ? "مستبعد" : "بانتظار المراجعة";
+    const origin = question.origin === "original" ? "سؤال أصلي مستخرج" : question.origin === "generated" ? "سؤال مولد من المصدر" : "سؤال يدوي";
+    return `<article class="matrix-exam-studio-question" data-question-id="${id}">
+      <div class="matrix-exam-studio-question-meta"><span>${escapeHtml(origin)}</span><span>${escapeHtml(status)}</span>${flags ? `<strong>تنبيه: ${escapeHtml(flags)}</strong>` : ""}</div>
+      <label class="field-label">نص السؤال</label><textarea class="area" data-field="question" rows="2">${escapeHtml(question.question)}</textarea>
+      <div class="form-grid"><div><label class="field-label">الاختيارات — كل اختيار في سطر</label><textarea class="area" data-field="options" rows="4">${escapeHtml(options)}</textarea></div><div><label class="field-label">رقم الإجابة الصحيحة (يبدأ من 0)</label><input class="field" data-field="answer" type="number" min="0" value="${question.answer_index ?? ""}"><label class="field-label">شرح الإجابة</label><textarea class="area" data-field="explanation" rows="2">${escapeHtml(question.explanation || "")}</textarea><label class="field-label">الهدف التعليمي</label><input class="field" data-field="learning_objective" value="${escapeHtml(question.learning_objective || "")}"><label class="field-label">المستوى المعرفي</label><select class="field" data-field="cognitive_level"><option value="unknown" ${question.cognitive_level==="unknown"?"selected":""}>غير محدد</option><option value="remembering" ${question.cognitive_level==="remembering"?"selected":""}>التذكر</option><option value="understanding" ${question.cognitive_level==="understanding"?"selected":""}>الفهم</option><option value="discrimination" ${question.cognitive_level==="discrimination"?"selected":""}>التمييز</option><option value="application" ${question.cognitive_level==="application"?"selected":""}>التطبيق</option><option value="analysis" ${question.cognitive_level==="analysis"?"selected":""}>التحليل</option></select></div></div>
+      <label class="field-label">اقتباس حرفي يثبت مصدر السؤال</label><textarea class="area" data-field="source_excerpt" rows="3">${escapeHtml(question.source_excerpt || "")}</textarea>
+      <div class="matrix-exam-studio-actions"><button class="btn btn-ghost btn-small" type="button" data-question-action="save">حفظ التعديل</button><button class="btn btn-ghost btn-small" type="button" data-question-action="approve">اعتماد السؤال</button><button class="btn btn-ghost btn-small" type="button" data-question-action="reject">استبعاد</button><button class="btn btn-ghost btn-small" type="button" data-question-action="move-up" ${index === 0 ? "disabled" : ""}>↑</button><button class="btn btn-ghost btn-small" type="button" data-question-action="move-down" ${index === total - 1 ? "disabled" : ""}>↓</button><button class="btn btn-ghost btn-small" type="button" data-question-action="delete">حذف</button></div>
+    </article>`;
+  }
+
+
     const id = escapeHtml(question.id);
     const options = Array.isArray(question.options) ? question.options.join("\n") : "";
     const flags = Array.isArray(question.quality_flags) ? question.quality_flags.join("، ") : "";
@@ -543,6 +593,87 @@
     } catch (error) {
       showMessage(error.message, "error");
     }
+  }
+
+
+  async function deleteQuestion(id) {
+    if (!confirm("هل تريد حذف هذا السؤال من المسودة؟")) return;
+    try {
+      await call("delete-question", { question_id: id });
+      await openDraft(state.draftId);
+      showMessage("تم حذف السؤال من المسودة.", "success");
+    } catch (error) { showMessage(error.message, "error"); }
+  }
+
+  async function moveQuestion(card, direction) {
+    const section = card?.closest(".matrix-exam-studio-chapter");
+    if (!section) return;
+    const ids = Array.from(section.querySelectorAll("[data-question-id]")).map((x) => x.dataset.questionId);
+    const index = ids.indexOf(card.dataset.questionId), next = index + direction;
+    if (index < 0 || next < 0 || next >= ids.length) return;
+    [ids[index], ids[next]] = [ids[next], ids[index]];
+    try {
+      await call("reorder-questions", { draft_id: state.draftId, chapter_key: section.dataset.chapterKey, question_ids: ids });
+      await openDraft(state.draftId);
+      showMessage("تم تحديث ترتيب أسئلة الفصل.", "success");
+    } catch (error) { showMessage(error.message, "error"); }
+  }
+
+  async function addManualQuestion(button) {
+    const details = button?.closest("details");
+    const section = button?.closest(".matrix-exam-studio-chapter");
+    if (!details || !section) return;
+    const value = (name) => details.querySelector('[data-manual-field="' + name + '"]')?.value || "";
+    const question = value("question").trim();
+    const options = value("options").split(/\r?\n/).map((x) => x.trim()).filter(Boolean);
+    const answer = Number(value("answer"));
+    const source_excerpt = value("source_excerpt").trim();
+    const question_type = value("type") || "multiple_choice";
+    if (!question || options.length < 2 || !source_excerpt || !Number.isInteger(answer)) return showMessage("أكمل نص السؤال والاختيارات والإجابة والاقتباس المرجعي.", "error");
+    try {
+      await call("create-question", {
+        draft_id: state.draftId, chapter_key: section.dataset.chapterKey, question, options,
+        answer_index: answer, source_excerpt, question_type,
+        explanation: value("explanation"), learning_objective: value("objective"),
+        cognitive_level: value("level") || "unknown",
+      });
+      await openDraft(state.draftId);
+      showMessage("تمت إضافة السؤال إلى المسودة، وهو بانتظار مراجعة واعتماد الإدارة.", "success");
+    } catch (error) { showMessage(error.message, "error"); }
+  }
+
+  async function renameChapter(section) {
+    const chapterKey = section?.dataset.chapterKey;
+    const title = section?.querySelector("[data-chapter-title]")?.value.trim() || "";
+    if (!chapterKey || !title) return showMessage("اكتب اسم الفصل أولًا.", "error");
+    try {
+      await call("rename-chapter", { draft_id: state.draftId, chapter_key: chapterKey, title });
+      await openDraft(state.draftId);
+      showMessage("تم تحديث اسم الفصل.", "success");
+    } catch (error) { showMessage(error.message, "error"); }
+  }
+
+  async function moveChapter(section, direction) {
+    const sections = Array.from(document.querySelectorAll("#matrixExamStudioWorkspace .matrix-exam-studio-chapter"));
+    const keys = sections.map((x) => x.dataset.chapterKey);
+    const index = keys.indexOf(section?.dataset.chapterKey), next = index + direction;
+    if (index < 0 || next < 0 || next >= keys.length) return;
+    [keys[index], keys[next]] = [keys[next], keys[index]];
+    try {
+      await call("reorder-chapters", { draft_id: state.draftId, chapter_keys: keys });
+      await openDraft(state.draftId);
+      showMessage("تم تحديث ترتيب الفصول.", "success");
+    } catch (error) { showMessage(error.message, "error"); }
+  }
+
+  async function deleteChapter(section) {
+    const chapterKey = section?.dataset.chapterKey;
+    if (!chapterKey || !confirm("سيُحذف الفصل من المسودة فقط إذا لم يحتوِ على أسئلة. هل تريد المتابعة؟")) return;
+    try {
+      await call("delete-chapter", { draft_id: state.draftId, chapter_key: chapterKey });
+      await openDraft(state.draftId);
+      showMessage("تم حذف الفصل الفارغ من المسودة.", "success");
+    } catch (error) { showMessage(error.message, "error"); }
   }
 
   async function generateChapter(chapterKey) {
