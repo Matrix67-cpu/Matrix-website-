@@ -691,7 +691,11 @@ Deno.serve(async (req: Request) => {
       const { data: claimed, error: claimError } = await service.from("matrix_exam_source_chunks")
         .update({
           status: "processing", last_error: null,
-          analysis: { ...asObject(chunk.analysis), _matrix_processing_started_at: claimedAt },
+          analysis: {
+            ...asObject(chunk.analysis),
+            _matrix_processing_started_at: claimedAt,
+            _matrix_processing_attempts: Number(asObject(chunk.analysis)._matrix_processing_attempts || 0) + 1,
+          },
         }).eq("id", chunk.id).eq("status", "pending").select("id").maybeSingle();
       if (claimError) throw claimError;
       if (!claimed) return json({ done: false, retry: true, message: "يتم العمل على هذا الجزء بالفعل." });
@@ -793,11 +797,14 @@ Deno.serve(async (req: Request) => {
 
       } catch (error) {
         const message = (error instanceof Error ? error.message : String(error)).slice(0, 1000);
+        const attempts = Number(asObject(chunk.analysis)._matrix_processing_attempts || 0) + 1;
+        const canRetry = attempts < 3;
         const { error: resetError } = await service.from("matrix_exam_source_chunks")
-          .update({ status: "pending", last_error: message || "analysis_failed" })
+          .update({ status: canRetry ? "pending" : "failed", last_error: message || "analysis_failed" })
           .eq("id", chunk.id).eq("status", "processing");
         if (resetError) console.error("MATRIX could not release a failed chunk claim:", resetError);
-        throw error;
+        if (canRetry) return json({ done: false, retry: true, retry_attempt: attempts, message: "تعذر تحليل هذا الجزء مؤقتًا؛ سيحاول MATRIX مرة أخرى دون فقدان الملف." });
+        return json({ done: false, failed_chunks: 1, error: message, message: "تكرر تعذر تحليل هذا الجزء. المصدر محفوظ؛ اضغط استكمال التحليل لإعادة المحاولة." });
       }
     }
 
