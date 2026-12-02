@@ -1143,7 +1143,7 @@ Deno.serve(async (req: Request) => {
           .insert(material).select("id,title,subject,category,file_url,external_url").single();
         if (materialError) throw materialError;
         const { error: updateError } = await service.from("matrix_material_post_drafts").update({
-          title, subject, category, description, post_text,
+          title, subject, category, description, post_text: postText,
           status: "published", published_material_id: created.id,
           published_at: new Date().toISOString(), updated_at: new Date().toISOString(),
         }).eq("id", draftId).eq("status", "draft");
