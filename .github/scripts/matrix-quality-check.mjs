@@ -214,6 +214,7 @@ const examMigration = files["supabase/migrations/20261202000000_matrix_exam_atte
 requireText(examMigration.includes("revoke select on table public.exams from anon, authenticated") && examMigration.includes("grant select on table public.exams to service_role") && examMigration.includes("grant select, insert on table public.exam_attempts to service_role") && examMigration.includes("alter table public.exam_attempts enable row level security") && examMigration.includes("exam_attempts_read_own") && examMigration.includes("exam_attempts_admin_read"), "Exam answer keys and attempt history must be protected by column privileges and owner/admin RLS");
 requireText(indexHtml.includes("question_count") && indexHtml.includes("functions.invoke('matrix-exams'") && indexHtml.includes("loadExamHistory()") && !indexHtml.includes("select('id,title,subject,questions"), "The browser must load exam questions through the server and expose a student attempt-history view");
 
+requireText(indexHtml.includes("renderContent();if(isAdmin){await renderManage();}") && indexHtml.includes("currentUser&&matrixPresenceVerified?"), "Student exam history must refresh after login and remain hidden until the account session is verified");
 const memberFunction = files["supabase/functions/matrix-admin-members/index.ts"];
 requireText(
   memberFunction.includes("const PRIMARY_ADMIN_ID") &&
