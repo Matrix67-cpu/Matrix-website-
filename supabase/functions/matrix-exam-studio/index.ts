@@ -315,7 +315,7 @@ Deno.serve(async (req: Request) => {
       }
       const { data: existing, error: existingError } = await service.from("matrix_exam_source_chunks")
         .select("chunk_index,content_sha256").eq("source_id", sourceId)
-        .in("chunk_index", rows.map((r) => r.chunk_index));
+        .in("chunk_index", rows.map((r: { chunk_index: number }) => r.chunk_index));
       if (existingError) throw existingError;
       for (const old of existing || []) {
         const next = rows.find((r) => r.chunk_index === old.chunk_index);
@@ -343,7 +343,7 @@ Deno.serve(async (req: Request) => {
       if (!sourceId || parts.length !== 2 || parts[0] !== sourceId || !parts[1]) return json({ error: "مسار الملف غير صالح." }, 400);
       const { data: objects, error: listError } = await service.storage.from("matrix-exam-sources").list(sourceId, { search: parts[1] });
       if (listError) throw listError;
-      if (!(objects || []).some((x) => x.name === parts[1])) return json({ error: "لم نعثر على الملف في مساحة التخزين الخاصة." }, 404);
+      if (!(objects || []).some((x: { name: string }) => x.name === parts[1])) return json({ error: "لم نعثر على الملف في مساحة التخزين الخاصة." }, 404);
       const { error } = await service.from("matrix_exam_sources").update({
         storage_path: storagePath, updated_at: new Date().toISOString(),
       }).eq("id", sourceId);
@@ -622,7 +622,7 @@ Deno.serve(async (req: Request) => {
       const { data: sourceChunks, error: sourceChunksError } = await service.from("matrix_exam_source_chunks")
         .select("content").eq("source_id", current.source_id);
       if (sourceChunksError) throw sourceChunksError;
-      if (!(sourceChunks || []).some((x) => x.content.includes(sourceExcerpt))) {
+      if (!(sourceChunks || []).some((x: { content: string }) => x.content.includes(sourceExcerpt))) {
         return json({ error: "الاقتباس المرجعي غير موجود حرفيًا في المصدر. لم نحفظ التعديل." }, 409);
       }
       const { error } = await service.from("matrix_exam_draft_questions").update({
@@ -646,26 +646,27 @@ Deno.serve(async (req: Request) => {
       if (unreadablePages.length) return json({ error: "لا يمكن نشر المصدر؛ توجد صفحات غير مقروءة: " + unreadablePages.join("، ") + ". أعد استخراجها أو راجع المصدر قبل النشر.", unreadable_pages: unreadablePages }, 409);
       const { data: questions, error: questionsError } = await service.from("matrix_exam_draft_questions").select("*").eq("draft_id", draftId).order("chapter_key").order("sort_order");
       if (questionsError) throw questionsError;
-      if (!questions?.length) return json({ error: "لا توجد أسئلة في المسودة." }, 409);
-      const pending = questions.filter((q) => q.review_status !== "approved");
+      const questionRows: Array<Record<string, any>> = (questions || []) as Array<Record<string, any>>;
+      if (!questionRows.length) return json({ error: "لا توجد أسئلة في المسودة." }, 409);
+      const pending = questionRows.filter((q: Record<string, any>) => q.review_status !== "approved");
       if (pending.length) return json({ error: "لا يمكن النشر قبل مراجعة واعتماد كل الأسئلة.", pending_review: pending.length }, 409);
-      const groups = new Map<string, typeof questions>();
-      for (const question of questions) {
+      const groups = new Map<string, Array<Record<string, any>>>();
+      for (const question of questionRows) {
         const group = groups.get(question.chapter_key) || [];
         group.push(question);
         groups.set(question.chapter_key, group);
       }
-      const records = [];
+      const records: Array<Record<string, unknown>> = [];
       for (const [chapterKey, group] of groups) {
-        if (group.length > 500 || group.some((q) => q.answer_index === null || !q.source_excerpt || (Array.isArray(q.quality_flags) && q.quality_flags.length > 0) || !Array.isArray(q.options) || q.answer_index < 0 || q.answer_index >= q.options.length)) {
+        if (group.length > 500 || group.some((q: Record<string, any>) => q.answer_index === null || !q.source_excerpt || (Array.isArray(q.quality_flags) && q.quality_flags.length > 0) || !Array.isArray(q.options) || q.answer_index < 0 || q.answer_index >= q.options.length)) {
           return json({ error: `تعذر نشر الفصل ${chapterKey}: عدد الأسئلة أو الإجابات غير صالح.` }, 409);
         }
-        const generatedCount = group.filter((q) => q.origin === "generated").length;
+        const generatedCount = group.filter((q: Record<string, any>) => q.origin === "generated").length;
         if ((draft.content_kind === "learning_material" || generatedCount > 0) && generatedCount < 60) {
           return json({ error: `الفصل ${chapterKey} يحتوي ${generatedCount} سؤالًا مولدًا فقط. يلزم استكمال 60 سؤالًا على الأقل أو معالجة نقص المصدر قبل النشر.` }, 409);
         }
         const chapterTitle = group[0].chapter_title || chapterKey;
-        const examQuestions = group.map((q) => ({
+        const examQuestions = group.map((q: Record<string, any>) => ({
           question: q.question, options: q.options, answerIndex: q.answer_index,
           explanation: q.explanation, type: q.question_type, chapter: chapterTitle,
           origin: q.origin, sourceLocation: q.source_location, sourceExcerpt: q.source_excerpt,
@@ -680,7 +681,7 @@ Deno.serve(async (req: Request) => {
         .insert(records).select("id,title,subject,question_count");
       if (insertError) throw insertError;
       await service.from("matrix_exam_drafts").update({
-        status: "published", published_exam_ids: (created || []).map((x) => x.id), updated_at: new Date().toISOString(),
+        status: "published", published_exam_ids: (created || []).map((x: { id: string }) => x.id), updated_at: new Date().toISOString(),
       }).eq("id", draftId);
       await service.from("matrix_exam_sources").update({ processing_status: "ready", updated_at: new Date().toISOString() }).eq("id", draft.source_id);
       return json({ published: created || [], count: created?.length || 0 });
