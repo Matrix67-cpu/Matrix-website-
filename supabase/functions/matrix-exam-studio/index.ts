@@ -698,8 +698,8 @@ Deno.serve(async (req: Request) => {
           return json({ error: `تعذر نشر الفصل ${chapterKey}: عدد الأسئلة أو الإجابات غير صالح.` }, 409);
         }
         const generatedCount = group.filter((q: Record<string, any>) => q.origin === "generated").length;
-        if ((draft.content_kind === "learning_material" || generatedCount > 0) && generatedCount < 60) {
-          return json({ error: `الفصل ${chapterKey} يحتوي ${generatedCount} سؤالًا مولدًا فقط. يلزم استكمال 60 سؤالًا على الأقل أو معالجة نقص المصدر قبل النشر.` }, 409);
+        if (draft.content_kind !== "exam" && group.length < 60) {
+          return json({ error: `الفصل ${chapterKey} يحتوي ${group.length} سؤالًا فقط. يلزم استكمال 60 سؤالًا على الأقل أو معالجة نقص المصدر قبل النشر.` }, 409);
         }
         const chapterTitle = group[0].chapter_title || chapterKey;
         const examQuestions = group.map((q: Record<string, any>) => ({
