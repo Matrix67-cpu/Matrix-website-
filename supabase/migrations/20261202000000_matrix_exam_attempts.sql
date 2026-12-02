@@ -2,10 +2,8 @@
 begin;
 alter table public.exams add column if not exists question_count integer not null default 0 check (question_count >= 0 and question_count <= 500);
 update public.exams set question_count = jsonb_array_length(coalesce(questions, '[]'::jsonb)) where question_count = 0 and jsonb_typeof(coalesce(questions, '[]'::jsonb)) = 'array';
--- Remove broad table-level SELECT, then expose only safe metadata columns.
-revoke select on table public.exams from anon, authenticated;
-grant select (id, title, subject, question_count, exam_type, html_path, html_url, html_assets, created_at)
-  on table public.exams to anon, authenticated;
+-- Keep the current app compatible during the first rollout stage.
+-- A follow-up migration removes public answer-key access after the new frontend is live.
 grant select on table public.exams to service_role;
 create table if not exists public.exam_attempts (
  id uuid primary key default gen_random_uuid(),
