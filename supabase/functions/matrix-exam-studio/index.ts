@@ -437,6 +437,21 @@ Deno.serve(async (req: Request) => {
       });
     }
 
+    if (action === "test-ai") {
+      const result = await askModel(
+        "أنت فاحص اتصال MATRIX. أخرج JSON فقط.",
+        "أعد القيمة ok داخل الحقل status.",
+        "matrix_ai_connection_test",
+        {
+          type: "object", additionalProperties: false,
+          required: ["status"],
+          properties: { status: { type: "string", enum: ["ok"] } },
+        },
+      );
+      if (result.status !== "ok") throw new Error("لم يجتز رد مزود الذكاء الاصطناعي اختبار الاتصال.");
+      return json({ connected: true, provider: Deno.env.get("GEMINI_API_KEY") ? "gemini" : "openai", model: Deno.env.get("MATRIX_GEMINI_MODEL") || "gemini-3.8-flash", checked_at: new Date().toISOString() });
+    }
+
     if (action === "create-source") {
       const title = safeText(body?.title, 240);
       const subject = safeText(body?.subject, 180);
