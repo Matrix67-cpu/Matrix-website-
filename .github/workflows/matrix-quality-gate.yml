@@ -22,3 +22,13 @@ jobs:
           node-version: 22
       - name: Run production quality checks
         run: node .github/scripts/matrix-quality-check.mjs
+      - name: Set up Deno for Supabase Edge Functions
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Type-check Supabase Edge Functions
+        run: >-
+          deno check --no-lock
+          supabase/functions/matrix-admin-members/index.ts
+          supabase/functions/matrix-admin-students/index.ts
+          supabase/functions/matrix-assistant/index.ts
