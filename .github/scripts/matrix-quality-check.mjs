@@ -626,7 +626,7 @@ requireText(
 const studioRecoveryApi = files["supabase/functions/matrix-exam-studio/index.ts"];
 requireText(
   studioRecoveryApi.includes("requestGeminiWithFallback") &&
-  studioRecoveryApi.includes("gemini-3.7-flash") &&
+  studioRecoveryApi.includes("gemini-3.5-flash-lite") &&
   studioRecoveryApi.includes('action === "test-ai"') &&
   studioRecoveryApi.includes('action === "resume-source"') &&
   studioRecoveryApi.includes('action === "approve-valid-questions"') &&
@@ -645,7 +645,7 @@ requireText(
 );
 const assistantFailover = files["supabase/functions/matrix-assistant/index.ts"];
 requireText(
-  assistantFailover.includes("gemini-3.7-flash") &&
+  assistantFailover.includes("gemini-3.5-flash-lite") &&
   assistantFailover.includes("attempt<2") &&
   assistantFailover.includes("MATRIX chat AI fallback models exhausted"),
   "Student AI must retry Gemini with supported fallback models instead of returning the first provider outage",
