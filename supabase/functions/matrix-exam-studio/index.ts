@@ -602,7 +602,7 @@ Deno.serve(async (req: Request) => {
       await service.from("matrix_exam_drafts").update({ status: "needs_review", updated_at: new Date().toISOString() }).eq("id", draftId);
       const trueFalseActual = rows.filter((x: Record<string, unknown>) => x.question_type === "true_false").length;
       const mcqActual = rows.filter((x: Record<string, unknown>) => x.question_type === "multiple_choice").length;
-      return json({ generated: rows.length, true_false: trueFalseActual, multiple_choice: mcqActual, requested: trueFalseCount + multipleChoiceCount, shortfall: Math.max(0, trueFalseCount + multipleChoiceCount - rows.length), draft_id: draftId });
+      return json({ generated: rows.length, true_false: trueFalseActual, multiple_choice: mcqActual, requested: trueFalseCount + multipleChoiceCount, shortfall: Math.max(0, trueFalseCount + multipleChoiceCount - rows.length), duplicates_skipped: duplicatesSkipped, draft_id: draftId });
     }
 
     if (action === "review-question") {
