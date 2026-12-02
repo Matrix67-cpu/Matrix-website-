@@ -2559,6 +2559,40 @@ https://...
         reader.readAsDataURL(file);
       });
     }
+    async function loadMatrixAssistantScript(url){
+      const existing=Array.from(document.scripts).find(function(script){return script.src===url;});
+      if(existing){if(existing.dataset.loaded==='true')return;await new Promise(function(resolve,reject){existing.addEventListener('load',resolve,{once:true});existing.addEventListener('error',function(){reject(new Error('تعذر تحميل أداة قراءة الملف.'));},{once:true});});return;}
+      await new Promise(function(resolve,reject){
+        const script=document.createElement('script');script.src=url;script.async=true;
+        script.onload=function(){script.dataset.loaded='true';resolve();};
+        script.onerror=function(){reject(new Error('تعذر تحميل أداة قراءة الملف. تحقق من الاتصال ثم حاول مرة أخرى.'));};
+        document.head.appendChild(script);
+      });
+    }
+    async function extractMatrixAssistantOfficeText(file,extension){
+      if(extension==='docx'){
+        if(!window.mammoth)await loadMatrixAssistantScript('https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.8.0/mammoth.browser.min.js');
+        if(!window.mammoth)throw new Error('قارئ Word غير متاح حاليًا. أرسل الملف PDF بدلًا منه.');
+        const extracted=await window.mammoth.extractRawText({arrayBuffer:await file.arrayBuffer()});
+        return String(extracted.value||'').trim();
+      }
+      if(extension==='pptx'){
+        if(!window.JSZip)await loadMatrixAssistantScript('https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js');
+        if(!window.JSZip)throw new Error('قارئ PowerPoint غير متاح حاليًا. أرسل الملف PDF بدلًا منه.');
+        const zip=await window.JSZip.loadAsync(file);
+        const slides=Object.keys(zip.files).filter(function(name){return /^ppt\/slides\/slide\d+\.xml$/.test(name);})
+          .sort(function(a,b){return Number(a.match(/slide(\d+)/)[1])-Number(b.match(/slide(\d+)/)[1]);});
+        const parts=[];
+        for(let index=0;index<slides.length;index++){
+          const xml=await zip.file(slides[index]).async('text');
+          const documentXml=new DOMParser().parseFromString(xml,'application/xml');
+          const slideText=Array.from(documentXml.getElementsByTagName('*')).filter(function(node){return node.localName==='t';}).map(function(node){return node.textContent||'';}).join(' ').trim();
+          if(slideText)parts.push('الشريحة '+(index+1)+': '+slideText);
+        }
+        return parts.join('\n\n');
+      }
+      return '';
+    }
     async function sendMatrixAssistantMessage(){
       if(assistantBusy)return;
       if(!currentUser||currentRole!=='student'){alert('سجّل الدخول بحساب الطالب أولًا.');return;}
@@ -2576,15 +2610,26 @@ https://...
           if(selectedFile.size>8*1024*1024)throw new Error('حجم المرفق أكبر من 8 ميجابايت. استخدم استوديو الامتحانات للملفات الأكبر.');
           const extension=String(selectedFile.name||'').split('.').pop().toLowerCase();
           const textExtensions=['txt','md','html','htm','csv','json'];
+          if(extension==='doc'||extension==='ppt')throw new Error('صيغة Office القديمة غير مدعومة مباشرة. احفظ الملف بصيغة DOCX أو PPTX أو PDF ثم أرسله.');
           if(textExtensions.includes(extension)||String(selectedFile.type||'').startsWith('text/')){
             if(selectedFile.size>60000)throw new Error('الملف النصي أكبر من الحد المسموح للمحادثة. قسّمه إلى أجزاء أصغر.');
             documentText=await selectedFile.text();
+            if(extension==='html'||extension==='htm'){
+              const htmlDocument=new DOMParser().parseFromString(documentText,'text/html');
+              htmlDocument.querySelectorAll('script,style,noscript,iframe,object,svg').forEach(function(node){node.remove();});
+              documentText=htmlDocument.body.innerText||htmlDocument.body.textContent||'';
+            }
             if(documentText.length>60000)throw new Error('محتوى الملف النصي أطول من الحد المسموح. قسّمه إلى أجزاء أصغر.');
+            attachment={name:selectedFile.name,mime_type:'text/plain'};
+          }else if(extension==='docx'||extension==='pptx'){
+            documentText=await extractMatrixAssistantOfficeText(selectedFile,extension);
+            if(!documentText)throw new Error('لم أتمكن من استخراج نص من الملف. تأكد أنه غير فارغ أو أرسله PDF.');
+            if(documentText.length>60000)throw new Error('محتوى الملف أكبر من حد المحادثة. قسّمه أو استخدم استوديو الامتحانات للملفات الكبيرة.');
             attachment={name:selectedFile.name,mime_type:'text/plain'};
           }else{
             const mimeType=matrixAssistantFileMime(selectedFile);
-            const allowed=['application/pdf','image/jpeg','image/png','image/webp','audio/mpeg','audio/mp3','audio/wav','audio/ogg','audio/webm','audio/aac','audio/mp4','audio/x-m4a','application/msword','application/vnd.openxmlformats-officedocument.wordprocessingml.document','application/vnd.ms-powerpoint','application/vnd.openxmlformats-officedocument.presentationml.presentation'];
-            if(!allowed.includes(mimeType))throw new Error('نوع الملف غير مدعوم. جرّب PDF أو صورة أو تسجيلًا صوتيًا أو Word/PowerPoint أو ملفًا نصيًا.');
+            const allowed=['application/pdf','image/jpeg','image/png','image/webp','audio/mpeg','audio/mp3','audio/wav','audio/ogg','audio/webm','audio/aac','audio/mp4','audio/x-m4a'];
+            if(!allowed.includes(mimeType))throw new Error('نوع الملف غير مدعوم. جرّب PDF أو صورة أو تسجيلًا صوتيًا أو DOCX/PPTX أو ملفًا نصيًا.');
             const dataUrl=await readMatrixAssistantFileDataUrl(selectedFile);
             attachment={name:selectedFile.name,mime_type:mimeType,data_url:dataUrl};
           }
@@ -3381,7 +3426,7 @@ if ('serviceWorker' in navigator) {
             <div id="matrixAssistantThreadList" class="assistant-thread-list" aria-label="المحادثات السابقة"><div class="hint">جارٍ تحميل محادثاتك...</div></div><p class="hint" style="margin:0">تقدر تخفي كل سجلك من حسابك في أي وقت باستخدام Clear History.</p></aside>
           <section class="assistant-conversation-panel"><div class="assistant-toolbar"><strong>المحادثة الحالية</strong><span class="assistant-detail-meta">اسأل براحتك</span></div>
             <div id="matrixAssistantMessages" class="assistant-chat-messages" aria-live="polite"><div class="assistant-bubble bot"><span>أهلًا بيك 👋 اسألني عن استخدام MATRIX أو أي سؤال بسيط، ولو احتجت تدخل الإدارة هحوّل رسالتك ليها.</span></div></div>
-            <form class="assistant-chat-form" onsubmit="event.preventDefault();sendMatrixAssistantMessage()"><textarea id="matrixAssistantInput" class="field" rows="2" maxlength="6000" placeholder="اسأل، اطلب شرحًا، أو ابعت محتوى للمساعد..." aria-label="رسالتك للمساعد"></textarea><label for="matrixAssistantAttachment" class="btn btn-ghost btn-small" title="إرفاق ملف أو صورة أو تسجيل" aria-label="إرفاق ملف أو صورة أو تسجيل">📎</label><input id="matrixAssistantAttachment" type="file" accept=".pdf,.doc,.docx,.ppt,.pptx,.txt,.md,.html,.htm,.csv,.json,.jpg,.jpeg,.png,.webp,.mp3,.wav,.ogg,.m4a,.aac,.webm,image/jpeg,image/png,image/webp,audio/*" onchange="updateMatrixAssistantAttachment()" hidden><button class="btn btn-red" id="matrixAssistantSend" type="submit">إرسال</button></form>
+            <form class="assistant-chat-form" onsubmit="event.preventDefault();sendMatrixAssistantMessage()"><textarea id="matrixAssistantInput" class="field" rows="2" maxlength="6000" placeholder="اسأل، اطلب شرحًا، أو ابعت محتوى للمساعد..." aria-label="رسالتك للمساعد"></textarea><label for="matrixAssistantAttachment" class="btn btn-ghost btn-small" title="إرفاق ملف أو صورة أو تسجيل" aria-label="إرفاق ملف أو صورة أو تسجيل">📎</label><input id="matrixAssistantAttachment" type="file" accept=".pdf,.docx,.pptx,.txt,.md,.html,.htm,.csv,.json,.jpg,.jpeg,.png,.webp,.mp3,.wav,.ogg,.m4a,.aac,.webm,image/jpeg,image/png,image/webp,audio/*" onchange="updateMatrixAssistantAttachment()" hidden><button class="btn btn-red" id="matrixAssistantSend" type="submit">إرسال</button></form>
             <small id="matrixAssistantAttachmentStatus" class="hint" aria-live="polite">يمكنك إرفاق PDF أو صورة أو تسجيل أو ملف Word/PowerPoint أو نص. الحد الأقصى 8 ميجابايت للمرفق.</small>
             <p id="matrixAssistantStatus" class="hint" aria-live="polite">المحادثة تُحفظ تلقائيًا في سجل حسابك.</p></section>
         </div>
