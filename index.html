@@ -3048,9 +3048,9 @@ async function submitExam(autoSubmit=false){
  try{
   const {data,error}=await db.functions.invoke('matrix-exams',{body:{action:'submit',exam_id:activeExam.id,attempt_id:examAttemptId,answers:examAnswers}});
   if(error)throw error;if(!data||!Array.isArray(data.review))throw new Error(data?.error||'تعذر تصحيح الامتحان.');
-  activeExamResult={...data,feedback_loading:data.results_released!==false&&data.show_explanations===true};
+  activeExamResult={...data,feedback_loading:data.results_released!==false&&data.show_answers===true&&data.show_explanations===true};
   examSubmitted=true;renderExamQuestion();
-  if(data.saved&&data.results_released!==false&&data.show_explanations===true&&data.attempt_id){
+  if(data.saved&&data.results_released!==false&&data.show_answers===true&&data.show_explanations===true&&data.attempt_id){
    try{
     const feedback=await db.functions.invoke('matrix-exams',{body:{action:'explain-mistakes',exam_id:activeExam.id,attempt_id:data.attempt_id}});
     if(!feedback.error&&feedback.data?.feedback){activeExamResult.ai_feedback=feedback.data.feedback;activeExamResult.feedback_loading=false;renderExamQuestion();}
