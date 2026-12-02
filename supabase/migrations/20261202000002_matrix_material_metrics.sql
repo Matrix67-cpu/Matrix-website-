@@ -26,7 +26,7 @@ returns void
 language plpgsql
 security definer
 set search_path = ''
-as $
+as $$
 declare
  inserted_count integer;
 begin
