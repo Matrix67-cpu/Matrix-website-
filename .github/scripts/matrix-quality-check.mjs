@@ -297,10 +297,11 @@ requireText(
   "Material analytics must use server-side counters, keep metric tables private, and expose aggregates only in the admin dashboard",
 );
 const safeExamMetadataMigration = files["supabase/migrations/20261202062128_matrix_grant_safe_exam_runtime_metadata.sql"];
+const safeExamGrant = safeExamMetadataMigration.slice(safeExamMetadataMigration.toLowerCase().indexOf("grant select (")).split(") on table public.exams")[0];
 requireText(
-  safeExamMetadataMigration.includes("grant select (") &&
-  ["duration_minutes","max_attempts","exam_mode","show_answers","show_explanations","show_results_immediately","allow_wrong_retry","published"].every((column) => safeExamMetadataMigration.includes(column)) &&
-  !/grant\\s+select\\s*\\([^)]*\\bquestions\\b/is.test(safeExamMetadataMigration),
+  safeExamGrant.length > 0 &&
+  ["duration_minutes","max_attempts","exam_mode","show_answers","show_explanations","show_results_immediately","allow_wrong_retry","published"].every((column) => safeExamGrant.includes(column)) &&
+  !safeExamGrant.includes("questions"),
   "Public exam cards may read safe runtime settings but must never receive SELECT permission on the questions/answer-key column",
 );
 
