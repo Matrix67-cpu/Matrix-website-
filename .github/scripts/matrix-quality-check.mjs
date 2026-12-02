@@ -277,7 +277,7 @@ requireText(
   files["index.html"].includes("matrixMembersMenuButton") &&
   files["index.html"].includes("matrixMembersOverlay") &&
   files["index.html"].includes("matrix-admin-members") &&
-  files["index.html"].includes("matrix_track_site_visit") &&
+  files["index.html"].includes("matrix-site-visits") &&
   files["index.html"].includes("openMatrixGuardian"),
   "Member directory, visitor tracking, and Guardian UI must remain wired into MATRIX",
 );
