@@ -253,6 +253,16 @@ for (const [name, expected] of [["matrix-admin-students", "true"], ["matrix-admi
 
 const examFunction = files["supabase/functions/matrix-exams/index.ts"];
 requireText(examFunction.includes("auth.getUser(token)") && examFunction.includes("token!==pub") && examFunction.includes("matrix_member_presence") && examFunction.includes("exam_attempts") && examFunction.includes("q.answerIndex") && examFunction.includes("sanitizeQuestion"), "Exam delivery must validate sessions, grade on the server, and save authenticated attempts without exposing answer keys");
+
+const examStudioFunction = files["supabase/functions/matrix-exam-studio/index.ts"];
+requireText(
+  examStudioFunction.includes("_matrix_processing_started_at") &&
+  examStudioFunction.includes("Recovered stale processing lock") &&
+  examStudioFunction.includes("existingOriginalRows") &&
+  examStudioFunction.includes('.eq("origin", "original")') &&
+  examStudioFunction.includes("draftUpdateError"),
+  "Long-source analysis must recover stale chunk locks, avoid duplicate original-question imports, and verify final draft/source writes",
+);
 const visitorEventFunction = files["supabase/functions/matrix-site-visits/index.ts"];
 const visitorRestrictionMigration = files["supabase/migrations/20261202015137_matrix_restrict_visitor_tracking.sql"];
 requireText(
