@@ -1041,6 +1041,16 @@ body{overscroll-behavior-y:auto}
   @media(min-width:421px) and (max-width:640px){#infoContent .matrix-support-amounts{grid-template-columns:repeat(3,minmax(0,1fr))}}
 </style>
   <link rel="stylesheet" href="./matrix-modern.css">
+<style id="matrix-assistant-attachment-layout">
+#matrixAssistantOverlay .assistant-chat-form{grid-template-columns:minmax(0,1fr) auto auto;align-items:end}
+#matrixAssistantOverlay .assistant-chat-form textarea{min-width:0}
+#matrixAssistantOverlay .assistant-chat-form>label{min-width:44px;min-height:44px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
+#matrixAssistantOverlay #matrixAssistantAttachmentStatus{display:block;overflow-wrap:anywhere;margin-top:8px}
+@media(max-width:650px){
+ #matrixAssistantOverlay .assistant-chat-form{grid-template-columns:minmax(0,1fr) auto auto!important}
+ #matrixAssistantOverlay .assistant-chat-form .btn{width:auto!important;min-width:44px;padding-left:12px;padding-right:12px}
+}
+</style>
 </head>
 <body>
   <div class="matrix-splash" id="matrixSplash" aria-label="MATRIX" role="status"><div class="matrix-splash-inner"><span class="matrix-app-aura" aria-hidden="true"></span><span class="matrix-energy-ring" aria-hidden="true"></span><svg class="matrix-lightning-mark" viewBox="0 0 260 230" role="img" aria-label="MATRIX"><path class="matrix-lightning-path" d="M25 190 L25 48 L78 132 L130 28 L182 132 L235 48 L235 190"/><path class="matrix-lightning-core" d="M25 190 L25 48 L78 132 L130 28 L182 132 L235 48 L235 190"/><path class="matrix-lightning-streak" d="M5 145 Q75 110 130 94 T255 52"/></svg><div class="matrix-splash-word" aria-label="MATRIX"><span style="--letter-index:0">M</span><span style="--letter-index:1">A</span><span style="--letter-index:2">T</span><span style="--letter-index:3">R</span><span style="--letter-index:4">I</span><span style="--letter-index:5">X</span></div><div class="matrix-splash-line"></div></div></div>
@@ -2414,14 +2424,23 @@ https://...
     async function logoutAdmin(){if(db)await db.auth.signOut();currentUser=null;isAdmin=false;currentRole=null;stopMatrixPresenceHeartbeat();updateAccountButton();closeOverlay('adminOverlay',true);closeOverlay('loginOverlay',true);renderContent();}
     function showAdminView(view,button){document.querySelectorAll('.admin-tab').forEach(x=>x.classList.remove('active'));document.querySelectorAll('.admin-view').forEach(x=>x.classList.remove('active'));button.classList.add('active');document.getElementById('admin-'+view).classList.add('active');if(view==='manage')renderManage();if(view==='examstats')loadAdminExamStats();if(view==='countdown')renderCountdownAdminList();if(view==='students')loadStudentAccounts();if(view==='assistant')loadAssistantInbox();if(view==='contact'){document.getElementById('settingsPhone').value=siteSettings.phone||'01069550974';renderWhatsappGroupEditor();clearMessage('contactSettingsMessage');}}
     let assistantThreadId=null,assistantOwnerId=null,assistantBusy=false,assistantShownReplyIds=new Set(),assistantSelectedMessages=[];
+    function formatAssistantInline(value){
+      const escaped=safeText(value).replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>');
+      return escaped.replace(/https?:\/\/[^\s<>]+/g,function(candidate){
+        let clean=candidate,tail='';
+        while(/[),.;،؛!?؟]$/.test(clean)){tail=clean.slice(-1)+tail;clean=clean.slice(0,-1);}
+        if(!/^https?:\/\//i.test(clean))return candidate;
+        return '<a href="'+clean+'" target="_blank" rel="noopener noreferrer">'+clean+'</a>'+tail;
+      });
+    }
     function formatAssistantText(value){
       const lines=String(value||'').split(/\r?\n/);let out='',list='';
       const close=()=>{if(list){out+='</'+list+'>';list='';}};
       for(const raw of lines){const line=raw.trim();if(!line){close();continue;}
         const head=line.match(/^#{1,3}\s+(.+)/),bullet=line.match(/^[-•*]\s+(.+)/),numbered=line.match(/^\d+[.)-]\s+(.+)/);
-        if(head){close();out+='<p><strong>'+safeText(head[1])+'</strong></p>';continue;}
-        if(bullet||numbered){const type=bullet?'ul':'ol';if(list!==type){close();out+='<'+type+'>';list=type;}out+='<li>'+safeText((bullet||numbered)[1])+'</li>';continue;}
-        close();out+='<p>'+safeText(line).replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>')+'</p>';
+        if(head){close();out+='<p><strong>'+formatAssistantInline(head[1])+'</strong></p>';continue;}
+        if(bullet||numbered){const type=bullet?'ul':'ol';if(list!==type){close();out+='<'+type+'>';list=type;}out+='<li>'+formatAssistantInline((bullet||numbered)[1])+'</li>';continue;}
+        close();out+='<p>'+formatAssistantInline(line)+'</p>';
       }close();return out;
     }
     function appendAssistantBubble(text,role='assistant',note=''){
@@ -2507,26 +2526,87 @@ https://...
       assistantThreadId=null;assistantOwnerId=currentUser?.id||null;assistantShownReplyIds.clear();
       const box=document.getElementById('matrixAssistantMessages');
       if(box)box.innerHTML='<div class="assistant-bubble bot"><span>أهلًا بيك 👋 دي محادثة جديدة. اكتب سؤالك وأنا معاك.</span></div>';
-      const input=document.getElementById('matrixAssistantInput');if(input)input.value='';
+      const input=document.getElementById('matrixAssistantInput');if(input)input.value='';removeMatrixAssistantAttachment();
       const status=document.getElementById('matrixAssistantStatus');if(status)status.textContent='محادثة جديدة — سيتم حفظها تلقائيًا عند إرسال أول رسالة.';
       loadStudentAssistantThreads();input?.focus();
+    }
+    function matrixAssistantFileMime(file){
+      const extension=String(file?.name||'').split('.').pop().toLowerCase();
+      const byExtension={
+        pdf:'application/pdf',jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png',webp:'image/webp',
+        doc:'application/msword',docx:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+        ppt:'application/vnd.ms-powerpoint',pptx:'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+        mp3:'audio/mpeg',mpeg:'audio/mpeg',wav:'audio/wav',ogg:'audio/ogg',webm:'audio/webm',m4a:'audio/mp4',aac:'audio/aac'
+      };
+      const detected=String(file?.type||'').toLowerCase();
+      return !detected||detected==='application/octet-stream'?byExtension[extension]||detected:detected;
+    }
+    function updateMatrixAssistantAttachment(){
+      const file=document.getElementById('matrixAssistantAttachment')?.files?.[0];
+      const note=document.getElementById('matrixAssistantAttachmentStatus');
+      if(note)note.textContent=file?'المرفق المحدد: '+file.name+' — سيتم تحليله مع رسالتك ولن يُحفظ محتواه في سجل الدردشة.':'يمكنك إرفاق PDF أو صورة أو تسجيل أو ملف Word/PowerPoint أو نص. الحد الأقصى 8 ميجابايت للمرفق.';
+    }
+    function removeMatrixAssistantAttachment(){
+      const input=document.getElementById('matrixAssistantAttachment');if(input)input.value='';
+      const note=document.getElementById('matrixAssistantAttachmentStatus');
+      if(note)note.textContent='يمكنك إرفاق PDF أو صورة أو تسجيل أو ملف Word/PowerPoint أو نص. الحد الأقصى 8 ميجابايت للمرفق.';
+    }
+    function readMatrixAssistantFileDataUrl(file){
+      return new Promise((resolve,reject)=>{
+        const reader=new FileReader();
+        reader.onload=()=>resolve(String(reader.result||''));
+        reader.onerror=()=>reject(new Error('تعذرت قراءة الملف من الجهاز.'));
+        reader.readAsDataURL(file);
+      });
     }
     async function sendMatrixAssistantMessage(){
       if(assistantBusy)return;
       if(!currentUser||currentRole!=='student'){alert('سجّل الدخول بحساب الطالب أولًا.');return;}
       const input=document.getElementById('matrixAssistantInput'),button=document.getElementById('matrixAssistantSend'),status=document.getElementById('matrixAssistantStatus');
-      const message=(input?.value||'').trim();if(!message)return;
-      input.value='';assistantBusy=true;if(button){button.disabled=true;button.textContent='جارٍ الإرسال...';}
+      const attachmentInput=document.getElementById('matrixAssistantAttachment');
+      const selectedFile=attachmentInput?.files?.[0]||null;
+      const typedMessage=(input?.value||'').trim();
+      if(!typedMessage&&!selectedFile)return;
+      assistantBusy=true;if(button){button.disabled=true;button.textContent='جارٍ تجهيز الرسالة...';}
       setMatrixAssistantTyping(true);
-      if(status)status.textContent='المساعد بيجهّز الرد وبيحفظ المحادثة...';
+      if(status)status.textContent='المساعد بيقرأ رسالتك والمرفق وبيجهّز الرد...';
       try{
-        const {data,error}=await db.functions.invoke('matrix-assistant',{body:{message,thread_id:assistantThreadId}});
+        let attachment=null,documentText='';
+        if(selectedFile){
+          if(selectedFile.size>8*1024*1024)throw new Error('حجم المرفق أكبر من 8 ميجابايت. استخدم استوديو الامتحانات للملفات الأكبر.');
+          const extension=String(selectedFile.name||'').split('.').pop().toLowerCase();
+          const textExtensions=['txt','md','html','htm','csv','json'];
+          if(textExtensions.includes(extension)||String(selectedFile.type||'').startsWith('text/')){
+            if(selectedFile.size>60000)throw new Error('الملف النصي أكبر من الحد المسموح للمحادثة. قسّمه إلى أجزاء أصغر.');
+            documentText=await selectedFile.text();
+            if(documentText.length>60000)throw new Error('محتوى الملف النصي أطول من الحد المسموح. قسّمه إلى أجزاء أصغر.');
+            attachment={name:selectedFile.name,mime_type:'text/plain'};
+          }else{
+            const mimeType=matrixAssistantFileMime(selectedFile);
+            const allowed=['application/pdf','image/jpeg','image/png','image/webp','audio/mpeg','audio/mp3','audio/wav','audio/ogg','audio/webm','audio/aac','audio/mp4','audio/x-m4a','application/msword','application/vnd.openxmlformats-officedocument.wordprocessingml.document','application/vnd.ms-powerpoint','application/vnd.openxmlformats-officedocument.presentationml.presentation'];
+            if(!allowed.includes(mimeType))throw new Error('نوع الملف غير مدعوم. جرّب PDF أو صورة أو تسجيلًا صوتيًا أو Word/PowerPoint أو ملفًا نصيًا.');
+            const dataUrl=await readMatrixAssistantFileDataUrl(selectedFile);
+            attachment={name:selectedFile.name,mime_type:mimeType,data_url:dataUrl};
+          }
+        }
+        const message=typedMessage||(selectedFile?'ممكن تشرحلي المرفق ده، وتستخرج أهم النقاط وتدي أمثلة واضحة؟':'');
+        if(message.length>6000)throw new Error('الرسالة أطول من الحد المسموح. اختصرها قليلًا أو أرسل الجزء التالي في رسالة منفصلة.');
+        input.value='';if(button)button.textContent='جارٍ الإرسال...';
+        const {data,error}=await db.functions.invoke('matrix-assistant',{body:{message,thread_id:assistantThreadId,attachment,document_text:documentText}});
         if(error)throw error;if(data?.error)throw new Error(data.error);
         if(data?.thread_id)assistantThreadId=data.thread_id;
+        removeMatrixAssistantAttachment();
         await Promise.all([loadAssistantReplies(),loadStudentAssistantThreads()]);
         if(status)status.textContent=data?.ticket_created?'تم حفظ المحادثة وإرسالها للإدارة للمراجعة.':'تم حفظ الرسالة والرد في سجل محادثاتك.';
-      }catch(error){appendAssistantBubble(error.message||'تعذر إرسال الرسالة. حاول مرة أخرى.');if(status)status.textContent='تعذر الإرسال حاليًا.';input.value=message;}
-      finally{setMatrixAssistantTyping(false);assistantBusy=false;if(button){button.disabled=false;button.textContent='إرسال';}input?.focus();}
+      }catch(error){
+        appendAssistantBubble(error.message||'تعذر إرسال الرسالة. حاول مرة أخرى.');
+        if(status)status.textContent='تعذر الإرسال حاليًا.';
+        input.value=typedMessage;
+      }finally{
+        setMatrixAssistantTyping(false);assistantBusy=false;
+        if(button){button.disabled=false;button.textContent='إرسال';}
+        input?.focus();
+      }
     }
     let assistantInboxCache=[],assistantSelectedThread=null;
     let assistantTrashMode=false,assistantHistoryMode=false;
@@ -3301,7 +3381,8 @@ if ('serviceWorker' in navigator) {
             <div id="matrixAssistantThreadList" class="assistant-thread-list" aria-label="المحادثات السابقة"><div class="hint">جارٍ تحميل محادثاتك...</div></div><p class="hint" style="margin:0">تقدر تخفي كل سجلك من حسابك في أي وقت باستخدام Clear History.</p></aside>
           <section class="assistant-conversation-panel"><div class="assistant-toolbar"><strong>المحادثة الحالية</strong><span class="assistant-detail-meta">اسأل براحتك</span></div>
             <div id="matrixAssistantMessages" class="assistant-chat-messages" aria-live="polite"><div class="assistant-bubble bot"><span>أهلًا بيك 👋 اسألني عن استخدام MATRIX أو أي سؤال بسيط، ولو احتجت تدخل الإدارة هحوّل رسالتك ليها.</span></div></div>
-            <form class="assistant-chat-form" onsubmit="event.preventDefault();sendMatrixAssistantMessage()"><textarea id="matrixAssistantInput" class="field" rows="2" maxlength="1800" placeholder="اكتب رسالتك هنا..." aria-label="رسالتك للمساعد"></textarea><button class="btn btn-red" id="matrixAssistantSend" type="submit">إرسال</button></form>
+            <form class="assistant-chat-form" onsubmit="event.preventDefault();sendMatrixAssistantMessage()"><textarea id="matrixAssistantInput" class="field" rows="2" maxlength="6000" placeholder="اسأل، اطلب شرحًا، أو ابعت محتوى للمساعد..." aria-label="رسالتك للمساعد"></textarea><label for="matrixAssistantAttachment" class="btn btn-ghost btn-small" title="إرفاق ملف أو صورة أو تسجيل" aria-label="إرفاق ملف أو صورة أو تسجيل">📎</label><input id="matrixAssistantAttachment" type="file" accept=".pdf,.doc,.docx,.ppt,.pptx,.txt,.md,.html,.htm,.csv,.json,.jpg,.jpeg,.png,.webp,.mp3,.wav,.ogg,.m4a,.aac,.webm,image/jpeg,image/png,image/webp,audio/*" onchange="updateMatrixAssistantAttachment()" hidden><button class="btn btn-red" id="matrixAssistantSend" type="submit">إرسال</button></form>
+            <small id="matrixAssistantAttachmentStatus" class="hint" aria-live="polite">يمكنك إرفاق PDF أو صورة أو تسجيل أو ملف Word/PowerPoint أو نص. الحد الأقصى 8 ميجابايت للمرفق.</small>
             <p id="matrixAssistantStatus" class="hint" aria-live="polite">المحادثة تُحفظ تلقائيًا في سجل حسابك.</p></section>
         </div>
       </div>
