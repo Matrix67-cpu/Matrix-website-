@@ -396,23 +396,6 @@ Deno.serve(async (req: Request) => {
     if (action === "get-draft") {
       const draftId = safeText(body?.draft_id, 64);
       if (!draftId) return json({ error: "معرّف المسودة مطلوب." }, 400);
-      const settings = asObject(body?.settings);
-      const durationMinutes = settings.duration_minutes == null ? null : Number(settings.duration_minutes);
-      const maxAttempts = settings.max_attempts == null ? null : Number(settings.max_attempts);
-      const examMode = settings.exam_mode === "official" ? "official" : "practice";
-      if (durationMinutes !== null && (!Number.isInteger(durationMinutes) || durationMinutes < 1 || durationMinutes > 600)) return json({ error: "مدة الامتحان يجب أن تكون من 1 إلى 600 دقيقة." }, 400);
-      if (maxAttempts !== null && (!Number.isInteger(maxAttempts) || maxAttempts < 1 || maxAttempts > 100)) return json({ error: "عدد المحاولات يجب أن يكون من 1 إلى 100." }, 400);
-      const examSettings = {
-        duration_minutes: durationMinutes,
-        max_attempts: maxAttempts,
-        exam_mode: examMode,
-        show_results_immediately: settings.show_results_immediately !== false,
-        show_answers: settings.show_answers !== false,
-        show_explanations: settings.show_explanations !== false,
-        allow_wrong_retry: settings.allow_wrong_retry !== false,
-        published: true,
-      };
-
       const [{ data: draft, error: draftError }, { data: questions, error: questionError }] = await Promise.all([
         service.from("matrix_exam_drafts").select("*").eq("id", draftId).maybeSingle(),
         service.from("matrix_exam_draft_questions").select("*").eq("draft_id", draftId).order("chapter_key").order("sort_order"),
@@ -662,6 +645,23 @@ Deno.serve(async (req: Request) => {
     if (action === "publish-draft") {
       const draftId = safeText(body?.draft_id, 64);
       if (!draftId) return json({ error: "معرّف المسودة مطلوب." }, 400);
+      const settings = asObject(body?.settings);
+      const durationMinutes = settings.duration_minutes == null ? null : Number(settings.duration_minutes);
+      const maxAttempts = settings.max_attempts == null ? null : Number(settings.max_attempts);
+      const examMode = settings.exam_mode === "official" ? "official" : "practice";
+      if (durationMinutes !== null && (!Number.isInteger(durationMinutes) || durationMinutes < 1 || durationMinutes > 600)) return json({ error: "مدة الامتحان يجب أن تكون من 1 إلى 600 دقيقة." }, 400);
+      if (maxAttempts !== null && (!Number.isInteger(maxAttempts) || maxAttempts < 1 || maxAttempts > 100)) return json({ error: "عدد المحاولات يجب أن تكون من 1 إلى 100." }, 400);
+      const examSettings = {
+        duration_minutes: durationMinutes,
+        max_attempts: maxAttempts,
+        exam_mode: examMode,
+        show_results_immediately: settings.show_results_immediately !== false,
+        show_answers: settings.show_answers !== false,
+        show_explanations: settings.show_explanations !== false,
+        allow_wrong_retry: settings.allow_wrong_retry !== false,
+        published: true,
+      };
+
       const { data: draft, error: draftError } = await service.from("matrix_exam_drafts").select("*").eq("id", draftId).maybeSingle();
       if (draftError) throw draftError;
       if (!draft) return json({ error: "المسودة غير موجودة." }, 404);
