@@ -35,15 +35,53 @@ async function caps(){var d=await api("capabilities");$("mxAiProvider").textCont
 function progress(n,t){var p=$("mxAiProgress");p.hidden=false;p.querySelector("span").style.width=Math.max(0,Math.min(100,n))+"%";if(t)note("mxAiMainMsg",t);}
 function chunksOf(text,max){var rest=String(text||"").replace(/\r\n?/g,"\n").trim(),out=[];if(!rest)throw new Error("لم يتم استخراج نص من المصدر.");while(rest.length){if(rest.length<=max){out.push(rest);break;}var cut=rest.lastIndexOf("\n\n",max);if(cut<max*.5)cut=rest.lastIndexOf("\n",max);if(cut<max*.4)cut=max;out.push(rest.slice(0,cut).trim());rest=rest.slice(cut).trim();}return out.filter(Boolean);}
 async function readScript(url){return new Promise(function(ok,no){var s=document.createElement("script");s.src=url;s.onload=ok;s.onerror=function(){no(new Error("تعذر تحميل قارئ الملف."));};document.head.appendChild(s);});}
+function extractMatrixHtmlLearningText(source){
+ var doc=new DOMParser().parseFromString(String(source||""),"text/html");
+ var title=(doc.title||"").trim(),meta=doc.querySelector('meta[name="description"]')?.getAttribute("content")||"";
+ doc.querySelectorAll("script,style,noscript,iframe,object,embed,svg,canvas,nav,footer,header,form,template,pre,code,textarea,button,select,input,option").forEach(function(node){node.remove();});
+ doc.querySelectorAll("[hidden],[aria-hidden='true'],[style*='display:none'],[style*='display: none']").forEach(function(node){node.remove();});
+ var visible=(doc.body?.innerText||doc.body?.textContent||"").replace(/\u00a0/g," ").replace(/[ \t]+\n/g,"\n").replace(/\n{3,}/g,"\n\n").trim();
+ var structured=[];
+ function collect(value,key){
+  if(value===null||value===undefined)return;
+  if(Array.isArray(value)){value.slice(0,100).forEach(function(item){collect(item,key);});return;}
+  if(typeof value==="object"){
+   Object.keys(value).forEach(function(k){if(/^(question|questiontext|prompt|title|heading|text|statement|options|choices|answers|explanation|correctanswer|description|instruction|chapter|section|content)$/i.test(k))collect(value[k],k);});
+   return;
+  }
+  if(typeof value==="string"&&value.trim()&&/^(question|questiontext|prompt|title|heading|text|statement|options|choices|answers|explanation|correctanswer|description|instruction|chapter|section|content)$/i.test(key||""))structured.push((key||"محتوى")+": "+value.trim().slice(0,1800));
+ }
+ doc.querySelectorAll('script[type="application/json"],script[type="application/ld+json"]').forEach(function(node){try{collect(JSON.parse(node.textContent||""));}catch(_){}});
+ var originalScripts=String(source||"").match(/<script\b[^>]*>([\s\S]*?)<\/script\s*>/gi)||[];
+ originalScripts.forEach(function(block){
+  var body=block.replace(/^<script\b[^>]*>/i,"").replace(/<\/script\s*>$/i,"");
+  var pattern=/(?:questionText|question|prompt|statement|explanation|correctAnswer|description)\s*[:=]\s*(["'])([\s\S]{1,1200}?)\1/gi,match;
+  while((match=pattern.exec(body))!==null){var value=match[2].replace(/\\n/g,"\n").replace(/\\r/g,"\r").replace(/\\"/g,'"').replace(/\\'/g,"'");if(/[A-Za-z\u0600-\u06ff]{3}/.test(value))structured.push("نص سؤال أو شرح: "+value);}
+  var arrays=/(?:options|choices|answers)\s*[:=]\s*(\[[\s\S]{2,1800}?\])/gi,arr;
+  while((arr=arrays.exec(body))!==null){try{var parsed=JSON.parse(arr[1].replace(/'/g,'"'));if(Array.isArray(parsed))structured.push("الاختيارات: "+parsed.map(String).join(" | "));}catch(_){}}
+ });
+ var lines=visible.split(/\n/).map(function(x){return x.trim();}).filter(Boolean);
+ var codeLines=lines.filter(function(line){return /(?:\bfunction\s*\(|\b(?:const|let|var)\s+[A-Za-z_$]+\s*=|=>|<\/?[A-Za-z][^>]*>|[{};]{2,}|document\.|window\.)/.test(line);}).length;
+ if(lines.length&&codeLines/lines.length>0.28)visible="";
+ if(visible.length<60&&structured.length)visible=structured.join("\n");
+ else if(structured.length)visible+="\n\nنصوص وأسئلة منظمة مستخرجة من بيانات الصفحة:\n"+structured.slice(0,80).join("\n");
+ var result=[title,meta,visible].filter(Boolean).join("\n\n").replace(/\n{3,}/g,"\n\n").trim();
+ if(result.length<60||/^\s*(?:function\s*\(|(?:const|let|var)\s+\w+\s*=|<!doctype html|<html\b)/i.test(result)){
+  throw new Error("ملف HTML لا يحتوي على نص دراسي ظاهر يمكن قراءته. إذا كان الامتحان تفاعليًا ويولّد الأسئلة بجافاسكريبت، افتحه في المتصفح ثم احفظ صفحة الأسئلة الظاهرة PDF أو انسخ نص الأسئلة والاختيارات في مربع النص.");
+ }
+ return result.slice(0,1200000);
+}
 async function extract(file){
  var ext=file.name.toLowerCase().split(".").pop(),text="";
- if(["txt","md","rtf","html","htm"].includes(ext)){text=await file.text();if(ext==="html"||ext==="htm"){var d=new DOMParser().parseFromString(text,"text/html");d.querySelectorAll("script,style,noscript").forEach(function(x){x.remove();});text=d.body.innerText||d.documentElement.textContent;}if(ext==="rtf")text=text.replace(/\\'[0-9a-f]{2}/gi," ").replace(/\\[a-z]+-?\d* ?/gi," ").replace(/[{}]/g," ");return text;}
+ if(["txt","md","rtf","html","htm"].includes(ext)){text=await file.text();if(ext==="html"||ext==="htm")text=extractMatrixHtmlLearningText(text);if(ext==="rtf")text=text.replace(/\\'[0-9a-f]{2}/gi," ").replace(/\\[a-z]+-?\d* ?/gi," ").replace(/[{}]/g," ");return text;}
  if(ext==="docx"){await readScript("https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.8.0/mammoth.browser.min.js");var r=await window.mammoth.extractRawText({arrayBuffer:await file.arrayBuffer()});return r.value||"";}
  if(ext==="pptx"){if(!window.JSZip)throw new Error("قارئ PowerPoint غير متاح.");var z=await JSZip.loadAsync(file),names=Object.keys(z.files).filter(function(n){return /^ppt\/slides\/slide\d+\.xml$/.test(n);}).sort(function(a,b){return Number(a.match(/slide(\d+)/)[1])-Number(b.match(/slide(\d+)/)[1]);});var pages=[];for(var n of names){var xml=await z.file(n).async("text"),doc=new DOMParser().parseFromString(xml,"application/xml");pages.push(Array.from(doc.getElementsByTagName("a:t")).map(function(x){return x.textContent;}).join(" "));}return pages.join("\n\n");}
  if(ext==="pdf"){var pdfjs=await import("https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.10.38/pdf.min.mjs");pdfjs.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.10.38/pdf.worker.min.mjs";var pdf=await pdfjs.getDocument({data:await file.arrayBuffer()}).promise;var pages=[];for(var i=1;i<=pdf.numPages;i++){var pg=await pdf.getPage(i),tc=await pg.getTextContent(),line=tc.items.map(function(x){return x.str||"";}).join(" ");pages.push(line.trim()?line:"");}return {__matrixPdf:true,pdf:pdf,pages:pages};}
  throw new Error("الأنواع المدعومة: PDF وDOCX وPPTX وTXT وMD وRTF وHTML.");
 }
 async function createSource(title,subject,type,text,file,url){
+ if(typeof text==="string"&&!text.trim())throw new Error("لم يُستخرج نص دراسي من الملف. لم يتم إنشاء مسودة فارغة.");
+ if(typeof text==="string"&&text.trim())chunksOf(text,45000);
  var made=await api("create-source",{title:title,subject:subject,source_type:type,source_url:url||"",original_file_name:file?file.name:"",mime_type:file?(file.type||"application/octet-stream"):"",byte_size:file?file.size:0});
  var source=made.source,draft=made.draft;
  if(file){var safe=file.name.replace(/[^a-zA-Z0-9._-]+/g,"_").slice(-100)||"source.bin",path=source.id+"/"+safe,up=await db.storage.from("matrix-exam-sources").upload(path,file,{upsert:false,contentType:file.type||"application/octet-stream"});if(up.error)throw new Error("تعذر حفظ الملف: "+up.error.message);await api("attach-file",{source_id:source.id,storage_path:path});}
@@ -60,7 +98,7 @@ async function start(kind){
  try{var title=$("mxAiTitle").value.trim(),subject=$("mxAiSubject").value.trim(),text="",file=null,url="";if(!title||!subject)throw new Error("اكتب اسم المصدر والمادة أولًا.");
  if(kind==="text")text=$("mxAiText").value;
  if(kind==="file"){file=$("mxAiFile").files[0];if(!file)throw new Error("اختر ملفًا أولًا.");if(file.size>52428800)throw new Error("حجم الملف أكبر من 50 ميجابايت.");text=await extract(file);}
- if(kind==="url"){url=$("mxAiUrl").value.trim();var parsed=new URL(url);if(!/^https?:$/.test(parsed.protocol))throw new Error("الرابط غير صالح.");var response=await fetch(url);if(!response.ok)throw new Error("تعذر قراءة الرابط؛ جرّب ملفًا أو الصق النص.");var ct=response.headers.get("content-type")||"";if(ct.indexOf("pdf")>=0){var blob=await response.blob();file=new File([blob],"linked.pdf",{type:"application/pdf"});text=await extract(file);}else{var html=await response.text(),doc=new DOMParser().parseFromString(html,"text/html");doc.querySelectorAll("script,style,noscript,nav,footer,header").forEach(function(x){x.remove();});text=doc.body.innerText||doc.documentElement.textContent;}}
+ if(kind==="url"){url=$("mxAiUrl").value.trim();var parsed=new URL(url);if(!/^https?:$/.test(parsed.protocol))throw new Error("الرابط غير صالح.");var response=await fetch(url);if(!response.ok)throw new Error("تعذر قراءة الرابط؛ جرّب ملفًا أو الصق النص.");var ct=response.headers.get("content-type")||"";if(ct.indexOf("pdf")>=0){var blob=await response.blob();file=new File([blob],"linked.pdf",{type:"application/pdf"});text=await extract(file);}else{var html=await response.text();text=extractMatrixHtmlLearningText(html);}}
  await createSource(title,subject,kind,text,file,url);if(kind==="text")$("mxAiText").value="";if(kind==="file")$("mxAiFile").value="";if(kind==="url")$("mxAiUrl").value="";
  note("mxAiMainMsg","تم إنشاء المصدر وتحليله بنجاح.","success");
  }catch(e){note("mxAiMainMsg",e.message||"حدث خطأ.","error");}finally{busy(false);}
