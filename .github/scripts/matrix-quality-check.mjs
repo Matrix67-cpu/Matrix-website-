@@ -59,6 +59,7 @@ const required = [
   "supabase/migrations/20261202015140_matrix_protect_exam_answer_keys.sql",
   "supabase/migrations/20261202015617_matrix_grant_service_role_visitor_read.sql",
   "supabase/migrations/20261202021323_matrix_grant_service_role_select_materials.sql",
+  "supabase/migrations/20261202022624_matrix_restrict_direct_support_thread_delete_to_owner.sql",
 ];
 const files = Object.fromEntries(required.map((path) => [path, read(path)]));
 
@@ -221,6 +222,12 @@ requireText(
 );
 
 const visitorReadGrantMigration = files["supabase/migrations/20261202015617_matrix_grant_service_role_visitor_read.sql"];
+const supportThreadDeleteMigration = files["supabase/migrations/20261202022624_matrix_restrict_direct_support_thread_delete_to_owner.sql"];
+requireText(
+  supportThreadDeleteMigration.includes("revoke delete on table public.matrix_support_threads from authenticated") &&
+  supportThreadDeleteMigration.includes("drop policy if exists matrix_support_threads_delete_admin on public.matrix_support_threads"),
+  "Direct authenticated support-thread deletion must be revoked so permanent deletion cannot bypass the primary-owner RPC",
+);
 const materialReadGrantMigration = files["supabase/migrations/20261202021323_matrix_grant_service_role_select_materials.sql"];
 requireText(
   materialReadGrantMigration.includes("grant select on table public.materials to service_role") &&
