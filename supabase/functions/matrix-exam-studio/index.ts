@@ -699,7 +699,7 @@ Deno.serve(async (req: Request) => {
         }
         const generatedCount = group.filter((q: Record<string, any>) => q.origin === "generated").length;
         if (draft.content_kind !== "exam" && group.length < 60) {
-          return json({ error: `الفصل ${chapterKey} يحتوي ${group.length} سؤالًا فقط. يلزم استكمال 60 سؤالًا على الأقل أو معالجة نقص المصدر قبل النشر.` }, 409);
+          return json({ error: `الفصل ${chapterKey} يحتوي ${group.length} سؤالًا فقط، منها ${generatedCount} مولد. يلزم استكمال 60 سؤالًا على الأقل أو معالجة نقص المصدر قبل النشر.` }, 409);
         }
         const chapterTitle = group[0].chapter_title || chapterKey;
         const examQuestions = group.map((q: Record<string, any>) => ({
