@@ -28,9 +28,9 @@
       "purpose": "any"
     },
     {
-      "src": "./icons/matrix-logo.webp",
+      "src": "./icons/icon-512-maskable.svg",
       "sizes": "512x512",
-      "type": "image/webp",
+      "type": "image/svg+xml",
       "purpose": "any maskable"
     }
   ]
