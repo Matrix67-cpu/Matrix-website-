@@ -291,7 +291,7 @@ requireText(
   indexHtml.includes("const trash=assistantTrashMode?") &&
   indexHtml.includes("isPrimaryAdminUser()?") &&
   indexHtml.includes("permanentlyDeleteAssistantThread") &&
-  indexHtml.includes("async function permanentlyDeleteAssistantBatch(){\\n      if(!ensureAdmin()||!isPrimaryAdminUser()") &&
+  indexHtml.includes("if(!ensureAdmin()||!isPrimaryAdminUser()||(!assistantTrashMode&&!assistantHistoryMode))return;") &&
   indexHtml.includes("async function permanentlyDeleteAssistantThread(id){if(!ensureAdmin()||!isPrimaryAdminUser()"),
   "Permanent support-conversation deletion must remain owner-only in the UI and action handlers",
 );
