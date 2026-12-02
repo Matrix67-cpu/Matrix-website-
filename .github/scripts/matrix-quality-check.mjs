@@ -38,6 +38,10 @@ function syntaxCheck(source, filename) {
 const required = [
   "index.html",
   "matrix-modern.css",
+  "matrix-exam-studio.js",
+  "supabase/functions/matrix-exam-studio/index.ts",
+  "supabase/migrations/20261202140000_matrix_exam_sessions_ai_feedback_and_content_drafts.sql",
+  "supabase/migrations/20261202143000_matrix_temporary_member_bans.sql",
   "config.js",
   "sw.js",
   "manifest.webmanifest",
@@ -65,7 +69,7 @@ const required = [
 ];
 const files = Object.fromEntries(required.map((path) => [path, read(path)]));
 
-for (const path of ["config.js", "sw.js"]) {
+for (const path of ["config.js", "sw.js", "matrix-exam-studio.js"]) {
   if (files[path]) syntaxCheck(files[path], path);
 }
 
@@ -526,6 +530,75 @@ requireText(
   indexHtml.includes("ppt") && indexHtml.includes("slides") && indexHtml.includes("slide\\d+") &&
   indexHtml.includes("htmlDocument.querySelectorAll"),
   "Word, PowerPoint and HTML attachments must be extracted or sanitized locally before submission",
+);
+
+
+const examApi = files["supabase/functions/matrix-exams/index.ts"];
+requireText(
+  examApi.includes("exam_attempt_sessions") &&
+  examApi.includes('eq("status","active")') &&
+  examApi.includes('if(action==="retry-wrong")') &&
+  examApi.includes('if(action==="explain-mistakes")') &&
+  examApi.includes("expires_at") &&
+  examApi.includes("max_attempts") &&
+  examApi.includes("question_indices") &&
+  examApi.includes("ai_feedback"),
+  "Interactive exams must enforce server-side sessions, timers, attempt limits, wrong-answer retry and AI feedback",
+);
+requireText(
+  indexHtml.includes("startMatrixExamTimer") &&
+  indexHtml.includes("startMatrixWrongRetry") &&
+  indexHtml.includes("renderMatrixExamAIFeedback") &&
+  indexHtml.includes("examAttemptId"),
+  "Student exam runner must display server timers, retry wrong answers and present the AI learning report",
+);
+const studioFunction = files["supabase/functions/matrix-exam-studio/index.ts"];
+const studioUi = files["matrix-exam-studio.js"];
+requireText(
+  studioFunction.includes("compose-material-post") &&
+  studioFunction.includes("publish-material-post") &&
+  studioFunction.includes("reject-material-post") &&
+  studioFunction.includes("matrix_material_post_drafts") &&
+  studioFunction.includes("trueFalseTotal < 30 || multipleChoiceTotal < 30"),
+  "AI exam studio must generate owner-reviewable learning posts and require at least 30 true/false plus 30 MCQ questions per chapter",
+);
+requireText(
+  studioUi.includes("matrixAiComposePost") &&
+  studioUi.includes("matrixAiPublishPost") &&
+  studioUi.includes("matrixAiRejectPost") &&
+  studioUi.includes("اقتراح منشور للطالب") &&
+  studioUi.includes("لا تُنشر قبل موافقتك"),
+  "Owner UI must support composing, previewing, editing, rejecting and explicitly approving AI learning posts",
+);
+const memberFunction = files["supabase/functions/matrix-admin-members/index.ts"];
+requireText(
+  memberFunction.includes("temporary-ban") &&
+  memberFunction.includes("duration_minutes") &&
+  memberFunction.includes("ban_expires_at") &&
+  memberFunction.includes("PRIMARY_ADMIN_ID"),
+  "Member administration must support bounded temporary bans while protecting the primary owner account",
+);
+const banMigration = files["supabase/migrations/20261202143000_matrix_temporary_member_bans.sql"];
+requireText(
+  banMigration.includes("ban_expires_at") &&
+  banMigration.includes("v_ban_expires_at > pg_catalog.now()") &&
+  banMigration.includes("matrix_member_presence"),
+  "Temporary bans must expire at the database presence check, not depend on a browser timer",
+);
+const examMigration = files["supabase/migrations/20261202140000_matrix_exam_sessions_ai_feedback_and_content_drafts.sql"];
+requireText(
+  examMigration.includes("exam_attempt_sessions") &&
+  examMigration.includes("enable row level security") &&
+  examMigration.includes("revoke all") &&
+  examMigration.includes("matrix_material_post_drafts") &&
+  examMigration.includes("category = 'abusive'"),
+  "Exam session and AI content draft tables must remain server-owned and protected by RLS",
+);
+requireText(
+  assistantFunction.includes("function isTargetedAbuse") &&
+  assistantFunction.includes("registerAbusiveViolation") &&
+  assistantFunction.includes("السياسة والدين والنقاشات العامة"),
+  "AI moderation must focus on targeted abuse and threats, not punish ordinary political or religious discussion",
 );
 
 if (errors.length) {
