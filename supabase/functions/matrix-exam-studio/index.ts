@@ -618,7 +618,7 @@ Deno.serve(async (req: Request) => {
       if (!source) return json({ error: "المصدر غير موجود." }, 404);
       if (source.processing_status === "ready") return json({ resumed: false, message: "المصدر جاهز للمراجعة بالفعل." });
       const { data: chunks, error: chunksError } = await service.from("matrix_exam_source_chunks")
-        .select("id,status,analysis,updated_at").eq("source_id", sourceId);
+        .select("id,status,analysis,created_at").eq("source_id", sourceId);
       if (chunksError) throw chunksError;
       if (!chunks?.length) return json({ error: "لم يتم استخراج نص من هذا المصدر بعد." }, 409);
       const now = Date.now();
@@ -627,7 +627,7 @@ Deno.serve(async (req: Request) => {
         if (item.status !== "processing") return false;
         const startedAt = asObject(item.analysis)._matrix_processing_started_at;
         const startedMs = typeof startedAt === "string" ? Date.parse(startedAt) : Number.NaN;
-        const updatedMs = item.updated_at ? Date.parse(String(item.updated_at)) : Number.NaN;
+        const updatedMs = item.created_at ? Date.parse(String(item.created_at)) : Number.NaN;
         return (Number.isFinite(startedMs) && startedMs < now - 5 * 60 * 1000)
           || (!Number.isFinite(startedMs) && Number.isFinite(updatedMs) && updatedMs < now - 5 * 60 * 1000);
       }).map((item: Record<string, any>) => String(item.id));
@@ -657,7 +657,7 @@ Deno.serve(async (req: Request) => {
       if (chunkError) throw chunkError;
       if (!chunk) {
         const { data: activeChunks, error: activeError } = await service.from("matrix_exam_source_chunks")
-          .select("id,analysis,updated_at").eq("source_id", sourceId).eq("status", "processing");
+          .select("id,analysis,created_at").eq("source_id", sourceId).eq("status", "processing");
         if (activeError) throw activeError;
         const staleBefore = Date.now() - 10 * 60 * 1000;
         const staleIds = (activeChunks || []).filter((item: Record<string, unknown>) => {
