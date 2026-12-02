@@ -37,3 +37,6 @@ body.light-theme .matrix-exam-studio-question{background:#f8f8fa;border-color:#d
 .matrix-performance-row small,.matrix-review-meta{color:var(--muted);font-size:.75rem}
 .matrix-performance-note{font-weight:600}
 @media(max-width:620px){.matrix-performance-columns{grid-template-columns:1fr}}
+
+.matrix-progress-restored,.matrix-progress-save-note{font-size:.78rem;color:var(--muted);margin:7px 0}
+.matrix-progress-restored{padding:9px 12px;border-radius:9px;background:var(--panel2);border:1px solid var(--line)}
