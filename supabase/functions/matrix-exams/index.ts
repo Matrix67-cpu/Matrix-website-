@@ -2,6 +2,7 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 const corsHeaders={"Access-Control-Allow-Origin":"*","Access-Control-Allow-Headers":"authorization, x-client-info, apikey, content-type","Access-Control-Allow-Methods":"POST, OPTIONS","Content-Type":"application/json","Cache-Control":"no-store, max-age=0","Vary":"Authorization"};
 function json(body:unknown,status=200){return new Response(JSON.stringify(body),{status,headers:corsHeaders});}
 function readKey(names:string[],mapName:string):string{for(const n of names){const v=Deno.env.get(n);if(v)return v;}const m=Deno.env.get(mapName);if(m){try{const p=JSON.parse(m);if(typeof p.default==="string")return p.default;}catch{/* optional */}}throw new Error("Missing Supabase server configuration.");}
+async function unused(){return null;}
 function sanitizeQuestion(q:Record<string,unknown>){return {question:typeof q.question==="string"?q.question:"",options:Array.isArray(q.options)?q.options:[],...(typeof q.type==="string"?{type:q.type}:{}),...(typeof q.questionType==="string"?{questionType:q.questionType}:{}),...(typeof q.chapter==="string"?{chapter:q.chapter}:{})};}
 Deno.serve(async(req:Request)=>{
  if(req.method==="OPTIONS")return new Response("ok",{headers:corsHeaders});if(req.method!=="POST")return json({error:"Method not allowed"},405);
@@ -36,20 +37,260 @@ Deno.serve(async(req:Request)=>{
    const recent=attempts.slice(0,40).map((r:Record<string,unknown>)=>{const exam=Array.isArray(r.exams)?r.exams[0]:(r.exams||{});return {id:r.id,exam_id:r.exam_id,title:String(exam.title||"امتحان"),subject:String(exam.subject||""),user_id:r.user_id,correct_count:r.correct_count,total_questions:r.total_questions,percentage:r.percentage,duration_seconds:r.duration_seconds,submitted_at:r.submitted_at};});
    return json({summary:{attempts:attempts.length,students:uniqueStudents,average_percentage:average,correct_answers:totalCorrect,total_questions:totalQuestions,visitors:visitors.length,total_visits:totalVisits,active_visitors_7d:activeVisitors,new_visitors_7d:newVisitors},exams,recent,materials:materialMetrics,limited:attempts.length===5000||visitors.length===5000||materialMetrics.length===1000});
   }
-  if(action==="history"){if(!user)return json({error:"سجّل الدخول لعرض سجل محاولاتك."},401);
-   const {data,error}=await service.from("exam_attempts").select("id,exam_id,correct_count,total_questions,percentage,duration_seconds,submitted_at,exams(title,subject)").eq("user_id",user.id).order("submitted_at",{ascending:false}).limit(100);
-   if(error)throw error;return json({attempts:data||[]});
+  if(action==="history"){
+   if(!user||verifiedRole!=="student")return json({error:"سجّل الدخول بحساب الطالب لعرض سجل محاولاتك."},401);
+   const {data,error}=await service.from("exam_attempts")
+    .select("id,exam_id,attempt_type,correct_count,total_questions,percentage,duration_seconds,submitted_at,ai_feedback,exams(title,subject,show_results_immediately)")
+    .eq("user_id",user.id).order("submitted_at",{ascending:false}).limit(100);
+   if(error)throw error;
+   const attempts=(data||[]).map((row:Record<string,any>)=>{
+    const exam=Array.isArray(row.exams)?row.exams[0]:(row.exams||{});
+    const released=exam.show_results_immediately!==false;
+    return {
+     id:row.id,exam_id:row.exam_id,attempt_type:row.attempt_type,
+     submitted_at:row.submitted_at,duration_seconds:row.duration_seconds,
+     exams:{title:exam.title,subject:exam.subject},
+     ...(released?{correct_count:row.correct_count,total_questions:row.total_questions,percentage:row.percentage,ai_feedback:row.ai_feedback}:{
+      results_released:false
+     })
+    };
+   });
+   return json({attempts});
   }
-  const id=typeof body?.exam_id==="string"?body.exam_id:"";if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id))return json({error:"معرّف الامتحان غير صالح."},400);
-  const {data:exam,error:examError}=await service.from("exams").select("id,title,subject,questions,exam_type,question_count").eq("id",id).maybeSingle();if(examError)throw examError;
-  if(!exam||exam.exam_type!=="json"||!Array.isArray(exam.questions)||!exam.questions.length||exam.questions.length>500)return json({error:"الامتحان غير متاح أو لا يحتوي على أسئلة."},404);
-  if(action==="get")return json({exam:{id:exam.id,title:exam.title,subject:exam.subject,question_count:exam.questions.length},questions:exam.questions.map((q:Record<string,unknown>)=>sanitizeQuestion(q))});
+
+  const id=typeof body?.exam_id==="string"?body.exam_id:"";
+  if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id))return json({error:"معرّف الامتحان غير صالح."},400);
+  const {data:exam,error:examError}=await service.from("exams")
+   .select("id,title,subject,questions,exam_type,question_count,published,duration_minutes,max_attempts,exam_mode,show_answers,show_explanations,show_results_immediately,allow_wrong_retry")
+   .eq("id",id).maybeSingle();
+  if(examError)throw examError;
+  if(!exam||exam.published!==true||exam.exam_type!=="json"||!Array.isArray(exam.questions)||!exam.questions.length||exam.questions.length>500)
+   return json({error:"الامتحان غير متاح أو لا يحتوي على أسئلة منشورة."},404);
+  const fullQuestionCount=exam.questions.length;
+  const isStudent=Boolean(user&&verifiedRole==="student");
+  if(!isStudent)return json({error:"سجّل الدخول بحساب الطالب لبدء الامتحان وحفظ نتيجتك."},401);
+
+  const countFullAttempts=async()=>{
+   const {count,error}=await service.from("exam_attempts").select("id",{count:"exact",head:true})
+    .eq("exam_id",id).eq("user_id",user!.id).eq("attempt_type","full");
+   if(error)throw error;
+   return count||0;
+  };
+  const createSession=async(attemptType:"full"|"wrong_retry",questionIndices:number[],sourceAttemptId:string|null=null)=>{
+   const now=new Date(),nowIso=now.toISOString();
+   const {data:old,error:oldError}=await service.from("exam_attempt_sessions").select("*")
+    .eq("exam_id",id).eq("user_id",user!.id).eq("attempt_type",attemptType).eq("status","active")
+    .order("created_at",{ascending:false}).limit(1).maybeSingle();
+   if(oldError)throw oldError;
+   if(old){
+    if(!old.expires_at||new Date(old.expires_at).getTime()>now.getTime()){
+     return old;
+    }
+    const {error:expireError}=await service.from("exam_attempt_sessions").update({status:"expired"})
+     .eq("id",old.id).eq("status","active");
+    if(expireError)throw expireError;
+   }
+   const duration=Number(exam.duration_minutes);
+   const expiresAt=Number.isInteger(duration)&&duration>0
+    ?new Date(now.getTime()+duration*60000+5000).toISOString():null;
+   const {data:created,error:createError}=await service.from("exam_attempt_sessions").insert({
+    exam_id:id,user_id:user!.id,attempt_type:attemptType,source_attempt_id:sourceAttemptId,
+    question_indices:questionIndices,started_at:nowIso,expires_at:expiresAt,status:"active"
+   }).select("*").single();
+   if(createError){
+    if(createError.code==="23505"){
+     const {data:concurrent,error:concurrentError}=await service.from("exam_attempt_sessions").select("*")
+      .eq("exam_id",id).eq("user_id",user!.id).eq("attempt_type",attemptType).eq("status","active")
+      .order("created_at",{ascending:false}).limit(1).maybeSingle();
+     if(concurrentError)throw concurrentError;
+     if(concurrent)return concurrent;
+    }
+    throw createError;
+   }
+   return created;
+  };
+  const makeSessionResponse=(session:Record<string,any>,questionIndices:number[])=>{
+   const questions=questionIndices.map((originalIndex:number)=>({
+    ...sanitizeQuestion(exam.questions[originalIndex] as Record<string,unknown>),
+    sourceIndex:originalIndex
+   }));
+   return json({
+    exam:{id:exam.id,title:exam.title,subject:exam.subject,question_count:questions.length,
+     duration_minutes:exam.duration_minutes,max_attempts:exam.max_attempts,
+     exam_mode:exam.exam_mode,show_answers:exam.show_answers!==false,
+     show_explanations:exam.show_explanations!==false,
+     show_results_immediately:exam.show_results_immediately!==false,
+     allow_wrong_retry:exam.allow_wrong_retry!==false},
+    attempt_id:session.id,attempt_type:session.attempt_type,
+    started_at:session.started_at,expires_at:session.expires_at,
+    questions
+   });
+  };
+
+  if(action==="get"){
+   const count=await countFullAttempts(),max=Number(exam.max_attempts);
+   const {data:active,error:activeError}=await service.from("exam_attempt_sessions").select("id,expires_at")
+    .eq("exam_id",id).eq("user_id",user!.id).eq("attempt_type","full").eq("status","active")
+    .order("created_at",{ascending:false}).limit(1).maybeSingle();
+   if(activeError)throw activeError;
+   const activeIsUsable=Boolean(active&&(!active.expires_at||new Date(active.expires_at).getTime()>Date.now()));
+   if(Number.isInteger(max)&&max>0&&count>=max&&!activeIsUsable)
+    return json({error:"وصلت إلى الحد الأقصى لمحاولات هذا الامتحان.",attempts_used:count,max_attempts:max},403);
+   const indices=Array.from({length:fullQuestionCount},(_,index)=>index);
+   const session=await createSession("full",indices);
+   return makeSessionResponse(session,indices);
+  }
+
+  if(action==="retry-wrong"){
+   if(exam.allow_wrong_retry===false)return json({error:"إعادة الأسئلة الخاطئة غير مفعّلة لهذا الامتحان."},403);
+   const sourceAttemptId=typeof body?.attempt_id==="string"?body.attempt_id:"";
+   if(!/^[0-9a-f-]{36}$/i.test(sourceAttemptId))return json({error:"معرّف المحاولة السابقة غير صالح."},400);
+   const {data:previous,error:previousError}=await service.from("exam_attempts")
+    .select("id,user_id,exam_id,attempt_type,answers,question_indices")
+    .eq("id",sourceAttemptId).eq("user_id",user!.id).eq("exam_id",id).maybeSingle();
+   if(previousError)throw previousError;
+   if(!previous||previous.attempt_type!=="full")return json({error:"لم نعثر على محاولة أساسية صالحة لإعادة الأخطاء."},404);
+   const originalIndices=Array.isArray(previous.question_indices)&&previous.question_indices.length
+    ?previous.question_indices.map(Number):Array.from({length:fullQuestionCount},(_,index)=>index);
+   const previousAnswers=Array.isArray(previous.answers)?previous.answers:[];
+   const wrongIndices=originalIndices.filter((originalIndex:number,position:number)=>{
+    const q=exam.questions[originalIndex] as Record<string,unknown>;
+    return !Number.isInteger(originalIndex)||originalIndex<0||originalIndex>=fullQuestionCount||
+     previousAnswers[position]!==q.answerIndex;
+   });
+   if(!wrongIndices.length)return json({error:"ممتاز! لا توجد إجابات خاطئة لإعادتها."},409);
+   const session=await createSession("wrong_retry",wrongIndices,previous.id);
+   return makeSessionResponse(session,wrongIndices);
+  }
+
+  if(action==="explain-mistakes"){
+   const attemptId=typeof body?.attempt_id==="string"?body.attempt_id:"";
+   if(!/^[0-9a-f-]{36}$/i.test(attemptId))return json({error:"معرّف المحاولة غير صالح."},400);
+   if(exam.show_results_immediately===false)return json({error:"لم يُتح موعد عرض النتائج لهذه المحاولة بعد."},403);
+   if(exam.show_explanations===false)return json({error:"شرح الإجابات غير مفعّل لهذا الامتحان."},403);
+   const {data:attempt,error:attemptError}=await service.from("exam_attempts").select("*")
+    .eq("id",attemptId).eq("user_id",user!.id).eq("exam_id",id).maybeSingle();
+   if(attemptError)throw attemptError;
+   if(!attempt)return json({error:"المحاولة غير موجودة في حسابك."},404);
+   if(attempt.ai_feedback)return json({feedback:attempt.ai_feedback,cached:true});
+   const indices=Array.isArray(attempt.question_indices)&&attempt.question_indices.length
+    ?attempt.question_indices.map(Number):Array.from({length:fullQuestionCount},(_,index)=>index);
+   const submitted=Array.isArray(attempt.answers)?attempt.answers:[];
+   const wrong=indices.map((originalIndex:number,position:number)=>{
+    const q=exam.questions[originalIndex] as Record<string,any>;
+    const selected=submitted[position]===null||submitted[position]===undefined?null:Number(submitted[position]);
+    const correct=Number(q.answerIndex);
+    return {originalIndex,question:String(q.question||""),options:Array.isArray(q.options)?q.options:[],
+     selectedAnswer:selected===null?"لم تتم الإجابة":String(q.options?.[selected]??""),
+     correctAnswer:String(q.options?.[correct]??""),isCorrect:selected===correct,
+     sourceExplanation:String(q.explanation||""),chapter:String(q.chapter||"غير محدد"),topic:String(q.topic||q.learningObjective||q.chapter||"المادة")};
+   }).filter((item:any)=>!item.isCorrect);
+   const strengths=indices.map((originalIndex:number,position:number)=>{
+    const q=exam.questions[originalIndex] as Record<string,any>;
+    return {topic:String(q.topic||q.learningObjective||q.chapter||"المادة"),correct:submitted[position]===q.answerIndex};
+   }).filter((item:any)=>item.correct);
+   let feedback:any={
+    summary:wrong.length?"راجع النقاط التالية بهدوء؛ كل خطأ فرصة تثبيت للمعلومة.":"أداء ممتاز! راجع النقاط التي أجبت عنها بثقة وثبّتها بالمراجعة.",
+    strengths:[...new Set(strengths.map((x:any)=>x.topic))].slice(0,8),
+    focus_areas:[...new Set(wrong.map((x:any)=>x.topic))].slice(0,8),
+    explanations:wrong.map((item:any)=>({question_index:item.originalIndex,question:item.question,
+     simple_explanation:item.sourceExplanation||"ارجع إلى الفكرة الأساسية في الدرس ثم قارنها بالاختيارات.",
+     example:"حاول صياغة مثال من حياتك اليومية يوضح الفرق بين الفكرة والإجابة الصحيحة.",
+     memory_tip:"اكتب الفكرة في جملة قصيرة ثم استرجعها دون النظر إلى الملخص."})),
+    study_plan:"أعد مذاكرة الموضوعات التي ظهرت في قائمة التركيز، ثم أعد حل الأسئلة الخاطئة."
+   };
+   const apiKey=Deno.env.get("GEMINI_API_KEY");
+   if(apiKey&&wrong.length){
+    try{
+     const model=Deno.env.get("MATRIX_CHAT_MODEL")||Deno.env.get("MATRIX_GEMINI_MODEL")||"gemini-3.8-flash";
+     const response=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(model)+":generateContent",{
+      method:"POST",headers:{"x-goog-api-key":apiKey,"Content-Type":"application/json"},signal:AbortSignal.timeout(40000),
+      body:JSON.stringify({
+       systemInstruction:{parts:[{text:"أنت معلم MATRIX الشخصي. اشرح للطالب المصري باللهجة المصرية الواضحة مع المحافظة على الدقة الأكاديمية. لا تحكم عليه ولا توبخه. اشرح كل إجابة خاطئة: الفكرة الصحيحة، لماذا الاختيار الذي اختاره غير صحيح، مثال حياتي سهل، وطريقة تذكر. لخص نقاط القوة والموضوعات التي يحتاج مراجعتها. لا تضف معلومة غير مؤكدة من السؤال أو الشرح المرفق. أخرج JSON صحيحًا فقط."}]},
+       contents:[{role:"user",parts:[{text:JSON.stringify({exam:exam.title,subject:exam.subject,score:{correct:attempt.correct_count,total:attempt.total_questions,percentage:attempt.percentage},wrong_answers:wrong,strengths})}]}],
+       generationConfig:{responseMimeType:"application/json",temperature:0.45,maxOutputTokens:5000}
+      })
+     });
+     const payload=await response.json().catch(()=>({}));
+     if(response.ok){
+      const raw=(payload.candidates?.[0]?.content?.parts||[]).map((part:any)=>part.text||"").join("").trim();
+      const parsed=JSON.parse(raw);
+      if(parsed&&Array.isArray(parsed.explanations))feedback={...feedback,...parsed};
+     }else console.warn("MATRIX exam feedback provider:",response.status,payload.error?.status||"provider_error");
+    }catch(error){console.warn("MATRIX exam feedback fallback:",error instanceof Error?error.message:"provider_error");}
+   }
+   const {error:saveFeedbackError}=await service.from("exam_attempts").update({ai_feedback:feedback}).eq("id",attemptId).eq("user_id",user!.id);
+   if(saveFeedbackError)throw saveFeedbackError;
+   return json({feedback,cached:false,ai_used:Boolean(apiKey&&wrong.length&&feedback.explanations?.some((x:any)=>x.simple_explanation&&x.simple_explanation!==wrong.find((w:any)=>w.originalIndex===x.question_index)?.sourceExplanation)});
+  }
+
   if(action!=="submit")return json({error:"طلب غير معروف."},400);
-  const questions=exam.questions as Array<Record<string,unknown>>,answers=body?.answers;if(!Array.isArray(answers)||answers.length!==questions.length||questions.length>500)return json({error:"الإجابات المرسلة لا تطابق عدد أسئلة الامتحان."},400);
-  for(let i=0;i<questions.length;i++){const opts=questions[i].options,a=answers[i];if(!Array.isArray(opts)||!Number.isInteger(questions[i].answerIndex)||(a!==null&&(!Number.isInteger(a)||a<0||a>=opts.length)))return json({error:"تعذر التحقق من إجابات الامتحان."},400);}
-  const correctCount=questions.reduce((n,q,i)=>n+(answers[i]===q.answerIndex?1:0),0),totalQuestions=questions.length,answeredCount=answers.filter((a:unknown)=>a!==null).length,percentage=Math.round(correctCount/totalQuestions*10000)/100;
-  const review=questions.map((q,i)=>{const opts=q.options as string[],selected=answers[i] as number|null,correct=q.answerIndex as number;return {question:String(q.question||""),selectedAnswer:selected===null?null:String(opts[selected]??""),correctAnswer:String(opts[correct]??""),isCorrect:selected===correct,explanation:typeof q.explanation==="string"?q.explanation:""};});
-  let saved=false;if(user){const raw=Number(body?.duration_seconds),duration=Number.isFinite(raw)?Math.max(0,Math.min(86400,Math.round(raw))):0;const {error}=await service.from("exam_attempts").insert({exam_id:exam.id,user_id:user.id,correct_count:correctCount,total_questions:totalQuestions,percentage,answers,duration_seconds:duration});if(error)throw error;saved=true;}
-  return json({correctCount,totalQuestions,percentage,answeredCount,review,saved});
+  const attemptId=typeof body?.attempt_id==="string"?body.attempt_id:"";
+  if(!/^[0-9a-f-]{36}$/i.test(attemptId))return json({error:"جلسة الامتحان غير صالحة. ابدأ الامتحان من جديد."},400);
+  const {data:session,error:sessionError}=await service.from("exam_attempt_sessions").select("*")
+   .eq("id",attemptId).eq("exam_id",id).eq("user_id",user!.id).eq("status","active").maybeSingle();
+  if(sessionError)throw sessionError;
+  if(!session)return json({error:"انتهت جلسة الامتحان أو تم تسليمها بالفعل. افتح محاولة جديدة."},409);
+  const now=Date.now();
+  if(session.expires_at&&new Date(session.expires_at).getTime()<now){
+   await service.from("exam_attempt_sessions").update({status:"expired"}).eq("id",attemptId).eq("status","active");
+   return json({error:"انتهى الوقت المحدد للامتحان. لا يمكن قبول إجابات بعد انتهاء الوقت."},410);
+  }
+  const questionIndices=Array.isArray(session.question_indices)?session.question_indices.map(Number):[];
+  const answers=body?.answers;
+  if(!questionIndices.length||!Array.isArray(answers)||answers.length!==questionIndices.length)
+   return json({error:"الإجابات المرسلة لا تطابق عدد أسئلة هذه المحاولة."},400);
+  for(let i=0;i<questionIndices.length;i++){
+   const originalIndex=questionIndices[i],q=exam.questions[originalIndex] as Record<string,unknown>,answer=answers[i];
+   const options=q?.options;
+   if(!q||!Array.isArray(options)||!Number.isInteger(q.answerIndex)||
+    (answer!==null&&(!Number.isInteger(answer)||answer<0||answer>=options.length)))
+    return json({error:"تعذر التحقق من إجابات الامتحان."},400);
+  }
+  if(session.attempt_type==="full"){
+   const max=Number(exam.max_attempts),count=await countFullAttempts();
+   if(Number.isInteger(max)&&max>0&&count>=max)return json({error:"وصلت إلى الحد الأقصى لمحاولات هذا الامتحان."},403);
+  }
+  const claimedAt=new Date().toISOString();
+  const {data:claimed,error:claimError}=await service.from("exam_attempt_sessions").update({status:"submitted",submitted_at:claimedAt})
+   .eq("id",attemptId).eq("status","active").select("id").maybeSingle();
+  if(claimError)throw claimError;
+  if(!claimed)return json({error:"تم تسليم هذه المحاولة بالفعل."},409);
+  const questions=questionIndices.map((originalIndex:number)=>exam.questions[originalIndex] as Record<string,any>);
+  const correctCount=questions.reduce((n:number,q:Record<string,any>,i:number)=>n+(answers[i]===q.answerIndex?1:0),0);
+  const totalQuestions=questions.length,answeredCount=answers.filter((a:unknown)=>a!==null).length;
+  const percentage=Math.round(correctCount/totalQuestions*10000)/100;
+  const durationSeconds=Math.max(0,Math.min(86400,Math.round((now-new Date(session.started_at).getTime())/1000)));
+  const {data:savedAttempt,error:saveError}=await service.from("exam_attempts").insert({
+   exam_id:exam.id,user_id:user!.id,correct_count:correctCount,total_questions:totalQuestions,
+   percentage,answers,duration_seconds:durationSeconds,attempt_type:session.attempt_type,
+   question_indices:questionIndices
+  }).select("id").single();
+  if(saveError){
+   await service.from("exam_attempt_sessions").update({status:"active",submitted_at:null}).eq("id",attemptId).eq("status","submitted");
+   throw saveError;
+  }
+  const released=exam.show_results_immediately!==false;
+  const revealAnswers=exam.show_answers!==false;
+  const revealExplanations=exam.show_explanations!==false;
+  const review=released?questions.map((q:Record<string,any>,i:number)=>{
+   const selected=answers[i] as number|null,correct=q.answerIndex as number;
+   return {
+    question:String(q.question||""),selectedAnswer:selected===null?null:String(q.options?.[selected]??""),
+    ...(revealAnswers?{correctAnswer:String(q.options?.[correct]??"")}:{ }),
+    ...(revealAnswers?{isCorrect:selected===correct}:{ }),
+    ...(revealExplanations?{explanation:typeof q.explanation==="string"?q.explanation:""}:{ }),
+    questionIndex:questionIndices[i]
+   };
+  }):[];
+  return json({
+   attempt_id:savedAttempt.id,attempt_type:session.attempt_type,
+   correctCount:released?correctCount:null,totalQuestions:released?totalQuestions:null,
+   percentage:released?percentage:null,answeredCount,review,saved:true,
+   results_released:released,show_answers:revealAnswers,show_explanations:revealExplanations,
+   allow_wrong_retry:exam.allow_wrong_retry!==false&&session.attempt_type==="full",
+   wrong_count:questions.reduce((n:number,q:Record<string,any>,i:number)=>n+(answers[i]===q.answerIndex?0:1),0),
+   duration_seconds:durationSeconds
+  });
  }catch(error){console.error("MATRIX exam API error:",error);return json({error:error instanceof Error?error.message:"حدث خطأ أثناء معالجة الامتحان."},500);}
 });
