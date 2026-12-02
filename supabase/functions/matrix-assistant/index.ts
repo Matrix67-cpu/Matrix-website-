@@ -36,6 +36,20 @@ function faqReply(message:string):string|null{
  if(/(مياه|الماء|الميه).*(تغلي|الغليان)|درجة غليان الماء/.test(text))return "الماء النقي يغلي عند 100 درجة مئوية تقريبًا عند الضغط الجوي المعتاد، ودرجة الغليان تتغير مع الارتفاع والضغط.";
  return null;
 }
+function isTargetedAbuse(message:string):boolean{
+ const text=normalize(message).replace(/\\s+/g," ").trim();
+ const directInsult=/(?:^|\\s)(?:يا\\s*)?(?:انت|انتي)(?:\\s|$).{0,28}(?:حمار|حيوان|كلب|غبي|متخلف|قذر|حقير|وسخ|تافه|خنزير|زفت)(?:\\s|$)/.test(text)
+  ||/(?:يا\\s+ابن\\s+(?:الكلب|الوسخ|القذر)|كسمك|كس\\s+امك|يلعن\\s+(?:ابوك|امك)|fuck you|you are (?:an? )?(?:idiot|stupid|moron)|piece of shit)/.test(text);
+ const threat=/(?:هقتلك|هأذيك|هضربك|هدبحك|هحرقك|هفضحك|هبتزك|هنتقم منك|هكسرلك|هدمرلك|i will kill you|i will hurt you|i will attack you)/.test(text);
+ return directInsult||threat;
+}
+async function registerAbusiveViolation(db:any,userId:string):Promise<string|null>{
+ const {error}=await db.from("matrix_chat_violations").insert({user_id:userId,category:"abusive"});
+ if(error)throw error;
+ const {data,error:readError}=await db.from("matrix_chat_restrictions").select("banned_until").eq("user_id",userId).maybeSingle();
+ if(readError)throw readError;
+ return data?.banned_until&&new Date(data.banned_until).getTime()>Date.now()?data.banned_until:null;
+}
 function isAcademicRequest(message:string):boolean{
  const text=normalize(message);
  return /(اشرح|شرح|وضح|فهمني|لخص|تلخيص|مذاكره|محاضره|محاضرات|ملف|ملخص|ماده|مواد|مقرر|فصل|كتاب|امتحان|اختبار|اسئله|سؤال|حل|شيت|واجب|تمرين|ابحث عن|دور على|عايز.*(ملف|محاضره|امتحان|ملخص)|فين.*(ملف|محاضره|ملخص))/.test(text);
@@ -213,6 +227,14 @@ const payload=await req.json().catch(()=>({}));const action=typeof payload.actio
    const {data,error}=await db.from("matrix_support_threads").insert({user_id:user.id,title,status:"conversation"}).select("id,status").single();if(error)throw error;thread=data;createdNewThread=true;
   }
   const {error:studentMessageError}=await db.from("matrix_support_messages").insert({thread_id:thread.id,sender_id:user.id,sender_role:"student",body:storedMessage});if(studentMessageError)throw studentMessageError;
+  if(isTargetedAbuse(message)){
+   const abusiveUntil=await registerAbusiveViolation(db,user.id);
+   if(abusiveUntil)return json({error:"تم إيقاف المحادثة مؤقتًا حتى "+new Date(abusiveUntil).toLocaleString("ar-EG")+" بسبب تكرار الإساءة الشخصية. يمكنك استخدام المنصة وبقية أقسامها، وسيُفتح المساعد تلقائيًا عند انتهاء المدة."},429);
+   const warning="أنا هنا عشان أساعدك، وعايزين نخلي كلامنا محترم من غير إهانات أو تهديدات. نقدر نكمل في أي موضوع أو سؤال، بما فيه السياسة والدين والنقاشات العامة، طالما الحوار مش إساءة شخصية.";
+   const {error:warningError}=await db.from("matrix_support_messages").insert({thread_id:thread.id,sender_id:user.id,sender_role:"assistant",body:warning});
+   if(warningError)throw warningError;
+   return json({reply:warning,thread_id:thread.id,ticket_created:false,conversation_created:createdNewThread,automated:true,review_required:false,moderation_warning:true});
+  }
   const reply=(attachment||documentText||isAcademicRequest(message))?null:faqReply(message);
   if(!isPriorityRequest(message)){
    let aiReply:string|null=null;let matchedMaterials:Array<Record<string,any>>=[];
