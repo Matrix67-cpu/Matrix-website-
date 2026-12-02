@@ -115,6 +115,7 @@ create table if not exists public.matrix_exam_progress (
   question_indices jsonb not null default '[]'::jsonb check (jsonb_typeof(question_indices) = 'array'),
   answers jsonb not null default '[]'::jsonb check (jsonb_typeof(answers) = 'array'),
   current_index integer not null default 0 check (current_index >= 0),
+  started_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   created_at timestamptz not null default now(),
   unique (user_id, exam_id, attempt_type),
