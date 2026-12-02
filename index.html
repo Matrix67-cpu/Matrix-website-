@@ -3164,7 +3164,7 @@ function initMatrixVisitorTracking(){
         const {data,error}=await db.functions.invoke('matrix-admin-members',{body:{action,userId:m.id,duration_minutes:durationMinutes,reason:action==='ban'?'حظر دائم بواسطة مالك MATRIX':action==='temporary-ban'?'إيقاف مؤقت بواسطة مالك MATRIX':''}});
         if(error)throw error;if(data?.error)throw new Error(data.error);
         closeMatrixMemberActions();
-        showMatrixToast(({logout:'تم طلب تسجيل خروج العضو من كل الأجهزة.',promote:'تم تعيين العضو كأدمن.',demote:'تم إلغاء صلاحية الأدمن.',ban:'تم حظر العضو نهائيًا وإنهاء جلساته.',temporary-ban:'تم إيقاف العضو مؤقتًا وتسجيل خروجه.',unban:'تم فك الحظر.'})[action]||'تم تنفيذ الإجراء.');
+        showMatrixToast(({logout:'تم طلب تسجيل خروج العضو من كل الأجهزة.',promote:'تم تعيين العضو كأدمن.',demote:'تم إلغاء صلاحية الأدمن.',ban:'تم حظر العضو نهائيًا وإنهاء جلساته.','temporary-ban':'تم إيقاف العضو مؤقتًا وتسجيل خروجه.',unban:'تم فك الحظر.'})[action]||'تم تنفيذ الإجراء.');
         await loadMatrixMembers(true);
       }catch(error){console.error(error);alert('تعذر تنفيذ الإجراء: '+(error.message||'تحقق من الصلاحيات وحاول مرة أخرى.'));}
     }
