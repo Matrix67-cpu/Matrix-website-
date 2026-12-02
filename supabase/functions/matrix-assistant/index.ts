@@ -140,7 +140,7 @@ async function generateAIReply(db:any,threadId:string,message:string,storedMessa
  const apiKey=Deno.env.get("GEMINI_API_KEY");
  if(!apiKey)return {reply:null,materials:[],failure:"missing_key"};
  const primaryModel=Deno.env.get("MATRIX_CHAT_MODEL")||Deno.env.get("MATRIX_GEMINI_MODEL")||"gemini-3.8-flash";
- const fallbackModels=(Deno.env.get("MATRIX_GEMINI_FALLBACK_MODELS")||"gemini-3.7-flash,gemini-3.5-flash").split(",").map((x:string)=>x.trim()).filter(Boolean);
+ const fallbackModels=(Deno.env.get("MATRIX_GEMINI_FALLBACK_MODELS")||"gemini-3.5-flash-lite,gemini-3.6-flash").split(",").map((x:string)=>x.trim()).filter(Boolean);
  const models=[...new Set([primaryModel,...fallbackModels])].slice(0,3);
  const {data:history,error}=await db.from("matrix_support_messages").select("sender_role,body").eq("thread_id",threadId).in("sender_role",["student","assistant"]).order("created_at",{ascending:false}).limit(8);
  if(error)throw error;
