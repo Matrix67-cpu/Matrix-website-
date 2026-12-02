@@ -138,14 +138,14 @@ const analysisSchema = {
             items: {
               type: "object",
               additionalProperties: false,
-              required: ["question_verbatim", "verbatim_block", "options", "answer_index", "explanation", "question_type"],
+              required: ["question_verbatim", "verbatim_block", "options", "answer_index", "explanation", "question_type", "learning_objective", "cognitive_level"],
               properties: {
                 question_verbatim: { type: "string" },
                 verbatim_block: { type: "string" },
                 options: { type: "array", items: { type: "string" } },
                 answer_index: { anyOf: [{ type: "integer" }, { type: "null" }] },
                 explanation: { type: "string" },
-                question_type: { type: "string", enum: ["true_false", "multiple_choice", "other"] },
+                question_type: { type: "string", enum: ["true_false", "multiple_choice", "other"] },\n                learning_objective: { type: "string" },\n                cognitive_level: { type: "string", enum: ["remembering", "understanding", "discrimination", "application", "analysis", "unknown"] },
               },
             },
           },
@@ -174,7 +174,7 @@ const generationSchema = {
       items: {
         type: "object",
         additionalProperties: false,
-        required: ["question", "options", "answer_index", "explanation", "question_type", "source_excerpt"],
+        required: ["question", "options", "answer_index", "explanation", "question_type", "source_excerpt", "learning_objective", "cognitive_level"],
         properties: {
           question: { type: "string" },
           options: { type: "array", items: { type: "string" } },
@@ -446,7 +446,7 @@ Deno.serve(async (req: Request) => {
       let analysis;
       try {
         analysis = await askModel(
-        "أنت محلل مصادر تعليمية دقيق. حلّل هذا الجزء وحده ولا تضف معرفة خارج النص. اكتشف كل الفصول والأبواب والعناوين التعليمية الموجودة داخل الجزء، وأخرج قسمًا مستقلًا لكل فصل يظهر فيه؛ لا تكتفِ بفصل واحد إذا احتوى الجزء على أكثر من فصل. إذا كان الجزء امتدادًا لفصل بدأ في الجزء السابق، فاستخدم نفس اسم الفصل ومفتاحه قدر الإمكان. إذا احتوى أسئلة أصلية فانقل نص السؤال والاختيارات حرفيًا داخل verbatim_block وquestion_verbatim، ولا تصلح الإملاء ولا تعيد الصياغة. لا تستنتج إجابة غير مذكورة. استخرج نقاطًا تعليمية مرتبطة باقتباس حرفي دقيق من النص. لا تخترع فصلًا أو سؤالًا أو اقتباسًا. أعد JSON مطابقًا للمخطط.",
+        "أنت محلل مصادر تعليمية دقيق. حلّل هذا الجزء وحده ولا تضف معرفة خارج النص. اكتشف كل الفصول والأبواب والعناوين التعليمية الموجودة داخل الجزء، وأخرج قسمًا مستقلًا لكل فصل يظهر فيه؛ لا تكتفِ بفصل واحد إذا احتوى الجزء على أكثر من فصل. إذا كان الجزء امتدادًا لفصل بدأ في الجزء السابق، فاستخدم نفس اسم الفصل ومفتاحه قدر الإمكان. إذا احتوى أسئلة أصلية فانقل نص السؤال والاختيارات حرفيًا داخل verbatim_block وquestion_verbatim، ولا تصلح الإملاء ولا تعيد الصياغة. لا تستنتج إجابة غير مذكورة. استخرج نقاطًا تعليمية مرتبطة باقتباس حرفي دقيق من النص. لا تخترع فصلًا أو سؤالًا أو اقتباسًا. صنّف المستوى المعرفي لكل سؤال إلى remembering أو understanding أو discrimination أو application أو analysis أو unknown، واكتب هدفًا تعليميًا موجزًا من النص. أعد JSON مطابقًا للمخطط.",
         `عنوان المصدر: ${source.title}\nالمادة: ${source.subject}\nرقم الجزء: ${chunk.chunk_index}\nموقع الجزء: ${JSON.stringify(chunk.source_location)}\nسياق الفصول في الجزء السابق: ${JSON.stringify(previousChapterContext)}\n\nنص المصدر:\n${chunk.content}`,
         "matrix_source_analysis",
         analysisSchema,
@@ -554,7 +554,7 @@ Deno.serve(async (req: Request) => {
       if (!evidence.length) return json({ error: "لا توجد نقاط تعليمية موثقة لهذا الفصل. لن ننشئ أسئلة بلا سند من المصدر." }, 409);
       const chapter = (Array.isArray(draft.chapters) ? draft.chapters.map(asObject) : []).find((x: Record<string, unknown>) => x.key === chapterKey);
       const generated = await askModel(
-        "أنشئ أسئلة تعليمية جديدة اعتمادًا حصريًا على الأدلة المرفقة. لا تضف معلومة من خارجها. كل سؤال يجب أن يختبر فكرة واضحة، وألا يكرر سؤالًا آخر أو يعيد صياغته سطحيًا. لكل سؤال أرفق source_excerpt حرفيًا من الأدلة، ولا تخترع اقتباسًا. أسئلة الصح والخطأ لها خياران بالترتيب [صح، غلط]. أسئلة الاختيار من متعدد لها 3 أو 4 خيارات وإجابة واحدة صحيحة. إذا لم تكف الأدلة لإنتاج العدد المطلوب بجودة جيدة فأعد عددًا أقل بدل اختلاق الأسئلة.",
+        "أنشئ أسئلة تعليمية جديدة اعتمادًا حصريًا على الأدلة المرفقة. لا تضف معلومة من خارجها. كل سؤال يجب أن يختبر فكرة واضحة، وألا يكرر سؤالًا آخر أو يعيد صياغته سطحيًا. لكل سؤال أرفق source_excerpt حرفيًا من الأدلة، ولا تخترع اقتباسًا. أسئلة الصح والخطأ لها خياران بالترتيب [صح، غلط]. أسئلة الاختيار من متعدد لها 3 أو 4 خيارات وإجابة واحدة صحيحة. صنّف كل سؤال معرفيًا إلى remembering أو understanding أو discrimination أو application أو analysis أو unknown، وحدد هدفًا تعليميًا واضحًا. إذا لم تكف الأدلة لإنتاج العدد المطلوب بجودة جيدة فأعد عددًا أقل بدل اختلاق الأسئلة.",
         `الفصل: ${safeText(chapter?.title, 240) || chapterKey}\nالمطلوب: ${trueFalseCount} صح/خطأ و${multipleChoiceCount} اختيار متعدد.\nالأدلة:\n${JSON.stringify(evidence)}`,
         "matrix_generated_questions",
         generationSchema,
