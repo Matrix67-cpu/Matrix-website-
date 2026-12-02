@@ -363,6 +363,8 @@ requireText(
   examAnalyticsFunction.includes('if(action==="admin-stats")') &&
   examAnalyticsFunction.includes('verifiedRole!=="admin"') &&
   examAnalyticsFunction.includes('.limit(5000)') &&
+  examAnalyticsFunction.includes('matrix_site_visitors') &&
+  examAnalyticsFunction.includes('active_visitors_7d') &&
   files["index.html"].includes('id="admin-examstats"') &&
   files["index.html"].includes("loadAdminExamStats()") &&
   files["index.html"].includes("showAdminView('examstats',this)") === false &&
