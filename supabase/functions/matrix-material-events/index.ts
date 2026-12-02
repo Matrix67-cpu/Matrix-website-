@@ -11,7 +11,7 @@ Deno.serve(async(req:Request)=>{
   const body=await req.json(),id=typeof body?.material_id==="string"?body.material_id:"",visitor=typeof body?.visitor_id==="string"?body.visitor_id:"",metric=body?.metric;
   if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id)||!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(visitor)||!["views","downloads"].includes(metric))return json({error:"Invalid material event"},400);
   const service=createClient(url,key,{auth:{autoRefreshToken:false,persistSession:false}});
-  const {error}=await service.rpc("matrix_increment_material_metric",{p_material_id:id,p_metric:metric,p_visitor_id:visitor});
+  const {error}=await service.from("matrix_material_metric_events").upsert({material_id:id,visitor_id:visitor,metric},{onConflict:"material_id,visitor_id,metric,event_day",ignoreDuplicates:true});
   if(error){if(error.message?.includes("Material not found"))return json({error:"Material not found"},404);throw error;}
   return json({ok:true});
  }catch(error){console.error("MATRIX material metric error:",error);return json({error:error instanceof Error?error.message:"Unable to record material event"},500);}
