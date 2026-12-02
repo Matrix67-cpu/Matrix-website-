@@ -509,6 +509,8 @@ requireText(
   "AI file handling must be size-limited, restrict library PDF retrieval to the MATRIX bucket, and preserve administration escalation",
 );
 requireText(
+  indexHtml.includes('src="./matrix-exam-studio.js" defer') &&
+  !indexHtml.includes("/* MATRIX AI EXAM STUDIO */") &&
   indexHtml.includes('id="matrixAssistantAttachment"') &&
   indexHtml.includes("updateMatrixAssistantAttachment()") &&
   indexHtml.includes("readMatrixAssistantFileDataUrl(selectedFile)") &&
