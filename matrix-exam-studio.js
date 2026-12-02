@@ -133,6 +133,67 @@ async function importPublishedMaterial(id){
   note("mxAiMainMsg","هذا السجل لا يحتوي على ملف أو وصف يمكن للذكاء الاصطناعي قراءته.","error");
  }
 }
+async function resumeSource(id){
+ if(state.busy)return;
+ var source=state.sources.find(function(item){return item.id===id;});
+ if(!source){note("mxAiMainMsg","المصدر غير موجود في القائمة؛ حدّث المصادر أولًا.","error");return;}
+ if(!confirm("استكمال تحليل المصدر "+(source.title||"") +"؟ سيكمل MATRIX من الأجزاء المحفوظة دون إعادة رفع الملف."))return;
+ busy(true);progress(4,"جارٍ استعادة الأجزاء المتوقفة...");
+ try{
+  var resumed=await api("resume-source",{source_id:id});
+  if(resumed.resumed===false){await refresh();note("mxAiMainMsg",resumed.message||"المصدر جاهز للمراجعة.","success");return;}
+  var done=false,lastProgress=0;
+  for(var i=0;i<180;i++){
+   var result=await api("analyze-next",{source_id:id});
+   if(result.done){done=true;break;}
+   if(result.failed_chunks)throw new Error(result.message||"هناك أجزاء فشلت؛ حاول استكمالها مرة أخرى.");
+   if(result.error)throw new Error(result.error);
+   if(result.processed_chunks&&result.processed_chunks!==lastProgress){lastProgress=result.processed_chunks;progress(10+Math.min(85,Math.round(lastProgress/Math.max(1,source.chunk_count||1)*85)),"استكمال تحليل المصدر: "+lastProgress+" جزء");}
+   if(result.busy||result.retry||result.recovered_chunks)await new Promise(function(resolve){setTimeout(resolve,900);});
+  }
+  await refresh();
+  if(!done)throw new Error("لم يكتمل التحليل بعد عدد المحاولات المحدد. المصدر محفوظ؛ حاول استكماله مرة أخرى.");
+  if(source.draft&&source.draft.id)await openDraft(source.draft.id);
+  progress(100,"اكتمل استكمال التحليل.");
+  note("mxAiMainMsg","اكتمل تحليل المصدر. راجع الأسئلة والفصول قبل اعتمادها.","success");
+ }catch(error){await refresh();note("mxAiMainMsg",error.message||"تعذر استكمال التحليل. المصدر الأصلي محفوظ.","error");}
+ finally{busy(false);}
+}
+async function generateAllChapters(){
+ if(state.busy||!state.draft)return;
+ var chapters=Array.isArray(state.draft.chapters)?state.draft.chapters:[];
+ if(!chapters.length){note("mxAiMainMsg","لم يتم استخراج فصول من المصدر. استكمل تحليل الملف أولًا.","error");return;}
+ if(!confirm("سيتم توليد 30 سؤال صح/خطأ و30 اختيارًا متعددًا لكل فصل اعتمادًا على النص الأصلي. هل تبدأ؟"))return;
+ busy(true);var total=chapters.length,generated=0,failed=[];
+ try{
+  for(var i=0;i<total;i++){
+   var chapter=chapters[i];
+   progress(5+Math.round(i/total*85),"توليد أسئلة الفصل "+(i+1)+" من "+total+": "+(chapter.title||chapter.key));
+   try{
+    var tf=await api("generate-chapter",{draft_id:state.draft.id,chapter_key:chapter.key,true_false_count:30,multiple_choice_count:0});
+    generated+=Number(tf.generated||0);
+    var mc=await api("generate-chapter",{draft_id:state.draft.id,chapter_key:chapter.key,true_false_count:0,multiple_choice_count:30});
+    generated+=Number(mc.generated||0);
+    if(tf.shortfall)failed.push("صح/خطأ: "+(chapter.title||chapter.key));
+    if(mc.shortfall)failed.push("اختيار متعدد: "+(chapter.title||chapter.key));
+   }catch(error){failed.push((chapter.title||chapter.key)+": "+(error.message||"تعذر التوليد"));break;}
+  }
+  await openDraft(state.draft.id);progress(100,"انتهى التوليد الأولي.");
+  note("mxAiMainMsg","تم توليد "+generated+" سؤالًا عبر "+total+" فصل. "+(failed.length?"الفصول التي تحتاج استكمالًا: "+failed.join("؛ "):"راجع الأسئلة ثم استخدم اعتماد الأسئلة المطابقة للمصدر."),failed.length?"error":"success");
+ }catch(error){note("mxAiMainMsg",error.message||"تعذر توليد الأسئلة.","error");}
+ finally{busy(false);}
+}
+async function approveValidQuestions(){
+ if(state.busy||!state.draft)return;
+ if(!confirm("سيعتمد النظام فقط الأسئلة التي لها إجابة واختيارات صحيحة واقتباس مطابق حرفيًا لنص المصدر، ويتجاوز أي سؤال غير مطابق. هل توافق؟"))return;
+ busy(true);
+ try{
+  var result=await api("approve-valid-questions",{draft_id:state.draft.id});
+  await openDraft(state.draft.id);
+  note("mxAiMainMsg","تم اعتماد "+Number(result.approved||0)+" سؤال مطابق للمصدر، وتجاوز "+Number(result.skipped||0)+" سؤال يحتاج مراجعة يدوية.","success");
+ }catch(error){note("mxAiMainMsg",error.message||"تعذر اعتماد الأسئلة.","error");}
+ finally{busy(false);}
+}
 function renderOwnerMessages(){
  var box=$("mxAiOwnerMessages");if(!box)return;
  if(!state.ownerMessages.length){box.innerHTML='<div class="mx-ai-muted">أهلًا بيك. أنا مساعدك الإداري في MATRIX. أقدر أراجع معاك الملفات والمصادر والامتحانات، وأقترح تحسينات وخطوات واضحة.</div>';return;}
@@ -242,6 +303,6 @@ async function edit(id){var q=state.questions.find(function(x){return x.id===id;
 async function remove(id){if(!confirm("حذف السؤال؟"))return;try{busy(true);await api("delete-question",{question_id:id});await openDraft(state.draft.id);}catch(e){note("mxAiMainMsg",e.message,"error");}finally{busy(false);}}
 async function publish(){if(!state.draft||!confirm("نشر الامتحان للطلاب بعد التحقق من اعتماد كل الأسئلة؟"))return;try{busy(true);var duration=$("mxAiDuration").value,attempts=$("mxAiAttempts").value,r=await api("publish-draft",{draft_id:state.draft.id,settings:{duration_minutes:duration?Number(duration):null,max_attempts:attempts?Number(attempts):null,exam_mode:$("mxAiOfficial").checked?"official":"practice",show_results_immediately:$("mxAiShowResults").checked,show_answers:$("mxAiShowAnswers").checked,show_explanations:$("mxAiShowExplanations").checked,allow_wrong_retry:$("mxAiRetry").checked}});note("mxAiPublishMsg","تم نشر "+r.count+" امتحان/امتحانات بنجاح.","success");await refresh();if(typeof loadPublicContent==="function")await loadPublicContent();}catch(e){note("mxAiPublishMsg",e.message,"error");}finally{busy(false);}}
 function closeDraft(){state.draft=null;state.questions=[];$("mxAiDraftPanel").hidden=true;}
-window.matrixAiImportPublishedMaterial=importPublishedMaterial;window.matrixAiRefreshPublished=refresh;window.matrixAiTestConnection=testAIConnection;window.matrixAiOwnerSend=ownerSend;window.matrixAiOwnerReset=ownerReset;window.matrixAiComposePost=composePost;window.matrixAiLoadPost=loadPost;window.matrixAiPublishPost=publishPost;window.matrixAiRejectPost=rejectPost;window.matrixAiClosePost=closePost;window.matrixAiStartText=function(){start("text");};window.matrixAiStartFile=function(){start("file");};window.matrixAiStartUrl=function(){start("url");};window.matrixAiRefresh=refresh;window.matrixAiOpenDraft=openDraft;window.matrixAiGenerate=generate;window.matrixAiReview=review;window.matrixAiEdit=edit;window.matrixAiDelete=remove;window.matrixAiPublish=publish;window.matrixAiCloseDraft=closeDraft;
+window.matrixAiImportPublishedMaterial=importPublishedMaterial;window.matrixAiRefreshPublished=refresh;window.matrixAiResumeSource=resumeSource;window.matrixAiGenerateAllChapters=generateAllChapters;window.matrixAiApproveValidQuestions=approveValidQuestions;window.matrixAiTestConnection=testAIConnection;window.matrixAiOwnerSend=ownerSend;window.matrixAiOwnerReset=ownerReset;window.matrixAiComposePost=composePost;window.matrixAiLoadPost=loadPost;window.matrixAiPublishPost=publishPost;window.matrixAiRejectPost=rejectPost;window.matrixAiClosePost=closePost;window.matrixAiStartText=function(){start("text");};window.matrixAiStartFile=function(){start("file");};window.matrixAiStartUrl=function(){start("url");};window.matrixAiRefresh=refresh;window.matrixAiOpenDraft=openDraft;window.matrixAiGenerate=generate;window.matrixAiReview=review;window.matrixAiEdit=edit;window.matrixAiDelete=remove;window.matrixAiPublish=publish;window.matrixAiCloseDraft=closeDraft;
 var boot=function(){install();if(document.body&&!window.__matrixAiStudioObserver){window.__matrixAiStudioObserver=new MutationObserver(function(){if($("adminOverlay")&&document.querySelector("#adminOverlay .admin-tabs")&&!$("matrixAiStudioTab"))install();});window.__matrixAiStudioObserver.observe(document.body,{childList:true,subtree:true});}};if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",boot,{once:true});else boot();
 })();
