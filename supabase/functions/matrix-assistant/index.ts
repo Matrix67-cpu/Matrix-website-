@@ -252,7 +252,7 @@ async function generateAIReply(db:any,threadId:string,message:string,storedMessa
      current.content.push({type:"input_text",text:"تفريغ التسجيل الصوتي المرفق، استخدمه للإجابة عن سؤال الطالب:\n"+transcript});
     }
    }
-   const model=Deno.env.get("MATRIX_CHAT_OPENAI_MODEL")||"gpt-6.2-astra";
+   const model=Deno.env.get("MATRIX_CHAT_OPENAI_MODEL")||"gpt-6.2-sol";
    const response=await fetch("https://api.openai.com/v1/responses",{
     method:"POST",
     headers:{Authorization:"Bearer "+openAIKey,"Content-Type":"application/json"},
