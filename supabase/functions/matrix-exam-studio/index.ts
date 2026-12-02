@@ -121,7 +121,7 @@ async function askModel(system: string, prompt: string, name: string, schema: Re
 async function askVision(imageDataUrl: string, pageNumber: number) {
   const geminiKey = Deno.env.get("GEMINI_API_KEY");
   if (geminiKey) {
-    const match = imageDataUrl.match(/^data:(image\\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/);
+    const match = imageDataUrl.match(/^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/);
     if (!match) throw new Error("صورة الصفحة غير صالحة لإرسالها إلى Gemini.");
     const model = Deno.env.get("MATRIX_GEMINI_MODEL") || "gemini-3.8-flash";
     const schema = {
