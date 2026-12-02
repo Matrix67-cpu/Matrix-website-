@@ -465,7 +465,7 @@ requireText(
   "MATRIX modern stylesheet must have balanced CSS blocks",
 );
 requireText(
-  files["sw.js"].includes("matrix-app-shell-v87") && files["sw.js"].includes("./matrix-modern.css"),
+  /const CACHE_NAME = .matrix-app-shell-v\d+./.test(files["sw.js"]) && files["sw.js"].includes("./matrix-modern.css"),
   "The refreshed stylesheet must be included in the versioned offline app shell",
 );
 const favoritesMigration = files["supabase/migrations/20261202033449_matrix_student_favorites.sql"];
@@ -483,6 +483,34 @@ requireText(
   files["index.html"].includes("toggleMatrixFavorite") &&
   files["index.html"].includes("matrixGlobalShortcuts"),
   "MATRIX must connect the student dashboard, account-synced favorites, and keyboard search shortcut",
+);
+
+
+const assistantFunction = files["supabase/functions/matrix-assistant/index.ts"];
+requireText(
+  assistantFunction.includes("findAssistantMaterials") &&
+  assistantFunction.includes("fetchAssistantLibraryPdf") &&
+  assistantFunction.includes("allowedAttachmentTypes") &&
+  assistantFunction.includes("generateAIReply(db,thread.id,message,storedMessage,attachment,documentText)") &&
+  assistantFunction.includes("registerSpamViolation") &&
+  assistantFunction.includes('profile?.role!=="student"||presence.role!=="student"'),
+  "Student AI must search MATRIX materials, support bounded multimodal attachments, and retain authenticated student-only access",
+);
+requireText(
+  assistantFunction.includes("/storage/v1/object/public/matrix-files/") &&
+  assistantFunction.includes("estimatedBytes>8*1024*1024") &&
+  assistantFunction.includes("documentText.length>60000") &&
+  assistantFunction.includes("isPriorityRequest(message)"),
+  "AI file handling must be size-limited, restrict library PDF retrieval to the MATRIX bucket, and preserve administration escalation",
+);
+requireText(
+  indexHtml.includes('id="matrixAssistantAttachment"') &&
+  indexHtml.includes("updateMatrixAssistantAttachment()") &&
+  indexHtml.includes("readMatrixAssistantFileDataUrl(selectedFile)") &&
+  indexHtml.includes("await selectedFile.text()") &&
+  indexHtml.includes("formatAssistantInline") &&
+  indexHtml.includes("maxlength=\"6000\""),
+  "Student AI chat must expose supported attachments, read text files locally, and render safe clickable resource links",
 );
 
 if (errors.length) {
