@@ -39,6 +39,7 @@ const required = [
   "index.html",
   "matrix-modern.css",
   "matrix-exam-studio.js",
+  "matrix-exam-studio-v21.js",
   "supabase/functions/matrix-exam-studio/index.ts",
   "supabase/migrations/20261202140000_matrix_exam_sessions_ai_feedback_and_content_drafts.sql",
   "supabase/migrations/20261202143000_matrix_temporary_member_bans.sql",
@@ -70,7 +71,7 @@ const required = [
 ];
 const files = Object.fromEntries(required.map((path) => [path, read(path)]));
 
-for (const path of ["config.js", "sw.js", "matrix-exam-studio.js"]) {
+for (const path of ["config.js", "sw.js", "matrix-exam-studio.js", "matrix-exam-studio-v21.js"]) {
   if (files[path]) syntaxCheck(files[path], path);
 }
 
@@ -513,7 +514,7 @@ requireText(
   "AI file handling must be size-limited, restrict library PDF retrieval to the MATRIX bucket, and preserve administration escalation",
 );
 requireText(
-  indexHtml.includes('src="./matrix-exam-studio.js" defer') &&
+  (indexHtml.includes('src="./matrix-exam-studio-v21.js" defer') || indexHtml.includes('src="./matrix-exam-studio.js" defer')) &&
   !indexHtml.includes("/* MATRIX AI EXAM STUDIO */") &&
   indexHtml.includes('id="matrixAssistantAttachment"') &&
   indexHtml.includes("updateMatrixAssistantAttachment()") &&
@@ -651,6 +652,15 @@ requireText(
   "Student AI must retry Gemini with supported fallback models instead of returning the first provider outage",
 );
 const studioUiRecovery = files["matrix-exam-studio.js"];
+const versionedStudioUi = files["matrix-exam-studio-v21.js"];
+requireText(
+  versionedStudioUi === studioUiRecovery,
+  "Versioned exam studio asset must match the maintained source file",
+);
+requireText(
+  files["sw.js"].includes("matrix-app-shell-v98") && files["sw.js"].includes("'./matrix-exam-studio-v21.js'"),
+  "The PWA app shell must precache the versioned exam studio asset",
+);
 requireText(
   studioUiRecovery.includes("extractMatrixHtmlLearningText") &&
   studioUiRecovery.includes("readSavedSource") &&
