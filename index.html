@@ -778,7 +778,106 @@ body.light-theme .matrix-clock-face>b{background:#9a7541;box-shadow:0 0 7px #9a7
 
 .contact-action-row{display:flex;align-items:center;gap:5px;flex:0 0 auto}.contact-icon-button{width:32px;height:32px;border-radius:9px;border:1px solid #45454d;background:#25252c;color:#f4f4f6;font-size:1rem;display:grid;place-items:center}.contact-icon-button.add{border-color:#286b43;background:#12351f;color:#a7f3c0}.contact-icon-button.edit{border-color:#4d4a32;background:#302b16;color:#f7df8c}.contact-icon-button.remove{border-color:#71343a;background:#35171b;color:#ff9ca2}.contact-editor-head{align-items:center}.contact-editor-head .contact-row-details{min-width:0}.contact-editor-card .contact-editor-fields{grid-template-columns:1fr 1fr}.menu-whatsapp-contact{justify-content:flex-start!important}.menu-whatsapp-contact strong{font-size:.95rem}
 @media(max-width:560px){.matrix-clock-card{padding:12px}.matrix-clock-face{width:68px;height:68px;flex-basis:68px}.matrix-clock-info strong{font-size:1.18rem}}
-</style>
+
+    /* MATRIX visual polish inspired by glass dashboards — keeps the existing red identity and layout */
+    :root{
+      --matrix-glass:rgba(27,27,33,.72);
+      --matrix-glass-line:rgba(255,255,255,.105);
+      --matrix-glass-shadow:0 18px 42px rgba(0,0,0,.24);
+      --matrix-ease:cubic-bezier(.2,.75,.25,1);
+    }
+    .home-card,.category-card,.admin-stat,.content-panel,.site-menu-list{
+      -webkit-backdrop-filter:blur(16px) saturate(125%);
+      backdrop-filter:blur(16px) saturate(125%);
+    }
+    .home-card,.category-card{
+      position:relative;
+      isolation:isolate;
+      overflow:hidden;
+      border-color:var(--matrix-glass-line);
+      box-shadow:inset 0 1px rgba(255,255,255,.055),0 8px 22px rgba(0,0,0,.13);
+      transition:transform .24s var(--matrix-ease),border-color .24s var(--matrix-ease),box-shadow .24s var(--matrix-ease),background .24s var(--matrix-ease);
+    }
+    .home-card:after,.category-card:after{
+      content:"";
+      position:absolute;
+      inset:0;
+      z-index:-1;
+      pointer-events:none;
+      opacity:0;
+      background:linear-gradient(118deg,rgba(255,255,255,.09),transparent 38%,rgba(229,9,20,.045));
+      transition:opacity .24s var(--matrix-ease);
+    }
+    .home-card:hover,.category-card:hover,.category-card.active{
+      transform:translateY(-4px);
+      border-color:color-mix(in srgb,var(--red) 62%,white 8%);
+      box-shadow:var(--matrix-glass-shadow),inset 0 1px rgba(255,255,255,.1),0 0 0 1px rgba(229,9,20,.08);
+    }
+    .home-card:hover:after,.category-card:hover:after,.category-card.active:after{opacity:1}
+    .home-card .home-icon,.category-card .cat-icon{
+      box-shadow:inset 0 1px rgba(255,255,255,.16),0 8px 18px rgba(0,0,0,.18);
+      transition:transform .24s var(--matrix-ease),box-shadow .24s var(--matrix-ease);
+    }
+    .home-card:hover .home-icon,.category-card:hover .cat-icon{transform:translateY(-2px) scale(1.035)}
+    .admin-stat{
+      position:relative;
+      overflow:hidden;
+      border-color:rgba(255,255,255,.1);
+      border-radius:16px;
+      background:linear-gradient(145deg,rgba(45,31,36,.78),rgba(18,18,23,.84));
+      box-shadow:inset 0 1px rgba(255,255,255,.07),0 10px 24px rgba(0,0,0,.16);
+      transition:transform .22s var(--matrix-ease),border-color .22s var(--matrix-ease),box-shadow .22s var(--matrix-ease);
+    }
+    .admin-stat:before{
+      content:"";
+      position:absolute;
+      width:120px;height:120px;
+      inset-inline-start:-55px;top:-70px;
+      border-radius:50%;
+      background:rgba(229,9,20,.12);
+      filter:blur(12px);
+      pointer-events:none;
+    }
+    .admin-stat:hover{transform:translateY(-3px);border-color:rgba(229,9,20,.48);box-shadow:0 16px 30px rgba(0,0,0,.22),inset 0 1px rgba(255,255,255,.1)}
+    .admin-stat strong{position:relative;font-variant-numeric:tabular-nums}
+    .content-panel{
+      border-color:color-mix(in srgb,var(--line) 78%,white 8%);
+      box-shadow:0 14px 36px rgba(0,0,0,.12),inset 0 1px rgba(255,255,255,.035);
+    }
+    .site-menu-list{
+      background:rgba(18,18,23,.91)!important;
+      border-color:rgba(255,255,255,.13)!important;
+      box-shadow:18px 0 54px rgba(0,0,0,.42),inset -1px 0 rgba(255,255,255,.035)!important;
+    }
+    .site-menu-list button,.site-menu-list .menu-group-link{
+      transition:background .18s ease,border-color .18s ease,transform .18s ease;
+    }
+    .site-menu-list button:hover,.site-menu-list .menu-group-link:hover{
+      transform:translateX(-2px);
+      border-color:color-mix(in srgb,var(--red) 68%,white 5%);
+    }
+    button:focus-visible,a:focus-visible,[role="button"]:focus-visible{
+      outline:2px solid color-mix(in srgb,var(--red) 76%,white 24%);
+      outline-offset:3px;
+    }
+    body.light-theme .home-card,body.light-theme .category-card,body.light-theme .admin-stat{
+      border-color:rgba(35,35,45,.13);
+      box-shadow:inset 0 1px rgba(255,255,255,.72),0 10px 26px rgba(35,35,45,.075);
+    }
+    body.light-theme .admin-stat{background:linear-gradient(145deg,rgba(255,255,255,.94),rgba(244,242,244,.9))}
+    body.light-theme .site-menu-list{background:rgba(250,249,250,.96)!important;border-color:rgba(40,40,48,.16)!important}
+    body.light-theme .site-menu-list button,body.light-theme .site-menu-list .menu-group-link{background:rgba(255,255,255,.82);color:#222}
+    @media(max-width:650px){
+      .home-card,.category-card{border-radius:16px}
+      .admin-stat{padding:12px;border-radius:14px}
+      .home-card:hover,.category-card:hover,.category-card.active,.admin-stat:hover{transform:translateY(-2px)}
+    }
+    @media(prefers-reduced-motion:reduce){
+      .home-card,.category-card,.admin-stat,.home-card:after,.category-card:after,.home-card .home-icon,.category-card .cat-icon,.site-menu-list button,.site-menu-list .menu-group-link{transition:none!important}
+      .home-card:hover,.category-card:hover,.category-card.active,.admin-stat:hover,.site-menu-list button:hover,.site-menu-list .menu-group-link:hover{transform:none!important}
+    }
+
+  </style>
 <style id="matrix-oauth-visibility-fix">
 #studentAuthForm .oauth-button{display:flex!important;align-items:center!important;justify-content:center!important;gap:10px!important;width:100%!important;min-height:48px!important;margin:0 0 9px!important;white-space:normal!important;text-align:center!important;}
 #studentAuthForm .oauth-mark{display:inline-grid!important;flex:0 0 27px!important;place-items:center!important;}
