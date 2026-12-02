@@ -878,6 +878,38 @@ Deno.serve(async (req: Request) => {
     }
 
 
+    if (action === "approve-valid-questions") {
+      const draftId = safeText(body?.draft_id, 64);
+      if (!draftId) return json({ error: "معرّف المسودة مطلوب." }, 400);
+      const { data: draft, error: draftError } = await service.from("matrix_exam_drafts")
+        .select("id,status,source_id").eq("id", draftId).maybeSingle();
+      if (draftError) throw draftError;
+      if (!draft || draft.status === "published") return json({ error: "المسودة غير موجودة أو تم نشرها." }, 409);
+      const { data: rows, error: rowsError } = await service.from("matrix_exam_draft_questions")
+        .select("id,question,options,answer_index,source_excerpt,quality_flags,question_type,chapter_key")
+        .eq("draft_id", draftId).eq("review_status", "needs_review");
+      if (rowsError) throw rowsError;
+      const { data: chunks, error: chunkError } = await service.from("matrix_exam_source_chunks")
+        .select("content").eq("source_id", draft.source_id).eq("status", "processed");
+      if (chunkError) throw chunkError;
+      const sourceText = (chunks || []).map((item: Record<string, any>) => String(item.content || "")).join("\n");
+      const eligible = (rows || []).filter((row: Record<string, any>) =>
+        row.question && Array.isArray(row.options) && row.options.length >= 2
+        && Number.isInteger(row.answer_index) && row.answer_index >= 0 && row.answer_index < row.options.length
+        && row.source_excerpt && sourceText.includes(row.source_excerpt)
+        && (!Array.isArray(row.quality_flags) || row.quality_flags.length === 0)
+        && (row.question_type !== "true_false" || (row.options.length === 2 && row.options[0] === "صح" && row.options[1] === "غلط"))
+        && (row.question_type !== "multiple_choice" || row.options.length >= 3)
+      );
+      if (!eligible.length) return json({ approved: 0, skipped: rows?.length || 0, message: "لا توجد أسئلة تستوفي شروط الاعتماد الآمن تلقائيًا." });
+      const ids = eligible.map((item: Record<string, any>) => item.id);
+      const { error: updateError } = await service.from("matrix_exam_draft_questions")
+        .update({ review_status: "approved", updated_at: new Date().toISOString() })
+        .in("id", ids).eq("draft_id", draftId).eq("review_status", "needs_review");
+      if (updateError) throw updateError;
+      return json({ approved: ids.length, skipped: (rows || []).length - ids.length });
+    }
+
     if (action === "create-question") {
       const draftId = safeText(body?.draft_id, 64);
       const chapterKey = safeText(body?.chapter_key, 120);
