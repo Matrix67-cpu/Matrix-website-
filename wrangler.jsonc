@@ -1,7 +1,7 @@
-// Deploy with `wrangler deploy` after the staged Supabase rollout; no active Workers Builds trigger is configured.
+// Production Cloudflare Worker. Workers Builds tracks main and deploys this same Worker.
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "shiny-truth-4b38",
+  "name": "polished-boat-6d93",
   "compatibility_date": "2026-11-27",
   "observability": {
     "enabled": true,
