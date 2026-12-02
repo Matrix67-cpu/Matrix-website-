@@ -3066,8 +3066,16 @@ async function submitExam(autoSubmit=false){
 async function loadExamHistory(){
  if(!currentUser||!db){alert('سجّل الدخول أولًا لحفظ ومراجعة نتائجك.');return;}
  showMatrixOverlay('examOverlay');const box=document.getElementById('examRunner');box.innerHTML='<div class="empty"><strong>جارٍ تحميل سجل المحاولات</strong></div>';
- try{const {data,error}=await db.functions.invoke('matrix-exams',{body:{action:'history'}});if(error)throw error;const rows=Array.isArray(data?.attempts)?data.attempts:[];
-  box.innerHTML='<h3 style="font-size:1rem;margin:0 0 12px">سجل محاولاتك</h3>'+(rows.length?'<div class="collection-list">'+rows.map(row=>{const exam=Array.isArray(row.exams)?row.exams[0]:row.exams||{};return `<article class="collection-card"><h3>${safeText(exam.title||'امتحان')}</h3><div class="collection-meta">${safeText(exam.subject||'')} • ${new Date(row.submitted_at).toLocaleString('ar-EG')}</div><div class="collection-body">النتيجة: ${Number(row.correct_count)||0} / ${Number(row.total_questions)||0} — ${Number(row.percentage)||0}%<br>المدة: ${Number(row.duration_seconds)||0} ثانية</div></article>`;}).join('')+'</div>':'<div class="empty"><strong>لا توجد محاولات محفوظة بعد</strong>حل امتحانًا تفاعليًا بعد تسجيل الدخول وستظهر نتيجتك هنا.</div>')+'<div class="exam-controls"><button class="btn btn-ghost" onclick="closeOverlay(\'examOverlay\')">إغلاق</button></div>';
+ try{
+  const {data,error}=await db.functions.invoke('matrix-exams',{body:{action:'history'}});if(error)throw error;const rows=Array.isArray(data?.attempts)?data.attempts:[];
+  const cards=rows.map(row=>{
+   const exam=Array.isArray(row.exams)?row.exams[0]:row.exams||{};
+   const result=row.results_released===false?'تم حفظ المحاولة — النتيجة لم تُعلن بعد':('النتيجة: '+Number(row.correct_count||0)+' / '+Number(row.total_questions||0)+' — '+Number(row.percentage||0)+'%');
+   const type=row.attempt_type==='wrong_retry'?'إعادة الأسئلة الخاطئة':'محاولة كاملة';
+   const feedback=row.ai_feedback&&row.ai_feedback.summary?'<p class="hint">'+safeText(row.ai_feedback.summary)+'</p>':'';
+   return '<article class="collection-card"><h3>'+safeText(exam.title||'امتحان')+'</h3><div class="collection-meta">'+safeText(exam.subject||'')+' • '+type+' • '+new Date(row.submitted_at).toLocaleString('ar-EG')+'</div><div class="collection-body">'+result+'<br>المدة: '+Number(row.duration_seconds||0)+' ثانية</div>'+feedback+'</article>';
+  }).join('');
+  box.innerHTML='<h3 style="font-size:1rem;margin:0 0 12px">سجل محاولاتك</h3>'+(rows.length?'<div class="collection-list">'+cards+'</div>':'<div class="empty"><strong>لا توجد محاولات محفوظة بعد</strong>حل امتحانًا تفاعليًا بعد تسجيل الدخول وستظهر نتيجتك هنا.</div>')+'<div class="exam-controls"><button class="btn btn-ghost" onclick="closeOverlay(\\'examOverlay\\')">إغلاق</button></div>';
  }catch(error){box.innerHTML='<div class="empty"><strong>تعذر تحميل السجل</strong>'+safeText(error.message||'حاول مرة أخرى.')+'</div>';}
 }
 
