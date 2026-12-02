@@ -499,7 +499,7 @@
     return `<article class="matrix-exam-studio-question" data-question-id="${id}">
       <div class="matrix-exam-studio-question-meta"><span>${escapeHtml(origin)}</span><span>${escapeHtml(status)}</span>${flags ? `<strong>تنبيه: ${escapeHtml(flags)}</strong>` : ""}</div>
       <label class="field-label">نص السؤال</label><textarea class="area" data-field="question" rows="2">${escapeHtml(question.question)}</textarea>
-      <div class="form-grid"><div><label class="field-label">الاختيارات — كل اختيار في سطر</label><textarea class="area" data-field="options" rows="4">${escapeHtml(options)}</textarea></div><div><label class="field-label">رقم الإجابة الصحيحة (يبدأ من 0)</label><input class="field" data-field="answer" type="number" min="0" value="${question.answer_index ?? ""}"><label class="field-label">شرح الإجابة</label><textarea class="area" data-field="explanation" rows="2">${escapeHtml(question.explanation || "")}</textarea></div></div>
+      <div class="form-grid"><div><label class="field-label">الاختيارات — كل اختيار في سطر</label><textarea class="area" data-field="options" rows="4">${escapeHtml(options)}</textarea></div><div><label class="field-label">رقم الإجابة الصحيحة (يبدأ من 0)</label><input class="field" data-field="answer" type="number" min="0" value="${question.answer_index ?? ""}"><label class="field-label">شرح الإجابة</label><textarea class="area" data-field="explanation" rows="2">${escapeHtml(question.explanation || "")}</textarea><label class="field-label">الهدف التعليمي</label><input class="field" data-field="learning_objective" value="${escapeHtml(question.learning_objective || "")}"><label class="field-label">المستوى المعرفي</label><select class="field" data-field="cognitive_level"><option value="unknown" ${question.cognitive_level==="unknown"?"selected":""}>غير محدد</option><option value="remembering" ${question.cognitive_level==="remembering"?"selected":""}>التذكر</option><option value="understanding" ${question.cognitive_level==="understanding"?"selected":""}>الفهم</option><option value="discrimination" ${question.cognitive_level==="discrimination"?"selected":""}>التمييز</option><option value="application" ${question.cognitive_level==="application"?"selected":""}>التطبيق</option><option value="analysis" ${question.cognitive_level==="analysis"?"selected":""}>التحليل</option></select></div></div>
       <label class="field-label">اقتباس حرفي يثبت مصدر السؤال</label><textarea class="area" data-field="source_excerpt" rows="3">${escapeHtml(question.source_excerpt || "")}</textarea>
       <div class="matrix-exam-studio-actions"><button class="btn btn-ghost btn-small" type="button" data-question-action="save">حفظ التعديل</button><button class="btn btn-ghost btn-small" type="button" data-question-action="approve">اعتماد السؤال</button><button class="btn btn-ghost btn-small" type="button" data-question-action="reject">استبعاد</button></div>
     </article>`;
@@ -511,8 +511,10 @@
       const options = card.querySelector('[data-field="options"]').value.split(/\r?\n/).map((x) => x.trim()).filter(Boolean);
       const answer = Number(card.querySelector('[data-field="answer"]').value);
       const explanation = card.querySelector('[data-field="explanation"]').value;
+      const learning_objective = card.querySelector('[data-field="learning_objective"]').value;
+      const cognitive_level = card.querySelector('[data-field="cognitive_level"]').value;
       const source_excerpt = card.querySelector('[data-field="source_excerpt"]').value;
-      await call("update-question", { question, options, answer_index: answer, explanation, source_excerpt, question_id: id });
+      await call("update-question", { question, options, answer_index: answer, explanation, learning_objective, cognitive_level, source_excerpt, question_id: id });
       await openDraft(state.draftId);
       showMessage("تم حفظ السؤال. يلزم اعتماده مرة أخرى بعد التعديل.", "success");
     } catch (error) {
