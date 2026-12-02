@@ -26,7 +26,9 @@ returns void
 language plpgsql
 security definer
 set search_path = ''
-as $$
+as $
+declare
+ inserted_count integer;
 begin
  if p_metric not in ('views','downloads') then
   raise exception 'Unsupported material metric';
@@ -48,5 +50,5 @@ begin
 end;
 $$;
 revoke all on function public.matrix_increment_material_metric(uuid,text,uuid) from public, anon, authenticated;
-grant execute on function public.matrix_increment_material_metric(uuid,text) to service_role;
+grant execute on function public.matrix_increment_material_metric(uuid,text,uuid) to service_role;
 commit;
