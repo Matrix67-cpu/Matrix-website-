@@ -49,6 +49,13 @@ const required = [
   "supabase/functions/matrix-admin-members/index.ts",
   "database/20261201_matrix_member_directory_and_controls.sql",
   "supabase/functions/matrix-assistant/index.ts",
+  "supabase/functions/matrix-exams/index.ts",
+  "supabase/functions/matrix-material-events/index.ts",
+  "supabase/functions/matrix-site-visits/index.ts",
+  "supabase/migrations/20261202000003_matrix_restrict_visitor_tracking.sql",
+  "supabase/migrations/20261202000000_matrix_exam_attempts.sql",
+  "supabase/migrations/20261202000002_matrix_material_metrics.sql",
+  "supabase/migrations/20261202000001_matrix_protect_exam_answer_keys.sql",
 ];
 const files = Object.fromEntries(required.map((path) => [path, read(path)]));
 
@@ -202,10 +209,51 @@ requireText(
 );
 
 const supabaseConfig = files["supabase/config.toml"];
-for (const [name, expected] of [["matrix-admin-students", "true"], ["matrix-admin-members", "true"], ["matrix-assistant", "true"]]) {
+for (const [name, expected] of [["matrix-admin-students", "true"], ["matrix-admin-members", "true"], ["matrix-assistant", "true"], ["matrix-exams", "false"]]) {
   requireText(supabaseConfig.includes(`[functions.${name}]\nverify_jwt = ${expected}`), `Incorrect or missing verify_jwt setting for ${name}`);
 }
 
+const examFunction = files["supabase/functions/matrix-exams/index.ts"];
+requireText(examFunction.includes("auth.getUser(token)") && examFunction.includes("token!==pub") && examFunction.includes("matrix_member_presence") && examFunction.includes("exam_attempts") && examFunction.includes("q.answerIndex") && examFunction.includes("sanitizeQuestion"), "Exam delivery must validate sessions, grade on the server, and save authenticated attempts without exposing answer keys");
+const visitorEventFunction = files["supabase/functions/matrix-site-visits/index.ts"];
+const visitorRestrictionMigration = files["supabase/migrations/20261202000003_matrix_restrict_visitor_tracking.sql"];
+requireText(
+  files["supabase/config.toml"].includes("[functions.matrix-site-visits]\nverify_jwt = false") &&
+  visitorEventFunction.includes("matrix_track_site_visit") &&
+  visitorRestrictionMigration.includes("revoke execute on function public.matrix_track_site_visit(uuid) from public, anon, authenticated") &&
+  visitorRestrictionMigration.includes("grant execute on function public.matrix_track_site_visit(uuid) to service_role") &&
+  files["index.html"].includes("matrix-site-visits") &&
+  !files["index.html"].includes("rpc('matrix_track_site_visit'"),
+  "Visitor tracking must be mediated by an Edge Function and the SECURITY DEFINER RPC must be service-only",
+);
+const materialEventFunction = files["supabase/functions/matrix-material-events/index.ts"];
+const materialMetricsMigration = files["supabase/migrations/20261202000002_matrix_material_metrics.sql"];
+requireText(
+  files["supabase/config.toml"].includes("[functions.matrix-material-events]\nverify_jwt = false") &&
+  materialEventFunction.includes("matrix_material_metric_events") &&
+  materialEventFunction.includes("visitor_id") &&
+  materialMetricsMigration.includes("revoke all on table public.matrix_material_metrics from public, anon, authenticated") &&
+  materialMetricsMigration.includes("matrix_material_metric_events") &&
+  materialMetricsMigration.includes("as " + String.fromCharCode(36, 36)) &&
+  !materialMetricsMigration.toLowerCase().includes("security definer") &&
+  materialMetricsMigration.includes("create trigger matrix_material_metric_inserted") &&
+  materialEventFunction.includes(".upsert(") &&
+  materialEventFunction.includes("onConflict:") &&
+  materialMetricsMigration.includes("revoke all on function public.matrix_material_metric_after_insert() from public, anon, authenticated") &&
+  files["index.html"].includes("matrix-material-events") &&
+  files["index.html"].includes("matrixSortOrder") &&
+  files["index.html"].includes("endOtherMatrixSessions") &&
+  examFunction.includes("matrix_material_metrics") &&
+  files["index.html"].includes("أكثر الملفات مشاهدة وتحميلًا"),
+  "Material analytics must use server-side counters, keep metric tables private, and expose aggregates only in the admin dashboard",
+);
+const examProtectionMigration = files["supabase/migrations/20261202000001_matrix_protect_exam_answer_keys.sql"];
+requireText(examProtectionMigration.includes("revoke select on table public.exams from anon, authenticated") && examProtectionMigration.includes("grant select (id, title, subject, question_count") && examProtectionMigration.includes("to anon, authenticated"), "The final rollout stage must revoke broad exam reads and restore only safe metadata columns");
+const examMigration = files["supabase/migrations/20261202000000_matrix_exam_attempts.sql"];
+requireText(!examMigration.includes("revoke select on table public.exams from anon, authenticated") && examMigration.includes("grant select on table public.exams to service_role") && examMigration.includes("grant select, insert on table public.exam_attempts to service_role") && examMigration.includes("alter table public.exam_attempts enable row level security") && examMigration.includes("exam_attempts_read_own") && examMigration.includes("exam_attempts_admin_read"), "Exam attempt history must be protected by owner/admin RLS, with service-role-only writes");
+requireText(indexHtml.includes("question_count") && indexHtml.includes("functions.invoke('matrix-exams'") && indexHtml.includes("loadExamHistory()") && !indexHtml.includes("select('id,title,subject,questions"), "The browser must load exam questions through the server and expose a student attempt-history view");
+
+requireText(indexHtml.includes("renderContent();if(isAdmin){await renderManage();}") && indexHtml.includes("currentUser&&matrixPresenceVerified?"), "Student exam history must refresh after login and remain hidden until the account session is verified");
 const memberFunction = files["supabase/functions/matrix-admin-members/index.ts"];
 requireText(
   memberFunction.includes("const PRIMARY_ADMIN_ID") &&
@@ -229,7 +277,7 @@ requireText(
   files["index.html"].includes("matrixMembersMenuButton") &&
   files["index.html"].includes("matrixMembersOverlay") &&
   files["index.html"].includes("matrix-admin-members") &&
-  files["index.html"].includes("matrix_track_site_visit") &&
+  files["index.html"].includes("matrix-site-visits") &&
   files["index.html"].includes("openMatrixGuardian"),
   "Member directory, visitor tracking, and Guardian UI must remain wired into MATRIX",
 );
@@ -343,6 +391,21 @@ requireText(
 requireText(
   sw.includes("if (request.mode === 'navigate')") && sw.includes("fetch(request).then") && sw.includes("cache.put(pageKey, copy)"),
   "App navigation must prefer the live network and refresh its offline page cache after successful responses",
+);
+
+
+const examAnalyticsFunction = files["supabase/functions/matrix-exams/index.ts"];
+requireText(
+  examAnalyticsFunction.includes('if(action==="admin-stats")') &&
+  examAnalyticsFunction.includes('verifiedRole!=="admin"') &&
+  examAnalyticsFunction.includes('.limit(5000)') &&
+  examAnalyticsFunction.includes('matrix_site_visitors') &&
+  examAnalyticsFunction.includes('active_visitors_7d') &&
+  files["index.html"].includes('id="admin-examstats"') &&
+  files["index.html"].includes("loadAdminExamStats()") &&
+  files["index.html"].includes("showAdminView('examstats',this)") === false &&
+  files["index.html"].includes('showAdminView(&quot;examstats&quot;,this)'),
+  "Exam analytics must be exposed only to verified admins and bounded to a safe recent-attempt window",
 );
 
 if (errors.length) {

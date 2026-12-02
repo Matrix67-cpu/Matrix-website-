@@ -8,3 +8,12 @@ verify_jwt = true
 
 [functions.matrix-assistant]
 verify_jwt = true
+
+[functions.matrix-exams]
+verify_jwt = false
+
+[functions.matrix-material-events]
+verify_jwt = false
+
+[functions.matrix-site-visits]
+verify_jwt = false

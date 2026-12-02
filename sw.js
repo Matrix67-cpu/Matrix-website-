@@ -1,4 +1,4 @@
-const CACHE_NAME = 'matrix-app-shell-v85';
+const CACHE_NAME = 'matrix-app-shell-v86';
 const APP_SHELL = ['./', './index.html', './manifest.webmanifest', './config.js', './icons/matrix-logo.webp', './icons/matrix-icon-192.svg'];
 const APP_SHELL_PATHS = new Set(APP_SHELL.map((asset) => new URL(asset, self.location.href).pathname));
 
