@@ -1,7 +1,7 @@
 /* MATRIX AI EXAM STUDIO */
 (function(){
 "use strict";
-var state={draft:null,questions:[],sources:[],postDrafts:[],postDraft:null,ownerMessages:[],busy:false};
+var state={draft:null,questions:[],sources:[],postDrafts:[],postDraft:null,publishedMaterials:[],ownerMessages:[],busy:false};
 function $(id){return document.getElementById(id);}
 function esc(v){return String(v==null?"":v).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
 function note(id,t,kind){var e=$(id);if(e){e.className="mx-ai-msg "+(kind||"success");e.textContent=t||"";}}
@@ -21,6 +21,7 @@ function install(){
  panel.innerHTML='<div class="mx-ai-shell">'+
  '<div class="mx-ai-hero"><div><h3>استوديو الامتحانات بالذكاء الاصطناعي</h3><p>أدخل كتابًا أو محاضرة أو ملفًا أو رابطًا، وحلّل المحتوى إلى فصول وأسئلة موثقة، ثم راجعها واعتمدها قبل النشر.</p></div><div id="mxAiProvider" class="mx-ai-status">جارٍ التحقق من اتصال AI</div></div>'+
  '<section class="mx-ai-card mx-ai-owner-chat"><div class="mx-ai-actions" style="justify-content:space-between"><h4>مساعد المالك الذكي</h4><button class="mx-ai-btn" type="button" onclick="matrixAiOwnerReset()">محادثة جديدة</button></div><p class="mx-ai-muted">اسأل عن ملفات MATRIX والامتحانات والمسودات، واطلب أفكارًا وخططًا وتحسينات. النشر والحذف والحظر وتغيير الصلاحيات يحتاج موافقتك الصريحة.</p><div id="mxAiOwnerMessages" class="mx-ai-owner-messages" aria-live="polite"></div><form class="mx-ai-owner-form" onsubmit="event.preventDefault();matrixAiOwnerSend()"><textarea id="mxAiOwnerInput" class="mx-ai-field mx-ai-area" rows="2" maxlength="3000" placeholder="اتكلم مع مساعدك عن الموقع أو المحتوى أو الطلاب..."></textarea><button id="mxAiOwnerSend" class="mx-ai-btn primary" type="submit">إرسال للمساعد</button></form><div id="mxAiOwnerMsg" aria-live="polite"></div></section>'+
+ '<section class="mx-ai-card"><div class="mx-ai-actions" style="justify-content:space-between"><h4>ملفات MATRIX المنشورة</h4><button class="mx-ai-btn" onclick="matrixAiRefreshPublished()">تحديث الملفات</button></div><p class="mx-ai-muted">اختر أي ملف منشور بالفعل لتحليله في استوديو الامتحانات. الملف الأصلي يظل محفوظًا كما هو، ويُنشأ مصدر منفصل للتحليل.</p><div id="mxAiPublishedMaterials" class="mx-ai-muted">جارٍ تحميل ملفات المنصة...</div></section>'+
  '<div class="mx-ai-grid"><section class="mx-ai-card"><h4>1. الصق المحتوى التعليمي</h4><label class="field-label">اسم المصدر / الكتاب</label><input id="mxAiTitle" class="mx-ai-field" maxlength="240" placeholder="مثال: كتاب مهارات خدمة الجماعة"><label class="field-label">المادة الدراسية</label><input id="mxAiSubject" class="mx-ai-field" maxlength="180" placeholder="اسم المادة"><label class="field-label">النص الكامل — يدعم الكتب والمحاضرات الطويلة</label><textarea id="mxAiText" class="mx-ai-field mx-ai-area" placeholder="الصق النص هنا..."></textarea><div class="mx-ai-muted">يُقسّم النص تلقائيًا إلى أجزاء ويرتبط بالمادة كمرجع مستقل.</div><button class="mx-ai-btn primary" onclick="matrixAiStartText()">تحليل النص وإنشاء مسودة</button></section>'+
  '<section class="mx-ai-card"><h4>أو ارفع ملفًا / أضف رابطًا</h4><label class="field-label">ملف PDF أو Word أو PowerPoint أو TXT أو HTML</label><input id="mxAiFile" class="mx-ai-field" type="file" accept=".pdf,.docx,.pptx,.txt,.md,.rtf,.html,.htm"><div class="mx-ai-muted">حتى 50 ميجابايت. يدعم PDF النصي وDOCX وPPTX وTXT وHTML.</div><button class="mx-ai-btn" onclick="matrixAiStartFile()">رفع الملف وتحليله</button><label class="field-label" style="margin-top:14px">رابط مصدر عام</label><input id="mxAiUrl" class="mx-ai-field" type="url" placeholder="https://example.com/lecture"><div class="mx-ai-muted">قد تمنع بعض المواقع قراءة الرابط من المتصفح؛ عندها الصق النص أو ارفع الملف.</div><button class="mx-ai-btn" onclick="matrixAiStartUrl()">قراءة الرابط وتحليله</button></section></div>'+
  '<section class="mx-ai-card"><div class="mx-ai-actions" style="justify-content:space-between"><h4>2. المصادر والمسودات</h4><button class="mx-ai-btn" onclick="matrixAiRefresh()">تحديث القائمة</button></div><div id="mxAiSources" class="mx-ai-muted">جارٍ تحميل المصادر...</div></section>'+
@@ -64,6 +65,35 @@ async function start(kind){
  note("mxAiMainMsg","تم إنشاء المصدر وتحليله بنجاح.","success");
  }catch(e){note("mxAiMainMsg",e.message||"حدث خطأ.","error");}finally{busy(false);}
 }
+function renderPublishedMaterials(){
+ var box=$("mxAiPublishedMaterials");if(!box)return;
+ if(!state.publishedMaterials.length){box.textContent="لا توجد مواد منشورة في قائمة المحتوى.";return;}
+ box.innerHTML=state.publishedMaterials.map(function(item){
+  var link=item.file_url||item.external_url||"";
+  var imported=state.sources.some(function(source){return Boolean(link)&&source.source_url===link;});
+  var canImport=Boolean(link||String(item.description||"").trim());
+  var label=imported?"تم استيراده بالفعل":canImport?"تحليل هذا الملف":"لا يوجد محتوى قابل للقراءة";
+  return '<article class="mx-ai-source"><div><strong>'+esc(item.title||item.file_name||"مادة")+'</strong><small>'+esc(item.subject||"")+' · '+esc(item.category||"")+' · '+esc(item.file_name||"")+'</small></div><div class="mx-ai-actions">'+(link?'<a class="mx-ai-btn" href="'+esc(link)+'" target="_blank" rel="noopener noreferrer">فتح الملف الأصلي</a>':'')+'<button class="mx-ai-btn '+(canImport&&!imported?"primary":"")+'" '+(!canImport||imported?'disabled':'')+' data-material-id="'+esc(item.id)+'" onclick="matrixAiImportPublishedMaterial(this.dataset.materialId)">'+label+'</button></div></article>';
+ }).join("");
+}
+async function importPublishedMaterial(id){
+ if(state.busy)return;
+ var item=state.publishedMaterials.find(function(row){return row.id===id;});
+ if(!item)throw new Error("الملف المنشور غير موجود.");
+ var link=item.file_url||item.external_url||"";
+ if(state.sources.some(function(source){return (link&&source.source_url===link)||(!link&&source.title===item.title&&source.subject===item.subject);}))return alert("تم استيراد هذا الملف بالفعل إلى استوديو الامتحانات.");
+ $("mxAiTitle").value=item.title||item.file_name||"مصدر MATRIX";
+ $("mxAiSubject").value=item.subject||"مادة غير محددة";
+ if(link){
+  $("mxAiUrl").value=link;
+  await start("url");
+ }else if(String(item.description||"").trim()){
+  $("mxAiText").value=item.description;
+  await start("text");
+ }else{
+  note("mxAiMainMsg","هذا السجل لا يحتوي على ملف أو وصف يمكن للذكاء الاصطناعي قراءته.","error");
+ }
+}
 function renderOwnerMessages(){
  var box=$("mxAiOwnerMessages");if(!box)return;
  if(!state.ownerMessages.length){box.innerHTML='<div class="mx-ai-muted">أهلًا بيك. أنا مساعدك الإداري في MATRIX. أقدر أراجع معاك الملفات والمصادر والامتحانات، وأقترح تحسينات وخطوات واضحة.</div>';return;}
@@ -89,6 +119,7 @@ async function refresh(){
  try{
   await caps();
   var d=await api("list-sources");state.sources=d.sources||[];
+  var pm=await api("list-published-materials");state.publishedMaterials=pm.materials||[];
   var pd=await api("list-material-post-drafts");state.postDrafts=pd.drafts||[];
   var host=$("mxAiSources");if(host){
    host.innerHTML=state.sources.length?state.sources.map(function(source){
@@ -97,6 +128,7 @@ async function refresh(){
     return '<div class="mx-ai-source"><div><strong>'+esc(source.title)+'</strong><small>'+esc(source.subject)+" · "+esc(label)+" · "+Number(source.processed_chunk_count||0)+"/"+Number(source.chunk_count||0)+" جزء"+(linked?" · منشور: "+esc(linked.status):"")+'</small></div><div class="mx-ai-actions">'+(draft.id?'<button class="mx-ai-btn" onclick="matrixAiOpenDraft(\''+esc(draft.id)+'\')">فتح المسودة</button>':'')+'<button class="mx-ai-btn primary" onclick="matrixAiComposePost(\''+esc(source.id)+'\')">اقتراح منشور للطالب</button></div></div>';
    }).join(""):'لا توجد مصادر بعد. أضف كتابًا أو محاضرة ثم اطلب اقتراح منشور.';
   }
+  renderPublishedMaterials();
   renderPostDraftList();
  }catch(e){note("mxAiMainMsg",e.message,"error");}
 }
@@ -171,6 +203,6 @@ async function edit(id){var q=state.questions.find(function(x){return x.id===id;
 async function remove(id){if(!confirm("حذف السؤال؟"))return;try{busy(true);await api("delete-question",{question_id:id});await openDraft(state.draft.id);}catch(e){note("mxAiMainMsg",e.message,"error");}finally{busy(false);}}
 async function publish(){if(!state.draft||!confirm("نشر الامتحان للطلاب بعد التحقق من اعتماد كل الأسئلة؟"))return;try{busy(true);var duration=$("mxAiDuration").value,attempts=$("mxAiAttempts").value,r=await api("publish-draft",{draft_id:state.draft.id,settings:{duration_minutes:duration?Number(duration):null,max_attempts:attempts?Number(attempts):null,exam_mode:$("mxAiOfficial").checked?"official":"practice",show_results_immediately:$("mxAiShowResults").checked,show_answers:$("mxAiShowAnswers").checked,show_explanations:$("mxAiShowExplanations").checked,allow_wrong_retry:$("mxAiRetry").checked}});note("mxAiPublishMsg","تم نشر "+r.count+" امتحان/امتحانات بنجاح.","success");await refresh();if(typeof loadPublicContent==="function")await loadPublicContent();}catch(e){note("mxAiPublishMsg",e.message,"error");}finally{busy(false);}}
 function closeDraft(){state.draft=null;state.questions=[];$("mxAiDraftPanel").hidden=true;}
-window.matrixAiOwnerSend=ownerSend;window.matrixAiOwnerReset=ownerReset;window.matrixAiComposePost=composePost;window.matrixAiLoadPost=loadPost;window.matrixAiPublishPost=publishPost;window.matrixAiRejectPost=rejectPost;window.matrixAiClosePost=closePost;window.matrixAiStartText=function(){start("text");};window.matrixAiStartFile=function(){start("file");};window.matrixAiStartUrl=function(){start("url");};window.matrixAiRefresh=refresh;window.matrixAiOpenDraft=openDraft;window.matrixAiGenerate=generate;window.matrixAiReview=review;window.matrixAiEdit=edit;window.matrixAiDelete=remove;window.matrixAiPublish=publish;window.matrixAiCloseDraft=closeDraft;
+window.matrixAiImportPublishedMaterial=importPublishedMaterial;window.matrixAiRefreshPublished=refresh;window.matrixAiOwnerSend=ownerSend;window.matrixAiOwnerReset=ownerReset;window.matrixAiComposePost=composePost;window.matrixAiLoadPost=loadPost;window.matrixAiPublishPost=publishPost;window.matrixAiRejectPost=rejectPost;window.matrixAiClosePost=closePost;window.matrixAiStartText=function(){start("text");};window.matrixAiStartFile=function(){start("file");};window.matrixAiStartUrl=function(){start("url");};window.matrixAiRefresh=refresh;window.matrixAiOpenDraft=openDraft;window.matrixAiGenerate=generate;window.matrixAiReview=review;window.matrixAiEdit=edit;window.matrixAiDelete=remove;window.matrixAiPublish=publish;window.matrixAiCloseDraft=closeDraft;
 var boot=function(){install();};if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",boot,{once:true});else boot();
 })();
