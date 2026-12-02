@@ -217,12 +217,13 @@ const materialEventFunction = files["supabase/functions/matrix-material-events/i
 const materialMetricsMigration = files["supabase/migrations/20261202000002_matrix_material_metrics.sql"];
 requireText(
   files["supabase/config.toml"].includes("[functions.matrix-material-events]") &&
-  materialEventFunction.includes("matrix_increment_material_metric") &&
+  materialEventFunction.includes("matrix_material_metric_events") &&
   materialEventFunction.includes("visitor_id") &&
   materialMetricsMigration.includes("revoke all on table public.matrix_material_metrics from public, anon, authenticated") &&
   materialMetricsMigration.includes("matrix_material_metric_events") &&
   materialMetricsMigration.includes("on conflict do nothing") &&
-  materialMetricsMigration.includes("grant execute on function public.matrix_increment_material_metric(uuid,text,uuid) to service_role") &&
+  materialMetricsMigration.includes("create trigger matrix_material_metric_inserted") &&
+  materialMetricsMigration.includes("revoke all on function public.matrix_material_metric_after_insert() from public, anon, authenticated") &&
   files["index.html"].includes("matrix-material-events") &&
   files["index.html"].includes("matrixSortOrder") &&
   files["index.html"].includes("endOtherMatrixSessions") &&
