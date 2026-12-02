@@ -166,7 +166,9 @@ function orderedOptionsAreVerbatim(block: string, options: string[]): boolean {
   return true;
 }
 
-type MatrixAdminAuth = { error: Response } | { service: any; user: { id: string } };\n\nasync function verifyAdmin(req: Request): Promise<MatrixAdminAuth> {
+type MatrixAdminAuth = { error: Response } | { service: any; user: { id: string } };
+
+async function verifyAdmin(req: Request): Promise<MatrixAdminAuth> {
   const url = Deno.env.get("SUPABASE_URL");
   if (!url) throw new Error("Server configuration error.");
   const publishable = readKey(["SUPABASE_ANON_KEY", "SUPABASE_PUBLISHABLE_KEY"], "SUPABASE_PUBLISHABLE_KEYS");
@@ -370,7 +372,7 @@ Deno.serve(async (req: Request) => {
       const savedSections: Array<Record<string, unknown>> = [];
       for (const [sectionIndex, section] of sections.entries()) {
         const chapterTitle = safeText(section.chapter_title, 240) || "فصل غير محدد";
-        const titleKey = chapterTitle.toLowerCase().replace(/[^\\p{L}\\p{N}_-]+/gu, "-").replace(/^-+|-+$/g, "");
+        const titleKey = chapterTitle.toLowerCase().replace(/[^\p{L}\p{N}_-]+/gu, "-").replace(/^-+|-+$/g, "");
         const chapterKey = titleKey || safeText(section.chapter_key, 120).toLowerCase() || `chapter-${chunk.chunk_index + 1}-${sectionIndex + 1}`;
         if (!chapters.some((x: { key: string }) => x.key === chapterKey)) chapters.push({ key: chapterKey, title: chapterTitle });
         const learningPoints: Array<{ point: string; source_excerpt: string }> = (Array.isArray(section.learning_points) ? section.learning_points : [])
