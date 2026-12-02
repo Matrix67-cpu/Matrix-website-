@@ -352,7 +352,7 @@ Deno.serve(async (req: Request) => {
     if (action === "record-source-issues") {
       const sourceId = safeText(body?.source_id, 64);
       const unreadablePages = Array.isArray(body?.unreadable_pages)
-        ? body.unreadable_pages.filter((x: unknown) => Number.isInteger(x) && Number(x) > 0).slice(0, 2000)
+        ? body.unreadable_pages.filter((x: unknown) => typeof x === "number" && Number.isInteger(x) && x > 0).slice(0, 2000)
         : [];
       const warnings = Array.isArray(body?.warnings) ? body.warnings.map((x: unknown) => safeText(x, 500)).filter(Boolean).slice(0, 50) : [];
       const { data: source, error: sourceError } = await service.from("matrix_exam_sources").select("report").eq("id", sourceId).maybeSingle();
