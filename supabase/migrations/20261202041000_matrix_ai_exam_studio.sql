@@ -107,6 +107,27 @@ alter table public.exam_attempts
   add column if not exists question_indices jsonb not null default '[]'::jsonb
     check (jsonb_typeof(question_indices) = 'array');
 
+create table if not exists public.matrix_exam_progress (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users(id) on delete cascade,
+  exam_id uuid not null references public.exams(id) on delete cascade,
+  attempt_type text not null default 'full' check (attempt_type in ('full','wrong_questions')),
+  question_indices jsonb not null default '[]'::jsonb check (jsonb_typeof(question_indices) = 'array'),
+  answers jsonb not null default '[]'::jsonb check (jsonb_typeof(answers) = 'array'),
+  current_index integer not null default 0 check (current_index >= 0),
+  updated_at timestamptz not null default now(),
+  created_at timestamptz not null default now(),
+  unique (user_id, exam_id, attempt_type),
+  check (jsonb_array_length(question_indices) = jsonb_array_length(answers)),
+  check (current_index <= jsonb_array_length(answers))
+);
+
+alter table public.matrix_exam_progress enable row level security;
+revoke all on public.matrix_exam_progress from public, anon, authenticated;
+grant all on public.matrix_exam_progress to service_role;
+create index if not exists matrix_exam_progress_user_exam_idx
+  on public.matrix_exam_progress(user_id, exam_id, updated_at desc);
+
 create index if not exists matrix_exam_sources_created_idx
   on public.matrix_exam_sources(created_at desc);
 create index if not exists matrix_exam_sources_status_idx
