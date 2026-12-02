@@ -40,3 +40,11 @@ body.light-theme .matrix-exam-studio-question{background:#f8f8fa;border-color:#d
 
 .matrix-progress-restored,.matrix-progress-save-note{font-size:.78rem;color:var(--muted);margin:7px 0}
 .matrix-progress-restored{padding:9px 12px;border-radius:9px;background:var(--panel2);border:1px solid var(--line)}
+
+.matrix-exam-studio-settings{margin:16px 0;padding:14px;border:1px solid var(--line);border-radius:12px;background:var(--panel2)}
+.matrix-exam-studio-settings h4{margin:0 0 6px;font-size:.95rem}.matrix-exam-studio-settings p{margin:0 0 12px;color:var(--muted);font-size:.78rem}
+.matrix-exam-studio-settings-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.matrix-exam-studio-settings-grid label{display:grid;gap:6px;font-size:.8rem}
+.matrix-exam-studio-toggles{display:flex;flex-wrap:wrap;gap:12px 18px;margin-top:12px}
+.matrix-exam-studio-toggles label{display:flex;align-items:center;gap:7px;font-size:.8rem}
+@media(max-width:620px){.matrix-exam-studio-settings-grid{grid-template-columns:1fr}}

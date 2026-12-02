@@ -476,6 +476,19 @@
       <div><h3>${escapeHtml(draft.title)} — ${escapeHtml(draft.subject)}</h3><p>نوع المصدر: ${escapeHtml(draft.content_kind || "غير محدد")} · الحالة: ${escapeHtml(draft.status || "مسودة")} · الفصول: ${allChapters.length} · الأسئلة: ${questions.length}</p></div>
       <div class="matrix-exam-studio-actions"><button class="btn btn-ghost btn-small" type="button" id="matrixExamStudioReloadDraft">تحديث</button><button class="btn btn-red btn-small" type="button" id="matrixExamStudioPublish">اعتماد ونشر الفصول</button></div>
     </div>
+    <section class="matrix-exam-studio-settings"><h4>إعدادات الامتحانات المنشورة</h4><p>تُطبق الإعدادات التالية على كل فصل يتم نشره من هذه المسودة.</p>
+      <div class="matrix-exam-studio-settings-grid">
+        <label>مدة الامتحان بالدقائق<input class="field" id="matrixExamDuration" type="number" min="1" max="600" placeholder="بدون حد زمني"></label>
+        <label>عدد المحاولات الكاملة<input class="field" id="matrixExamMaxAttempts" type="number" min="1" max="100" placeholder="غير محدود"></label>
+        <label>نوع الامتحان<select class="field" id="matrixExamMode"><option value="practice">تدريبي</option><option value="official">رسمي</option></select></label>
+      </div>
+      <div class="matrix-exam-studio-toggles">
+        <label><input id="matrixExamShowResults" type="checkbox" checked> إظهار النتيجة فور التسليم</label>
+        <label><input id="matrixExamShowAnswers" type="checkbox" checked> إظهار الإجابات الصحيحة</label>
+        <label><input id="matrixExamShowExplanations" type="checkbox" checked> إظهار شرح الإجابات</label>
+        <label><input id="matrixExamAllowRetry" type="checkbox" checked> السماح بإعادة الأسئلة الخاطئة</label>
+      </div>
+    </section>
     ${chaptersHtml || '<div class="empty">لم يتم اكتشاف فصول بعد. تأكد من اكتمال تحليل المصدر.</div>'}`;
     workspace.querySelector("#matrixExamStudioReloadDraft")?.addEventListener("click", () => openDraft(draft.id));
     workspace.querySelector("#matrixExamStudioPublish")?.addEventListener("click", publishDraft);
@@ -546,7 +559,23 @@
   async function publishDraft() {
     if (!state.draftId || !confirm("سيتم نشر الفصول كأسئلة امتحانات تظهر للطلاب داخل MATRIX بعد اعتماد جميع الأسئلة. هل تريد المتابعة؟")) return;
     try {
-      const result = await call("publish-draft", { draft_id: state.draftId });
+      const workspace = document.getElementById("matrixExamStudioWorkspace");
+      const durationValue = workspace?.querySelector("#matrixExamDuration")?.value || "";
+      const attemptsValue = workspace?.querySelector("#matrixExamMaxAttempts")?.value || "";
+      const duration = durationValue ? Number(durationValue) : null;
+      const maxAttempts = attemptsValue ? Number(attemptsValue) : null;
+      if (duration !== null && (!Number.isInteger(duration) || duration < 1 || duration > 600)) throw new Error("مدة الامتحان يجب أن تكون من 1 إلى 600 دقيقة.");
+      if (maxAttempts !== null && (!Number.isInteger(maxAttempts) || maxAttempts < 1 || maxAttempts > 100)) throw new Error("عدد المحاولات يجب أن يكون من 1 إلى 100.");
+      const settings = {
+        duration_minutes: duration,
+        max_attempts: maxAttempts,
+        exam_mode: workspace?.querySelector("#matrixExamMode")?.value || "practice",
+        show_results_immediately: Boolean(workspace?.querySelector("#matrixExamShowResults")?.checked),
+        show_answers: Boolean(workspace?.querySelector("#matrixExamShowAnswers")?.checked),
+        show_explanations: Boolean(workspace?.querySelector("#matrixExamShowExplanations")?.checked),
+        allow_wrong_retry: Boolean(workspace?.querySelector("#matrixExamAllowRetry")?.checked),
+      };
+      const result = await call("publish-draft", { draft_id: state.draftId, settings });
       await loadSources();
       showMessage(`تم نشر ${result.count} امتحان/فصل بنجاح. أصبحت الامتحانات متاحة في قسم الامتحانات.`, "success");
     } catch (error) {
