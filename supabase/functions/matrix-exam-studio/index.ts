@@ -145,7 +145,9 @@ const analysisSchema = {
                 options: { type: "array", items: { type: "string" } },
                 answer_index: { anyOf: [{ type: "integer" }, { type: "null" }] },
                 explanation: { type: "string" },
-                question_type: { type: "string", enum: ["true_false", "multiple_choice", "other"] },\n                learning_objective: { type: "string" },\n                cognitive_level: { type: "string", enum: ["remembering", "understanding", "discrimination", "application", "analysis", "unknown"] },
+                question_type: { type: "string", enum: ["true_false", "multiple_choice", "other"] },
+                learning_objective: { type: "string" },
+                cognitive_level: { type: "string", enum: ["remembering", "understanding", "discrimination", "application", "analysis", "unknown"] },
               },
             },
           },
@@ -182,6 +184,8 @@ const generationSchema = {
           explanation: { type: "string" },
           question_type: { type: "string", enum: ["true_false", "multiple_choice"] },
           source_excerpt: { type: "string" },
+          learning_objective: { type: "string" },
+          cognitive_level: { type: "string", enum: ["remembering", "understanding", "discrimination", "application", "analysis", "unknown"] },
         },
       },
     },
@@ -488,6 +492,8 @@ Deno.serve(async (req: Request) => {
             draft_id: draft.id, source_id: sourceId, chapter_key: chapterKey, chapter_title: chapterTitle,
             sort_order: chunk.chunk_index * 10000 + sectionIndex * 1000 + i, question, options, answer_index: answer,
             explanation: safeText(q.explanation, 4000),
+            learning_objective: safeText(q.learning_objective, 500),
+            cognitive_level: ["remembering", "understanding", "discrimination", "application", "analysis", "unknown"].includes(safeText(q.cognitive_level, 40)) ? safeText(q.cognitive_level, 40) : "unknown",
             question_type: ["true_false", "multiple_choice", "other"].includes(questionType) ? questionType : "other",
             origin: "original", source_location: { ...asObject(chunk.source_location), chunk_index: chunk.chunk_index },
             source_excerpt: exact ? block : "", review_status: "needs_review",
@@ -627,6 +633,8 @@ Deno.serve(async (req: Request) => {
       }
       const { error } = await service.from("matrix_exam_draft_questions").update({
         question, options, answer_index: answer, explanation: safeText(body?.explanation, 4000),
+        learning_objective: safeText(body?.learning_objective, 500),
+        cognitive_level: ["remembering", "understanding", "discrimination", "application", "analysis", "unknown"].includes(safeText(body?.cognitive_level, 40)) ? safeText(body?.cognitive_level, 40) : "unknown",
         source_excerpt: sourceExcerpt, review_status: "needs_review", quality_flags: [],
         updated_at: new Date().toISOString(),
       }).eq("id", questionId);
@@ -669,6 +677,7 @@ Deno.serve(async (req: Request) => {
         const examQuestions = group.map((q: Record<string, any>) => ({
           question: q.question, options: q.options, answerIndex: q.answer_index,
           explanation: q.explanation, type: q.question_type, chapter: chapterTitle,
+          learningObjective: q.learning_objective, cognitiveLevel: q.cognitive_level, topic: q.learning_objective || chapterTitle,
           origin: q.origin, sourceLocation: q.source_location, sourceExcerpt: q.source_excerpt,
         }));
         records.push({
