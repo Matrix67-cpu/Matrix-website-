@@ -10,7 +10,7 @@ Deno.serve(async(req:Request)=>{
   const pub=readKey(["SUPABASE_ANON_KEY","SUPABASE_PUBLISHABLE_KEY"],"SUPABASE_PUBLISHABLE_KEYS"),secret=readKey(["SUPABASE_SERVICE_ROLE_KEY","SUPABASE_SECRET_KEY"],"SUPABASE_SECRET_KEYS");
   const service=createClient(url,secret,{auth:{autoRefreshToken:false,persistSession:false}});let user:{id:string}|null=null;let verifiedRole:string|null=null;
   const token=(req.headers.get("Authorization")||"").match(/^Bearer\s+(.+)$/i)?.[1]||"";
-  if(token.split(".").length===3){const auth=createClient(url,pub,{global:{headers:{Authorization:`Bearer ${token}`}},auth:{autoRefreshToken:false,persistSession:false}});
+  if(token&&token!==pub&&token.split(".").length===3){const auth=createClient(url,pub,{global:{headers:{Authorization:`Bearer ${token}`}},auth:{autoRefreshToken:false,persistSession:false}});
    const {data,error}=await auth.auth.getUser(token);if(error||!data?.user)return json({error:"جلسة الدخول غير صالحة. سجّل الدخول مجددًا."},401);
    const {data:presence,error:presenceError}=await auth.rpc("matrix_member_presence");
    if(presenceError||!presence||presence.profile_missing||presence.banned||presence.force_logout||!["student","admin"].includes(presence.role))return json({error:"هذا الحساب غير نشط حاليًا ولا يمكنه استخدام الامتحانات."},403);user={id:data.user.id};verifiedRole=presence.role;
