@@ -246,7 +246,9 @@ Deno.serve(async (req: Request) => {
         model: Deno.env.get("MATRIX_EXAM_MODEL") || "gpt-6.2-astra",
         max_chunk_chars: 100000,
         max_chunks_per_request: 20,
-        supported_source_types: ["text", "file", "url"],\n        supported_file_types: [".txt", ".md", ".rtf", ".html", ".htm", ".pdf", ".docx", ".pptx", ".zip"],\n        max_file_bytes: 52428800,
+        supported_source_types: ["text", "file", "url"],
+        supported_file_types: [".txt", ".md", ".rtf", ".html", ".htm", ".pdf", ".docx", ".pptx", ".zip"],
+        max_file_bytes: 52428800,
       });
     }
 
@@ -369,7 +371,7 @@ Deno.serve(async (req: Request) => {
       const pageNumber = Number(body?.page_number);
       const imageDataUrl = typeof body?.image_data_url === "string" ? body.image_data_url : "";
       if (!sourceId || !Number.isInteger(pageNumber) || pageNumber < 1 || imageDataUrl.length > 4500000 ||
-          !/^data:image\\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(imageDataUrl)) {
+          !/^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(imageDataUrl)) {
         return json({ error: "صورة الصفحة غير صالحة أو تتجاوز الحد المسموح." }, 400);
       }
       const { data: source, error: sourceError } = await service.from("matrix_exam_sources").select("id").eq("id", sourceId).maybeSingle();
