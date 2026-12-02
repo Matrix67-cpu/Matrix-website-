@@ -167,6 +167,7 @@ Deno.serve(async(req:Request)=>{
    const attemptId=typeof body?.attempt_id==="string"?body.attempt_id:"";
    if(!/^[0-9a-f-]{36}$/i.test(attemptId))return json({error:"معرّف المحاولة غير صالح."},400);
    if(exam.show_results_immediately===false)return json({error:"لم يُتح موعد عرض النتائج لهذه المحاولة بعد."},403);
+   if(exam.show_answers===false)return json({error:"الإجابات غير متاحة للمراجعة في هذا الامتحان."},403);
    if(exam.show_explanations===false)return json({error:"شرح الإجابات غير مفعّل لهذا الامتحان."},403);
    const {data:attempt,error:attemptError}=await service.from("exam_attempts").select("*")
     .eq("id",attemptId).eq("user_id",user!.id).eq("exam_id",id).maybeSingle();
@@ -289,7 +290,7 @@ Deno.serve(async(req:Request)=>{
    percentage:released?percentage:null,answeredCount,review,saved:true,
    results_released:released,show_answers:revealAnswers,show_explanations:revealExplanations,
    allow_wrong_retry:exam.allow_wrong_retry!==false&&session.attempt_type==="full",
-   wrong_count:questions.reduce((n:number,q:Record<string,any>,i:number)=>n+(answers[i]===q.answerIndex?0:1),0),
+   wrong_count:released?questions.reduce((n:number,q:Record<string,any>,i:number)=>n+(answers[i]===q.answerIndex?0:1),0):null,
    duration_seconds:durationSeconds
   });
  }catch(error){console.error("MATRIX exam API error:",error);return json({error:error instanceof Error?error.message:"حدث خطأ أثناء معالجة الامتحان."},500);}
