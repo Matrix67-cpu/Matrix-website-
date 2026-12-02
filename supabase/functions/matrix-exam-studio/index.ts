@@ -52,7 +52,46 @@ function outputText(response: Record<string, unknown>): string {
   throw new Error("لم يرجع نموذج الذكاء الاصطناعي نتيجة نصية مكتملة.");
 }
 
+function geminiResponseText(payload: Record<string, unknown>): string {
+  const candidates = Array.isArray(payload.candidates) ? payload.candidates : [];
+  const candidate = asObject(candidates[0]);
+  const content = asObject(candidate.content);
+  const parts = Array.isArray(content.parts) ? content.parts : [];
+  const text = parts.map((part) => asObject(part).text).filter((part) => typeof part === "string").join("");
+  if (!text) throw new Error("لم يرجع نموذج Gemini نتيجة نصية مكتملة.");
+  if (candidate.finishReason === "MAX_TOKENS") throw new Error("نتيجة التحليل غير مكتملة؛ أعد المحاولة لهذا الجزء.");
+  if (candidate.finishReason === "SAFETY") throw new Error("أوقف مزود الذكاء الاصطناعي الطلب بسبب قواعد السلامة.");
+  return text;
+}
+
 async function askModel(system: string, prompt: string, name: string, schema: Record<string, unknown>) {
+  const geminiKey = Deno.env.get("GEMINI_API_KEY");
+  if (geminiKey) {
+    const model = Deno.env.get("MATRIX_GEMINI_MODEL") || "gemini-3.8-flash";
+    const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
+      method: "POST",
+      headers: { "x-goog-api-key": geminiKey, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        systemInstruction: { parts: [{ text: system }] },
+        contents: [{ role: "user", parts: [{ text: prompt }] }],
+        generationConfig: {
+          responseMimeType: "application/json",
+          responseJsonSchema: schema,
+          maxOutputTokens: 7000,
+          temperature: 0.2,
+        },
+      }),
+    });
+    const payload = await response.json();
+    if (!response.ok) {
+      console.error("MATRIX Gemini provider error:", response.status, asObject(payload.error).status || "provider_error");
+      throw new Error(response.status === 429
+        ? "وصلنا إلى حد الاستخدام المجاني المؤقت لـ Gemini. انتظر تجدد الحصة ثم حاول مرة أخرى."
+        : "تعذر تحليل المصدر عبر Gemini. تحقق من مفتاح الخدمة أو جرّب لاحقًا.");
+    }
+    return JSON.parse(geminiResponseText(payload));
+  }
+
   const key = Deno.env.get("OPENAI_API_KEY");
   if (!key) throw new Error("AI_NOT_CONFIGURED");
   const model = Deno.env.get("MATRIX_EXAM_MODEL") || "gpt-6.2-sol";
@@ -80,6 +119,48 @@ async function askModel(system: string, prompt: string, name: string, schema: Re
 }
 
 async function askVision(imageDataUrl: string, pageNumber: number) {
+  const geminiKey = Deno.env.get("GEMINI_API_KEY");
+  if (geminiKey) {
+    const match = imageDataUrl.match(/^data:(image\\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/);
+    if (!match) throw new Error("صورة الصفحة غير صالحة لإرسالها إلى Gemini.");
+    const model = Deno.env.get("MATRIX_GEMINI_MODEL") || "gemini-3.8-flash";
+    const schema = {
+      type: "object",
+      additionalProperties: false,
+      required: ["text", "confidence", "notes"],
+      properties: {
+        text: { type: "string" },
+        confidence: { type: "number" },
+        notes: { type: "string" },
+      },
+    };
+    const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
+      method: "POST",
+      headers: { "x-goog-api-key": geminiKey, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        systemInstruction: { parts: [{ text: "أنت محرك OCR دقيق. انسخ كل النص الظاهر في الصورة حرفيًا وبالترتيب، بما في ذلك العناوين والأرقام والجداول والاختيارات. لا تصحح الإملاء ولا تخمّن الكلمات المطموسة. ضع [غير مقروء] مكان أي جزء لا يمكن قراءته، واكتب ملاحظة موجزة عن جودة الصورة." }] },
+        contents: [{ role: "user", parts: [
+          { text: `استخرج نص الصفحة رقم ${pageNumber} فقط، مع الحفاظ على ترتيب الفقرات والأسئلة والاختيارات.` },
+          { inlineData: { mimeType: match[1], data: match[2] } },
+        ] }],
+        generationConfig: {
+          responseMimeType: "application/json",
+          responseJsonSchema: schema,
+          maxOutputTokens: 7000,
+          temperature: 0.1,
+        },
+      }),
+    });
+    const payload = await response.json();
+    if (!response.ok) {
+      console.error("MATRIX Gemini OCR error:", response.status, asObject(payload.error).status || "provider_error");
+      throw new Error(response.status === 429
+        ? "وصلنا إلى حد OCR المجاني المؤقت لـ Gemini. انتظر تجدد الحصة ثم حاول مرة أخرى."
+        : "تعذر إجراء OCR عبر Gemini لهذه الصفحة. أعد المحاولة أو راجع الصفحة يدويًا.");
+    }
+    return JSON.parse(geminiResponseText(payload));
+  }
+
   const key = Deno.env.get("OPENAI_API_KEY");
   if (!key) throw new Error("AI_NOT_CONFIGURED");
   const model = Deno.env.get("MATRIX_EXAM_MODEL") || "gpt-6.2-sol";
@@ -246,8 +327,11 @@ Deno.serve(async (req: Request) => {
 
     if (action === "capabilities") {
       return json({
-        ai_configured: Boolean(Deno.env.get("OPENAI_API_KEY")),
-        model: Deno.env.get("MATRIX_EXAM_MODEL") || "gpt-6.2-sol",
+        ai_configured: Boolean(Deno.env.get("GEMINI_API_KEY") || Deno.env.get("OPENAI_API_KEY")),
+        provider: Deno.env.get("GEMINI_API_KEY") ? "gemini" : Deno.env.get("OPENAI_API_KEY") ? "openai" : null,
+        model: Deno.env.get("GEMINI_API_KEY")
+          ? (Deno.env.get("MATRIX_GEMINI_MODEL") || "gemini-3.8-flash")
+          : (Deno.env.get("MATRIX_EXAM_MODEL") || "gpt-6.2-sol"),
         max_chunk_chars: 100000,
         max_chunks_per_request: 20,
         supported_source_types: ["text", "file", "url"],
