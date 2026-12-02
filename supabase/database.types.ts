@@ -297,6 +297,33 @@ export type Database = {
         }
         Relationships: []
       }
+      matrix_student_favorites: {
+        Row: {
+          created_at: string
+          material_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          material_id: string
+          user_id?: string
+        }
+        Update: {
+          created_at?: string
+          material_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "matrix_student_favorites_material_id_fkey"
+            columns: ["material_id"]
+            isOneToOne: false
+            referencedRelation: "materials"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       matrix_support_messages: {
         Row: {
           body: string

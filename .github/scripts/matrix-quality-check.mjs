@@ -37,6 +37,7 @@ function syntaxCheck(source, filename) {
 
 const required = [
   "index.html",
+  "matrix-modern.css",
   "config.js",
   "sw.js",
   "manifest.webmanifest",
@@ -60,6 +61,7 @@ const required = [
   "supabase/migrations/20261202015617_matrix_grant_service_role_visitor_read.sql",
   "supabase/migrations/20261202021323_matrix_grant_service_role_select_materials.sql",
   "supabase/migrations/20261202022624_matrix_restrict_direct_support_thread_delete_to_owner.sql",
+  "supabase/migrations/20261202033449_matrix_student_favorites.sql",
 ];
 const files = Object.fromEntries(required.map((path) => [path, read(path)]));
 
@@ -447,6 +449,40 @@ requireText(
   files["index.html"].includes("showAdminView('examstats',this)") === false &&
   files["index.html"].includes('showAdminView(&quot;examstats&quot;,this)'),
   "Exam analytics must be exposed only to verified admins and bounded to a safe recent-attempt window",
+);
+
+
+const modernCss = files["matrix-modern.css"];
+requireText(
+  modernCss.includes(".matrix-home-hero") &&
+  modernCss.includes(".matrix-student-hub") &&
+  modernCss.includes("@media(max-width:650px)") &&
+  modernCss.includes("prefers-reduced-motion"),
+  "MATRIX modern stylesheet must include the new responsive home/dashboard layout and reduced-motion support",
+);
+requireText(
+  (modernCss.match(/\{/g) || []).length === (modernCss.match(/\}/g) || []).length,
+  "MATRIX modern stylesheet must have balanced CSS blocks",
+);
+requireText(
+  files["sw.js"].includes("matrix-app-shell-v87") && files["sw.js"].includes("./matrix-modern.css"),
+  "The refreshed stylesheet must be included in the versioned offline app shell",
+);
+const favoritesMigration = files["supabase/migrations/20261202033449_matrix_student_favorites.sql"];
+requireText(
+  favoritesMigration.includes("enable row level security") &&
+  favoritesMigration.includes("grant select, insert, delete on table public.matrix_student_favorites to authenticated") &&
+  favoritesMigration.includes("(select auth.uid()) = user_id") &&
+  !favoritesMigration.toLowerCase().includes("to anon"),
+  "Student favorites must be authenticated-only and protected by owner-scoped RLS policies",
+);
+requireText(
+  files["index.html"].includes('id="matrixStudentHub"') &&
+  files["index.html"].includes("loadMatrixStudentDashboard(true)") &&
+  files["index.html"].includes("matrix_student_favorites") &&
+  files["index.html"].includes("toggleMatrixFavorite") &&
+  files["index.html"].includes("matrixGlobalShortcuts"),
+  "MATRIX must connect the student dashboard, account-synced favorites, and keyboard search shortcut",
 );
 
 if (errors.length) {
