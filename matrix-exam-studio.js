@@ -1,7 +1,7 @@
 /* MATRIX AI EXAM STUDIO */
 (function(){
 "use strict";
-var state={draft:null,questions:[],sources:[],busy:false};
+var state={draft:null,questions:[],sources:[],postDrafts:[],postDraft:null,busy:false};
 function $(id){return document.getElementById(id);}
 function esc(v){return String(v==null?"":v).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
 function note(id,t,kind){var e=$(id);if(e){e.className="mx-ai-msg "+(kind||"success");e.textContent=t||"";}}
@@ -23,10 +23,11 @@ function install(){
  '<div class="mx-ai-grid"><section class="mx-ai-card"><h4>1. الصق المحتوى التعليمي</h4><label class="field-label">اسم المصدر / الكتاب</label><input id="mxAiTitle" class="mx-ai-field" maxlength="240" placeholder="مثال: كتاب مهارات خدمة الجماعة"><label class="field-label">المادة الدراسية</label><input id="mxAiSubject" class="mx-ai-field" maxlength="180" placeholder="اسم المادة"><label class="field-label">النص الكامل — يدعم الكتب والمحاضرات الطويلة</label><textarea id="mxAiText" class="mx-ai-field mx-ai-area" placeholder="الصق النص هنا..."></textarea><div class="mx-ai-muted">يُقسّم النص تلقائيًا إلى أجزاء ويرتبط بالمادة كمرجع مستقل.</div><button class="mx-ai-btn primary" onclick="matrixAiStartText()">تحليل النص وإنشاء مسودة</button></section>'+
  '<section class="mx-ai-card"><h4>أو ارفع ملفًا / أضف رابطًا</h4><label class="field-label">ملف PDF أو Word أو PowerPoint أو TXT أو HTML</label><input id="mxAiFile" class="mx-ai-field" type="file" accept=".pdf,.docx,.pptx,.txt,.md,.rtf,.html,.htm"><div class="mx-ai-muted">حتى 50 ميجابايت. يدعم PDF النصي وDOCX وPPTX وTXT وHTML.</div><button class="mx-ai-btn" onclick="matrixAiStartFile()">رفع الملف وتحليله</button><label class="field-label" style="margin-top:14px">رابط مصدر عام</label><input id="mxAiUrl" class="mx-ai-field" type="url" placeholder="https://example.com/lecture"><div class="mx-ai-muted">قد تمنع بعض المواقع قراءة الرابط من المتصفح؛ عندها الصق النص أو ارفع الملف.</div><button class="mx-ai-btn" onclick="matrixAiStartUrl()">قراءة الرابط وتحليله</button></section></div>'+
  '<section class="mx-ai-card"><div class="mx-ai-actions" style="justify-content:space-between"><h4>2. المصادر والمسودات</h4><button class="mx-ai-btn" onclick="matrixAiRefresh()">تحديث القائمة</button></div><div id="mxAiSources" class="mx-ai-muted">جارٍ تحميل المصادر...</div></section>'+
+ '<section class="mx-ai-card"><div class="mx-ai-actions" style="justify-content:space-between"><h4>3. منشور تعليمي مقترح بالذكاء الاصطناعي</h4><span class="mx-ai-muted">مسودة للمعاينة — لا تُنشر قبل موافقتك</span></div><div id="mxAiPostDraftList" class="mx-ai-muted">جارٍ تحميل مسودات المنشورات...</div><section id="mxAiPostPanel" hidden class="mx-ai-post-preview"><input id="mxAiPostDraftId" type="hidden"><div class="mx-ai-grid"><div><label class="field-label">عنوان المنشور</label><input id="mxAiPostTitle" class="mx-ai-field" maxlength="240"></div><div><label class="field-label">المادة</label><input id="mxAiPostSubject" class="mx-ai-field" maxlength="180"></div></div><label class="field-label">القسم الذي سيظهر فيه</label><select id="mxAiPostCategory" class="mx-ai-field"><option value="summaries">المذاكرة والشرح</option><option value="solutions">حل الشيتات</option><option value="library">الملفات الدراسية</option><option value="exams">ملفات الامتحانات</option></select><label class="field-label">وصف مختصر</label><textarea id="mxAiPostDescription" class="mx-ai-field mx-ai-area" style="min-height:90px"></textarea><label class="field-label">المنشور التعليمي الكامل</label><textarea id="mxAiPostText" class="mx-ai-field mx-ai-area" style="min-height:220px"></textarea><div id="mxAiPostPoints" class="mx-ai-post-points"></div><div class="mx-ai-actions"><button class="mx-ai-btn primary" onclick="matrixAiPublishPost()">موافقة ونشر للطلاب</button><button class="mx-ai-btn" onclick="matrixAiRejectPost()">رفض المسودة</button><button class="mx-ai-btn" onclick="matrixAiClosePost()">إغلاق المعاينة</button></div><div id="mxAiPostMsg" aria-live="polite"></div></section></section>'+
  '<section class="mx-ai-card" id="mxAiDraftPanel" hidden><div class="mx-ai-actions" style="justify-content:space-between"><div><h4 id="mxAiDraftTitle">مراجعة المسودة</h4><div id="mxAiDraftMeta" class="mx-ai-muted"></div></div><button class="mx-ai-btn" onclick="matrixAiCloseDraft()">إغلاق</button></div><div id="mxAiChapterTools"></div><div id="mxAiQuestions"></div><div class="mx-ai-publish"><h4>إعدادات نشر الامتحان</h4><div class="mx-ai-grid"><div><label class="field-label">المدة بالدقائق (اختياري)</label><input id="mxAiDuration" class="mx-ai-field" type="number" min="1" max="600" placeholder="بدون حد زمني"></div><div><label class="field-label">عدد المحاولات (اختياري)</label><input id="mxAiAttempts" class="mx-ai-field" type="number" min="1" max="100" placeholder="غير محدود"></div></div><div class="mx-ai-settings"><label><input id="mxAiOfficial" type="checkbox"> رسمي</label><label><input id="mxAiShowAnswers" type="checkbox" checked> إظهار الإجابات</label><label><input id="mxAiShowExplanations" type="checkbox" checked> إظهار الشرح</label><label><input id="mxAiRetry" type="checkbox" checked> إعادة الخاطئة</label></div><button class="mx-ai-btn primary" onclick="matrixAiPublish()">اعتماد ونشر الامتحان للطلاب</button><div id="mxAiPublishMsg"></div></div></section>'+
  '<div id="mxAiMainMsg" aria-live="polite"></div><div id="mxAiProgress" class="mx-ai-progress" hidden><span></span></div></div>';
  var css=".mx-ai-shell{display:grid;gap:14px}.mx-ai-hero{border:1px solid #70232c;border-radius:14px;padding:17px;background:linear-gradient(130deg,#291015,#15151b);display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}.mx-ai-hero h3{margin:0 0 7px}.mx-ai-hero p,.mx-ai-muted{color:#aaa;font-size:.78rem;line-height:1.8}.mx-ai-status,.mx-ai-badge{border:1px solid #55434a;border-radius:30px;padding:6px 10px;font-size:.75rem}.mx-ai-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.mx-ai-card,.mx-ai-question{border:1px solid #36363e;background:#15151a;border-radius:12px;padding:14px;min-width:0}.mx-ai-card h4{margin:0 0 12px}.mx-ai-field{width:100%;background:#09090d;border:1px solid #41414a;border-radius:8px;color:#fff;padding:10px;margin:0 0 10px}.mx-ai-area{min-height:190px;resize:vertical;line-height:1.8}.mx-ai-btn{border:1px solid #555;background:#242329;color:#fff;border-radius:8px;padding:8px 12px;margin:4px;cursor:pointer;font-size:.8rem}.mx-ai-btn.primary{background:#a7192a;border-color:#d23b4a}.mx-ai-btn:disabled{opacity:.5}.mx-ai-actions{display:flex;gap:7px;align-items:center;flex-wrap:wrap}.mx-ai-source{border:1px solid #373740;border-radius:10px;padding:11px;margin:8px 0;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}.mx-ai-source small,.mx-ai-question .meta{display:block;color:#aaa;font-size:.73rem;line-height:1.8}.mx-ai-question{margin:10px 0}.mx-ai-question p{line-height:1.8;white-space:pre-wrap}.mx-ai-excerpt{background:#0c0c10;border-right:3px solid #7b2932;padding:8px;margin-top:8px;color:#bbb;font-size:.75rem;white-space:pre-wrap;line-height:1.8}.mx-ai-msg{font-size:.8rem;margin:8px 0;line-height:1.8}.mx-ai-msg.error{color:#ff969d}.mx-ai-msg.success{color:#91e8b0}.mx-ai-progress{height:7px;background:#333;border-radius:20px;overflow:hidden}.mx-ai-progress span{display:block;height:100%;width:0;background:#e22d42}.mx-ai-publish{border-top:1px solid #393940;margin-top:16px;padding-top:14px}.mx-ai-settings{display:flex;gap:12px;flex-wrap:wrap;color:#ccc;font-size:.78rem;margin:10px 0}.mx-ai-settings label{display:flex;gap:5px;align-items:center}@media(max-width:620px){.mx-ai-grid{grid-template-columns:1fr}}";
- var style=document.createElement("style");style.textContent=css;document.head.appendChild(style);
+ var style=document.createElement("style");style.textContent=css+".mx-ai-post-preview{border-top:1px solid #444;margin-top:12px;padding-top:12px}.mx-ai-post-points{display:grid;gap:10px;margin:12px 0}.mx-ai-post-point{border:1px solid #3b3b43;border-radius:10px;padding:12px;line-height:1.8}.mx-ai-post-draft{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;border:1px solid #383840;border-radius:10px;padding:10px;margin:8px 0}.mx-ai-post-draft small{display:block;color:#aaa}";document.head.appendChild(style);
 }
 async function caps(){var d=await api("capabilities");$("mxAiProvider").textContent=d.ai_configured?"متصل: "+String(d.provider).toUpperCase()+" · "+d.model:"لم يتم ضبط مزود AI";return d;}
 function progress(n,t){var p=$("mxAiProgress");p.hidden=false;p.querySelector("span").style.width=Math.max(0,Math.min(100,n))+"%";if(t)note("mxAiMainMsg",t);}
@@ -63,10 +64,76 @@ async function start(kind){
  }catch(e){note("mxAiMainMsg",e.message||"حدث خطأ.","error");}finally{busy(false);}
 }
 async function refresh(){
- try{await caps();var d=await api("list-sources");state.sources=d.sources||[];var host=$("mxAiSources");if(!host)return;if(!state.sources.length){host.textContent="لا توجد مصادر بعد.";return;}
- host.innerHTML=state.sources.map(function(s){var dr=s.draft||{},label=({queued:"في انتظار التحليل",processing:"قيد التحليل",needs_review:"جاهز للمراجعة",ready:"تم النشر",failed:"تعذرت المعالجة"})[s.processing_status]||s.processing_status;return '<div class="mx-ai-source"><div><strong>'+esc(s.title)+'</strong><small>'+esc(s.subject)+" · "+esc(label)+" · "+Number(s.processed_chunk_count||0)+"/"+Number(s.chunk_count||0)+" جزء</small></div>"+(dr.id?'<button class="mx-ai-btn primary" onclick="matrixAiOpenDraft(\''+esc(dr.id)+'\')">فتح المسودة</button>':'<span class="mx-ai-muted">المسودة غير مرتبطة</span>')+"</div>";}).join("");
+ try{
+  await caps();
+  var d=await api("list-sources");state.sources=d.sources||[];
+  var pd=await api("list-material-post-drafts");state.postDrafts=pd.drafts||[];
+  var host=$("mxAiSources");if(host){
+   host.innerHTML=state.sources.length?state.sources.map(function(source){
+    var draft=source.draft||{},label=({queued:"في انتظار التحليل",processing:"قيد التحليل",needs_review:"جاهز للمراجعة",ready:"تم النشر",failed:"تعذرت المعالجة"})[source.processing_status]||source.processing_status;
+    var linked=state.postDrafts.filter(function(p){return p.source_id===source.id;}).sort(function(a,b){return String(b.updated_at||"").localeCompare(String(a.updated_at||""));})[0];
+    return '<div class="mx-ai-source"><div><strong>'+esc(source.title)+'</strong><small>'+esc(source.subject)+" · "+esc(label)+" · "+Number(source.processed_chunk_count||0)+"/"+Number(source.chunk_count||0)+" جزء"+(linked?" · منشور: "+esc(linked.status):"")+'</small></div><div class="mx-ai-actions">'+(draft.id?'<button class="mx-ai-btn" onclick="matrixAiOpenDraft(\\''+esc(draft.id)+'\\')">فتح المسودة</button>':'')+'<button class="mx-ai-btn primary" onclick="matrixAiComposePost(\\''+esc(source.id)+'\\')">اقتراح منشور للطالب</button></div></div>';
+   }).join(""):'لا توجد مصادر بعد. أضف كتابًا أو محاضرة ثم اطلب اقتراح منشور.';
+  }
+  renderPostDraftList();
  }catch(e){note("mxAiMainMsg",e.message,"error");}
 }
+function renderPostDraftList(){
+ var box=$("mxAiPostDraftList");if(!box)return;
+ if(!state.postDrafts.length){box.textContent="لا توجد مسودات منشورات بعد. اختر مصدرًا واضغط اقتراح منشور للطالب.";return;}
+ box.innerHTML=state.postDrafts.map(function(draft){
+  var status=draft.status==="published"?"تم النشر":draft.status==="rejected"?"مرفوضة":"بانتظار الموافقة";
+  return '<div class="mx-ai-post-draft"><div><strong>'+esc(draft.title)+'</strong><small>'+esc(draft.subject)+' · '+status+'</small></div>'+(draft.status==="draft"?'<button class="mx-ai-btn" onclick="matrixAiLoadPost(\\''+esc(draft.id)+'\\')">معاينة / تعديل</button>':'<span class="mx-ai-muted">'+status+'</span>')+'</div>';
+ }).join("");
+}
+function renderPostDraft(){
+ var draft=state.postDraft;if(!draft)return;
+ $("mxAiPostDraftId").value=draft.id||"";
+ $("mxAiPostTitle").value=draft.title||"";
+ $("mxAiPostSubject").value=draft.subject||"";
+ $("mxAiPostCategory").value=draft.category||"summaries";
+ $("mxAiPostDescription").value=draft.description||"";
+ $("mxAiPostText").value=draft.post_text||"";
+ var points=Array.isArray(draft.key_points)?draft.key_points:[];
+ $("mxAiPostPoints").innerHTML=points.length?'<h4>أمثلة ونقاط مهمة من المصدر</h4>'+points.map(function(item){return '<article class="mx-ai-post-point"><strong>'+esc(item.heading||"")+'</strong><p>'+esc(item.explanation||"")+'</p><p><b>مثال:</b> '+esc(item.example||"")+'</p></article>';}).join(""):'<p class="mx-ai-muted">لا توجد نقاط إضافية.</p>';
+ $("mxAiPostPanel").hidden=false;
+ $("mxAiPostPanel").scrollIntoView({behavior:"smooth",block:"start"});
+}
+async function composePost(sourceId){
+ if(state.busy)return;busy(true);note("mxAiPostMsg","جارٍ إعداد المنشور من محتوى المصدر...","success");
+ try{var result=await api("compose-material-post",{source_id:sourceId});state.postDraft=result.draft;renderPostDraft();note("mxAiPostMsg","تم إنشاء مسودة المنشور. راجع النص والعنوان والقسم، وعدّل أي شيء قبل النشر.","success");await refresh();}
+ catch(error){note("mxAiPostMsg",error.message||"تعذر إنشاء المنشور.","error");}
+ finally{busy(false);}
+}
+async function loadPost(id){
+ var result=await api("list-material-post-drafts");state.postDrafts=result.drafts||[];
+ var selected=state.postDrafts.find(function(item){return item.id===id;});
+ if(!selected)throw new Error("مسودة المنشور غير موجودة.");
+ state.postDraft=selected;renderPostDraft();
+}
+async function publishPost(){
+ if(state.busy||!state.postDraft)return;
+ var payload={draft_id:$("mxAiPostDraftId").value,title:$("mxAiPostTitle").value.trim(),subject:$("mxAiPostSubject").value.trim(),category:$("mxAiPostCategory").value,description:$("mxAiPostDescription").value.trim(),post_text:$("mxAiPostText").value.trim()};
+ if(!payload.title||!payload.subject||!payload.description||!payload.post_text){note("mxAiPostMsg","أكمل العنوان والمادة والوصف ونص المنشور قبل النشر.","error");return;}
+ if(!confirm("تأكيد نشر هذا المنشور للطلاب في القسم المحدد؟"))return;
+ busy(true);note("mxAiPostMsg","جارٍ نشر المحتوى واعتماده...","success");
+ try{
+  await api("publish-material-post",payload);
+  note("mxAiPostMsg","تم نشر المنشور بنجاح. سيظهر للطلاب في القسم المحدد.","success");
+  if(typeof loadPublicContent==="function")await loadPublicContent();
+  state.postDraft=null;$("mxAiPostPanel").hidden=true;await refresh();
+ }catch(error){note("mxAiPostMsg",error.message||"تعذر نشر المنشور.","error");}
+ finally{busy(false);}
+}
+async function rejectPost(){
+ if(!state.postDraft||!confirm("رفض هذه المسودة؟ لن يتم نشرها للطلاب."))return;
+ busy(true);
+ try{await api("reject-material-post",{draft_id:state.postDraft.id});state.postDraft=null;$("mxAiPostPanel").hidden=true;await refresh();}
+ catch(error){note("mxAiPostMsg",error.message||"تعذر رفض المسودة.","error");}
+ finally{busy(false);}
+}
+function closePost(){state.postDraft=null;if($("mxAiPostPanel"))$("mxAiPostPanel").hidden=true;}
+
 async function openDraft(id){
  try{var d=await api("get-draft",{draft_id:id});state.draft=d.draft;state.questions=d.questions||[];$("mxAiDraftPanel").hidden=false;$("mxAiDraftTitle").textContent=state.draft.title||"مراجعة المسودة";$("mxAiDraftMeta").textContent=(state.draft.subject||"")+" · "+state.questions.length+" سؤال";renderDraft();$("mxAiDraftPanel").scrollIntoView({behavior:"smooth",block:"start"});}
  catch(e){note("mxAiMainMsg",e.message,"error");}
@@ -82,6 +149,6 @@ async function edit(id){var q=state.questions.find(function(x){return x.id===id;
 async function remove(id){if(!confirm("حذف السؤال؟"))return;try{busy(true);await api("delete-question",{question_id:id});await openDraft(state.draft.id);}catch(e){note("mxAiMainMsg",e.message,"error");}finally{busy(false);}}
 async function publish(){if(!state.draft||!confirm("نشر الامتحان للطلاب بعد التحقق من اعتماد كل الأسئلة؟"))return;try{busy(true);var duration=$("mxAiDuration").value,attempts=$("mxAiAttempts").value,r=await api("publish-draft",{draft_id:state.draft.id,settings:{duration_minutes:duration?Number(duration):null,max_attempts:attempts?Number(attempts):null,exam_mode:$("mxAiOfficial").checked?"official":"practice",show_results_immediately:true,show_answers:$("mxAiShowAnswers").checked,show_explanations:$("mxAiShowExplanations").checked,allow_wrong_retry:$("mxAiRetry").checked}});note("mxAiPublishMsg","تم نشر "+r.count+" امتحان/امتحانات بنجاح.","success");await refresh();if(typeof loadPublicContent==="function")await loadPublicContent();}catch(e){note("mxAiPublishMsg",e.message,"error");}finally{busy(false);}}
 function closeDraft(){state.draft=null;state.questions=[];$("mxAiDraftPanel").hidden=true;}
-window.matrixAiStartText=function(){start("text");};window.matrixAiStartFile=function(){start("file");};window.matrixAiStartUrl=function(){start("url");};window.matrixAiRefresh=refresh;window.matrixAiOpenDraft=openDraft;window.matrixAiGenerate=generate;window.matrixAiReview=review;window.matrixAiEdit=edit;window.matrixAiDelete=remove;window.matrixAiPublish=publish;window.matrixAiCloseDraft=closeDraft;
+window.matrixAiComposePost=composePost;window.matrixAiLoadPost=loadPost;window.matrixAiPublishPost=publishPost;window.matrixAiRejectPost=rejectPost;window.matrixAiClosePost=closePost;window.matrixAiStartText=function(){start("text");};window.matrixAiStartFile=function(){start("file");};window.matrixAiStartUrl=function(){start("url");};window.matrixAiRefresh=refresh;window.matrixAiOpenDraft=openDraft;window.matrixAiGenerate=generate;window.matrixAiReview=review;window.matrixAiEdit=edit;window.matrixAiDelete=remove;window.matrixAiPublish=publish;window.matrixAiCloseDraft=closeDraft;
 var boot=function(){install();};if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",boot,{once:true});else boot();
 })();
