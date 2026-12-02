@@ -626,9 +626,9 @@ Deno.serve(async (req: Request) => {
       if (!draft || draft.status === "published") return json({ error: "المسودة غير موجودة أو منشورة بالفعل." }, 409);
       const chapter = (Array.isArray(draft.chapters) ? draft.chapters.map(asObject) : []).find((x: Record<string, unknown>) => x.key === chapterKey);
       if (!chapter) return json({ error: "الفصل المحدد غير موجود في المسودة." }, 404);
-      const { data: chunks, error: chunksError } = await service.from("matrix_exam_source_chunks").select("source_location,content").eq("source_id", draft.source_id);
+      const { data: chunks, error: chunksError } = await service.from("matrix_exam_source_chunks").select("source_location,content,analysis").eq("source_id", draft.source_id);
       if (chunksError) throw chunksError;
-      const sourceChunk = (chunks || []).find((x: Record<string, unknown>) => typeof x.content === "string" && (x.content as string).includes(sourceExcerpt));
+      const sourceChunk = (chunks || []).find((x: Record<string, unknown>) => typeof x.content === "string" && (x.content as string).includes(sourceExcerpt) && Array.isArray(asObject(x.analysis).sections) && (asObject(x.analysis).sections as unknown[]).some((section: unknown) => asObject(section).chapter_key === chapterKey));
       if (!sourceChunk) return json({ error: "الاقتباس المرجعي غير موجود حرفيًا في المصدر." }, 409);
       const { data: lastQuestion, error: lastError } = await service.from("matrix_exam_draft_questions").select("sort_order").eq("draft_id", draftId).eq("chapter_key", chapterKey).order("sort_order", { ascending: false }).limit(1).maybeSingle();
       if (lastError) throw lastError;
@@ -730,6 +730,12 @@ Deno.serve(async (req: Request) => {
       const questionId = safeText(body?.question_id, 64);
       const status = safeText(body?.review_status, 30);
       if (!questionId || !["approved", "rejected", "needs_review"].includes(status)) return json({ error: "بيانات مراجعة السؤال غير صالحة." }, 400);
+      const { data: reviewTarget, error: reviewTargetError } = await service.from("matrix_exam_draft_questions").select("draft_id").eq("id", questionId).maybeSingle();
+      if (reviewTargetError) throw reviewTargetError;
+      if (!reviewTarget) return json({ error: "السؤال غير موجود." }, 404);
+      const { data: reviewDraft, error: reviewDraftError } = await service.from("matrix_exam_drafts").select("status").eq("id", reviewTarget.draft_id).maybeSingle();
+      if (reviewDraftError) throw reviewDraftError;
+      if (!reviewDraft || reviewDraft.status === "published") return json({ error: "لا يمكن مراجعة مسودة منشورة." }, 409);
       const patch: Record<string, unknown> = { review_status: status, updated_at: new Date().toISOString() };
       if (status === "approved") {
         const { data: current, error: currentError } = await service.from("matrix_exam_draft_questions").select("question,options,answer_index,source_excerpt,quality_flags,origin").eq("id", questionId).maybeSingle();
@@ -752,9 +758,12 @@ Deno.serve(async (req: Request) => {
         return json({ error: "نص السؤال أو الاختيارات أو الإجابة الصحيحة غير صالحة." }, 400);
       }
       const { data: current, error: currentError } = await service.from("matrix_exam_draft_questions")
-        .select("source_id,origin").eq("id", questionId).maybeSingle();
+        .select("source_id,origin,draft_id").eq("id", questionId).maybeSingle();
       if (currentError) throw currentError;
       if (!current) return json({ error: "السؤال غير موجود." }, 404);
+      const { data: currentDraft, error: currentDraftError } = await service.from("matrix_exam_drafts").select("status").eq("id", current.draft_id).maybeSingle();
+      if (currentDraftError) throw currentDraftError;
+      if (!currentDraft || currentDraft.status === "published") return json({ error: "لا يمكن تعديل سؤال في مسودة منشورة." }, 409);
       const sourceExcerpt = safeText(body?.source_excerpt, 4000);
       if (!sourceExcerpt) return json({ error: "أضف اقتباسًا حرفيًا من المصدر لإثبات مرجع السؤال." }, 400);
       const { data: sourceChunks, error: sourceChunksError } = await service.from("matrix_exam_source_chunks")
