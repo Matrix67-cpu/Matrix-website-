@@ -3006,7 +3006,7 @@ function renderExamQuestion(){
    if(examAllowWrongRetry&&examAttemptType==='full'&&Number(result.wrong_count)>0)
     html+='<div class="exam-controls"><button class="btn btn-red" onclick="startMatrixWrongRetry()">إعادة حل الأسئلة الخاطئة ('+Number(result.wrong_count)+')</button></div>';
   }
-  html+='<div class="exam-controls"><button class="btn btn-ghost" onclick="stopMatrixExamTimer();closeOverlay(\\'examOverlay\\')">إغلاق النتيجة</button></div>';
+  html+='<div class="exam-controls"><button class="btn btn-ghost" onclick="stopMatrixExamTimer();closeOverlay(&quot;examOverlay&quot;)">إغلاق النتيجة</button></div>';
   box.innerHTML=html;return;
  }
  const opts=question.options.map((o,i)=>'<label class="option '+(examAnswers[examIndex]===i?'selected':'')+'"><input type="radio" name="answer" value="'+i+'" '+(examAnswers[examIndex]===i?'checked':'')+' onchange="chooseAnswer('+i+')"><span>'+safeText(o)+'</span></label>').join('');
