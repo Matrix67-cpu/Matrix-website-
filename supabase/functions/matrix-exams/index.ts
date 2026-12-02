@@ -2,7 +2,6 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 const corsHeaders={"Access-Control-Allow-Origin":"*","Access-Control-Allow-Headers":"authorization, x-client-info, apikey, content-type","Access-Control-Allow-Methods":"POST, OPTIONS","Content-Type":"application/json","Cache-Control":"no-store, max-age=0","Vary":"Authorization"};
 function json(body:unknown,status=200){return new Response(JSON.stringify(body),{status,headers:corsHeaders});}
 function readKey(names:string[],mapName:string):string{for(const n of names){const v=Deno.env.get(n);if(v)return v;}const m=Deno.env.get(mapName);if(m){try{const p=JSON.parse(m);if(typeof p.default==="string")return p.default;}catch{/* optional */}}throw new Error("Missing Supabase server configuration.");}
-async function unused(){return null;}
 function sanitizeQuestion(q:Record<string,unknown>){return {question:typeof q.question==="string"?q.question:"",options:Array.isArray(q.options)?q.options:[],...(typeof q.type==="string"?{type:q.type}:{}),...(typeof q.questionType==="string"?{questionType:q.questionType}:{}),...(typeof q.chapter==="string"?{chapter:q.chapter}:{})};}
 Deno.serve(async(req:Request)=>{
  if(req.method==="OPTIONS")return new Response("ok",{headers:corsHeaders});if(req.method!=="POST")return json({error:"Method not allowed"},405);
@@ -142,6 +141,7 @@ Deno.serve(async(req:Request)=>{
   }
 
   if(action==="retry-wrong"){
+   if(exam.show_results_immediately===false)return json({error:"لا يمكن إعادة الأسئلة قبل إعلان النتيجة."},403);
    if(exam.allow_wrong_retry===false)return json({error:"إعادة الأسئلة الخاطئة غير مفعّلة لهذا الامتحان."},403);
    const sourceAttemptId=typeof body?.attempt_id==="string"?body.attempt_id:"";
    if(!/^[0-9a-f-]{36}$/i.test(sourceAttemptId))return json({error:"معرّف المحاولة السابقة غير صالح."},400);
@@ -233,9 +233,14 @@ Deno.serve(async(req:Request)=>{
   if(sessionError)throw sessionError;
   if(!session)return json({error:"انتهت جلسة الامتحان أو تم تسليمها بالفعل. افتح محاولة جديدة."},409);
   const now=Date.now();
+  let autoSubmitted=false;
   if(session.expires_at&&new Date(session.expires_at).getTime()<now){
-   await service.from("exam_attempt_sessions").update({status:"expired"}).eq("id",attemptId).eq("status","active");
-   return json({error:"انتهى الوقت المحدد للامتحان. لا يمكن قبول إجابات بعد انتهاء الوقت."},410);
+   const deadline=new Date(session.expires_at).getTime();
+   if(now>deadline+60000){
+    await service.from("exam_attempt_sessions").update({status:"expired"}).eq("id",attemptId).eq("status","active");
+    return json({error:"انتهى الوقت المحدد للامتحان. تم إغلاق الجلسة بعد مهلة التسليم التلقائي."},410);
+   }
+   autoSubmitted=true;
   }
   const questionIndices=Array.isArray(session.question_indices)?session.question_indices.map(Number):[];
   const answers=body?.answers;
@@ -291,7 +296,8 @@ Deno.serve(async(req:Request)=>{
    results_released:released,show_answers:revealAnswers,show_explanations:revealExplanations,
    allow_wrong_retry:exam.allow_wrong_retry!==false&&session.attempt_type==="full",
    wrong_count:released?questions.reduce((n:number,q:Record<string,any>,i:number)=>n+(answers[i]===q.answerIndex?0:1),0):null,
-   duration_seconds:durationSeconds
+   duration_seconds:durationSeconds,
+   auto_submitted:autoSubmitted
   });
  }catch(error){console.error("MATRIX exam API error:",error);return json({error:error instanceof Error?error.message:"حدث خطأ أثناء معالجة الامتحان."},500);}
 });
