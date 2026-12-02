@@ -185,7 +185,7 @@ const payload=await req.json().catch(()=>({}));const action=typeof payload.actio
   const attachmentName=String(attachmentPayload.name||"").replace(/[\r\n<>]/g," ").trim().slice(0,120);
   const rawDataUrl=typeof attachmentPayload.data_url==="string"?attachmentPayload.data_url:"";
   const attachmentMatch=rawDataUrl.match(/^data:([a-z0-9.+/-]+);base64,([A-Za-z0-9+/=]+)$/i);
-  const allowedAttachmentTypes=new Set(["application/pdf","image/jpeg","image/png","image/webp","audio/mpeg","audio/mp3","audio/wav","audio/ogg","audio/webm","audio/aac","audio/mp4","audio/x-m4a","application/msword","application/vnd.openxmlformats-officedocument.wordprocessingml.document","application/vnd.ms-powerpoint","application/vnd.openxmlformats-officedocument.presentationml.presentation"]);
+  const allowedAttachmentTypes=new Set(["application/pdf","image/jpeg","image/png","image/webp","audio/mpeg","audio/mp3","audio/wav","audio/ogg","audio/webm","audio/aac","audio/mp4","audio/x-m4a",]);
   let attachment:{mimeType:string;data:string}|null=null;
   if(rawDataUrl){
    if(!attachmentMatch||!allowedAttachmentTypes.has(attachmentMatch[1].toLowerCase()))return json({error:"نوع الملف غير مدعوم. استخدم PDF أو صورة أو تسجيلًا صوتيًا أو Word/PowerPoint."},415);
