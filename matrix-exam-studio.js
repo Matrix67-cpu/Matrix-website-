@@ -80,13 +80,17 @@ async function extract(file){
  if(ext==="pdf"){var pdfjs=await import("https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.10.38/pdf.min.mjs");pdfjs.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.10.38/pdf.worker.min.mjs";var pdf=await pdfjs.getDocument({data:await file.arrayBuffer()}).promise;var pages=[];for(var i=1;i<=pdf.numPages;i++){var pg=await pdf.getPage(i),tc=await pg.getTextContent(),line=tc.items.map(function(x){return x.str||"";}).join(" ");pages.push(line.trim()?line:"");}return {__matrixPdf:true,pdf:pdf,pages:pages};}
  throw new Error("الأنواع المدعومة: PDF وDOCX وPPTX وTXT وMD وRTF وHTML.");
 }
+async function resolveSourceText(sourceId,text){
+var pdfParts=[];for(var pageNo=1;pageNo<=text.pdf.numPages;pageNo++){var pageText=text.pages[pageNo-1]||"";if(pageText.trim()){pdfParts.push("صفحة "+pageNo+"\\n"+pageText);continue;}var pdfPage=await text.pdf.getPage(pageNo),baseViewport=pdfPage.getViewport({scale:1}),scale=Math.min(1.35,1100/baseViewport.width),viewport=pdfPage.getViewport({scale:scale}),canvas=document.createElement("canvas");canvas.width=Math.ceil(viewport.width);canvas.height=Math.ceil(viewport.height);await pdfPage.render({canvasContext:canvas.getContext("2d"),viewport:viewport}).promise;var imageData=canvas.toDataURL("image/jpeg",0.62);if(imageData.length>2000000)throw new Error("تعذر ضغط صورة صفحة "+pageNo+" إلى الحد الآمن. استخدم PDF بجودة أقل.");var ocr=await api("ocr-page",{source_id:source.id,page_number:pageNo,image_data_url:imageData});if(ocr.text&&ocr.text.trim())pdfParts.push("صفحة "+pageNo+"\\n"+ocr.text);canvas.width=0;canvas.height=0;progress(5+Math.round(pageNo/text.pdf.numPages*8),"استخراج النص من صفحات PDF: "+pageNo+" من "+text.pdf.numPages);}
+ return typeof text==="string"?text:"";
+}
 async function createSource(title,subject,type,text,file,url){
  if(typeof text==="string"&&!text.trim())throw new Error("لم يُستخرج نص دراسي من الملف. لم يتم إنشاء مسودة فارغة.");
  if(typeof text==="string"&&text.trim())chunksOf(text,45000);
  var made=await api("create-source",{title:title,subject:subject,source_type:type,source_url:url||"",original_file_name:file?file.name:"",mime_type:file?(file.type||"application/octet-stream"):"",byte_size:file?file.size:0});
  var source=made.source,draft=made.draft;
  if(file){var safe=file.name.replace(/[^a-zA-Z0-9._-]+/g,"_").slice(-100)||"source.bin",path=source.id+"/"+safe,up=await db.storage.from("matrix-exam-sources").upload(path,file,{upsert:false,contentType:file.type||"application/octet-stream"});if(up.error)throw new Error("تعذر حفظ الملف: "+up.error.message);await api("attach-file",{source_id:source.id,storage_path:path});}
- if(text&&text.__matrixPdf){var pdfParts=[];for(var pageNo=1;pageNo<=text.pdf.numPages;pageNo++){var pageText=text.pages[pageNo-1]||"";if(pageText.trim()){pdfParts.push("صفحة "+pageNo+"\\n"+pageText);continue;}var pdfPage=await text.pdf.getPage(pageNo),baseViewport=pdfPage.getViewport({scale:1}),scale=Math.min(1.35,1100/baseViewport.width),viewport=pdfPage.getViewport({scale:scale}),canvas=document.createElement("canvas");canvas.width=Math.ceil(viewport.width);canvas.height=Math.ceil(viewport.height);await pdfPage.render({canvasContext:canvas.getContext("2d"),viewport:viewport}).promise;var imageData=canvas.toDataURL("image/jpeg",0.62);if(imageData.length>2000000)throw new Error("تعذر ضغط صورة صفحة "+pageNo+" إلى الحد الآمن. استخدم PDF بجودة أقل.");var ocr=await api("ocr-page",{source_id:source.id,page_number:pageNo,image_data_url:imageData});if(ocr.text&&ocr.text.trim())pdfParts.push("صفحة "+pageNo+"\\n"+ocr.text);canvas.width=0;canvas.height=0;progress(5+Math.round(pageNo/text.pdf.numPages*8),"استخراج النص من صفحات PDF: "+pageNo+" من "+text.pdf.numPages);}text=pdfParts.join("\\n\\n");}
+ text=await resolveSourceText(source.id,text);
  var chunks=chunksOf(text,45000);
  for(var i=0;i<chunks.length;i+=20){var batch=chunks.slice(i,i+20).map(function(c,j){return {chunk_index:i+j,content:c,source_location:{part:i+j+1,source_type:type}};});await api("append-chunks",{source_id:source.id,chunks:batch});progress(10+Math.round(Math.min(i+20,chunks.length)/chunks.length*30),"حفظ أجزاء المصدر: "+Math.min(i+20,chunks.length)+" من "+chunks.length);}
  var done=false,processed=0;
@@ -132,6 +136,48 @@ async function importPublishedMaterial(id){
  }else{
   note("mxAiMainMsg","هذا السجل لا يحتوي على ملف أو وصف يمكن للذكاء الاصطناعي قراءته.","error");
  }
+}
+async function readSavedSource(id){
+ if(state.busy)return;
+ var source=state.sources.find(function(item){return item.id===id;});
+ if(!source||!source.storage_path){note("mxAiMainMsg","الملف الأصلي غير موجود في التخزين. أعد اختيار الملف من جهازك.","error");return;}
+ if(!confirm("إعادة قراءة الملف المحفوظ "+(source.original_file_name||source.title)+"؟ سيتم الاحتفاظ بالمصدر الحالي ولن يتم إنشاء نسخة مكررة."))return;
+ busy(true);progress(3,"جارٍ استرجاع الملف الأصلي المحفوظ...");
+ try{
+  var downloaded=await db.storage.from("matrix-exam-sources").download(source.storage_path);
+  if(downloaded.error)throw new Error("تعذر استرجاع الملف الأصلي: "+downloaded.error.message);
+  var filename=source.original_file_name||"matrix-source.pdf";
+  var file=new File([downloaded.data],filename,{type:source.mime_type||downloaded.data.type||"application/octet-stream"});
+  if(file.size>52428800)throw new Error("الملف أكبر من 50 ميجابايت.");
+  var extracted=await extract(file);
+  var text=await resolveSourceText(source.id,extracted);
+  var chunks=chunksOf(text,45000);
+  if(!chunks.length)throw new Error("لم يتم استخراج نص دراسي من الملف.");
+  for(var i=0;i<chunks.length;i+=20){
+   var batch=chunks.slice(i,i+20).map(function(content,j){return {chunk_index:i+j,content:content,source_location:{part:i+j+1,source_type:"file",original_file_name:filename}};});
+   await api("append-chunks",{source_id:source.id,chunks:batch});
+   progress(12+Math.round(Math.min(i+20,chunks.length)/chunks.length*25),"حفظ نص الملف الأصلي: "+Math.min(i+20,chunks.length)+" من "+chunks.length+" جزء");
+  }
+  await resumeSourceAfterUpload(source.id,chunks.length);
+ }catch(error){await refresh();note("mxAiMainMsg",error.message||"تعذر استرجاع الملف المحفوظ. لم يتم حذف الأصل.","error");}
+ finally{busy(false);}
+}
+async function resumeSourceAfterUpload(id,totalChunks){
+ var done=false,processed=0;
+ for(var j=0;j<Math.max(totalChunks*3+18,45);j++){
+  var result=await api("analyze-next",{source_id:id});
+  if(result.done){done=true;break;}
+  if(result.failed_chunks||result.error)throw new Error(result.message||result.error||"فشل تحليل جزء من الملف. أعد المحاولة لاحقًا.");
+  if(result.processed_chunks)processed=result.processed_chunks;
+  progress(40+Math.round(processed/Math.max(totalChunks,1)*55),"تحليل الملف المحفوظ: "+processed+" من "+totalChunks+" جزء");
+  if(result.busy||result.retry||result.recovered_chunks)await new Promise(function(resolve){setTimeout(resolve,900);});
+ }
+ await refresh();
+ if(!done)throw new Error("تم حفظ النص لكن لم يكتمل التحليل. استخدم زر استكمال التحليل من قائمة المصادر.");
+ var current=state.sources.find(function(item){return item.id===id;});
+ if(current&&current.draft&&current.draft.id)await openDraft(current.draft.id);
+ progress(100,"اكتمل تحليل الملف المحفوظ.");
+ note("mxAiMainMsg","تمت قراءة الملف الأصلي وإكمال تحليله دون إنشاء مسودة مكررة.","success");
 }
 async function resumeSource(id){
  if(state.busy)return;
@@ -233,7 +279,7 @@ async function refresh(){
    if(!source||source.processing_status==="ready"||source.processing_status==="needs_review")return;
    var actions=row.querySelector(".mx-ai-actions");if(!actions)return;
    var button=document.createElement("button");button.type="button";button.className="mx-ai-btn";button.textContent="استكمال التحليل";
-   button.addEventListener("click",function(){resumeSource(source.id);});actions.insertBefore(button,actions.firstChild);
+   button.textContent=Number(source.chunk_count||0)===0&&source.storage_path?"إعادة قراءة الملف المحفوظ":"استكمال التحليل";button.addEventListener("click",function(){if(Number(source.chunk_count||0)===0&&source.storage_path)readSavedSource(source.id);else resumeSource(source.id);});actions.insertBefore(button,actions.firstChild);
   });
   renderPublishedMaterials();
   renderPostDraftList();
@@ -310,6 +356,6 @@ async function edit(id){var q=state.questions.find(function(x){return x.id===id;
 async function remove(id){if(!confirm("حذف السؤال؟"))return;try{busy(true);await api("delete-question",{question_id:id});await openDraft(state.draft.id);}catch(e){note("mxAiMainMsg",e.message,"error");}finally{busy(false);}}
 async function publish(){if(!state.draft||!confirm("نشر الامتحان للطلاب بعد التحقق من اعتماد كل الأسئلة؟"))return;try{busy(true);var duration=$("mxAiDuration").value,attempts=$("mxAiAttempts").value,r=await api("publish-draft",{draft_id:state.draft.id,settings:{duration_minutes:duration?Number(duration):null,max_attempts:attempts?Number(attempts):null,exam_mode:$("mxAiOfficial").checked?"official":"practice",show_results_immediately:$("mxAiShowResults").checked,show_answers:$("mxAiShowAnswers").checked,show_explanations:$("mxAiShowExplanations").checked,allow_wrong_retry:$("mxAiRetry").checked}});note("mxAiPublishMsg","تم نشر "+r.count+" امتحان/امتحانات بنجاح.","success");await refresh();if(typeof loadPublicContent==="function")await loadPublicContent();}catch(e){note("mxAiPublishMsg",e.message,"error");}finally{busy(false);}}
 function closeDraft(){state.draft=null;state.questions=[];$("mxAiDraftPanel").hidden=true;}
-window.matrixAiImportPublishedMaterial=importPublishedMaterial;window.matrixAiRefreshPublished=refresh;window.matrixAiResumeSource=resumeSource;window.matrixAiGenerateAllChapters=generateAllChapters;window.matrixAiApproveValidQuestions=approveValidQuestions;window.matrixAiTestConnection=testAIConnection;window.matrixAiOwnerSend=ownerSend;window.matrixAiOwnerReset=ownerReset;window.matrixAiComposePost=composePost;window.matrixAiLoadPost=loadPost;window.matrixAiPublishPost=publishPost;window.matrixAiRejectPost=rejectPost;window.matrixAiClosePost=closePost;window.matrixAiStartText=function(){start("text");};window.matrixAiStartFile=function(){start("file");};window.matrixAiStartUrl=function(){start("url");};window.matrixAiRefresh=refresh;window.matrixAiOpenDraft=openDraft;window.matrixAiGenerate=generate;window.matrixAiReview=review;window.matrixAiEdit=edit;window.matrixAiDelete=remove;window.matrixAiPublish=publish;window.matrixAiCloseDraft=closeDraft;
+window.matrixAiImportPublishedMaterial=importPublishedMaterial;window.matrixAiRefreshPublished=refresh;window.matrixAiReadSavedSource=readSavedSource;window.matrixAiResumeSource=resumeSource;window.matrixAiGenerateAllChapters=generateAllChapters;window.matrixAiApproveValidQuestions=approveValidQuestions;window.matrixAiTestConnection=testAIConnection;window.matrixAiOwnerSend=ownerSend;window.matrixAiOwnerReset=ownerReset;window.matrixAiComposePost=composePost;window.matrixAiLoadPost=loadPost;window.matrixAiPublishPost=publishPost;window.matrixAiRejectPost=rejectPost;window.matrixAiClosePost=closePost;window.matrixAiStartText=function(){start("text");};window.matrixAiStartFile=function(){start("file");};window.matrixAiStartUrl=function(){start("url");};window.matrixAiRefresh=refresh;window.matrixAiOpenDraft=openDraft;window.matrixAiGenerate=generate;window.matrixAiReview=review;window.matrixAiEdit=edit;window.matrixAiDelete=remove;window.matrixAiPublish=publish;window.matrixAiCloseDraft=closeDraft;
 var boot=function(){install();if(document.body&&!window.__matrixAiStudioObserver){window.__matrixAiStudioObserver=new MutationObserver(function(){if($("adminOverlay")&&document.querySelector("#adminOverlay .admin-tabs")&&!$("matrixAiStudioTab"))install();});window.__matrixAiStudioObserver.observe(document.body,{childList:true,subtree:true});}};if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",boot,{once:true});else boot();
 })();
