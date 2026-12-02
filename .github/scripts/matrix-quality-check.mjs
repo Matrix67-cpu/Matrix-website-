@@ -222,7 +222,7 @@ requireText(
 const visitorReadGrantMigration = files["supabase/migrations/20261202015617_matrix_grant_service_role_visitor_read.sql"];
 requireText(
   visitorReadGrantMigration.includes("grant select on table public.matrix_site_visitors to service_role") &&
-  !/grant\\s+select[\\s\\S]*?to\\s+(?:public|anon|authenticated)/i.test(visitorReadGrantMigration),
+  ![" to public;", " to anon;", " to authenticated;"].some((grant) => visitorReadGrantMigration.toLowerCase().includes(grant)),
   "Visitor aggregates must be readable only by trusted server-side service_role functions",
 );
 
