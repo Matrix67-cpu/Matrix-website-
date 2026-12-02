@@ -357,6 +357,19 @@ requireText(
   "App navigation must prefer the live network and refresh its offline page cache after successful responses",
 );
 
+
+const examFunction = files["supabase/functions/matrix-exams/index.ts"];
+requireText(
+  examFunction.includes('if(action==="admin-stats")') &&
+  examFunction.includes('verifiedRole!=="admin"') &&
+  examFunction.includes('.limit(5000)') &&
+  files["index.html"].includes('id="admin-examstats"') &&
+  files["index.html"].includes("loadAdminExamStats()") &&
+  files["index.html"].includes("showAdminView('examstats',this)") === false &&
+  files["index.html"].includes('showAdminView(&quot;examstats&quot;,this)'),
+  "Exam analytics must be exposed only to verified admins and bounded to a safe recent-attempt window",
+);
+
 if (errors.length) {
   console.error(`MATRIX pre-deploy checks failed (${errors.length} issue(s), ${checks} checks):`);
   for (const error of errors) console.error(` - ${error}`);
