@@ -509,7 +509,7 @@ Deno.serve(async (req: Request) => {
     if (action === "list-sources") {
       const [{ data, error }, { data: drafts, error: draftsError }] = await Promise.all([
         service.from("matrix_exam_sources")
-          .select("id,title,subject,source_type,content_kind,processing_status,chunk_count,processed_chunk_count,report,created_at,updated_at")
+          .select("id,title,subject,source_type,source_url,original_file_name,content_kind,processing_status,chunk_count,processed_chunk_count,report,created_at,updated_at")
           .order("created_at", { ascending: false }).limit(100),
         service.from("matrix_exam_drafts").select("id,source_id,status,chapters").order("created_at", { ascending: false }).limit(100),
       ]);
