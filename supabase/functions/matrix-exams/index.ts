@@ -221,7 +221,7 @@ Deno.serve(async(req:Request)=>{
    }
    const {error:saveFeedbackError}=await service.from("exam_attempts").update({ai_feedback:feedback}).eq("id",attemptId).eq("user_id",user!.id);
    if(saveFeedbackError)throw saveFeedbackError;
-   return json({feedback,cached:false,ai_used:Boolean(apiKey&&wrong.length&&feedback.explanations?.some((x:any)=>x.simple_explanation&&x.simple_explanation!==wrong.find((w:any)=>w.originalIndex===x.question_index)?.sourceExplanation)});
+   return json({feedback,cached:false,ai_available:Boolean(apiKey)});
   }
 
   if(action!=="submit")return json({error:"طلب غير معروف."},400);
