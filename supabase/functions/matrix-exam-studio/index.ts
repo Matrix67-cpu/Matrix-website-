@@ -67,7 +67,7 @@ function geminiResponseText(payload: Record<string, unknown>): string {
 async function requestGeminiWithFallback(apiKey: string, requestBody: Record<string, unknown>, primaryModel: string): Promise<{ payload: Record<string, any> | null; model: string | null; status: number; failure: string }> {
   const configuredFallbacks = (Deno.env.get("MATRIX_GEMINI_FALLBACK_MODELS") || "gemini-3.5-flash-lite,gemini-3.6-flash")
     .split(",").map((value) => value.trim()).filter(Boolean);
-  const models = [...new Set([primaryModel, ...configuredFallbacks])].slice(0, 3);
+  const models = [...new Set([primaryModel, "gemini-3.5-flash-lite", ...configuredFallbacks, "gemini-3.6-flash"])].slice(0, 3);
   let lastStatus = 0;
   let lastFailure = "network";
   for (const model of models) {
