@@ -481,7 +481,7 @@
         <details class="matrix-exam-studio-manual"><summary>إضافة سؤال يدوي إلى هذا الفصل</summary>
           <label class="field-label">نص السؤال</label><textarea class="area" rows="2" data-manual-field="question"></textarea>
           <div class="form-grid">
-            <div><label class="field-label">نوع السؤال</label><select class="field" data-manual-field="type"><option value="multiple_choice">اختيار من متعدد</option><option value="true_false">صح أو خطأ</option><option value="other">نوع آخر</option></select></div>
+            <div><label class="field-label">نوع السؤال</label><select class="field" data-manual-field="type"><option value="true_false">صح أو خطأ</option><option value="multiple_choice">اختيار من متعدد</option><option value="other">نوع آخر</option></select></div>
             <div><label class="field-label">رقم الإجابة الصحيحة (يبدأ من 0)</label><input class="field" type="number" min="0" value="0" data-manual-field="answer"></div>
           </div>
           <label class="field-label">الاختيارات — كل اختيار في سطر (للصح والخطأ: صح ثم غلط)</label><textarea class="area" rows="4" data-manual-field="options">صح
@@ -554,19 +554,7 @@
   }
 
 
-    const id = escapeHtml(question.id);
-    const options = Array.isArray(question.options) ? question.options.join("\n") : "";
-    const flags = Array.isArray(question.quality_flags) ? question.quality_flags.join("، ") : "";
-    const status = question.review_status === "approved" ? "معتمد" : question.review_status === "rejected" ? "مستبعد" : "بانتظار المراجعة";
-    const origin = question.origin === "original" ? "سؤال أصلي مستخرج" : question.origin === "generated" ? "سؤال مولد من المصدر" : "سؤال يدوي";
-    return `<article class="matrix-exam-studio-question" data-question-id="${id}">
-      <div class="matrix-exam-studio-question-meta"><span>${escapeHtml(origin)}</span><span>${escapeHtml(status)}</span>${flags ? `<strong>تنبيه: ${escapeHtml(flags)}</strong>` : ""}</div>
-      <label class="field-label">نص السؤال</label><textarea class="area" data-field="question" rows="2">${escapeHtml(question.question)}</textarea>
-      <div class="form-grid"><div><label class="field-label">الاختيارات — كل اختيار في سطر</label><textarea class="area" data-field="options" rows="4">${escapeHtml(options)}</textarea></div><div><label class="field-label">رقم الإجابة الصحيحة (يبدأ من 0)</label><input class="field" data-field="answer" type="number" min="0" value="${question.answer_index ?? ""}"><label class="field-label">شرح الإجابة</label><textarea class="area" data-field="explanation" rows="2">${escapeHtml(question.explanation || "")}</textarea><label class="field-label">الهدف التعليمي</label><input class="field" data-field="learning_objective" value="${escapeHtml(question.learning_objective || "")}"><label class="field-label">المستوى المعرفي</label><select class="field" data-field="cognitive_level"><option value="unknown" ${question.cognitive_level==="unknown"?"selected":""}>غير محدد</option><option value="remembering" ${question.cognitive_level==="remembering"?"selected":""}>التذكر</option><option value="understanding" ${question.cognitive_level==="understanding"?"selected":""}>الفهم</option><option value="discrimination" ${question.cognitive_level==="discrimination"?"selected":""}>التمييز</option><option value="application" ${question.cognitive_level==="application"?"selected":""}>التطبيق</option><option value="analysis" ${question.cognitive_level==="analysis"?"selected":""}>التحليل</option></select></div></div>
-      <label class="field-label">اقتباس حرفي يثبت مصدر السؤال</label><textarea class="area" data-field="source_excerpt" rows="3">${escapeHtml(question.source_excerpt || "")}</textarea>
-      <div class="matrix-exam-studio-actions"><button class="btn btn-ghost btn-small" type="button" data-question-action="save">حفظ التعديل</button><button class="btn btn-ghost btn-small" type="button" data-question-action="approve">اعتماد السؤال</button><button class="btn btn-ghost btn-small" type="button" data-question-action="reject">استبعاد</button></div>
-    </article>`;
-  }
+
 
   async function saveQuestion(id, card) {
     try {
