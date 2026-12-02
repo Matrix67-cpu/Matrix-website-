@@ -57,6 +57,10 @@ Deno.serve(async(req:Request)=>{
    if(!indices.length||indices.length>questions.length||indices.some((x:number)=>!Number.isInteger(x)||x<0||x>=questions.length)||new Set(indices).size!==indices.length||!Array.isArray(answers)||answers.length!==indices.length)return json({error:"بيانات حفظ التقدم غير صالحة."},400);
    for(let i=0;i<indices.length;i++){const opts=questions[indices[i]].options,a=answers[i];if(!Array.isArray(opts)||(a!==null&&(!Number.isInteger(a)||a<0||a>=opts.length)))return json({error:"إجابة غير صالحة أثناء حفظ التقدم."},400);}
    const full=indices.length===questions.length&&indices.every((x:number,i:number)=>x===i),attemptType=full?"full":"wrong_questions";
+   const {data:existingProgress,error:existingProgressError}=await service.from("matrix_exam_progress").select("started_at").eq("user_id",user.id).eq("exam_id",exam.id).eq("attempt_type",attemptType).maybeSingle();
+   if(existingProgressError)throw existingProgressError;
+   const timeLimit=Number(exam.duration_minutes||0)*60;
+   if(timeLimit>0&&existingProgress?.started_at&&Date.now()-new Date(existingProgress.started_at).getTime()>timeLimit*1000)return json({error:"انتهى وقت الامتحان؛ تم إيقاف حفظ الإجابات الجديدة."},409);
    const currentIndex=Number.isInteger(body?.current_index)?Math.max(0,Math.min(indices.length-1,Number(body.current_index))):0;
    const {error}=await service.from("matrix_exam_progress").upsert({user_id:user.id,exam_id:exam.id,attempt_type:attemptType,question_indices:indices,answers,current_index:currentIndex,updated_at:new Date().toISOString()},{onConflict:"user_id,exam_id,attempt_type"});
    if(error)throw error;return json({saved:true,updated_at:new Date().toISOString()});
@@ -87,6 +91,7 @@ Deno.serve(async(req:Request)=>{
     }
     const {data:progressTime,error:progressTimeError}=await service.from("matrix_exam_progress").select("started_at,answers,question_indices").eq("user_id",user.id).eq("exam_id",exam.id).eq("attempt_type",attemptType).maybeSingle();
     if(progressTimeError)throw progressTimeError;
+    if(Number(exam.duration_minutes||0)>0&&!progressTime?.started_at)return json({error:"تعذر التحقق من وقت الامتحان المحفوظ."},409);
     if(progressTime?.started_at){
       const elapsed=Math.max(0,Math.round((Date.now()-new Date(progressTime.started_at).getTime())/1000));
       durationSeconds=Math.min(86400,elapsed);
