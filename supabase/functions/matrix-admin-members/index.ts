@@ -62,7 +62,7 @@ Deno.serve(async (req: Request) => {
       const profileRows: Array<Record<string, unknown>> = [];
       for (let page = 0; page < 1000; page++) {
         const { data, error } = await admin.from("profiles")
-          .select("id,role,last_seen_at,is_banned,banned_at,ban_reason,force_logout_at")
+          .select("id,role,last_seen_at,is_banned,banned_at,ban_reason,ban_expires_at,force_logout_at")
           .order("created_at", { ascending: true })
           .range(page * 1000, page * 1000 + 999);
         if (error) throw error;
@@ -88,9 +88,10 @@ Deno.serve(async (req: Request) => {
             created_at: account.created_at ?? null,
             role: p.role,
             last_seen_at: p.last_seen_at,
-            is_banned: p.is_banned === true,
+            is_banned: p.is_banned === true && (!p.ban_expires_at || new Date(String(p.ban_expires_at)).getTime() > Date.now()),
             banned_at: p.banned_at,
-            ban_reason: p.ban_reason,
+            ban_expires_at: p.ban_expires_at,
+            ban_reason: p.ban_expires_at && new Date(String(p.ban_expires_at)).getTime() <= Date.now() ? null : p.ban_reason,
           });
         }
         if (users.length < 1000) break;
@@ -138,18 +139,26 @@ Deno.serve(async (req: Request) => {
     if (target.role === "admin" && !isOwner) {
       return json({ error: "Only the primary owner can manage another administrator." }, 403);
     }
-    if (action === "ban") {
-      const reason = String(body?.reason || "حظر بواسطة إدارة MATRIX").trim().slice(0, 500);
-      const now = new Date().toISOString();
+    if (action === "ban" || action === "temporary-ban") {
+      const reason = String(body?.reason || (action === "temporary-ban" ? "إيقاف مؤقت بواسطة إدارة MATRIX" : "حظر بواسطة إدارة MATRIX")).trim().slice(0, 500);
+      const now = new Date();
+      const rawDuration = Number(body?.duration_minutes);
+      if (action === "temporary-ban" && (!Number.isInteger(rawDuration) || rawDuration < 1 || rawDuration > 43200)) {
+        return json({ error: "مدة الإيقاف المؤقت يجب أن تكون من دقيقة واحدة إلى 30 يومًا." }, 400);
+      }
+      const expiresAt = action === "temporary-ban" ? new Date(now.getTime() + rawDuration * 60000).toISOString() : null;
+      const nowIso = now.toISOString();
       const { error } = await admin.from("profiles").update({
-        is_banned: true, banned_at: now, ban_reason: reason, banned_by: requester.id, force_logout_at: now,
+        is_banned: true, banned_at: nowIso, ban_expires_at: expiresAt,
+        ban_reason: reason, banned_by: requester.id, force_logout_at: nowIso,
       }).eq("id", targetId);
       if (error) throw error;
-      return json({ success: true, is_banned: true });
+      return json({ success: true, is_banned: true, ban_expires_at: expiresAt });
     }
     if (action === "unban") {
       const { error } = await admin.from("profiles").update({
-        is_banned: false, banned_at: null, ban_reason: null, banned_by: null, force_logout_at: new Date().toISOString(),
+        is_banned: false, banned_at: null, ban_expires_at: null, ban_reason: null,
+        banned_by: null, force_logout_at: new Date().toISOString(),
       }).eq("id", targetId);
       if (error) throw error;
       return json({ success: true, is_banned: false });
