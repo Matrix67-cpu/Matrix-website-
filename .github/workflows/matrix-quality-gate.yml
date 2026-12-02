@@ -28,3 +28,5 @@ jobs:
           deno-version: v2.x
       - name: Type-check the secure exam Edge Function
         run: deno check supabase/functions/matrix-exams/index.ts
+
+# Exam schema and answer-key hardening are validated as separate rollout stages.
