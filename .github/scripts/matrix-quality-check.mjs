@@ -42,6 +42,7 @@ const required = [
   "supabase/functions/matrix-exam-studio/index.ts",
   "supabase/migrations/20261202140000_matrix_exam_sessions_ai_feedback_and_content_drafts.sql",
   "supabase/migrations/20261202143000_matrix_temporary_member_bans.sql",
+  "supabase/migrations/20261202150000_matrix_targeted_chat_moderation_only.sql",
   "config.js",
   "sw.js",
   "manifest.webmanifest",
@@ -599,6 +600,11 @@ requireText(
   assistantFunction.includes("registerAbusiveViolation") &&
   assistantFunction.includes("السياسة والدين والنقاشات العامة"),
   "AI moderation must focus on targeted abuse and threats, not punish ordinary political or religious discussion",
+);
+requireText(
+  files["supabase/migrations/20261202150000_matrix_targeted_chat_moderation_only.sql"].includes("drop trigger if exists matrix_chat_violation_guard") &&
+  files["supabase/migrations/20261202150000_matrix_targeted_chat_moderation_only.sql"].includes("Off-topic discussions, including politics and religion, never create a ban"),
+  "Automated restrictions must not be triggered by off-topic, political or religious discussion",
 );
 
 if (errors.length) {
