@@ -370,7 +370,7 @@ Deno.serve(async (req: Request) => {
       const sourceId = safeText(body?.source_id, 64);
       const pageNumber = Number(body?.page_number);
       const imageDataUrl = typeof body?.image_data_url === "string" ? body.image_data_url : "";
-      if (!sourceId || !Number.isInteger(pageNumber) || pageNumber < 1 || imageDataUrl.length > 4500000 ||
+      if (!sourceId || !Number.isInteger(pageNumber) || pageNumber < 1 || imageDataUrl.length > 2000000 ||
           !/^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(imageDataUrl)) {
         return json({ error: "صورة الصفحة غير صالحة أو تتجاوز الحد المسموح." }, 400);
       }
@@ -510,7 +510,7 @@ Deno.serve(async (req: Request) => {
       const { count: questionCount, error: questionCountError } = await service.from("matrix_exam_draft_questions")
         .select("id", { count: "exact", head: true }).eq("draft_id", draft.id);
       if (questionCountError) throw questionCountError;
-      const report = { total_chunks: source.chunk_count, processed_chunks: processed || 0, original_questions_found: questionCount || 0, detected_chapters: chapters.length };
+      const report = { ...asObject(source.report), total_chunks: source.chunk_count, processed_chunks: processed || 0, original_questions_found: questionCount || 0, detected_chapters: chapters.length };
       const finished = (processed || 0) >= (source.chunk_count || 0);
       await service.from("matrix_exam_sources").update({
         content_kind: nextKind, detected_language: nextLanguage, processed_chunk_count: processed || 0,
@@ -640,6 +640,10 @@ Deno.serve(async (req: Request) => {
       const { data: draft, error: draftError } = await service.from("matrix_exam_drafts").select("*").eq("id", draftId).maybeSingle();
       if (draftError) throw draftError;
       if (!draft) return json({ error: "المسودة غير موجودة." }, 404);
+      const { data: sourceMeta, error: sourceMetaError } = await service.from("matrix_exam_sources").select("report").eq("id", draft.source_id).maybeSingle();
+      if (sourceMetaError) throw sourceMetaError;
+      const unreadablePages = Array.isArray(sourceMeta?.report?.unreadable_pages) ? sourceMeta.report.unreadable_pages : [];
+      if (unreadablePages.length) return json({ error: "لا يمكن نشر المصدر؛ توجد صفحات غير مقروءة: " + unreadablePages.join("، ") + ". أعد استخراجها أو راجع المصدر قبل النشر.", unreadable_pages: unreadablePages }, 409);
       const { data: questions, error: questionsError } = await service.from("matrix_exam_draft_questions").select("*").eq("draft_id", draftId).order("chapter_key").order("sort_order");
       if (questionsError) throw questionsError;
       if (!questions?.length) return json({ error: "لا توجد أسئلة في المسودة." }, 409);
