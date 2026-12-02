@@ -343,8 +343,10 @@ Deno.serve(async (req: Request) => {
         .select("analysis").eq("source_id", sourceId).eq("status", "processed")
         .lt("chunk_index", chunk.chunk_index).order("chunk_index", { ascending: false }).limit(1).maybeSingle();
       if (previousError) throw previousError;
-      const previousChapterContext = (Array.isArray(previousChunk?.analysis?.sections) ? previousChunk.analysis.sections : [])
-        .map((x) => ({ key: x.chapter_key, title: x.chapter_title })).slice(-8);
+      const previousSections: Array<Record<string, unknown>> = Array.isArray(previousChunk?.analysis?.sections)
+        ? previousChunk.analysis.sections.map(asObject) : [];
+      const previousChapterContext = previousSections
+        .map((x: Record<string, unknown>) => ({ key: x.chapter_key, title: x.chapter_title })).slice(-8);
       let analysis;
       try {
         analysis = await askModel(
