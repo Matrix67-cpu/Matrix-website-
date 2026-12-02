@@ -605,6 +605,127 @@ Deno.serve(async (req: Request) => {
       return json({ generated: rows.length, true_false: trueFalseActual, multiple_choice: mcqActual, requested: trueFalseCount + multipleChoiceCount, shortfall: Math.max(0, trueFalseCount + multipleChoiceCount - rows.length), duplicates_skipped: duplicatesSkipped, draft_id: draftId });
     }
 
+
+    if (action === "create-question") {
+      const draftId = safeText(body?.draft_id, 64);
+      const chapterKey = safeText(body?.chapter_key, 120);
+      const question = safeText(body?.question, 12000);
+      const options = Array.isArray(body?.options) ? body.options.map((x: unknown) => safeText(x, 2000)).filter(Boolean) : [];
+      const answerIndex = Number(body?.answer_index);
+      const questionType = ["true_false", "multiple_choice", "other"].includes(safeText(body?.question_type, 30)) ? safeText(body?.question_type, 30) : "multiple_choice";
+      const sourceExcerpt = safeText(body?.source_excerpt, 4000);
+      if (!draftId || !chapterKey || !question || options.length < 2 || options.length > 8 || !Number.isInteger(answerIndex) || answerIndex < 0 || answerIndex >= options.length || !sourceExcerpt) {
+        return json({ error: "أكمل نص السؤال والاختيارات والإجابة الصحيحة والاقتباس المرجعي." }, 400);
+      }
+      if (questionType === "true_false" && (options.length !== 2 || options[0] !== "صح" || options[1] !== "غلط")) {
+        return json({ error: "سؤال الصح والخطأ يجب أن يحتوي على اختيارَي صح ثم غلط." }, 400);
+      }
+      if (questionType === "multiple_choice" && options.length < 3) return json({ error: "سؤال الاختيار من متعدد يحتاج إلى 3 اختيارات على الأقل." }, 400);
+      const { data: draft, error: draftError } = await service.from("matrix_exam_drafts").select("id,source_id,status,chapters").eq("id", draftId).maybeSingle();
+      if (draftError) throw draftError;
+      if (!draft || draft.status === "published") return json({ error: "المسودة غير موجودة أو منشورة بالفعل." }, 409);
+      const chapter = (Array.isArray(draft.chapters) ? draft.chapters.map(asObject) : []).find((x: Record<string, unknown>) => x.key === chapterKey);
+      if (!chapter) return json({ error: "الفصل المحدد غير موجود في المسودة." }, 404);
+      const { data: chunks, error: chunksError } = await service.from("matrix_exam_source_chunks").select("source_location,content").eq("source_id", draft.source_id);
+      if (chunksError) throw chunksError;
+      const sourceChunk = (chunks || []).find((x: Record<string, unknown>) => typeof x.content === "string" && (x.content as string).includes(sourceExcerpt));
+      if (!sourceChunk) return json({ error: "الاقتباس المرجعي غير موجود حرفيًا في المصدر." }, 409);
+      const { data: lastQuestion, error: lastError } = await service.from("matrix_exam_draft_questions").select("sort_order").eq("draft_id", draftId).eq("chapter_key", chapterKey).order("sort_order", { ascending: false }).limit(1).maybeSingle();
+      if (lastError) throw lastError;
+      const { data: created, error: insertError } = await service.from("matrix_exam_draft_questions").insert({
+        draft_id: draftId, source_id: draft.source_id, chapter_key: chapterKey,
+        chapter_title: safeText(chapter.title, 240) || chapterKey, sort_order: Number(lastQuestion?.sort_order || 0) + 1,
+        question, options, answer_index: answerIndex, explanation: safeText(body?.explanation, 4000),
+        question_type: questionType, learning_objective: safeText(body?.learning_objective, 500),
+        cognitive_level: ["remembering", "understanding", "discrimination", "application", "analysis", "unknown"].includes(safeText(body?.cognitive_level, 40)) ? safeText(body?.cognitive_level, 40) : "unknown",
+        origin: "manual", source_location: asObject(sourceChunk.source_location), source_excerpt: sourceExcerpt,
+        review_status: "needs_review", quality_flags: [],
+      }).select("id").single();
+      if (insertError) throw insertError;
+      await service.from("matrix_exam_drafts").update({ status: "needs_review", updated_at: new Date().toISOString() }).eq("id", draftId);
+      return json({ created: true, question_id: created.id });
+    }
+
+    if (action === "delete-question") {
+      const questionId = safeText(body?.question_id, 64);
+      if (!questionId) return json({ error: "معرّف السؤال مطلوب." }, 400);
+      const { data: question, error: questionError } = await service.from("matrix_exam_draft_questions").select("draft_id").eq("id", questionId).maybeSingle();
+      if (questionError) throw questionError;
+      if (!question) return json({ error: "السؤال غير موجود." }, 404);
+      const { data: draft, error: draftError } = await service.from("matrix_exam_drafts").select("status").eq("id", question.draft_id).maybeSingle();
+      if (draftError) throw draftError;
+      if (!draft || draft.status === "published") return json({ error: "لا يمكن تعديل مسودة منشورة." }, 409);
+      const { error } = await service.from("matrix_exam_draft_questions").delete().eq("id", questionId);
+      if (error) throw error;
+      return json({ deleted: true });
+    }
+
+    if (action === "reorder-questions") {
+      const draftId = safeText(body?.draft_id, 64), chapterKey = safeText(body?.chapter_key, 120);
+      const ids = Array.isArray(body?.question_ids) ? body.question_ids.map((x: unknown) => safeText(x, 64)) : [];
+      if (!draftId || !chapterKey || !ids.length || ids.length > 500 || ids.some((x: string) => !x) || new Set(ids).size !== ids.length) return json({ error: "قائمة ترتيب الأسئلة غير صالحة." }, 400);
+      const { data: draft, error: draftError } = await service.from("matrix_exam_drafts").select("status").eq("id", draftId).maybeSingle();
+      if (draftError) throw draftError;
+      if (!draft || draft.status === "published") return json({ error: "لا يمكن تعديل مسودة منشورة." }, 409);
+      const { data: current, error: currentError } = await service.from("matrix_exam_draft_questions").select("id").eq("draft_id", draftId).eq("chapter_key", chapterKey);
+      if (currentError) throw currentError;
+      const currentIds = (current || []).map((x: Record<string, unknown>) => String(x.id));
+      if (currentIds.length !== ids.length || ids.some((id: string) => !currentIds.includes(id))) return json({ error: "يجب إرسال كل أسئلة الفصل مرة واحدة دون حذف أو تكرار." }, 409);
+      for (let i = 0; i < ids.length; i++) {
+        const { error } = await service.from("matrix_exam_draft_questions").update({ sort_order: i + 1, updated_at: new Date().toISOString() }).eq("id", ids[i]).eq("draft_id", draftId).eq("chapter_key", chapterKey);
+        if (error) throw error;
+      }
+      return json({ reordered: true, count: ids.length });
+    }
+
+    if (action === "rename-chapter") {
+      const draftId = safeText(body?.draft_id, 64), chapterKey = safeText(body?.chapter_key, 120), title = safeText(body?.title, 240);
+      if (!draftId || !chapterKey || !title) return json({ error: "اسم الفصل الجديد مطلوب." }, 400);
+      const { data: draft, error: draftError } = await service.from("matrix_exam_drafts").select("status,chapters").eq("id", draftId).maybeSingle();
+      if (draftError) throw draftError;
+      if (!draft || draft.status === "published") return json({ error: "لا يمكن تعديل مسودة منشورة." }, 409);
+      const chapters = Array.isArray(draft.chapters) ? draft.chapters.map(asObject) : [];
+      if (!chapters.some((x: Record<string, unknown>) => x.key === chapterKey)) return json({ error: "الفصل غير موجود." }, 404);
+      const next = chapters.map((x: Record<string, unknown>) => x.key === chapterKey ? { ...x, title } : x);
+      const { error: updateError } = await service.from("matrix_exam_drafts").update({ chapters: next, updated_at: new Date().toISOString() }).eq("id", draftId);
+      if (updateError) throw updateError;
+      const { error: questionsError } = await service.from("matrix_exam_draft_questions").update({ chapter_title: title, updated_at: new Date().toISOString() }).eq("draft_id", draftId).eq("chapter_key", chapterKey);
+      if (questionsError) throw questionsError;
+      return json({ renamed: true });
+    }
+
+    if (action === "reorder-chapters") {
+      const draftId = safeText(body?.draft_id, 64);
+      const keys = Array.isArray(body?.chapter_keys) ? body.chapter_keys.map((x: unknown) => safeText(x, 120)) : [];
+      if (!draftId || !keys.length || keys.length > 100 || keys.some((x: string) => !x) || new Set(keys).size !== keys.length) return json({ error: "ترتيب الفصول غير صالح." }, 400);
+      const { data: draft, error: draftError } = await service.from("matrix_exam_drafts").select("status,chapters").eq("id", draftId).maybeSingle();
+      if (draftError) throw draftError;
+      if (!draft || draft.status === "published") return json({ error: "لا يمكن تعديل مسودة منشورة." }, 409);
+      const chapters = Array.isArray(draft.chapters) ? draft.chapters.map(asObject) : [];
+      if (chapters.length !== keys.length || keys.some((key: string) => !chapters.some((x: Record<string, unknown>) => x.key === key))) return json({ error: "يجب إرسال كل فصول المسودة مرة واحدة." }, 409);
+      const byKey = new Map(chapters.map((x: Record<string, unknown>) => [String(x.key), x]));
+      const { error } = await service.from("matrix_exam_drafts").update({ chapters: keys.map((key: string) => byKey.get(key)), updated_at: new Date().toISOString() }).eq("id", draftId);
+      if (error) throw error;
+      return json({ reordered: true, count: keys.length });
+    }
+
+    if (action === "delete-chapter") {
+      const draftId = safeText(body?.draft_id, 64), chapterKey = safeText(body?.chapter_key, 120);
+      if (!draftId || !chapterKey) return json({ error: "الفصل المحدد غير صالح." }, 400);
+      const { data: draft, error: draftError } = await service.from("matrix_exam_drafts").select("status,chapters").eq("id", draftId).maybeSingle();
+      if (draftError) throw draftError;
+      if (!draft || draft.status === "published") return json({ error: "لا يمكن تعديل مسودة منشورة." }, 409);
+      const { count, error: countError } = await service.from("matrix_exam_draft_questions").select("id", { count: "exact", head: true }).eq("draft_id", draftId).eq("chapter_key", chapterKey);
+      if (countError) throw countError;
+      if ((count || 0) > 0) return json({ error: "احذف أسئلة الفصل أو انقلها أولًا، ثم احذف الفصل." }, 409);
+      const chapters = Array.isArray(draft.chapters) ? draft.chapters.map(asObject) : [];
+      const next = chapters.filter((x: Record<string, unknown>) => x.key !== chapterKey);
+      if (next.length === chapters.length) return json({ error: "الفصل غير موجود." }, 404);
+      const { error } = await service.from("matrix_exam_drafts").update({ chapters: next, updated_at: new Date().toISOString() }).eq("id", draftId);
+      if (error) throw error;
+      return json({ deleted: true });
+    }
+
     if (action === "review-question") {
       const questionId = safeText(body?.question_id, 64);
       const status = safeText(body?.review_status, 30);
