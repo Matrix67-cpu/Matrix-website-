@@ -228,6 +228,13 @@ async function refresh(){
     return '<div class="mx-ai-source"><div><strong>'+esc(source.title)+'</strong><small>'+esc(source.subject)+" · "+esc(label)+" · "+Number(source.processed_chunk_count||0)+"/"+Number(source.chunk_count||0)+" جزء"+(linked?" · منشور: "+esc(linked.status):"")+'</small></div><div class="mx-ai-actions">'+(draft.id?'<button class="mx-ai-btn" onclick="matrixAiOpenDraft(\''+esc(draft.id)+'\')">فتح المسودة</button>':'')+'<button class="mx-ai-btn primary" onclick="matrixAiComposePost(\''+esc(source.id)+'\')">اقتراح منشور للطالب</button></div></div>';
    }).join(""):'لا توجد مصادر بعد. أضف كتابًا أو محاضرة ثم اطلب اقتراح منشور.';
   }
+  if(host)host.querySelectorAll(".mx-ai-source").forEach(function(row,index){
+   var source=state.sources[index];
+   if(!source||source.processing_status==="ready"||source.processing_status==="needs_review")return;
+   var actions=row.querySelector(".mx-ai-actions");if(!actions)return;
+   var button=document.createElement("button");button.type="button";button.className="mx-ai-btn";button.textContent="استكمال التحليل";
+   button.addEventListener("click",function(){resumeSource(source.id);});actions.insertBefore(button,actions.firstChild);
+  });
   renderPublishedMaterials();
   renderPostDraftList();
  }catch(e){note("mxAiMainMsg",e.message,"error");}
