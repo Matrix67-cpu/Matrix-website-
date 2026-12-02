@@ -2,7 +2,7 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 const corsHeaders={"Access-Control-Allow-Origin":"*","Access-Control-Allow-Headers":"authorization, x-client-info, apikey, content-type","Access-Control-Allow-Methods":"POST, OPTIONS","Content-Type":"application/json","Cache-Control":"no-store, max-age=0","Vary":"Authorization"};
 function json(body:unknown,status=200){return new Response(JSON.stringify(body),{status,headers:corsHeaders});}
 function readKey(names:string[],mapName:string):string{for(const n of names){const v=Deno.env.get(n);if(v)return v;}const m=Deno.env.get(mapName);if(m){try{const p=JSON.parse(m);if(typeof p.default==="string")return p.default;}catch{/* optional */}}throw new Error("Missing Supabase server configuration.");}
-function sanitizeQuestion(q:Record<string,unknown>){return {question:typeof q.question==="string"?q.question:"",options:Array.isArray(q.options)?q.options:[],...(typeof q.type==="string"?{type:q.type}:{}),...(typeof q.questionType==="string"?{questionType:q.questionType}:{}),...(typeof q.chapter==="string"?{chapter:q.chapter}:{})};}
+function sanitizeQuestion(q:Record<string,unknown>){return {question:typeof q.question==="string"?q.question:"",options:Array.isArray(q.options)?q.options:[],...(typeof q.type==="string"?{type:q.type}:{}),...(typeof q.questionType==="string"?{questionType:q.questionType}:{}),...(typeof q.chapter==="string"?{chapter:q.chapter}:{}),...(typeof q.learningObjective==="string"?{learningObjective:q.learningObjective}:{}),...(typeof q.cognitiveLevel==="string"?{cognitiveLevel:q.cognitiveLevel}:{}),...(typeof q.topic==="string"?{topic:q.topic}:{})};}
 Deno.serve(async(req:Request)=>{
  if(req.method==="OPTIONS")return new Response("ok",{headers:corsHeaders});if(req.method!=="POST")return json({error:"Method not allowed"},405);
  try{
@@ -45,11 +45,53 @@ Deno.serve(async(req:Request)=>{
   if(!exam||exam.exam_type!=="json"||!Array.isArray(exam.questions)||!exam.questions.length||exam.questions.length>500)return json({error:"الامتحان غير متاح أو لا يحتوي على أسئلة."},404);
   if(action==="get")return json({exam:{id:exam.id,title:exam.title,subject:exam.subject,question_count:exam.questions.length},questions:exam.questions.map((q:Record<string,unknown>)=>sanitizeQuestion(q))});
   if(action!=="submit")return json({error:"طلب غير معروف."},400);
-  const questions=exam.questions as Array<Record<string,unknown>>,answers=body?.answers;if(!Array.isArray(answers)||answers.length!==questions.length||questions.length>500)return json({error:"الإجابات المرسلة لا تطابق عدد أسئلة الامتحان."},400);
-  for(let i=0;i<questions.length;i++){const opts=questions[i].options,a=answers[i];if(!Array.isArray(opts)||!Number.isInteger(questions[i].answerIndex)||(a!==null&&(!Number.isInteger(a)||a<0||a>=opts.length)))return json({error:"تعذر التحقق من إجابات الامتحان."},400);}
-  const correctCount=questions.reduce((n,q,i)=>n+(answers[i]===q.answerIndex?1:0),0),totalQuestions=questions.length,answeredCount=answers.filter((a:unknown)=>a!==null).length,percentage=Math.round(correctCount/totalQuestions*10000)/100;
-  const review=questions.map((q,i)=>{const opts=q.options as string[],selected=answers[i] as number|null,correct=q.answerIndex as number;return {question:String(q.question||""),selectedAnswer:selected===null?null:String(opts[selected]??""),correctAnswer:String(opts[correct]??""),isCorrect:selected===correct,explanation:typeof q.explanation==="string"?q.explanation:""};});
-  let saved=false;if(user){const raw=Number(body?.duration_seconds),duration=Number.isFinite(raw)?Math.max(0,Math.min(86400,Math.round(raw))):0;const {error}=await service.from("exam_attempts").insert({exam_id:exam.id,user_id:user.id,correct_count:correctCount,total_questions:totalQuestions,percentage,answers,duration_seconds:duration});if(error)throw error;saved=true;}
-  return json({correctCount,totalQuestions,percentage,answeredCount,review,saved});
+  const questions=exam.questions as Array<Record<string,unknown>>;
+  const requestedIndices=Array.isArray(body?.question_indices)?body.question_indices:questions.map((_,i)=>i);
+  const selectedIndices=requestedIndices.map((x:unknown)=>Number(x));
+  if(!selectedIndices.length||selectedIndices.length>questions.length||selectedIndices.some((x:number)=>!Number.isInteger(x)||x<0||x>=questions.length)||new Set(selectedIndices).size!==selectedIndices.length)return json({error:"قائمة الأسئلة المحددة غير صالحة."},400);
+  const selectedQuestions=selectedIndices.map((index:number)=>questions[index]);
+  const answers=body?.answers;
+  if(!Array.isArray(answers)||answers.length!==selectedQuestions.length)return json({error:"الإجابات المرسلة لا تطابق عدد الأسئلة المحددة."},400);
+  for(let i=0;i<selectedQuestions.length;i++){const opts=selectedQuestions[i].options,a=answers[i];if(!Array.isArray(opts)||!Number.isInteger(selectedQuestions[i].answerIndex)||(a!==null&&(!Number.isInteger(a)||a<0||a>=opts.length)))return json({error:"تعذر التحقق من إجابات الامتحان."},400);}
+  const correctCount=selectedQuestions.reduce((n,q,i)=>n+(answers[i]===q.answerIndex?1:0),0),totalQuestions=selectedQuestions.length,answeredCount=answers.filter((a:unknown)=>a!==null).length,percentage=Math.round(correctCount/totalQuestions*10000)/100;
+  const attemptType=selectedIndices.length===questions.length&&selectedIndices.every((value:number,index:number)=>value===index)?"full":"wrong_questions";
+  const review=selectedQuestions.map((q,i)=>{const opts=q.options as string[],selected=answers[i] as number|null,correct=q.answerIndex as number;return {questionIndex:selectedIndices[i],question:String(q.question||""),selectedAnswer:selected===null?null:String(opts[selected]??""),correctAnswer:String(opts[correct]??""),isCorrect:selected===correct,explanation:typeof q.explanation==="string"?q.explanation:"",chapter:String(q.chapter||""),topic:String(q.topic||q.learningObjective||q.chapter||"غير محدد"),learningObjective:String(q.learningObjective||""),cognitiveLevel:String(q.cognitiveLevel||"unknown")};});
+  const byTopic=new Map<string,{label:string,total:number,correct:number}>();
+  const byCognitive=new Map<string,{label:string,total:number,correct:number}>();
+  for(let i=0;i<selectedQuestions.length;i++){
+    const q=selectedQuestions[i],topic=String(q.topic||q.learningObjective||q.chapter||"غير محدد"),level=String(q.cognitiveLevel||"unknown");
+    const t=byTopic.get(topic)||{label:topic,total:0,correct:0};t.total++;if(answers[i]===q.answerIndex)t.correct++;byTopic.set(topic,t);
+    const labels:Record<string,string>={remembering:"التذكر",understanding:"الفهم",discrimination:"التمييز",application:"التطبيق",analysis:"التحليل",unknown:"غير محدد"};
+    const c=byCognitive.get(level)||{label:labels[level]||"غير محدد",total:0,correct:0};c.total++;if(answers[i]===q.answerIndex)c.correct++;byCognitive.set(level,c);
+  }
+  const topicStats=[...byTopic.values()].map(x=>({label:x.label,total:x.total,correct:x.correct,accuracy:Math.round(x.correct/x.total*100)})).sort((a,b)=>a.accuracy-b.accuracy);
+  const cognitiveStats=[...byCognitive.values()].map(x=>({label:x.label,total:x.total,correct:x.correct,accuracy:Math.round(x.correct/x.total*100)})).sort((a,b)=>a.accuracy-b.accuracy);
+  const strengths=topicStats.filter(x=>x.accuracy>=80),weaknesses=topicStats.filter(x=>x.accuracy<60);
+  const recommendations=weaknesses.slice(0,4).map(x=>"راجع موضوع «"+x.label+"» ثم أعد حل أسئلته.");
+  if(!recommendations.length)recommendations.push("واصل المراجعة وحل نموذج تدريبي آخر للتأكد من ثبات مستوى الأداء.");
+  let previousAttempts:Record<string,unknown>[]=[];
+  if(user){
+    const {data:prior,error:priorError}=await service.from("exam_attempts").select("id,answers,question_indices,attempt_type,percentage,submitted_at").eq("exam_id",exam.id).eq("user_id",user.id).order("submitted_at",{ascending:false}).limit(20);
+    if(priorError)throw priorError;previousAttempts=(prior||[]) as Record<string,unknown>[];
+  }
+  const sameAttempt=(attempt:Record<string,unknown>)=>{
+    const type=String(attempt.attempt_type||"full");
+    const indices=Array.isArray(attempt.question_indices)&&attempt.question_indices.length?attempt.question_indices.map(Number):questions.map((_,i)=>i);
+    return type===attemptType&&JSON.stringify(indices)===JSON.stringify(selectedIndices);
+  };
+  const previous=previousAttempts.find(sameAttempt);
+  const comparison=previous?{previous_percentage:Number(previous.percentage||0),current_percentage:percentage,change_points:Math.round((percentage-Number(previous.percentage||0))*100)/100,previous_submitted_at:previous.submitted_at}:null;
+  const mistakeCounts=new Map<number,number>();
+  for(const attempt of previousAttempts.filter(sameAttempt)){
+    const priorAnswers=Array.isArray(attempt.answers)?attempt.answers:[];
+    for(let i=0;i<selectedIndices.length;i++)if(priorAnswers[i]!==selectedQuestions[i].answerIndex)mistakeCounts.set(selectedIndices[i],(mistakeCounts.get(selectedIndices[i])||0)+1);
+  }
+  for(let i=0;i<selectedIndices.length;i++)if(answers[i]!==selectedQuestions[i].answerIndex)mistakeCounts.set(selectedIndices[i],(mistakeCounts.get(selectedIndices[i])||0)+1);
+  const recurringMistakes=[...mistakeCounts.entries()].filter(([,count])=>count>=2).map(([index,count])=>({question:String(questions[index].question||""),chapter:String(questions[index].chapter||""),attempts_wrong:count}));
+  const performance={by_topic:topicStats,by_cognitive_level:cognitiveStats,strengths,weaknesses,recommendations,study_plan:weaknesses.slice(0,3).map(x=>"ابدأ بمراجعة "+x.label+"، ثم حل أسئلة تطبيقية عليه.")};
+  let saved=false;
+  if(user){const raw=Number(body?.duration_seconds),duration=Number.isFinite(raw)?Math.max(0,Math.min(86400,Math.round(raw))):0;const {error}=await service.from("exam_attempts").insert({exam_id:exam.id,user_id:user.id,correct_count:correctCount,total_questions:totalQuestions,percentage,answers,duration_seconds:duration,attempt_type:attemptType,question_indices:selectedIndices});if(error)throw error;saved=true;}
+  return json({correctCount,totalQuestions,percentage,answeredCount,review,saved,attemptType,performance,comparison,recurringMistakes});
+
  }catch(error){console.error("MATRIX exam API error:",error);return json({error:error instanceof Error?error.message:"حدث خطأ أثناء معالجة الامتحان."},500);}
 });
