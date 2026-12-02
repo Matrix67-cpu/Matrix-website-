@@ -216,12 +216,12 @@ requireText(examFunction.includes("auth.getUser(token)") && examFunction.include
 const materialEventFunction = files["supabase/functions/matrix-material-events/index.ts"];
 const materialMetricsMigration = files["supabase/migrations/20261202000002_matrix_material_metrics.sql"];
 requireText(
-  files["supabase/config.toml"].includes("[functions.matrix-material-events]") &&
+  files["supabase/config.toml"].includes("[functions.matrix-material-events]\nverify_jwt = false") &&
   materialEventFunction.includes("matrix_material_metric_events") &&
   materialEventFunction.includes("visitor_id") &&
   materialMetricsMigration.includes("revoke all on table public.matrix_material_metrics from public, anon, authenticated") &&
   materialMetricsMigration.includes("matrix_material_metric_events") &&
-  materialMetricsMigration.includes("as $") &&
+  materialMetricsMigration.includes("as " + String.fromCharCode(36, 36)) &&
   !materialMetricsMigration.toLowerCase().includes("security definer") &&
   materialMetricsMigration.includes("create trigger matrix_material_metric_inserted") &&
   materialEventFunction.includes(".upsert(") &&
