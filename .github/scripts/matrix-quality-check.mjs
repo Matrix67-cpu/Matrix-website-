@@ -218,9 +218,14 @@ const materialMetricsMigration = files["supabase/migrations/20261202000002_matri
 requireText(
   files["supabase/config.toml"].includes("[functions.matrix-material-events]") &&
   materialEventFunction.includes("matrix_increment_material_metric") &&
+  materialEventFunction.includes("visitor_id") &&
   materialMetricsMigration.includes("revoke all on table public.matrix_material_metrics from public, anon, authenticated") &&
-  materialMetricsMigration.includes("grant execute on function public.matrix_increment_material_metric(uuid,text) to service_role") &&
+  materialMetricsMigration.includes("matrix_material_metric_events") &&
+  materialMetricsMigration.includes("on conflict do nothing") &&
+  materialMetricsMigration.includes("grant execute on function public.matrix_increment_material_metric(uuid,text,uuid) to service_role") &&
   files["index.html"].includes("matrix-material-events") &&
+  files["index.html"].includes("matrixSortOrder") &&
+  files["index.html"].includes("endOtherMatrixSessions") &&
   examFunction.includes("matrix_material_metrics") &&
   files["index.html"].includes("أكثر الملفات مشاهدة وتحميلًا"),
   "Material analytics must use server-side counters, keep metric tables private, and expose aggregates only in the admin dashboard",
