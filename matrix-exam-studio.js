@@ -99,14 +99,14 @@ async function createSource(title,subject,type,text,file,url){
  await refresh();await openDraft(draft.id);progress(100,"اكتمل التحليل. راجع الفصول والأسئلة قبل النشر.");
 }
 async function start(kind){
- if(state.busy)return;busy(true);progress(2,"جارٍ تجهيز المصدر...");
+ if(state.busy)return false;busy(true);progress(2,"جارٍ تجهيز المصدر...");
  try{var title=$("mxAiTitle").value.trim(),subject=$("mxAiSubject").value.trim(),text="",file=null,url="";if(!title||!subject)throw new Error("اكتب اسم المصدر والمادة أولًا.");
  if(kind==="text")text=$("mxAiText").value;
  if(kind==="file"){file=$("mxAiFile").files[0];if(!file)throw new Error("اختر ملفًا أولًا.");if(file.size>52428800)throw new Error("حجم الملف أكبر من 50 ميجابايت.");text=await extract(file);}
- if(kind==="url"){url=$("mxAiUrl").value.trim();var parsed=new URL(url);if(!/^https?:$/.test(parsed.protocol))throw new Error("الرابط غير صالح.");var response=await fetch(url);if(!response.ok)throw new Error("تعذر قراءة الرابط؛ جرّب ملفًا أو الصق النص.");var ct=response.headers.get("content-type")||"";if(ct.indexOf("pdf")>=0){var blob=await response.blob();file=new File([blob],"linked.pdf",{type:"application/pdf"});text=await extract(file);}else{var html=await response.text();text=extractMatrixHtmlLearningText(html);}}
+ if(kind==="url"){url=$("mxAiUrl").value.trim();var parsed=new URL(url);if(!/^https?:$/.test(parsed.protocol))throw new Error("الرابط غير صالح.");var response=await fetch(url);if(!response.ok)throw new Error("تعذر قراءة الرابط؛ جرّب ملفًا أو الصق النص.");var ct=response.headers.get("content-type")||"";if(ct.indexOf("pdf")>=0){var blob=await response.blob();file=new File([blob],url.split("/").pop()||"linked.pdf",{type:"application/pdf"});text=await extract(file);}else{var html=await response.text();text=extractMatrixHtmlLearningText(html);}}
  await createSource(title,subject,kind,text,file,url);if(kind==="text")$("mxAiText").value="";if(kind==="file")$("mxAiFile").value="";if(kind==="url")$("mxAiUrl").value="";
- note("mxAiMainMsg","تم إنشاء المصدر وتحليله بنجاح.","success");
- }catch(e){try{await refresh();}catch(_){}note("mxAiMainMsg",e.message||"حدث خطأ. المصدر الأصلي لا يُحذف عند فشل التحليل؛ يمكنك استكماله من قائمة المصادر.","error");}finally{busy(false);}
+ note("mxAiMainMsg","تم إنشاء المصدر وتحليله بنجاح.","success");return true;
+ }catch(e){try{await refresh();}catch(_){}note("mxAiMainMsg",e.message||"حدث خطأ. المصدر الأصلي محفوظ ويمكن استكماله من قائمة المصادر.","error");return false;}finally{busy(false);}
 }
 function renderPublishedMaterials(){
  var box=$("mxAiPublishedMaterials");if(!box)return;
@@ -120,22 +120,39 @@ function renderPublishedMaterials(){
  }).join("");
 }
 async function importPublishedMaterial(id){
- if(state.busy)return;
+ if(state.busy)return false;
  var item=state.publishedMaterials.find(function(row){return row.id===id;});
  if(!item)throw new Error("الملف المنشور غير موجود.");
  var link=item.file_url||item.external_url||"";
- if(state.sources.some(function(source){return (link&&source.source_url===link)||(!link&&source.title===item.title&&source.subject===item.subject);}))return alert("تم استيراد هذا الملف بالفعل إلى استوديو الامتحانات.");
+ if(state.sources.some(function(source){return (link&&source.source_url===link)||(!link&&source.title===item.title&&source.subject===item.subject);}))return false;
  $("mxAiTitle").value=item.title||item.file_name||"مصدر MATRIX";
  $("mxAiSubject").value=item.subject||"مادة غير محددة";
- if(link){
-  $("mxAiUrl").value=link;
-  await start("url");
- }else if(String(item.description||"").trim()){
-  $("mxAiText").value=item.description;
-  await start("text");
- }else{
-  note("mxAiMainMsg","هذا السجل لا يحتوي على ملف أو وصف يمكن للذكاء الاصطناعي قراءته.","error");
+ if(link){$("mxAiUrl").value=link;return await start("url");}
+ if(String(item.description||"").trim()){$("mxAiText").value=item.description;return await start("text");}
+ note("mxAiMainMsg","هذا السجل لا يحتوي على ملف أو وصف يمكن للذكاء الاصطناعي قراءته.","error");return false;
+}
+async function importAllPublishedMaterials(){
+ if(state.busy)return;
+ var candidates=state.publishedMaterials.filter(function(item){
+  var link=item.file_url||item.external_url||"";
+  var hasContent=Boolean(link||String(item.description||"").trim());
+  var exists=state.sources.some(function(source){return (link&&source.source_url===link)||(!link&&source.title===item.title&&source.subject===item.subject);});
+  return hasContent&&!exists;
+ });
+ if(!candidates.length){note("mxAiMainMsg","كل الملفات القابلة للقراءة مستوردة بالفعل، أو لا يوجد محتوى إضافي.","success");return;}
+ if(!confirm("سيتم استيراد وتحليل "+candidates.length+" ملفًا منشورًا بالتتابع. سيبقى كل ملف أصلي محفوظًا، ولن يتم نشر أي امتحان تلقائيًا. هل تبدأ؟"))return;
+ var completed=0,failed=[];
+ for(var i=0;i<candidates.length;i++){
+  var item=candidates[i];
+  $("mxAiTitle").value=item.title||item.file_name||"مصدر MATRIX";
+  $("mxAiSubject").value=item.subject||"مادة غير محددة";
+  progress(Math.round(i/candidates.length*95),"تحليل الملف "+(i+1)+" من "+candidates.length+": "+(item.title||item.file_name||""));
+  var ok=await importPublishedMaterial(item.id);
+  if(ok)completed++;else failed.push(item.title||item.file_name||"ملف");
+  await refresh();
  }
+ progress(100,"انتهى استيراد الملفات المنشورة.");
+ note("mxAiMainMsg","اكتمل استيراد "+completed+" ملفًا. "+(failed.length?"تحتاج إعادة محاولة: "+failed.join("، "):"تمت معالجة كل الملفات المتاحة. راجع المسودات قبل النشر."),failed.length?"error":"success");
 }
 async function readSavedSource(id){
  if(state.busy)return;
