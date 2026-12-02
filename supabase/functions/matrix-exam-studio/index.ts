@@ -1012,7 +1012,7 @@ Deno.serve(async (req: Request) => {
 
     if (action === "list-material-post-drafts") {
       const { data, error } = await service.from("matrix_material_post_drafts")
-        .select("id,source_id,title,subject,category,status,published_material_id,created_at,updated_at")
+        .select("id,source_id,title,subject,category,description,post_text,key_points,status,published_material_id,created_at,updated_at")
         .order("updated_at", { ascending: false }).limit(100);
       if (error) throw error;
       return json({ drafts: data || [] });
