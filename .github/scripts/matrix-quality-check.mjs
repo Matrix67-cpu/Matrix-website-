@@ -221,8 +221,11 @@ requireText(
   materialEventFunction.includes("visitor_id") &&
   materialMetricsMigration.includes("revoke all on table public.matrix_material_metrics from public, anon, authenticated") &&
   materialMetricsMigration.includes("matrix_material_metric_events") &&
-  materialMetricsMigration.includes("on conflict do nothing") &&
+  materialMetricsMigration.includes("as $") &&
+  !materialMetricsMigration.toLowerCase().includes("security definer") &&
   materialMetricsMigration.includes("create trigger matrix_material_metric_inserted") &&
+  materialEventFunction.includes(".upsert(") &&
+  materialEventFunction.includes("onConflict:") &&
   materialMetricsMigration.includes("revoke all on function public.matrix_material_metric_after_insert() from public, anon, authenticated") &&
   files["index.html"].includes("matrix-material-events") &&
   files["index.html"].includes("matrixSortOrder") &&
