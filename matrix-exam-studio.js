@@ -90,7 +90,7 @@ async function createSource(title,subject,type,text,file,url){
  var chunks=chunksOf(text,45000);
  for(var i=0;i<chunks.length;i+=20){var batch=chunks.slice(i,i+20).map(function(c,j){return {chunk_index:i+j,content:c,source_location:{part:i+j+1,source_type:type}};});await api("append-chunks",{source_id:source.id,chunks:batch});progress(10+Math.round(Math.min(i+20,chunks.length)/chunks.length*30),"حفظ أجزاء المصدر: "+Math.min(i+20,chunks.length)+" من "+chunks.length);}
  var done=false,processed=0;
- for(var j=0;j<Math.max(chunks.length+12,30);j++){var result=await api("analyze-next",{source_id:source.id});if(result.done){done=true;break;}if(result.processed_chunks)processed=result.processed_chunks;progress(40+Math.round(processed/chunks.length*50),"تحليل المحتوى: "+processed+" من "+chunks.length+" جزء");if(result.busy||result.retry)await new Promise(function(r){setTimeout(r,1000);});}
+ for(var j=0;j<Math.max(chunks.length*3+18,45);j++){var result=await api("analyze-next",{source_id:source.id});if(result.done){done=true;break;}if(result.failed_chunks||result.error)throw new Error(result.message||result.error||"فشل جزء من المصدر. استكمل التحليل من قائمة المصادر.");if(result.processed_chunks)processed=result.processed_chunks;progress(40+Math.round(processed/chunks.length*50),"تحليل المحتوى: "+processed+" من "+chunks.length+" جزء");if(result.busy||result.retry||result.recovered_chunks)await new Promise(function(r){setTimeout(r,1000);});}
  if(!done)throw new Error("تم حفظ المصدر لكن لم يكتمل التحليل. حدّث قائمة المصادر وحاول الاستكمال.");
  await refresh();await openDraft(draft.id);progress(100,"اكتمل التحليل. راجع الفصول والأسئلة قبل النشر.");
 }
@@ -102,7 +102,7 @@ async function start(kind){
  if(kind==="url"){url=$("mxAiUrl").value.trim();var parsed=new URL(url);if(!/^https?:$/.test(parsed.protocol))throw new Error("الرابط غير صالح.");var response=await fetch(url);if(!response.ok)throw new Error("تعذر قراءة الرابط؛ جرّب ملفًا أو الصق النص.");var ct=response.headers.get("content-type")||"";if(ct.indexOf("pdf")>=0){var blob=await response.blob();file=new File([blob],"linked.pdf",{type:"application/pdf"});text=await extract(file);}else{var html=await response.text();text=extractMatrixHtmlLearningText(html);}}
  await createSource(title,subject,kind,text,file,url);if(kind==="text")$("mxAiText").value="";if(kind==="file")$("mxAiFile").value="";if(kind==="url")$("mxAiUrl").value="";
  note("mxAiMainMsg","تم إنشاء المصدر وتحليله بنجاح.","success");
- }catch(e){note("mxAiMainMsg",e.message||"حدث خطأ.","error");}finally{busy(false);}
+ }catch(e){try{await refresh();}catch(_){}note("mxAiMainMsg",e.message||"حدث خطأ. المصدر الأصلي لا يُحذف عند فشل التحليل؛ يمكنك استكماله من قائمة المصادر.","error");}finally{busy(false);}
 }
 function renderPublishedMaterials(){
  var box=$("mxAiPublishedMaterials");if(!box)return;
