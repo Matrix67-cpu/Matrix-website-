@@ -196,7 +196,7 @@ Deno.serve(async (req: Request) => {
         model: Deno.env.get("MATRIX_EXAM_MODEL") || "gpt-6.2-astra",
         max_chunk_chars: 100000,
         max_chunks_per_request: 20,
-        supported_source_types: ["text", "file", "url"],
+        supported_source_types: ["text"],
       });
     }
 
@@ -204,8 +204,8 @@ Deno.serve(async (req: Request) => {
       const title = safeText(body?.title, 240);
       const subject = safeText(body?.subject, 180);
       const sourceType = safeText(body?.source_type, 20);
-      if (!title || !subject || !["text", "file", "url"].includes(sourceType)) {
-        return json({ error: "أدخل اسم المصدر والمادة ونوع مصدر صحيح." }, 400);
+      if (!title || !subject || sourceType !== "text") {
+        return json({ error: "إدخال النصوص الطويلة متاح في هذه المرحلة؛ دعم استخراج الملفات والروابط يأتي في المرحلة التالية." }, 400);
       }
       const sourceUrl = safeText(body?.source_url, 2048);
       if (sourceType === "url") {
@@ -243,7 +243,7 @@ Deno.serve(async (req: Request) => {
       if (!sourceId || !chunks.length || chunks.length > 20) return json({ error: "أرسل من 1 إلى 20 جزءًا في كل دفعة." }, 400);
       const { data: source, error: sourceError } = await service.from("matrix_exam_sources").select("id,processing_status").eq("id", sourceId).maybeSingle();
       if (sourceError) throw sourceError;
-      if (!source || ["ready", "published"].includes(source.processing_status)) return json({ error: "المصدر غير متاح للإضافة." }, 404);
+      if (!source || source.processing_status === "ready") return json({ error: "المصدر غير متاح للإضافة." }, 404);
       let totalChars = 0;
       const rows = [];
       for (const item of chunks) {
@@ -326,12 +326,20 @@ Deno.serve(async (req: Request) => {
       if (claimError) throw claimError;
       if (!claimed) return json({ done: false, retry: true, message: "يتم العمل على هذا الجزء بالفعل." }, 409);
 
-      const analysis = await askModel(
+      let analysis;
+      try {
+        analysis = await askModel(
         "أنت محلل مصادر تعليمية دقيق. صنّف الجزء فقط، ولا تضف معرفة خارج النص. إذا كان يحتوي أسئلة أصلية فانقل نص السؤال والاختيارات حرفيًا داخل verbatim_block وquestion_verbatim، ولا تصلح الإملاء ولا تعيد الصياغة. إذا لم تستطع النقل الحرفي فلا تخمّن السؤال؛ اتركه خارج original_questions. لا تستنتج إجابة غير مذكورة. استخرج نقاطًا تعليمية قصيرة مرتبطة باقتباس حرفي من النص. أعد JSON مطابقًا للمخطط.",
         `عنوان المصدر: ${source.title}\nالمادة: ${source.subject}\nرقم الجزء: ${chunk.chunk_index}\nموقع الجزء: ${JSON.stringify(chunk.source_location)}\n\nنص المصدر:\n${chunk.content}`,
         "matrix_source_analysis",
         analysisSchema,
       );
+      } catch (error) {
+        await service.from("matrix_exam_source_chunks").update({
+          status: "pending", last_error: error instanceof Error ? error.message.slice(0, 1000) : "analysis_failed",
+        }).eq("id", chunk.id);
+        throw error;
+      }
       const kind = ["exam", "learning_material", "mixed"].includes(analysis.content_kind) ? analysis.content_kind : "learning_material";
       const chapterTitle = safeText(analysis.chapter_title, 240) || "فصل غير محدد";
       const chapterKey = safeText(analysis.chapter_key, 120).toLowerCase().replace(/[^\p{L}\p{N}_-]+/gu, "-").replace(/^-+|-+$/g, "") || `chapter-${chunk.chunk_index + 1}`;
@@ -339,7 +347,7 @@ Deno.serve(async (req: Request) => {
       for (const [i, item] of (Array.isArray(analysis.original_questions) ? analysis.original_questions : []).entries()) {
         const q = asObject(item), question = safeText(q.question_verbatim, 12000), block = safeText(q.verbatim_block, 12000);
         const options = Array.isArray(q.options) ? q.options.filter((x) => typeof x === "string").map((x) => String(x).slice(0, 2000)) : [];
-        const answer = Number.isInteger(q.answer_index) ? Number(q.answer_index) : null;
+        const answer = Number.isInteger(q.answer_index) && Number(q.answer_index) >= 0 && Number(q.answer_index) < options.length ? Number(q.answer_index) : null;
         const exact = Boolean(question && block && chunk.content.includes(block) && block.includes(question) && orderedOptionsAreVerbatim(block, options));
         if (!question || options.length < 2) continue;
         originalRows.push({
@@ -492,7 +500,7 @@ Deno.serve(async (req: Request) => {
         group.push(question);
         groups.set(question.chapter_key, group);
       }
-      const created = [];
+      const records = [];
       for (const [chapterKey, group] of groups) {
         if (group.length > 500 || group.some((q) => q.answer_index === null || !Array.isArray(q.options) || q.answer_index < 0 || q.answer_index >= q.options.length)) {
           return json({ error: `تعذر نشر الفصل ${chapterKey}: عدد الأسئلة أو الإجابات غير صالح.` }, 409);
@@ -506,19 +514,20 @@ Deno.serve(async (req: Request) => {
           explanation: q.explanation, type: q.question_type, chapter: chapterTitle,
           origin: q.origin, sourceLocation: q.source_location, sourceExcerpt: q.source_excerpt,
         }));
-        const { data: exam, error: insertError } = await service.from("exams").insert({
+        records.push({
           title: `${draft.title} — ${chapterTitle}`, subject: draft.subject,
           questions: examQuestions, question_count: examQuestions.length,
           exam_type: "json", created_by: user.id,
-        }).select("id,title,subject,question_count").single();
-        if (insertError) throw insertError;
-        created.push(exam);
+        });
       }
+      const { data: created, error: insertError } = await service.from("exams")
+        .insert(records).select("id,title,subject,question_count");
+      if (insertError) throw insertError;
       await service.from("matrix_exam_drafts").update({
-        status: "published", published_exam_ids: created.map((x) => x.id), updated_at: new Date().toISOString(),
+        status: "published", published_exam_ids: (created || []).map((x) => x.id), updated_at: new Date().toISOString(),
       }).eq("id", draftId);
       await service.from("matrix_exam_sources").update({ processing_status: "ready", updated_at: new Date().toISOString() }).eq("id", draft.source_id);
-      return json({ published: created, count: created.length });
+      return json({ published: created || [], count: created?.length || 0 });
     }
 
     return json({ error: "طلب غير معروف." }, 400);
