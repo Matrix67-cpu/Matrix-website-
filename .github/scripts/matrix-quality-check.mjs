@@ -52,6 +52,8 @@ const required = [
   "database/20261201_matrix_member_directory_and_controls.sql",
   "supabase/functions/matrix-assistant/index.ts",
   "supabase/functions/matrix-exams/index.ts",
+  "supabase/functions/matrix-exam-studio/index.ts",
+  "supabase/migrations/20261202041000_matrix_ai_exam_studio.sql",
   "supabase/functions/matrix-material-events/index.ts",
   "supabase/functions/matrix-site-visits/index.ts",
   "supabase/migrations/20261202015137_matrix_restrict_visitor_tracking.sql",
@@ -243,7 +245,7 @@ requireText(
 );
 
 const supabaseConfig = files["supabase/config.toml"];
-for (const [name, expected] of [["matrix-admin-students", "true"], ["matrix-admin-members", "true"], ["matrix-assistant", "true"], ["matrix-exams", "false"]]) {
+for (const [name, expected] of [["matrix-admin-students", "true"], ["matrix-admin-members", "true"], ["matrix-assistant", "true"], ["matrix-exams", "false"], ["matrix-exam-studio", "true"]]) {
   requireText(supabaseConfig.includes(`[functions.${name}]\nverify_jwt = ${expected}`), `Incorrect or missing verify_jwt setting for ${name}`);
 }
 
