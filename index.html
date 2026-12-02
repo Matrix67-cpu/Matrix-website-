@@ -2777,7 +2777,8 @@ https://...
       finally{button.disabled=false;button.textContent='نشر الامتحان';}
     }
     let manageSelectedCategory='',manageSearchQuery='';
-    async function toggleExamPublished(id){if(!ensureAdmin())return;const exam=examBanks.find(x=>x.id===id);if(!exam)return;const next=exam.published===false;const {error}=await db.from('exams').update({published:next}).eq('id',id);if(error){alert('تعذر تحديث حالة الامتحان: '+error.message);return;}await loadPublicContent();renderManage();}\n    function getManageItems(){
+    async function toggleExamPublished(id){if(!ensureAdmin())return;const exam=examBanks.find(x=>x.id===id);if(!exam)return;const next=exam.published===false;const {error}=await db.from('exams').update({published:next}).eq('id',id);if(error){alert('تعذر تحديث حالة الامتحان: '+error.message);return;}await loadPublicContent();renderManage();}
+    function getManageItems(){
       const files=resources.map(x=>({kind:'file',id:x.id,title:x.title,subject:x.subject,category:x.category,categoryLabel:x.file_name==='matrix_collection_v1'?'تجميعة اختبارات':categoryLabel(x.category),collection:x.file_name==='matrix_collection_v1'}));
       const exams=examBanks.map(x=>({kind:'exam',id:x.id,title:x.title,subject:x.subject,category:'exams',categoryLabel:'امتحان تفاعلي',collection:false,published:x.published!==false}));
       return [...files,...exams];
@@ -2803,7 +2804,7 @@ https://...
     }
     function renderManageRows(items){
       if(!items.length)return '<div class="empty"><strong>القسم فارغ حاليًا</strong>يمكنك إضافة محتوى جديد من تبويب الإضافة المناسب.</div>';
-      return '<div class="manage-items-list">'+items.map(x=>'<article class="manage-row"><div class="manage-row-copy"><strong>'+safeText(x.title)+'</strong><small>'+safeText(x.subject||'بدون مادة')+' • '+safeText(x.categoryLabel)+'</small></div><div class="manage-row-actions"><button class="btn btn-ghost btn-small" onclick="openMatrixEdit(\''+x.kind+'\',\''+safeText(x.id)+'\')">تعديل البيانات</button>'+(x.collection?'<button class="btn btn-ghost btn-small" onclick="editCollection(\''+safeText(x.id)+'\')">تعديل الرسالة</button>':'')+'<button class="btn btn-ghost btn-small" onclick="deleteContent(\''+x.kind+'\',\''+safeText(x.id)+'\')">حذف</button></div></article>').join('')+'</div>';
+      return '<div class="manage-items-list">'+items.map(x=>'<article class="manage-row"><div class="manage-row-copy"><strong>'+safeText(x.title)+'</strong><small>'+safeText(x.subject||'بدون مادة')+' • '+safeText(x.categoryLabel)+'</small></div><div class="manage-row-actions"><button class="btn btn-ghost btn-small" onclick="openMatrixEdit(\''+x.kind+'\',\''+safeText(x.id)+'\')">تعديل البيانات</button>'+(x.kind==='exam'?'<button class="btn btn-ghost btn-small" onclick="toggleExamPublished(\\''+safeText(x.id)+'\\')">'+(x.published?'إيقاف':'إعادة نشر')+'</button>':'')+(x.collection?'<button class="btn btn-ghost btn-small" onclick="editCollection(\''+safeText(x.id)+'\')">تعديل الرسالة</button>':'')+'<button class="btn btn-ghost btn-small" onclick="deleteContent(\''+x.kind+'\',\''+safeText(x.id)+'\')">حذف</button></div></article>').join('')+'</div>';
     }
     function openManageCategory(category){manageSelectedCategory=category;renderManage();}
     function renderManageSearch(query){manageSearchQuery=String(query||'');manageSelectedCategory='';renderManage();}
