@@ -273,6 +273,32 @@ const generationSchema = {
   },
 };
 
+
+const materialPostSchema = {
+  type: "object",
+  additionalProperties: false,
+  required: ["title", "summary", "description", "post_text", "key_points"],
+  properties: {
+    title: { type: "string" },
+    summary: { type: "string" },
+    description: { type: "string" },
+    post_text: { type: "string" },
+    key_points: {
+      type: "array",
+      items: {
+        type: "object",
+        additionalProperties: false,
+        required: ["heading", "explanation", "example"],
+        properties: {
+          heading: { type: "string" },
+          explanation: { type: "string" },
+          example: { type: "string" },
+        },
+      },
+    },
+  },
+};
+
 function combineKind(current: string, incoming: string): string {
   if (current === "unknown") return incoming;
   if (current === incoming) return current;
@@ -951,8 +977,14 @@ Deno.serve(async (req: Request) => {
           return json({ error: `تعذر نشر الفصل ${chapterKey}: عدد الأسئلة أو الإجابات غير صالح.` }, 409);
         }
         const generatedCount = group.filter((q: Record<string, any>) => q.origin === "generated").length;
-        if (draft.content_kind !== "exam" && group.length < 60) {
-          return json({ error: `الفصل ${chapterKey} يحتوي ${group.length} سؤالًا فقط، منها ${generatedCount} مولد. يلزم استكمال 60 سؤالًا على الأقل أو معالجة نقص المصدر قبل النشر.` }, 409);
+        const trueFalseTotal = group.filter((q: Record<string, any>) => q.question_type === "true_false").length;
+        const multipleChoiceTotal = group.filter((q: Record<string, any>) => q.question_type === "multiple_choice").length;
+        if (group.length < 60 || trueFalseTotal < 30 || multipleChoiceTotal < 30) {
+          return json({
+            error: "الفصل " + chapterKey + " يحتاج 60 سؤالًا على الأقل: 30 صح/خطأ و30 اختيارًا متعددًا. الموجود حاليًا " + trueFalseTotal + " صح/خطأ و" + multipleChoiceTotal + " اختيار.",
+            required: { true_false: 30, multiple_choice: 30 },
+            current: { true_false: trueFalseTotal, multiple_choice: multipleChoiceTotal },
+          }, 409);
         }
         const chapterTitle = group[0].chapter_title || chapterKey;
         const examQuestions = group.map((q: Record<string, any>) => ({
@@ -975,6 +1007,158 @@ Deno.serve(async (req: Request) => {
       }).eq("id", draftId);
       await service.from("matrix_exam_sources").update({ processing_status: "ready", updated_at: new Date().toISOString() }).eq("id", draft.source_id);
       return json({ published: created || [], count: created?.length || 0 });
+    }
+
+
+    if (action === "list-material-post-drafts") {
+      const { data, error } = await service.from("matrix_material_post_drafts")
+        .select("id,source_id,title,subject,category,status,published_material_id,created_at,updated_at")
+        .order("updated_at", { ascending: false }).limit(100);
+      if (error) throw error;
+      return json({ drafts: data || [] });
+    }
+
+    if (action === "compose-material-post") {
+      const sourceId = safeText(body?.source_id, 64);
+      if (!sourceId) return json({ error: "معرّف المصدر مطلوب." }, 400);
+      const { data: source, error: sourceError } = await service.from("matrix_exam_sources")
+        .select("id,title,subject,source_type,original_file_name,mime_type,source_url,storage_path,processing_status")
+        .eq("id", sourceId).maybeSingle();
+      if (sourceError) throw sourceError;
+      if (!source) return json({ error: "المصدر غير موجود." }, 404);
+      const { data: chunks, error: chunksError } = await service.from("matrix_exam_source_chunks")
+        .select("chunk_index,content,source_location").eq("source_id", sourceId)
+        .eq("status", "processed").order("chunk_index").limit(40);
+      if (chunksError) throw chunksError;
+      if (!chunks?.length) return json({ error: "لا يوجد نص تمت معالجته بعد. حلّل المصدر أولًا." }, 409);
+      let sourceText = "";
+      for (const chunk of chunks) {
+        const next = String(chunk.content || "");
+        const allowance = 60000 - sourceText.length;
+        if (allowance <= 0) break;
+        sourceText += "\n\n" + next.slice(0, allowance);
+      }
+      const post = await askModel(
+        "أنت محرر تعليمي محترف في منصة MATRIX. حوّل المصدر إلى منشور دراسي عربي واضح وجذاب للطلاب. لا تضف معلومات غير موجودة في المصدر. اشرح المصطلحات الصعبة بلغة معاصرة، وحافظ على الدقة الأكاديمية. أضف أمثلة يومية مفهومة لكل نقطة أساسية قدر الإمكان. لا تكشف إجابات امتحانات أصلية إن كان المصدر امتحانًا؛ ركّز على التوجيه والمراجعة. اكتب عنوانًا جذابًا ووصفًا مختصرًا، ثم منشورًا منسقًا يلمس الطالب ويشرح له كيف يستفيد من الملف، مع نقاط مهمة وأمثلة.",
+        "عنوان المصدر: " + source.title + "\nالمادة: " + source.subject + "\nنوع المصدر: " + source.source_type + "\nاسم الملف: " + (source.original_file_name || "") + "\n\nمحتوى المصدر:\n" + sourceText,
+        "matrix_material_post",
+        materialPostSchema,
+      );
+      const title = safeText(post.title, 240) || source.title;
+      const summary = safeText(post.summary, 1000);
+      const description = safeText(post.description, 2000);
+      const postText = safeText(post.post_text, 20000);
+      const keyPoints = Array.isArray(post.key_points) ? post.key_points.map((item: unknown) => {
+        const row = asObject(item);
+        return { heading: safeText(row.heading, 500), explanation: safeText(row.explanation, 1500), example: safeText(row.example, 1500) };
+      }).filter((item: Record<string, string>) => item.heading || item.explanation).slice(0, 30) : [];
+      if (!title || !postText) return json({ error: "لم ينتج الذكاء الاصطناعي مسودة منشور مكتملة." }, 502);
+      const { data: saved, error: saveError } = await service.from("matrix_material_post_drafts").insert({
+        source_id: sourceId, title, subject: source.subject, category: "summaries",
+        description: summary + (description ? "\n\n" + description : ""),
+        post_text: postText, key_points: keyPoints, status: "draft", created_by: user.id,
+      }).select("*").single();
+      if (saveError) throw saveError;
+      return json({ draft: saved, source: { title: source.title, subject: source.subject, file_name: source.original_file_name } });
+    }
+
+    if (action === "reject-material-post") {
+      const draftId = safeText(body?.draft_id, 64);
+      if (!draftId) return json({ error: "معرّف مسودة المنشور مطلوب." }, 400);
+      const { data: draft, error: draftError } = await service.from("matrix_material_post_drafts")
+        .select("id,status").eq("id", draftId).maybeSingle();
+      if (draftError) throw draftError;
+      if (!draft || draft.status === "published") return json({ error: "المسودة غير موجودة أو نُشرت بالفعل." }, 409);
+      const { error } = await service.from("matrix_material_post_drafts")
+        .update({ status: "rejected", updated_at: new Date().toISOString() }).eq("id", draftId);
+      if (error) throw error;
+      return json({ rejected: true });
+    }
+
+    if (action === "publish-material-post") {
+      const draftId = safeText(body?.draft_id, 64);
+      const title = safeText(body?.title, 240);
+      const subject = safeText(body?.subject, 180);
+      const category = safeText(body?.category, 30);
+      const description = safeText(body?.description, 12000);
+      const postText = safeText(body?.post_text, 20000);
+      if (!draftId || !title || !subject || !["summaries", "solutions", "library", "exams"].includes(category) || !description || !postText) {
+        return json({ error: "أكمل العنوان والمادة والقسم والوصف ونص المنشور قبل النشر." }, 400);
+      }
+      const { data: draft, error: draftError } = await service.from("matrix_material_post_drafts")
+        .select("*").eq("id", draftId).maybeSingle();
+      if (draftError) throw draftError;
+      if (!draft || draft.status !== "draft") return json({ error: "مسودة المنشور غير متاحة للنشر." }, 409);
+      const { data: source, error: sourceError } = await service.from("matrix_exam_sources")
+        .select("id,title,source_type,original_file_name,mime_type,source_url,storage_path")
+        .eq("id", draft.source_id).maybeSingle();
+      if (sourceError) throw sourceError;
+      if (!source) return json({ error: "المصدر الأصلي غير موجود." }, 404);
+
+      let storagePath: string | null = null;
+      let fileUrl: string | null = null;
+      let fileName = safeText(source.original_file_name, 255) || "";
+      let uploadedPath: string | null = null;
+      const bucket = service.storage.from("matrix-files");
+      try {
+        if (source.storage_path) {
+          const { data: original, error: downloadError } = await service.storage.from("matrix-exam-sources").download(source.storage_path);
+          if (downloadError) throw downloadError;
+          const safeName = (fileName || "matrix-source.bin").normalize("NFKD").replace(/[^\w.\-]+/g, "_").slice(-100) || "matrix-source.bin";
+          uploadedPath = "matrix-ai/" + user.id + "/" + draft.id + "/" + safeName;
+          const { error: uploadError } = await bucket.upload(uploadedPath, original, {
+            contentType: source.mime_type || original.type || "application/octet-stream",
+            cacheControl: "3600", upsert: false,
+          });
+          if (uploadError) throw uploadError;
+          storagePath = uploadedPath;
+          fileUrl = bucket.getPublicUrl(uploadedPath).data.publicUrl;
+        } else {
+          const escapeHtml = (value: unknown) => String(value ?? "").replace(/[&<>"']/g, (char) => ({
+            "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+          } as Record<string, string>)[char]);
+          const points = Array.isArray(draft.key_points) ? draft.key_points.map((item: unknown) => {
+            const row = asObject(item);
+            return "<article><h2>" + escapeHtml(row.heading) + "</h2><p>" + escapeHtml(row.explanation) + "</p><p><strong>مثال:</strong> " + escapeHtml(row.example) + "</p></article>";
+          }).join("") : "";
+          const generatedHtml = '<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' + escapeHtml(title) + '</title><style>body{font-family:system-ui,Arial,sans-serif;max-width:860px;margin:auto;padding:24px;line-height:2;color:#222;background:#fafafa}main{background:#fff;border-radius:18px;padding:22px}h1{color:#a7192a}article{border-bottom:1px solid #ddd;padding:12px 0}p{white-space:pre-wrap}</style></head><body><main><h1>' + escapeHtml(title) + '</h1><p>' + escapeHtml(description) + '</p><section>' + escapeHtml(postText) + '</section>' + points + '</main></body></html>';
+          uploadedPath = "matrix-ai/" + user.id + "/" + draft.id + "/lesson.html";
+          const { error: uploadError } = await bucket.upload(uploadedPath, new Blob([generatedHtml], { type: "text/html;charset=utf-8" }), {
+            contentType: "text/html;charset=utf-8", cacheControl: "3600", upsert: false,
+          });
+          if (uploadError) throw uploadError;
+          storagePath = uploadedPath;
+          fileName = "درس MATRIX - " + title + ".html";
+          fileUrl = bucket.getPublicUrl(uploadedPath).data.publicUrl;
+        }
+
+        const externalUrl = source.source_type === "url" ? source.source_url : null;
+        const material = {
+          title, subject, category, description: description + "\n\n" + postText,
+          file_name: fileName || ("درس MATRIX - " + title + ".html"),
+          storage_path: storagePath, file_url: fileUrl, external_url: externalUrl,
+          created_by: user.id,
+        };
+        const { data: created, error: materialError } = await service.from("materials")
+          .insert(material).select("id,title,subject,category,file_url,external_url").single();
+        if (materialError) throw materialError;
+        const { error: updateError } = await service.from("matrix_material_post_drafts").update({
+          title, subject, category, description, post_text,
+          status: "published", published_material_id: created.id,
+          published_at: new Date().toISOString(), updated_at: new Date().toISOString(),
+        }).eq("id", draftId).eq("status", "draft");
+        if (updateError) {
+          await service.from("materials").delete().eq("id", created.id);
+          throw updateError;
+        }
+        return json({ published: true, material: created });
+      } catch (error) {
+        if (uploadedPath) {
+          const { error: cleanupError } = await bucket.remove([uploadedPath]);
+          if (cleanupError) console.warn("MATRIX AI post file cleanup failed:", cleanupError.message);
+        }
+        throw error;
+      }
     }
 
     return json({ error: "طلب غير معروف." }, 400);
