@@ -569,7 +569,7 @@ Deno.serve(async (req: Request) => {
     if (action === "list-sources") {
       const [{ data, error }, { data: drafts, error: draftsError }] = await Promise.all([
         service.from("matrix_exam_sources")
-          .select("id,title,subject,source_type,source_url,original_file_name,content_kind,processing_status,chunk_count,processed_chunk_count,report,created_at,updated_at")
+          .select("id,title,subject,source_type,source_url,storage_path,original_file_name,mime_type,byte_size,content_kind,processing_status,chunk_count,processed_chunk_count,report,created_at,updated_at")
           .order("created_at", { ascending: false }).limit(100),
         service.from("matrix_exam_drafts").select("id,source_id,status,chapters").order("created_at", { ascending: false }).limit(100),
       ]);
@@ -592,6 +592,41 @@ Deno.serve(async (req: Request) => {
       if (questionError) throw questionError;
       if (!draft) return json({ error: "المسودة غير موجودة." }, 404);
       return json({ draft, questions: questions || [] });
+    }
+
+    if (action === "resume-source") {
+      const sourceId = safeText(body?.source_id, 64);
+      if (!sourceId) return json({ error: "معرّف المصدر مطلوب." }, 400);
+      const { data: source, error: sourceError } = await service.from("matrix_exam_sources")
+        .select("id,processing_status").eq("id", sourceId).maybeSingle();
+      if (sourceError) throw sourceError;
+      if (!source) return json({ error: "المصدر غير موجود." }, 404);
+      if (source.processing_status === "ready") return json({ resumed: false, message: "المصدر جاهز للمراجعة بالفعل." });
+      const { data: chunks, error: chunksError } = await service.from("matrix_exam_source_chunks")
+        .select("id,status,analysis,updated_at").eq("source_id", sourceId);
+      if (chunksError) throw chunksError;
+      if (!chunks?.length) return json({ error: "لم يتم استخراج نص من هذا المصدر بعد." }, 409);
+      const now = Date.now();
+      const staleIds = (chunks || []).filter((item: Record<string, any>) => {
+        if (item.status === "failed") return true;
+        if (item.status !== "processing") return false;
+        const startedAt = asObject(item.analysis)._matrix_processing_started_at;
+        const startedMs = typeof startedAt === "string" ? Date.parse(startedAt) : Number.NaN;
+        const updatedMs = item.updated_at ? Date.parse(String(item.updated_at)) : Number.NaN;
+        return (Number.isFinite(startedMs) && startedMs < now - 5 * 60 * 1000)
+          || (!Number.isFinite(startedMs) && Number.isFinite(updatedMs) && updatedMs < now - 5 * 60 * 1000);
+      }).map((item: Record<string, any>) => String(item.id));
+      if (staleIds.length) {
+        const { error: resetError } = await service.from("matrix_exam_source_chunks")
+          .update({ status: "pending", last_error: null })
+          .in("id", staleIds).eq("source_id", sourceId);
+        if (resetError) throw resetError;
+      }
+      const pendingCount = (chunks || []).filter((item: Record<string, any>) => item.status === "pending" || staleIds.includes(String(item.id))).length;
+      const activeCount = (chunks || []).filter((item: Record<string, any>) => item.status === "processing" && !staleIds.includes(String(item.id))).length;
+      await service.from("matrix_exam_sources").update({ processing_status: "processing", updated_at: new Date().toISOString() }).eq("id", sourceId);
+      await service.from("matrix_exam_drafts").update({ status: "processing", updated_at: new Date().toISOString() }).eq("source_id", sourceId);
+      return json({ resumed: true, reset_chunks: staleIds.length, pending_chunks: pendingCount, active_chunks: activeCount, total_chunks: chunks.length });
     }
 
     if (action === "analyze-next") {
