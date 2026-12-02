@@ -2060,11 +2060,11 @@ https://...
         rows.forEach(row=>{const exam=Array.isArray(row.exams)?row.exams[0]:(row.exams||{});const subject=String(exam.subject||'غير محدد');const values=grouped.get(subject)||[];values.push(Number(row.percentage)||0);grouped.set(subject,values);});
         const subjects=[...grouped.entries()].map(([name,values])=>({name,count:values.length,average:Math.round(values.reduce((a,b)=>a+b,0)/values.length)})).sort((a,b)=>b.count-a.count||b.average-a.average).slice(0,4);
         const badges=[];
-        if(rows.length>=1)badges.push('<span class="matrix-achievement">✦ أول خطوة</span>');
-        if(rows.length>=5)badges.push('<span class="matrix-achievement">◈ مواظب · 5 محاولات</span>');
-        if(rows.length>=3&&average>=85)badges.push('<span class="matrix-achievement">★ أداء متميز</span>');
+        if(fullRows.length>=1)badges.push('<span class="matrix-achievement">✦ أول خطوة</span>');
+        if(fullRows.length>=5)badges.push('<span class="matrix-achievement">◈ مواظب · 5 محاولات</span>');
+        if(fullRows.length>=3&&average>=85)badges.push('<span class="matrix-achievement">★ أداء متميز</span>');
         const stat=(label,value,detail)=>'<article class="matrix-hub-stat"><span>'+label+'</span><strong>'+value+'</strong><small>'+detail+'</small></article>';
-        let html='<div class="matrix-hub-stats">'+stat('محاولاتك',rows.length.toLocaleString('ar-EG'),'إجمالي الامتحانات المحفوظة')+
+        let html='<div class="matrix-hub-stats">'+stat('محاولاتك',fullRows.length.toLocaleString('ar-EG'),(rows.length-fullRows.length).toLocaleString('ar-EG')+' إعادة للأسئلة الخاطئة')+
           stat('متوسط درجاتك',average.toLocaleString('ar-EG')+'%','على مستوى كل المحاولات')+
           stat('أفضل نتيجة',Math.round(best).toLocaleString('ar-EG')+'%','أعلى درجة حققتها')+
           stat('ملفات محفوظة',matrixStudentFavorites.size.toLocaleString('ar-EG'),'متاحة على أجهزتك')+'</div>';
@@ -2073,7 +2073,7 @@ https://...
         if(rows.length){
           html+='<div class="matrix-hub-recent">'+rows.slice(0,3).map(row=>{
             const exam=Array.isArray(row.exams)?row.exams[0]:(row.exams||{});
-            return '<article class="matrix-hub-attempt"><span class="matrix-hub-attempt-mark">'+(Number(row.percentage)>=80?'✓':'•')+'</span><div><strong>'+safeText(exam.title||'امتحان')+'</strong><small>'+safeText(exam.subject||'')+' · '+matrixStudentFormatDate(row.submitted_at)+'</small></div><b>'+Math.round(Number(row.percentage)||0)+'%</b></article>';
+            return '<article class="matrix-hub-attempt"><span class="matrix-hub-attempt-mark">'+(Number(row.percentage)>=80?'✓':'•')+'</span><div><strong>'+safeText(exam.title||'امتحان')+'</strong><small>'+safeText(exam.subject||'')+' · '+matrixStudentFormatDate(row.submitted_at)+(row.attempt_type==='wrong_questions'?' · إعادة للأسئلة الخاطئة':'')+'</small></div><b>'+Math.round(Number(row.percentage)||0)+'%</b></article>';
           }).join('')+'</div>';
         }else html+='<div class="matrix-hub-empty"><span>✦</span><strong>أول امتحان ليك لسه مستنيك</strong><p>حل امتحان تفاعلي بعد تسجيل الدخول، وهنعرض تقدمك هنا تلقائيًا.</p><button type="button" onclick="openSection(\'exams\')">استكشف الامتحانات</button></div>';
         html+='</section><section class="matrix-hub-panel"><div class="matrix-hub-panel-head"><h3>متابعة المواد</h3><span>حسب المحاولات المسجلة</span></div>';
@@ -2875,7 +2875,7 @@ function renderExamQuestion(){
 function restartExam(){if(!activeExam)return;examQuestionIndices=(activeExam.questions||[]).map((_,i)=>i);examAnswers=Array(examQuestionIndices.length).fill(null);examIndex=0;examSubmitted=false;activeExamResult=null;examStartedAt=Date.now();renderExamQuestion();}
 function restartWrongQuestions(){if(!activeExam||!activeExamResult)return;const wrong=(activeExamResult.review||[]).filter(x=>!x.isCorrect).map(x=>Number(x.questionIndex)).filter(x=>Number.isInteger(x)&&x>=0&&x<(activeExam.questions||[]).length);if(!wrong.length){alert("لا توجد أسئلة خاطئة لإعادتها.");return;}examQuestionIndices=wrong;examAnswers=Array(wrong.length).fill(null);examIndex=0;examSubmitted=false;activeExamResult=null;examStartedAt=Date.now();renderExamQuestion();}
 function chooseAnswer(index){examAnswers[examIndex]=index;renderExamQuestion();}
-function moveQuestion(delta){examIndex=Math.max(0,Math.min((activeExam.questions||[]).length-1,examIndex+delta));renderExamQuestion();}
+function moveQuestion(delta){const count=examQuestionIndices.length||(activeExam.questions||[]).length;examIndex=Math.max(0,Math.min(count-1,examIndex+delta));renderExamQuestion();}
 async function submitExam(){
  if(!activeExam||examSubmitted)return;const unanswered=examAnswers.filter(x=>x===null).length;if(unanswered&&!confirm(`هناك ${unanswered} سؤال بدون إجابة. هل تريد تسليم الامتحان؟`))return;
  const box=document.getElementById('examRunner');box.innerHTML='<div class="empty"><strong>جارٍ تصحيح الامتحان</strong>يتم حساب النتيجة وحفظ المحاولة...</div>';
