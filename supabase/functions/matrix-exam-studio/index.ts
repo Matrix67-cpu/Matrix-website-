@@ -79,6 +79,44 @@ async function askModel(system: string, prompt: string, name: string, schema: Re
   return JSON.parse(outputText(payload));
 }
 
+async function askVision(imageDataUrl: string, pageNumber: number) {
+  const key = Deno.env.get("OPENAI_API_KEY");
+  if (!key) throw new Error("AI_NOT_CONFIGURED");
+  const model = Deno.env.get("MATRIX_EXAM_MODEL") || "gpt-6.2-astra";
+  const schema = {
+    type: "object",
+    additionalProperties: false,
+    required: ["text", "confidence", "notes"],
+    properties: {
+      text: { type: "string" },
+      confidence: { type: "number" },
+      notes: { type: "string" },
+    },
+  };
+  const response = await fetch("https://api.openai.com/v1/responses", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+    body: JSON.stringify({
+      model, store: false, max_output_tokens: 7000,
+      input: [
+        { role: "system", content: [{ type: "input_text", text: "أنت محرك OCR دقيق. انسخ كل النص الظاهر في الصورة حرفيًا وبالترتيب، بما في ذلك العناوين والأرقام والجداول والاختيارات. لا تصحح الإملاء ولا تخمّن الكلمات المطموسة. ضع [غير مقروء] مكان أي جزء لا يمكن قراءته، واكتب ملاحظة موجزة عن جودة الصورة." }] },
+        { role: "user", content: [
+          { type: "input_text", text: `استخرج نص الصفحة رقم ${pageNumber} فقط، مع الحفاظ على ترتيب الفقرات والأسئلة والاختيارات.` },
+          { type: "input_image", image_url: imageDataUrl, detail: "high" },
+        ] },
+      ],
+      text: { format: { type: "json_schema", name: "matrix_page_ocr", strict: true, schema } },
+    }),
+  });
+  const payload = await response.json();
+  if (!response.ok) {
+    console.error("MATRIX OCR provider error:", response.status, payload?.error?.type || "provider_error");
+    throw new Error("تعذر إجراء OCR لهذه الصفحة. أعد المحاولة أو راجع الصفحة يدويًا.");
+  }
+  if (payload.status === "incomplete") throw new Error("نتيجة OCR غير مكتملة لهذه الصفحة.");
+  return JSON.parse(outputText(payload));
+}
+
 const analysisSchema = {
   type: "object",
   additionalProperties: false,
@@ -208,7 +246,7 @@ Deno.serve(async (req: Request) => {
         model: Deno.env.get("MATRIX_EXAM_MODEL") || "gpt-6.2-astra",
         max_chunk_chars: 100000,
         max_chunks_per_request: 20,
-        supported_source_types: ["text"],
+        supported_source_types: ["text", "file", "url"],\n        supported_file_types: [".txt", ".md", ".rtf", ".html", ".htm", ".pdf", ".docx", ".pptx", ".zip"],\n        max_file_bytes: 52428800,
       });
     }
 
@@ -216,15 +254,24 @@ Deno.serve(async (req: Request) => {
       const title = safeText(body?.title, 240);
       const subject = safeText(body?.subject, 180);
       const sourceType = safeText(body?.source_type, 20);
-      if (!title || !subject || sourceType !== "text") {
-        return json({ error: "إدخال النصوص الطويلة متاح في هذه المرحلة؛ دعم استخراج الملفات والروابط يأتي في المرحلة التالية." }, 400);
+      if (!title || !subject || !["text", "file", "url"].includes(sourceType)) {
+        return json({ error: "أدخل اسم المصدر والمادة ونوع مصدر صحيح." }, 400);
+      }
+      const sourceUrl = safeText(body?.source_url, 2048);
+      if (sourceType === "url") {
+        try {
+          const parsed = new URL(sourceUrl);
+          if (!["https:", "http:"].includes(parsed.protocol) || parsed.username || parsed.password) throw new Error("invalid");
+        } catch {
+          return json({ error: "الرابط غير صالح. استخدم رابط HTTP أو HTTPS عام." }, 400);
+        }
       }
       const { data: source, error: sourceError } = await service.from("matrix_exam_sources").insert({
         title, subject, source_type: sourceType,
         original_file_name: safeText(body?.original_file_name, 255) || null,
         mime_type: safeText(body?.mime_type, 180) || null,
         byte_size: Number.isFinite(Number(body?.byte_size)) ? Math.max(0, Number(body.byte_size)) : null,
-        source_url: null,
+        source_url: sourceType === "url" ? sourceUrl : null,
         storage_path: safeText(body?.storage_path, 1024) || null,
         source_sha256: safeText(body?.source_sha256, 128) || null,
         created_by: user.id,
@@ -285,6 +332,51 @@ Deno.serve(async (req: Request) => {
         chunk_count: count || 0, processing_status: "queued", updated_at: new Date().toISOString(),
       }).eq("id", sourceId);
       return json({ source_id: sourceId, received: fresh.length, total_chunks: count || 0 });
+    }
+
+    if (action === "attach-file") {
+      const sourceId = safeText(body?.source_id, 64);
+      const storagePath = safeText(body?.storage_path, 1024);
+      const parts = storagePath.split("/");
+      if (!sourceId || parts.length !== 2 || parts[0] !== sourceId || !parts[1]) return json({ error: "مسار الملف غير صالح." }, 400);
+      const { data: objects, error: listError } = await service.storage.from("matrix-exam-sources").list(sourceId, { search: parts[1] });
+      if (listError) throw listError;
+      if (!(objects || []).some((x) => x.name === parts[1])) return json({ error: "لم نعثر على الملف في مساحة التخزين الخاصة." }, 404);
+      const { error } = await service.from("matrix_exam_sources").update({
+        storage_path: storagePath, updated_at: new Date().toISOString(),
+      }).eq("id", sourceId);
+      if (error) throw error;
+      return json({ attached: true, storage_path: storagePath });
+    }
+
+    if (action === "record-source-issues") {
+      const sourceId = safeText(body?.source_id, 64);
+      const unreadablePages = Array.isArray(body?.unreadable_pages)
+        ? body.unreadable_pages.filter((x: unknown) => Number.isInteger(x) && Number(x) > 0).slice(0, 2000)
+        : [];
+      const warnings = Array.isArray(body?.warnings) ? body.warnings.map((x: unknown) => safeText(x, 500)).filter(Boolean).slice(0, 50) : [];
+      const { data: source, error: sourceError } = await service.from("matrix_exam_sources").select("report").eq("id", sourceId).maybeSingle();
+      if (sourceError) throw sourceError;
+      if (!source) return json({ error: "المصدر غير موجود." }, 404);
+      const report = { ...asObject(source.report), unreadable_pages: unreadablePages, extraction_warnings: warnings };
+      const { error } = await service.from("matrix_exam_sources").update({ report, updated_at: new Date().toISOString() }).eq("id", sourceId);
+      if (error) throw error;
+      return json({ saved: true, unreadable_pages: unreadablePages.length });
+    }
+
+    if (action === "ocr-page") {
+      const sourceId = safeText(body?.source_id, 64);
+      const pageNumber = Number(body?.page_number);
+      const imageDataUrl = typeof body?.image_data_url === "string" ? body.image_data_url : "";
+      if (!sourceId || !Number.isInteger(pageNumber) || pageNumber < 1 || imageDataUrl.length > 4500000 ||
+          !/^data:image\\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(imageDataUrl)) {
+        return json({ error: "صورة الصفحة غير صالحة أو تتجاوز الحد المسموح." }, 400);
+      }
+      const { data: source, error: sourceError } = await service.from("matrix_exam_sources").select("id").eq("id", sourceId).maybeSingle();
+      if (sourceError) throw sourceError;
+      if (!source) return json({ error: "المصدر غير موجود." }, 404);
+      const result = await askVision(imageDataUrl, pageNumber);
+      return json({ text: safeText(result.text, 100000), confidence: Math.max(0, Math.min(1, Number(result.confidence) || 0)), notes: safeText(result.notes, 1000) });
     }
 
     if (action === "list-sources") {
