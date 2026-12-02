@@ -29,7 +29,7 @@ Deno.serve(async(req:Request)=>{
    const visitors=visitorRows||[],weekAgo=Date.now()-7*24*60*60*1000,activeVisitors=visitors.filter((r:Record<string,unknown>)=>new Date(String(r.last_seen_at)).getTime()>=weekAgo).length,newVisitors=visitors.filter((r:Record<string,unknown>)=>new Date(String(r.first_seen_at)).getTime()>=weekAgo).length,totalVisits=visitors.reduce((n:number,r:Record<string,unknown>)=>n+Number(r.visit_count||0),0);
    const totalCorrect=fullAttempts.reduce((n:number,r:Record<string,unknown>)=>n+Number(r.correct_count||0),0);
    const totalQuestions=fullAttempts.reduce((n:number,r:Record<string,unknown>)=>n+Number(r.total_questions||0),0);
-   const average=fullAttempts.length?Math.round(fullAttempts.reduce((n:number,r:Record<string,unknown>)=>n+Number(r.percentage||0),0)/attempts.length*100)/100:0;
+   const average=fullAttempts.length?Math.round(fullAttempts.reduce((n:number,r:Record<string,unknown>)=>n+Number(r.percentage||0),0)/fullAttempts.length*100)/100:0;
    const byExam=new Map<string,{exam_id:string,title:string,subject:string,attempts:number,students:Set<string>,average:number,total:number}>();
    for(const r of fullAttempts){const exam=Array.isArray(r.exams)?r.exams[0]:(r.exams||{}),key=String(r.exam_id);let item=byExam.get(key);if(!item){item={exam_id:key,title:String(exam.title||"امتحان"),subject:String(exam.subject||""),attempts:0,students:new Set(),average:0,total:0};byExam.set(key,item);}item.attempts++;item.students.add(String(r.user_id));item.total+=Number(r.percentage||0);}
    const exams=[...byExam.values()].map(x=>({exam_id:x.exam_id,title:x.title,subject:x.subject,attempts:x.attempts,students:x.students.size,average:Math.round(x.total/x.attempts*100)/100})).sort((a,b)=>b.attempts-a.attempts).slice(0,30);
@@ -82,9 +82,13 @@ Deno.serve(async(req:Request)=>{
   const previous=previousAttempts.find(sameAttempt);
   const comparison=previous?{previous_percentage:Number(previous.percentage||0),current_percentage:percentage,change_points:Math.round((percentage-Number(previous.percentage||0))*100)/100,previous_submitted_at:previous.submitted_at}:null;
   const mistakeCounts=new Map<number,number>();
-  for(const attempt of previousAttempts.filter(sameAttempt)){
+  for(const attempt of previousAttempts){
+    const priorIndices=Array.isArray(attempt.question_indices)&&attempt.question_indices.length?attempt.question_indices.map((x:unknown)=>Number(x)):questions.map((_q:Record<string,unknown>,i:number)=>i);
     const priorAnswers=Array.isArray(attempt.answers)?attempt.answers:[];
-    for(let i=0;i<selectedIndices.length;i++)if(priorAnswers[i]!==selectedQuestions[i].answerIndex)mistakeCounts.set(selectedIndices[i],(mistakeCounts.get(selectedIndices[i])||0)+1);
+    for(let i=0;i<selectedIndices.length;i++){
+      const priorPosition=priorIndices.indexOf(selectedIndices[i]);
+      if(priorPosition>=0&&priorAnswers[priorPosition]!==questions[selectedIndices[i]].answerIndex)mistakeCounts.set(selectedIndices[i],(mistakeCounts.get(selectedIndices[i])||0)+1);
+    }
   }
   for(let i=0;i<selectedIndices.length;i++)if(answers[i]!==selectedQuestions[i].answerIndex)mistakeCounts.set(selectedIndices[i],(mistakeCounts.get(selectedIndices[i])||0)+1);
   const recurringMistakes=[...mistakeCounts.entries()].filter(([,count])=>count>=2).map(([index,count])=>({question:String(questions[index].question||""),chapter:String(questions[index].chapter||""),attempts_wrong:count}));
