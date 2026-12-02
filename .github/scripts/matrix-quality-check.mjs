@@ -658,10 +658,10 @@ requireText(
   "Versioned exam studio asset must match the maintained source file",
 );
 requireText(
-  files["sw.js"].includes("matrix-app-shell-v98") && files["sw.js"].includes("'./matrix-exam-studio-v21.js'"),
+  files["sw.js"].includes("matrix-app-shell-v99") && files["sw.js"].includes("'./matrix-exam-studio-v21.js'"),
   "The PWA app shell must precache the versioned exam studio asset",
 );
-const pdfResolver = studioUiRecovery.match(/async function resolveSourceText\\(sourceId,text\\)\\{([\\s\\S]*?)\\n\\}\\nasync function createSource/);
+const pdfResolver = studioUiRecovery.match(/async function resolveSourceText\(sourceId,text\)\{([\s\S]*?)\n\}\nasync function createSource/);
 requireText(
   Boolean(pdfResolver) &&
   pdfResolver[1].includes("pdfParts.join") &&
