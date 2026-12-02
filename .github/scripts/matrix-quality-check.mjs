@@ -622,6 +622,54 @@ requireText(
   "Automated restrictions must not be triggered by off-topic, political or religious discussion",
 );
 
+
+const studioRecoveryApi = files["supabase/functions/matrix-exam-studio/index.ts"];
+requireText(
+  studioRecoveryApi.includes("requestGeminiWithFallback") &&
+  studioRecoveryApi.includes("gemini-3.7-flash") &&
+  studioRecoveryApi.includes('action === "test-ai"') &&
+  studioRecoveryApi.includes('action === "resume-source"') &&
+  studioRecoveryApi.includes('action === "approve-valid-questions"') &&
+  studioRecoveryApi.includes('action === "delete-draft"') &&
+  studioRecoveryApi.includes('action === "delete-material-post-draft"') &&
+  studioRecoveryApi.includes("sourceEvidence") &&
+  studioRecoveryApi.includes("questionContext"),
+  "Exam studio backend must test real AI connectivity, retry/fallback, resume failed sources, ground owner AI in extracted source text, and safely manage unpublished drafts",
+);
+const examAutoSubmitApi = files["supabase/functions/matrix-exams/index.ts"];
+requireText(
+  examAutoSubmitApi.includes("deadline+60000") &&
+  examAutoSubmitApi.includes("auto_submitted:autoSubmitted") &&
+  examAutoSubmitApi.includes("لا يمكن إعادة الأسئلة قبل إعلان النتيجة"),
+  "Timed exams must accept server-bounded auto-submit grace and protect unreleased wrong answers",
+);
+const assistantFailover = files["supabase/functions/matrix-assistant/index.ts"];
+requireText(
+  assistantFailover.includes("gemini-3.7-flash") &&
+  assistantFailover.includes("attempt<2") &&
+  assistantFailover.includes("MATRIX chat AI fallback models exhausted"),
+  "Student AI must retry Gemini with supported fallback models instead of returning the first provider outage",
+);
+const studioUiRecovery = files["matrix-exam-studio.js"];
+requireText(
+  studioUiRecovery.includes("extractMatrixHtmlLearningText") &&
+  studioUiRecovery.includes("readSavedSource") &&
+  studioUiRecovery.includes("matrixAiResumeSource") &&
+  studioUiRecovery.includes("matrixAiGenerateAllChapters") &&
+  studioUiRecovery.includes("matrixAiApproveValidQuestions") &&
+  studioUiRecovery.includes("matrixAiImportAllPublishedMaterials") &&
+  studioUiRecovery.includes("matrixAiTestConnection") &&
+  studioUiRecovery.includes("matrixAiDeleteExamDraft") &&
+  studioUiRecovery.includes("matrixAiDeleteMaterialPostDraft"),
+  "Owner studio must read HTML as learning text, restore uploaded source files, resume analysis, generate per-chapter questions, import the library, test AI, and safely delete unpublished drafts",
+);
+requireText(
+  indexHtml.includes("extractMatrixAssistantHtmlText") &&
+  indexHtml.includes("matrix-exam-studio.js") &&
+  indexHtml.includes("auto_submit:autoSubmit===true"),
+  "Student HTML attachments must be sanitized as readable text and exam auto-submit must be wired to the server",
+);
+
 if (errors.length) {
   console.error(`MATRIX pre-deploy checks failed (${errors.length} issue(s), ${checks} checks):`);
   for (const error of errors) console.error(` - ${error}`);
