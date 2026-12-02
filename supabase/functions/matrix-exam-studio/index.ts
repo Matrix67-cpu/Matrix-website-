@@ -418,10 +418,23 @@ Deno.serve(async (req: Request) => {
         .select("*").eq("source_id", sourceId).eq("status", "pending").order("chunk_index").limit(1).maybeSingle();
       if (chunkError) throw chunkError;
       if (!chunk) {
-        const { count: activeCount, error: activeError } = await service.from("matrix_exam_source_chunks")
-          .select("id", { count: "exact", head: true }).eq("source_id", sourceId).eq("status", "processing");
+        const { data: activeChunks, error: activeError } = await service.from("matrix_exam_source_chunks")
+          .select("id,analysis").eq("source_id", sourceId).eq("status", "processing");
         if (activeError) throw activeError;
-        if ((activeCount || 0) > 0) return json({ done: false, busy: true, message: "هناك جزء قيد المعالجة بالفعل." }, 409);
+        const staleBefore = Date.now() - 10 * 60 * 1000;
+        const staleIds = (activeChunks || []).filter((item: Record<string, unknown>) => {
+          const startedAt = asObject(item.analysis)._matrix_processing_started_at;
+          const startedMs = typeof startedAt === "string" ? Date.parse(startedAt) : Number.NaN;
+          return Number.isFinite(startedMs) && startedMs < staleBefore;
+        }).map((item: Record<string, unknown>) => String(item.id));
+        if (staleIds.length) {
+          const { error: recoveryError } = await service.from("matrix_exam_source_chunks")
+            .update({ status: "pending", last_error: "Recovered stale processing lock; safe to resume." })
+            .in("id", staleIds).eq("source_id", sourceId).eq("status", "processing");
+          if (recoveryError) throw recoveryError;
+          return json({ done: false, recovered_chunks: staleIds.length, message: "تم استرجاع أجزاء توقفت أثناء المعالجة؛ استكمال التحليل آمن." });
+        }
+        if ((activeChunks || []).length > 0) return json({ done: false, busy: true, message: "هناك جزء قيد المعالجة بالفعل." }, 409);
         const { count: failedCount, error: failedError } = await service.from("matrix_exam_source_chunks")
           .select("id", { count: "exact", head: true }).eq("source_id", sourceId).eq("status", "failed");
         if (failedError) throw failedError;
@@ -434,99 +447,114 @@ Deno.serve(async (req: Request) => {
         await service.from("matrix_exam_drafts").update({ status: "needs_review", updated_at: new Date().toISOString() }).eq("id", draft.id);
         return json({ done: true, message: "اكتملت قراءة الأجزاء المتاحة؛ راجع تقرير المصدر والمسودة.", draft_id: draft.id });
       }
+      const claimedAt = new Date().toISOString();
       const { data: claimed, error: claimError } = await service.from("matrix_exam_source_chunks")
-        .update({ status: "processing", last_error: null }).eq("id", chunk.id).eq("status", "pending").select("id").maybeSingle();
+        .update({
+          status: "processing", last_error: null,
+          analysis: { ...asObject(chunk.analysis), _matrix_processing_started_at: claimedAt },
+        }).eq("id", chunk.id).eq("status", "pending").select("id").maybeSingle();
       if (claimError) throw claimError;
       if (!claimed) return json({ done: false, retry: true, message: "يتم العمل على هذا الجزء بالفعل." }, 409);
 
-      const { data: previousChunk, error: previousError } = await service.from("matrix_exam_source_chunks")
-        .select("analysis").eq("source_id", sourceId).eq("status", "processed")
-        .lt("chunk_index", chunk.chunk_index).order("chunk_index", { ascending: false }).limit(1).maybeSingle();
-      if (previousError) throw previousError;
-      const previousSections: Array<Record<string, unknown>> = Array.isArray(previousChunk?.analysis?.sections)
-        ? previousChunk.analysis.sections.map(asObject) : [];
-      const previousChapterContext = previousSections
-        .map((x: Record<string, unknown>) => ({ key: x.chapter_key, title: x.chapter_title })).slice(-8);
-      let analysis;
       try {
-        analysis = await askModel(
-        "أنت محلل مصادر تعليمية دقيق. حلّل هذا الجزء وحده ولا تضف معرفة خارج النص. اكتشف كل الفصول والأبواب والعناوين التعليمية الموجودة داخل الجزء، وأخرج قسمًا مستقلًا لكل فصل يظهر فيه؛ لا تكتفِ بفصل واحد إذا احتوى الجزء على أكثر من فصل. إذا كان الجزء امتدادًا لفصل بدأ في الجزء السابق، فاستخدم نفس اسم الفصل ومفتاحه قدر الإمكان. إذا احتوى أسئلة أصلية فانقل نص السؤال والاختيارات حرفيًا داخل verbatim_block وquestion_verbatim، ولا تصلح الإملاء ولا تعيد الصياغة. لا تستنتج إجابة غير مذكورة. استخرج نقاطًا تعليمية مرتبطة باقتباس حرفي دقيق من النص. لا تخترع فصلًا أو سؤالًا أو اقتباسًا. صنّف المستوى المعرفي لكل سؤال إلى remembering أو understanding أو discrimination أو application أو analysis أو unknown، واكتب هدفًا تعليميًا موجزًا من النص. أعد JSON مطابقًا للمخطط.",
-        `عنوان المصدر: ${source.title}\nالمادة: ${source.subject}\nرقم الجزء: ${chunk.chunk_index}\nموقع الجزء: ${JSON.stringify(chunk.source_location)}\nسياق الفصول في الجزء السابق: ${JSON.stringify(previousChapterContext)}\n\nنص المصدر:\n${chunk.content}`,
-        "matrix_source_analysis",
-        analysisSchema,
-      );
+        const { data: previousChunk, error: previousError } = await service.from("matrix_exam_source_chunks")
+          .select("analysis").eq("source_id", sourceId).eq("status", "processed")
+          .lt("chunk_index", chunk.chunk_index).order("chunk_index", { ascending: false }).limit(1).maybeSingle();
+        if (previousError) throw previousError;
+        const previousSections: Array<Record<string, unknown>> = Array.isArray(previousChunk?.analysis?.sections)
+          ? previousChunk.analysis.sections.map(asObject) : [];
+        const previousChapterContext = previousSections
+          .map((x: Record<string, unknown>) => ({ key: x.chapter_key, title: x.chapter_title })).slice(-8);
+        const analysis = await askModel(
+          "أنت محلل مصادر تعليمية دقيق. حلّل هذا الجزء وحده ولا تضف معرفة خارج النص. اكتشف كل الفصول والأبواب والعناوين التعليمية الموجودة داخل الجزء، وأخرج قسمًا مستقلًا لكل فصل يظهر فيه؛ لا تكتفِ بفصل واحد إذا احتوى الجزء على أكثر من فصل. إذا كان الجزء امتدادًا لفصل بدأ في الجزء السابق، فاستخدم نفس اسم الفصل ومفتاحه قدر الإمكان. إذا احتوى أسئلة أصلية فانقل نص السؤال والاختيارات حرفيًا داخل verbatim_block وquestion_verbatim، ولا تصلح الإملاء ولا تعيد الصياغة. لا تستنتج إجابة غير مذكورة. استخرج نقاطًا تعليمية مرتبطة باقتباس حرفي دقيق من النص. لا تخترع فصلًا أو سؤالًا أو اقتباسًا. صنّف المستوى المعرفي لكل سؤال إلى remembering أو understanding أو discrimination أو application أو analysis أو unknown، واكتب هدفًا تعليميًا موجزًا من النص. أعد JSON مطابقًا للمخطط.",
+          `عنوان المصدر: ${source.title}\nالمادة: ${source.subject}\nرقم الجزء: ${chunk.chunk_index}\nموقع الجزء: ${JSON.stringify(chunk.source_location)}\nسياق الفصول في الجزء السابق: ${JSON.stringify(previousChapterContext)}\n\nنص المصدر:\n${chunk.content}`,
+          "matrix_source_analysis",
+          analysisSchema,
+        );
+        const kind = ["exam", "learning_material", "mixed"].includes(analysis.content_kind) ? analysis.content_kind : "learning_material";
+        const nextKind = combineKind(source.content_kind || "unknown", kind);
+        const nextLanguage = safeText(analysis.language, 80) || source.detected_language || null;
+        const sections: Array<Record<string, unknown>> = Array.isArray(analysis.sections) ? analysis.sections.map(asObject) : [];
+        const chapters: Array<{ key: string; title: string }> = Array.isArray(draft.chapters) ? draft.chapters : [];
+        const originalRows: Array<Record<string, unknown>> = [];
+        const savedSections: Array<Record<string, unknown>> = [];
+        for (const [sectionIndex, section] of sections.entries()) {
+          const chapterTitle = safeText(section.chapter_title, 240) || "فصل غير محدد";
+          const titleKey = chapterTitle.toLowerCase().replace(/[^\p{L}\p{N}_-]+/gu, "-").replace(/^-+|-+$/g, "");
+          const chapterKey = titleKey || safeText(section.chapter_key, 120).toLowerCase() || `chapter-${chunk.chunk_index + 1}-${sectionIndex + 1}`;
+          if (!chapters.some((x: { key: string }) => x.key === chapterKey)) chapters.push({ key: chapterKey, title: chapterTitle });
+          const learningPoints: Array<{ point: string; source_excerpt: string }> = (Array.isArray(section.learning_points) ? section.learning_points : [])
+            .map((value: unknown) => asObject(value))
+            .map((x: Record<string, unknown>) => ({ point: safeText(x.point, 1200), source_excerpt: safeText(x.source_excerpt, 4000) }))
+            .filter((x: { point: string; source_excerpt: string }) => x.point && x.source_excerpt && chunk.content.includes(x.source_excerpt));
+          let foundInSection = 0;
+          const sectionQuestions: unknown[] = Array.isArray(section.original_questions) ? section.original_questions : [];
+          for (const [i, item] of sectionQuestions.entries()) {
+            const q = asObject(item);
+            const question = safeText(q.question_verbatim, 12000);
+            const block = safeText(q.verbatim_block, 12000);
+            const options: string[] = Array.isArray(q.options) ? q.options.filter((x: unknown): x is string => typeof x === "string").map((x: string) => x.slice(0, 2000)) : [];
+            const answer = Number.isInteger(q.answer_index) && Number(q.answer_index) >= 0 && Number(q.answer_index) < options.length ? Number(q.answer_index) : null;
+            const exact = Boolean(question && block && chunk.content.includes(block) && block.includes(question) && orderedOptionsAreVerbatim(block, options));
+            if (!question || options.length < 2) continue;
+            const questionType = safeText(q.question_type, 30);
+            originalRows.push({
+              draft_id: draft.id, source_id: sourceId, chapter_key: chapterKey, chapter_title: chapterTitle,
+              sort_order: chunk.chunk_index * 10000 + sectionIndex * 1000 + i, question, options, answer_index: answer,
+              explanation: safeText(q.explanation, 4000),
+              learning_objective: safeText(q.learning_objective, 500),
+              cognitive_level: ["remembering", "understanding", "discrimination", "application", "analysis", "unknown"].includes(safeText(q.cognitive_level, 40)) ? safeText(q.cognitive_level, 40) : "unknown",
+              question_type: ["true_false", "multiple_choice", "other"].includes(questionType) ? questionType : "other",
+              origin: "original", source_location: { ...asObject(chunk.source_location), chunk_index: chunk.chunk_index },
+              source_excerpt: exact ? block : "", review_status: "needs_review",
+              quality_flags: exact ? [] : ["verbatim_source_match_failed"],
+            });
+            foundInSection++;
+          }
+          savedSections.push({ chapter_key: chapterKey, chapter_title: chapterTitle, learning_points: learningPoints, original_questions_found: foundInSection });
+        }
+        const { data: existingOriginalRows, error: existingOriginalRowsError } = await service.from("matrix_exam_draft_questions")
+          .select("id").eq("source_id", sourceId).eq("origin", "original")
+          .contains("source_location", { chunk_index: chunk.chunk_index }).limit(1);
+        if (existingOriginalRowsError) throw existingOriginalRowsError;
+        // A chunk may be retried after its questions were inserted but before its status was committed.
+        // Preserve any already-reviewed rows and avoid duplicating the verbatim originals.
+        const rowsToInsert = (existingOriginalRows || []).length ? [] : originalRows;
+        const { error: insertError } = rowsToInsert.length
+          ? await service.from("matrix_exam_draft_questions").insert(rowsToInsert)
+          : { error: null };
+        if (insertError) throw insertError;
+        const { error: saveChunkError } = await service.from("matrix_exam_source_chunks")
+          .update({ status: "processed", analysis: { content_kind: kind, language: nextLanguage, sections: savedSections }, processed_at: new Date().toISOString() }).eq("id", chunk.id);
+        if (saveChunkError) throw saveChunkError;
+        const { count: processed, error: processedError } = await service.from("matrix_exam_source_chunks")
+          .select("id", { count: "exact", head: true }).eq("source_id", sourceId).eq("status", "processed");
+        if (processedError) throw processedError;
+        const { count: questionCount, error: questionCountError } = await service.from("matrix_exam_draft_questions")
+          .select("id", { count: "exact", head: true }).eq("draft_id", draft.id).eq("origin", "original");
+        if (questionCountError) throw questionCountError;
+        const report = { ...asObject(source.report), total_chunks: source.chunk_count, processed_chunks: processed || 0, original_questions_found: questionCount || 0, detected_chapters: chapters.length };
+        const finished = (processed || 0) >= (source.chunk_count || 0);
+        const { error: sourceUpdateError } = await service.from("matrix_exam_sources").update({
+          content_kind: nextKind, detected_language: nextLanguage, processed_chunk_count: processed || 0,
+          processing_status: finished ? "needs_review" : "processing", report, updated_at: new Date().toISOString(),
+        }).eq("id", sourceId);
+        if (sourceUpdateError) throw sourceUpdateError;
+        const { error: draftUpdateError } = await service.from("matrix_exam_drafts").update({
+          content_kind: nextKind, detected_language: nextLanguage, chapters, report,
+          status: finished ? "needs_review" : "processing", updated_at: new Date().toISOString(),
+        }).eq("id", draft.id);
+        if (draftUpdateError) throw draftUpdateError;
+        return json({ done: false, processed_chunks: processed || 0, total_chunks: source.chunk_count, chapters: savedSections.map((x: Record<string, unknown>) => ({ key: x.chapter_key, title: x.chapter_title })), original_questions_found: rowsToInsert.length, learning_points_found: savedSections.reduce((n, x) => n + (Array.isArray(x.learning_points) ? x.learning_points.length : 0), 0), draft_id: draft.id });
+
       } catch (error) {
-        await service.from("matrix_exam_source_chunks").update({
-          status: "pending", last_error: error instanceof Error ? error.message.slice(0, 1000) : "analysis_failed",
-        }).eq("id", chunk.id);
+        const message = (error instanceof Error ? error.message : String(error)).slice(0, 1000);
+        const { error: resetError } = await service.from("matrix_exam_source_chunks")
+          .update({ status: "pending", last_error: message || "analysis_failed" })
+          .eq("id", chunk.id).eq("status", "processing");
+        if (resetError) console.error("MATRIX could not release a failed chunk claim:", resetError);
         throw error;
       }
-      const kind = ["exam", "learning_material", "mixed"].includes(analysis.content_kind) ? analysis.content_kind : "learning_material";
-      const nextKind = combineKind(source.content_kind || "unknown", kind);
-      const nextLanguage = safeText(analysis.language, 80) || source.detected_language || null;
-      const sections: Array<Record<string, unknown>> = Array.isArray(analysis.sections) ? analysis.sections.map(asObject) : [];
-      const chapters: Array<{ key: string; title: string }> = Array.isArray(draft.chapters) ? draft.chapters : [];
-      const originalRows: Array<Record<string, unknown>> = [];
-      const savedSections: Array<Record<string, unknown>> = [];
-      for (const [sectionIndex, section] of sections.entries()) {
-        const chapterTitle = safeText(section.chapter_title, 240) || "فصل غير محدد";
-        const titleKey = chapterTitle.toLowerCase().replace(/[^\p{L}\p{N}_-]+/gu, "-").replace(/^-+|-+$/g, "");
-        const chapterKey = titleKey || safeText(section.chapter_key, 120).toLowerCase() || `chapter-${chunk.chunk_index + 1}-${sectionIndex + 1}`;
-        if (!chapters.some((x: { key: string }) => x.key === chapterKey)) chapters.push({ key: chapterKey, title: chapterTitle });
-        const learningPoints: Array<{ point: string; source_excerpt: string }> = (Array.isArray(section.learning_points) ? section.learning_points : [])
-          .map((value: unknown) => asObject(value))
-          .map((x: Record<string, unknown>) => ({ point: safeText(x.point, 1200), source_excerpt: safeText(x.source_excerpt, 4000) }))
-          .filter((x: { point: string; source_excerpt: string }) => x.point && x.source_excerpt && chunk.content.includes(x.source_excerpt));
-        let foundInSection = 0;
-        const sectionQuestions: unknown[] = Array.isArray(section.original_questions) ? section.original_questions : [];
-        for (const [i, item] of sectionQuestions.entries()) {
-          const q = asObject(item);
-          const question = safeText(q.question_verbatim, 12000);
-          const block = safeText(q.verbatim_block, 12000);
-          const options: string[] = Array.isArray(q.options) ? q.options.filter((x: unknown): x is string => typeof x === "string").map((x: string) => x.slice(0, 2000)) : [];
-          const answer = Number.isInteger(q.answer_index) && Number(q.answer_index) >= 0 && Number(q.answer_index) < options.length ? Number(q.answer_index) : null;
-          const exact = Boolean(question && block && chunk.content.includes(block) && block.includes(question) && orderedOptionsAreVerbatim(block, options));
-          if (!question || options.length < 2) continue;
-          const questionType = safeText(q.question_type, 30);
-          originalRows.push({
-            draft_id: draft.id, source_id: sourceId, chapter_key: chapterKey, chapter_title: chapterTitle,
-            sort_order: chunk.chunk_index * 10000 + sectionIndex * 1000 + i, question, options, answer_index: answer,
-            explanation: safeText(q.explanation, 4000),
-            learning_objective: safeText(q.learning_objective, 500),
-            cognitive_level: ["remembering", "understanding", "discrimination", "application", "analysis", "unknown"].includes(safeText(q.cognitive_level, 40)) ? safeText(q.cognitive_level, 40) : "unknown",
-            question_type: ["true_false", "multiple_choice", "other"].includes(questionType) ? questionType : "other",
-            origin: "original", source_location: { ...asObject(chunk.source_location), chunk_index: chunk.chunk_index },
-            source_excerpt: exact ? block : "", review_status: "needs_review",
-            quality_flags: exact ? [] : ["verbatim_source_match_failed"],
-          });
-          foundInSection++;
-        }
-        savedSections.push({ chapter_key: chapterKey, chapter_title: chapterTitle, learning_points: learningPoints, original_questions_found: foundInSection });
-      }
-      const { error: insertError } = originalRows.length
-        ? await service.from("matrix_exam_draft_questions").insert(originalRows)
-        : { error: null };
-      if (insertError) throw insertError;
-      const { error: saveChunkError } = await service.from("matrix_exam_source_chunks")
-        .update({ status: "processed", analysis: { content_kind: kind, language: nextLanguage, sections: savedSections }, processed_at: new Date().toISOString() }).eq("id", chunk.id);
-      if (saveChunkError) throw saveChunkError;
-      const { count: processed, error: processedError } = await service.from("matrix_exam_source_chunks")
-        .select("id", { count: "exact", head: true }).eq("source_id", sourceId).eq("status", "processed");
-      if (processedError) throw processedError;
-      const { count: questionCount, error: questionCountError } = await service.from("matrix_exam_draft_questions")
-        .select("id", { count: "exact", head: true }).eq("draft_id", draft.id);
-      if (questionCountError) throw questionCountError;
-      const report = { ...asObject(source.report), total_chunks: source.chunk_count, processed_chunks: processed || 0, original_questions_found: questionCount || 0, detected_chapters: chapters.length };
-      const finished = (processed || 0) >= (source.chunk_count || 0);
-      await service.from("matrix_exam_sources").update({
-        content_kind: nextKind, detected_language: nextLanguage, processed_chunk_count: processed || 0,
-        processing_status: finished ? "needs_review" : "processing", report, updated_at: new Date().toISOString(),
-      }).eq("id", sourceId);
-      await service.from("matrix_exam_drafts").update({
-        content_kind: nextKind, detected_language: nextLanguage, chapters, report,
-        status: finished ? "needs_review" : "processing", updated_at: new Date().toISOString(),
-      }).eq("id", draft.id);
-      return json({ done: false, processed_chunks: processed || 0, total_chunks: source.chunk_count, chapters: savedSections.map((x: Record<string, unknown>) => ({ key: x.chapter_key, title: x.chapter_title })), original_questions_found: originalRows.length, learning_points_found: savedSections.reduce((n, x) => n + (Array.isArray(x.learning_points) ? x.learning_points.length : 0), 0), draft_id: draft.id });
     }
 
     if (action === "generate-chapter") {
