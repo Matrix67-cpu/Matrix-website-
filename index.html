@@ -1040,6 +1040,7 @@ body{overscroll-behavior-y:auto}
   @media(max-width:420px){#infoContent .matrix-support-amounts{grid-template-columns:repeat(2,minmax(0,1fr))}#infoContent .matrix-support-panel,#infoContent .matrix-support-payment{padding:13px}}
   @media(min-width:421px) and (max-width:640px){#infoContent .matrix-support-amounts{grid-template-columns:repeat(3,minmax(0,1fr))}}
 </style>
+  <link rel="stylesheet" href="./matrix-modern.css">
 </head>
 <body>
   <div class="matrix-splash" id="matrixSplash" aria-label="MATRIX" role="status"><div class="matrix-splash-inner"><span class="matrix-app-aura" aria-hidden="true"></span><span class="matrix-energy-ring" aria-hidden="true"></span><svg class="matrix-lightning-mark" viewBox="0 0 260 230" role="img" aria-label="MATRIX"><path class="matrix-lightning-path" d="M25 190 L25 48 L78 132 L130 28 L182 132 L235 48 L235 190"/><path class="matrix-lightning-core" d="M25 190 L25 48 L78 132 L130 28 L182 132 L235 48 L235 190"/><path class="matrix-lightning-streak" d="M5 145 Q75 110 130 94 T255 52"/></svg><div class="matrix-splash-word" aria-label="MATRIX"><span style="--letter-index:0">M</span><span style="--letter-index:1">A</span><span style="--letter-index:2">T</span><span style="--letter-index:3">R</span><span style="--letter-index:4">I</span><span style="--letter-index:5">X</span></div><div class="matrix-splash-line"></div></div></div>
@@ -1122,7 +1123,7 @@ body{overscroll-behavior-y:auto}
           </button>
           <button class="quick-card" type="button" onclick="openQuickSearch()">
             <span class="quick-card-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></svg></span>
-            <span class="quick-card-copy"><strong>ابحث في MATRIX</strong><small>وصل للمحتوى بسرعة</small></span>
+            <span class="quick-card-copy"><strong>ابحث في MATRIX</strong><small>وصل للمحتوى بسرعة · Ctrl K</small></span>
           </button>
         </div>
         
@@ -1140,7 +1141,33 @@ body{overscroll-behavior-y:auto}
 
   <main class="wrap">
     <section class="home-view" id="homeView">
-      <div class="section-intro"><h1 id="matrixWelcomeTitle">أهلاً بك في MATRIX</h1><p id="matrixWelcomeSubtitle">اختار القسم اللي محتاجه وابدأ رحلتك الدراسية</p></div>
+      <div class="matrix-home-hero">
+        <div class="matrix-home-hero-copy">
+          <span class="matrix-home-kicker"><i aria-hidden="true"></i> مساحة تعلّمك المتكاملة</span>
+          <h1 id="matrixWelcomeTitle">أهلاً بك في MATRIX</h1>
+          <p id="matrixWelcomeSubtitle">اختار القسم اللي محتاجه وابدأ رحلتك الدراسية</p>
+          <div class="matrix-home-hero-actions">
+            <button type="button" class="matrix-hero-primary" onclick="openSection('exams')"><span aria-hidden="true">✦</span> ابدأ اختبارًا</button>
+            <button type="button" class="matrix-hero-secondary" onclick="openQuickSearch()"><span aria-hidden="true">⌕</span> ابحث في المحتوى</button>
+          </div>
+          <div class="matrix-home-hero-foot"><span>تعلمك في مكان واحد</span><span aria-hidden="true">·</span><span>ملفات · امتحانات · متابعة</span></div>
+        </div>
+        <div class="matrix-home-visual" aria-hidden="true">
+          <div class="matrix-home-orbit matrix-orbit-one"></div><div class="matrix-home-orbit matrix-orbit-two"></div>
+          <div class="matrix-home-core"><span>M</span><small>ATRIX</small></div>
+          <div class="matrix-hero-float matrix-hero-float-top">01 <b>LEARN</b></div>
+          <div class="matrix-hero-float matrix-hero-float-bottom"><span>✦</span> YOUR NEXT STEP</div>
+        </div>
+      </div>
+      <section class="matrix-student-hub" id="matrixStudentHub" hidden aria-label="لوحة متابعة الطالب">
+        <div class="matrix-student-hub-head">
+          <div><span class="matrix-hub-kicker">YOUR LEARNING OVERVIEW</span><h2>رحلتك الدراسية</h2><p>نتائجك ومحفوظاتك في مكان واحد</p></div>
+          <button type="button" class="matrix-hub-refresh" title="تحديث المتابعة" aria-label="تحديث المتابعة" onclick="loadMatrixStudentDashboard(true)">↻</button>
+        </div>
+        <div id="matrixStudentHubContent" class="matrix-student-hub-content">
+          <div class="matrix-hub-loading"><span class="matrix-hub-spinner" aria-hidden="true"></span> جارٍ تجهيز ملخصك الدراسي...</div>
+        </div>
+      </section>
       <div class="home-grid">
         <div id="matrixHomeCategories" class="home-category-grid"></div>
         <button class="home-card countdown-home" onclick="openSection('countdown')"><span class="home-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2M8 2h8M8 22h8"/></svg></span><span><h2>THE COUNTDOWN</h2><p>جدول امتحاناتك والعداد التنازلي لكل مادة</p></span></button>
@@ -1891,9 +1918,10 @@ https://...
         const url=item.external_url||item.file_url||'';const fileName=item.file_name||'ملف';const downloadName=fileName.replace(/["<>]/g,'');let downloadUrl=url;try{const assetUrl=new URL(url,window.location.href),projectUrl=new URL(window.MATRIX_CONFIG?.SUPABASE_URL||'');if(assetUrl.origin===projectUrl.origin&&assetUrl.pathname.includes('/storage/v1/object/')){assetUrl.searchParams.set('download',downloadName);downloadUrl=assetUrl.toString();}}catch(_){}
         const preview=url?`<a class="btn btn-red btn-small" href="${safeText(url)}" onclick="trackResourceView('${safeText(item.id)}','views')" target="_blank" rel="noopener noreferrer">فتح الملف ↗</a>`:'<button class="btn btn-red btn-small" disabled>لا يوجد رابط</button>';
         const download=url?`<a class="btn btn-ghost btn-small" href="${safeText(downloadUrl)}" onclick="trackResourceView('${safeText(item.id)}','downloads')" download="${safeText(downloadName)}" target="_blank" rel="noopener noreferrer">تحميل ↓</a>`:'';
+        const favoriteAction=currentUser&&currentRole==='student'&&matrixPresenceVerified?`<button type="button" class="matrix-favorite-button ${matrixStudentFavorites.has(item.id)?'is-saved':''}" onclick="toggleMatrixFavorite('${safeText(item.id)}')" aria-pressed="${matrixStudentFavorites.has(item.id)?'true':'false'}" aria-label="${matrixStudentFavorites.has(item.id)?'إزالة من المحفوظات':'حفظ الملف'}" title="${matrixStudentFavorites.has(item.id)?'إزالة من المحفوظات':'حفظ في ملفاتي المحفوظة'}">${matrixStudentFavorites.has(item.id)?'★ محفوظ':'☆ حفظ'}</button>`:'';
         const adminActions=isAdmin?`<button class="btn btn-ghost btn-small" onclick="openMatrixEdit('file','${safeText(item.id)}')">تعديل ✏️</button><button class="matrix-pin" onclick="toggleMatrixPin('${safeText(item.id)}')">${pinned.includes(item.id)?'📌 مثبت':'📌 تثبيت'}</button><button class="btn btn-ghost btn-small" onclick="deleteResource('${safeText(item.id)}')">حذف</button>`:'';
         const created=item.created_at?new Date(item.created_at).getTime():0;const fresh=created&&Date.now()-created<48*60*60*1000;
-        return `<article class="resource"><div class="resource-top"><span class="file-icon"><svg viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg></span><span class="pill">${safeText(categoryLabel(item.category))}</span></div><h3>${safeText(item.title)}${fresh?'<span class="matrix-new">جديد</span>':''}</h3><div class="meta">${safeText(item.subject||'')}${item.file_name?' • '+safeText(item.file_name):''}</div>${item.description?`<p class="desc">${safeText(item.description)}</p>`:''}<div class="matrix-meta-count">👁️ ${getResourceCount(item.id,'views')} مشاهدة · ↓ ${getResourceCount(item.id,'downloads')} تحميل على هذا الجهاز</div><div class="resource-actions">${preview}${download}${adminActions}</div></article>`;
+        return `<article class="resource"><div class="resource-top"><span class="file-icon"><svg viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg></span><span class="pill">${safeText(categoryLabel(item.category))}</span></div><h3>${safeText(item.title)}${fresh?'<span class="matrix-new">جديد</span>':''}</h3><div class="meta">${safeText(item.subject||'')}${item.file_name?' • '+safeText(item.file_name):''}</div>${item.description?`<p class="desc">${safeText(item.description)}</p>`:''}<div class="matrix-meta-count">👁️ ${getResourceCount(item.id,'views')} مشاهدة · ↓ ${getResourceCount(item.id,'downloads')} تحميل على هذا الجهاز</div><div class="resource-actions">${favoriteAction}${preview}${download}${adminActions}</div></article>`;
       }).join('')+'</div>';
     }
     function getResourceCount(id,kind='views'){try{const all=JSON.parse(localStorage.getItem('matrix-resource-counts-v2')||'{}');return Number(all[id]?.[kind]||0)}catch{return 0}}
@@ -1933,6 +1961,120 @@ https://...
       const escaped=safeText(value||'');
       return escaped.replace(/(https?:\/\/[^\s<]+)/g,raw=>{const clean=raw.replace(/[)،،.؛;]+$/,'');const tail=raw.slice(clean.length);return `<a href="${clean}" target="_blank" rel="noopener noreferrer">${clean}</a>${tail}`;});
     }
+
+    let matrixStudentFavorites=new Set(),matrixFavoritesOwnerId=null,matrixFavoritesLoadedOwnerId=null;
+    let matrixFavoritesLoading=null,matrixStudentDashboardOwner=null,matrixStudentDashboardLoading=null;
+    const matrixFavoriteBusyIds=new Set();
+    function canUseMatrixStudentWorkspace(){return Boolean(db&&currentUser&&currentRole==='student'&&matrixPresenceVerified);}
+    function resetMatrixStudentWorkspace(){
+      matrixStudentFavorites=new Set();matrixFavoritesOwnerId=null;matrixFavoritesLoadedOwnerId=null;
+      matrixFavoritesLoading=null;matrixStudentDashboardOwner=null;matrixStudentDashboardLoading=null;matrixFavoriteBusyIds.clear();
+      const hub=document.getElementById('matrixStudentHub');if(hub)hub.hidden=true;
+    }
+    async function loadMatrixStudentFavorites(force=false){
+      if(!canUseMatrixStudentWorkspace()){matrixStudentFavorites=new Set();matrixFavoritesOwnerId=null;matrixFavoritesLoadedOwnerId=null;return false;}
+      const owner=currentUser.id;
+      if(!force&&matrixFavoritesLoadedOwnerId===owner)return true;
+      if(matrixFavoritesLoading&&matrixFavoritesOwnerId===owner)return matrixFavoritesLoading;
+      matrixFavoritesOwnerId=owner;matrixStudentFavorites=new Set();
+      const task=(async()=>{
+        const {data,error}=await db.from('matrix_student_favorites').select('material_id').eq('user_id',owner).order('created_at',{ascending:false}).limit(1000);
+        if(error)throw error;
+        if(currentUser?.id!==owner||!canUseMatrixStudentWorkspace())return false;
+        matrixStudentFavorites=new Set((data||[]).map(row=>row.material_id).filter(Boolean));
+        matrixFavoritesLoadedOwnerId=owner;renderContent();return true;
+      })();
+      matrixFavoritesLoading=task;
+      try{return await task;}
+      catch(error){console.warn('تعذر تحميل المحفوظات المتزامنة:',error);matrixFavoritesLoadedOwnerId=null;return false;}
+      finally{if(matrixFavoritesLoading===task)matrixFavoritesLoading=null;}
+    }
+    function renderMatrixSavedItems(){
+      const title=document.getElementById('infoTitle'),content=document.getElementById('infoContent');if(!title||!content)return;
+      title.textContent='ملفاتي المحفوظة';
+      const items=resources.filter(item=>matrixStudentFavorites.has(item.id));
+      content.innerHTML='<p class="matrix-saved-intro">ملفاتك المحفوظة مرتبطة بحسابك، وتظهر على أجهزتك عند تسجيل الدخول بالحساب نفسه.</p>'+
+        (items.length?resourceCards(items):'<div class="empty"><strong>لسه مفيش ملفات محفوظة</strong>استخدم زر ☆ حفظ على أي ملف دراسي لإضافته هنا.</div>');
+      showMatrixOverlay('infoOverlay');
+    }
+    async function openMatrixSavedItems(){
+      if(!canUseMatrixStudentWorkspace()){openStudentAuth();return;}
+      await loadMatrixStudentFavorites(true);renderMatrixSavedItems();
+    }
+    async function toggleMatrixFavorite(materialId){
+      if(!canUseMatrixStudentWorkspace()){openStudentAuth();showMatrixToast('سجّل الدخول بحساب الطالب لحفظ ملفاتك.');return;}
+      const id=String(materialId||'');if(!resources.some(item=>item.id===id)||matrixFavoriteBusyIds.has(id))return;
+      const adding=!matrixStudentFavorites.has(id);matrixFavoriteBusyIds.add(id);
+      if(adding)matrixStudentFavorites.add(id);else matrixStudentFavorites.delete(id);
+      renderContent();
+      const savedPanel=document.getElementById('infoOverlay');
+      if(savedPanel?.classList.contains('show')&&document.getElementById('infoTitle')?.textContent==='ملفاتي المحفوظة')renderMatrixSavedItems();
+      try{
+        const query=adding?db.from('matrix_student_favorites').insert({material_id:id}):db.from('matrix_student_favorites').delete().eq('material_id',id);
+        const {error}=await query;if(error)throw error;
+        if(document.getElementById('infoOverlay')?.classList.contains('show')&&document.getElementById('infoTitle')?.textContent==='ملفاتي المحفوظة')renderMatrixSavedItems();
+        showMatrixToast(adding?'اتحفظ الملف في حسابك على كل أجهزتك ✓':'تمت إزالة الملف من المحفوظات');
+      }catch(error){
+        if(adding)matrixStudentFavorites.delete(id);else matrixStudentFavorites.add(id);
+        renderContent();
+        if(document.getElementById('infoOverlay')?.classList.contains('show')&&document.getElementById('infoTitle')?.textContent==='ملفاتي المحفوظة')renderMatrixSavedItems();
+        showMatrixToast('تعذر تحديث المحفوظات: '+(error.message||'حاول مرة أخرى'));
+      }finally{matrixFavoriteBusyIds.delete(id);}
+    }
+    function matrixStudentFormatDate(value){const date=new Date(value);return Number.isNaN(date.getTime())?'—':date.toLocaleDateString('ar-EG',{day:'numeric',month:'short'});}
+    async function loadMatrixStudentDashboard(force=false){
+      const hub=document.getElementById('matrixStudentHub'),content=document.getElementById('matrixStudentHubContent');
+      if(!hub||!content)return;if(!canUseMatrixStudentWorkspace()){hub.hidden=true;return;}
+      const owner=currentUser.id;
+      if(!force&&matrixStudentDashboardOwner===owner&&content.dataset.loaded==='true'){hub.hidden=false;return;}
+      if(matrixStudentDashboardLoading)return matrixStudentDashboardLoading;
+      hub.hidden=false;content.dataset.loaded='false';
+      content.innerHTML='<div class="matrix-hub-loading"><span class="matrix-hub-spinner" aria-hidden="true"></span> جارٍ تحميل نتائجك ومحفوظاتك...</div>';
+      const task=(async()=>{
+        const {data,error}=await db.functions.invoke('matrix-exams',{body:{action:'history'}});if(error)throw error;
+        if(currentUser?.id!==owner||!canUseMatrixStudentWorkspace())return;
+        const rows=Array.isArray(data?.attempts)?data.attempts:[];
+        const average=rows.length?Math.round(rows.reduce((sum,row)=>sum+Number(row.percentage||0),0)/rows.length):0;
+        const best=rows.length?Math.max(...rows.map(row=>Number(row.percentage)||0)):0;
+        const grouped=new Map();
+        rows.forEach(row=>{const exam=Array.isArray(row.exams)?row.exams[0]:(row.exams||{});const subject=String(exam.subject||'غير محدد');const values=grouped.get(subject)||[];values.push(Number(row.percentage)||0);grouped.set(subject,values);});
+        const subjects=[...grouped.entries()].map(([name,values])=>({name,count:values.length,average:Math.round(values.reduce((a,b)=>a+b,0)/values.length)})).sort((a,b)=>b.count-a.count||b.average-a.average).slice(0,4);
+        const badges=[];
+        if(rows.length>=1)badges.push('<span class="matrix-achievement">✦ أول خطوة</span>');
+        if(rows.length>=5)badges.push('<span class="matrix-achievement">◈ مواظب · 5 محاولات</span>');
+        if(rows.length>=3&&average>=85)badges.push('<span class="matrix-achievement">★ أداء متميز</span>');
+        const stat=(label,value,detail)=>'<article class="matrix-hub-stat"><span>'+label+'</span><strong>'+value+'</strong><small>'+detail+'</small></article>';
+        let html='<div class="matrix-hub-stats">'+stat('محاولاتك',rows.length.toLocaleString('ar-EG'),'إجمالي الامتحانات المحفوظة')+
+          stat('متوسط درجاتك',average.toLocaleString('ar-EG')+'%','على مستوى كل المحاولات')+
+          stat('أفضل نتيجة',Math.round(best).toLocaleString('ar-EG')+'%','أعلى درجة حققتها')+
+          stat('ملفات محفوظة',matrixStudentFavorites.size.toLocaleString('ar-EG'),'متاحة على أجهزتك')+'</div>';
+        if(badges.length)html+='<div class="matrix-achievement-row">'+badges.join('')+'</div>';
+        html+='<div class="matrix-hub-columns"><section class="matrix-hub-panel"><div class="matrix-hub-panel-head"><h3>أحدث المحاولات</h3><button type="button" onclick="loadExamHistory()">عرض السجل الكامل ↗</button></div>';
+        if(rows.length){
+          html+='<div class="matrix-hub-recent">'+rows.slice(0,3).map(row=>{
+            const exam=Array.isArray(row.exams)?row.exams[0]:(row.exams||{});
+            return '<article class="matrix-hub-attempt"><span class="matrix-hub-attempt-mark">'+(Number(row.percentage)>=80?'✓':'•')+'</span><div><strong>'+safeText(exam.title||'امتحان')+'</strong><small>'+safeText(exam.subject||'')+' · '+matrixStudentFormatDate(row.submitted_at)+'</small></div><b>'+Math.round(Number(row.percentage)||0)+'%</b></article>';
+          }).join('')+'</div>';
+        }else html+='<div class="matrix-hub-empty"><span>✦</span><strong>أول امتحان ليك لسه مستنيك</strong><p>حل امتحان تفاعلي بعد تسجيل الدخول، وهنعرض تقدمك هنا تلقائيًا.</p><button type="button" onclick="openSection(\'exams\')">استكشف الامتحانات</button></div>';
+        html+='</section><section class="matrix-hub-panel"><div class="matrix-hub-panel-head"><h3>متابعة المواد</h3><span>حسب المحاولات المسجلة</span></div>';
+        if(subjects.length)html+='<div class="matrix-hub-subjects">'+subjects.map(item=>'<div class="matrix-hub-subject"><div><strong>'+safeText(item.name)+'</strong><span>'+item.count.toLocaleString('ar-EG')+' محاولة · '+item.average+'%</span></div><div class="matrix-hub-track"><i style="width:'+Math.max(0,Math.min(100,item.average))+'%"></i></div></div>').join('')+'</div>';
+        else html+='<div class="matrix-hub-empty"><span>◌</span><strong>المتابعة هتظهر بعد أول امتحان</strong><p>هنا هتقدر تشوف متوسطك في كل مادة.</p></div>';
+        html+='</section></div><div class="matrix-hub-actions"><button type="button" class="matrix-hub-action-primary" onclick="openSection(\'exams\')">ابدأ امتحانًا جديدًا <span>↗</span></button><button type="button" onclick="openMatrixSavedItems()">ملفاتي المحفوظة <span>★</span></button><button type="button" onclick="openMatrixAssistant()">اسأل مساعد MATRIX <span>✦</span></button></div>';
+        content.innerHTML=html;content.dataset.loaded='true';matrixStudentDashboardOwner=owner;
+      })();
+      matrixStudentDashboardLoading=task;
+      try{await task;}catch(error){
+        console.warn('تعذر تحديث لوحة الطالب:',error);
+        if(currentUser?.id===owner){content.innerHTML='<div class="matrix-hub-error"><strong>تعذر تحميل ملخصك الدراسي الآن</strong><p>'+safeText(error.message||'تحقق من اتصال الإنترنت وحاول مرة أخرى.')+'</p><button type="button" onclick="loadMatrixStudentDashboard(true)">إعادة المحاولة</button></div>';content.dataset.loaded='false';}
+      }finally{if(matrixStudentDashboardLoading===task)matrixStudentDashboardLoading=null;}
+    }
+    function matrixGlobalShortcuts(event){
+      if(!(event.ctrlKey||event.metaKey)||event.altKey||String(event.key).toLowerCase()!=='k')return;
+      const target=event.target;
+      if(target&&(target.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName)))return;
+      event.preventDefault();openQuickSearch();
+    }
+    
     function renderCollectionCard(item){
       const pinned=Array.isArray(siteSettings.matrixPinned)&&siteSettings.matrixPinned.includes(item.id);const created=item.created_at?new Date(item.created_at).getTime():0;const fresh=created&&Date.now()-created<48*60*60*1000;
       const edit=isAdmin?`<button class="btn btn-ghost btn-small" onclick="openMatrixEdit('file','${safeText(item.id)}')">تعديل ✏️</button><button class="matrix-pin" onclick="toggleMatrixPin('${safeText(item.id)}')">${pinned?'📌 مثبت':'📌 تثبيت'}</button><button class="btn btn-ghost btn-small" onclick="deleteResource('${safeText(item.id)}')">حذف</button>`:'';
@@ -1988,6 +2130,8 @@ https://...
         
         renderContent();if(isAdmin){await renderManage();}
         updateAccountButton();
+        if(currentRole==='student'&&matrixPresenceVerified){await Promise.all([loadMatrixStudentFavorites(),loadMatrixStudentDashboard(true)]);}
+        else{resetMatrixStudentWorkspace();}
         if(!matrixPresenceVerified&&document.getElementById('studentAuthMessage'))showMessage('studentAuthMessage','تم الاحتفاظ بتسجيل الدخول. جارٍ إعادة التحقق من أمان الحساب؛ صلاحيات الإدارة تظل مغلقة حتى اكتمال التحقق.','error');
         return true;
       }catch(error){
@@ -2185,7 +2329,7 @@ https://...
     async function logoutAccount(){
       try{
         if(db){const {error}=await db.auth.signOut();if(error)throw error;}
-        currentUser=null;isAdmin=false;currentRole=null;stopMatrixPresenceHeartbeat();
+        currentUser=null;isAdmin=false;currentRole=null;stopMatrixPresenceHeartbeat();resetMatrixStudentWorkspace();
         closeSiteMenu();closeOverlay('studentAuthOverlay',true);closeOverlay('adminOverlay',true);closeOverlay('loginOverlay',true);
         updateAccountButton();renderContent();
         if(typeof showMatrixToast==='function')showMatrixToast('تم تسجيل الخروج بنجاح');
@@ -2696,7 +2840,7 @@ function moveQuestion(delta){examIndex=Math.max(0,Math.min((activeExam.questions
 async function submitExam(){
  if(!activeExam||examSubmitted)return;const unanswered=examAnswers.filter(x=>x===null).length;if(unanswered&&!confirm(`هناك ${unanswered} سؤال بدون إجابة. هل تريد تسليم الامتحان؟`))return;
  const box=document.getElementById('examRunner');box.innerHTML='<div class="empty"><strong>جارٍ تصحيح الامتحان</strong>يتم حساب النتيجة وحفظ المحاولة...</div>';
- try{const {data,error}=await db.functions.invoke('matrix-exams',{body:{action:'submit',exam_id:activeExam.id,answers:examAnswers,duration_seconds:Math.max(0,Math.min(86400,Math.round((Date.now()-examStartedAt)/1000)))}});if(error)throw error;if(!data||!Array.isArray(data.review))throw new Error(data?.error||'تعذر تصحيح الامتحان.');activeExamResult=data;examSubmitted=true;renderExamQuestion();}
+ try{const {data,error}=await db.functions.invoke('matrix-exams',{body:{action:'submit',exam_id:activeExam.id,answers:examAnswers,duration_seconds:Math.max(0,Math.min(86400,Math.round((Date.now()-examStartedAt)/1000)))}});if(error)throw error;if(!data||!Array.isArray(data.review))throw new Error(data?.error||'تعذر تصحيح الامتحان.');activeExamResult=data;examSubmitted=true;renderExamQuestion();if(data.saved&&currentRole==='student'&&matrixPresenceVerified)void loadMatrixStudentDashboard(true);}
  catch(error){box.innerHTML='<div class="empty"><strong>تعذر تسليم الامتحان</strong>'+safeText(error.message||'حاول مرة أخرى.')+'<div class="exam-controls"><button class="btn btn-red" onclick="renderExamQuestion()">العودة للأسئلة</button></div></div>';}
 }
 async function loadExamHistory(){
@@ -2864,7 +3008,7 @@ function initMatrixVisitorTracking(){
     function setMatrixSupportCustomAmount(raw){const value=Number(raw);document.querySelectorAll('.matrix-support-amount').forEach(button=>button.classList.remove('active'));const label=document.getElementById('matrixSupportSelectedAmount');const en=document.documentElement.lang==='en';if(raw===''||!Number.isFinite(value)){matrixSupportAmount=0;if(label)label.textContent=en?'Not selected yet':'لم يتم الاختيار بعد';return;}if(!Number.isSafeInteger(value)||value<30){matrixSupportAmount=0;if(label)label.textContent=en?'Minimum amount is EGP 30':'الحد الأدنى 30 جنيه';return;}matrixSupportAmount=value;if(label)label.textContent=matrixSupportAmountLabel(value);}
     async function copySupportNumber(){try{await navigator.clipboard.writeText('01028068881');alert(document.documentElement.lang==='en'?'InstaPay number copied.':'تم نسخ رقم InstaPay.');}catch{alert((document.documentElement.lang==='en'?'InstaPay number: ':'رقم InstaPay: ')+'01028068881');}}
     document.addEventListener('keydown',e=>{if(e.key==='Escape'){const open=[...document.querySelectorAll('.overlay.show')];if(open.length)closeOverlay(open[open.length-1].id);}});
-    window.addEventListener('DOMContentLoaded',()=>{history.replaceState({matrixView:'home'},'',window.location.href);init();startCountdownTicker();initQuickCarousel();updateAccountButton();});
+    window.addEventListener('DOMContentLoaded',()=>{history.replaceState({matrixView:'home'},'',window.location.href);init();startCountdownTicker();initQuickCarousel();updateAccountButton();document.addEventListener('keydown',matrixGlobalShortcuts);});
   </script>
 
 <script>
