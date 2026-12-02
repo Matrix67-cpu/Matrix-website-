@@ -81,8 +81,34 @@ async function extract(file){
  throw new Error("الأنواع المدعومة: PDF وDOCX وPPTX وTXT وMD وRTF وHTML.");
 }
 async function resolveSourceText(sourceId,text){
-var pdfParts=[];for(var pageNo=1;pageNo<=text.pdf.numPages;pageNo++){var pageText=text.pages[pageNo-1]||"";if(pageText.trim()){pdfParts.push("صفحة "+pageNo+"\\n"+pageText);continue;}var pdfPage=await text.pdf.getPage(pageNo),baseViewport=pdfPage.getViewport({scale:1}),scale=Math.min(1.35,1100/baseViewport.width),viewport=pdfPage.getViewport({scale:scale}),canvas=document.createElement("canvas");canvas.width=Math.ceil(viewport.width);canvas.height=Math.ceil(viewport.height);await pdfPage.render({canvasContext:canvas.getContext("2d"),viewport:viewport}).promise;var imageData=canvas.toDataURL("image/jpeg",0.62);if(imageData.length>2000000)throw new Error("تعذر ضغط صورة صفحة "+pageNo+" إلى الحد الآمن. استخدم PDF بجودة أقل.");var ocr=await api("ocr-page",{source_id:source.id,page_number:pageNo,image_data_url:imageData});if(ocr.text&&ocr.text.trim())pdfParts.push("صفحة "+pageNo+"\\n"+ocr.text);canvas.width=0;canvas.height=0;progress(5+Math.round(pageNo/text.pdf.numPages*8),"استخراج النص من صفحات PDF: "+pageNo+" من "+text.pdf.numPages);}
- return typeof text==="string"?text:"";
+ if(typeof text==="string")return text;
+ if(!text||!text.pdf||!Number.isInteger(Number(text.pdf.numPages)))throw new Error("تعذر قراءة صفحات PDF.");
+ var pdfParts=[];
+ for(var pageNo=1;pageNo<=text.pdf.numPages;pageNo++){
+  var pageText=String(text.pages&&text.pages[pageNo-1]||"");
+  if(pageText.trim()){pdfParts.push("صفحة "+pageNo+"\\n"+pageText);continue;}
+  var pdfPage=await text.pdf.getPage(pageNo);
+  var baseViewport=pdfPage.getViewport({scale:1});
+  var scale=Math.min(1.35,1100/baseViewport.width);
+  var viewport=pdfPage.getViewport({scale:scale});
+  var canvas=document.createElement("canvas");
+  canvas.width=Math.ceil(viewport.width);canvas.height=Math.ceil(viewport.height);
+  try{
+   var context=canvas.getContext("2d");
+   if(!context)throw new Error("تعذر تجهيز مساحة قراءة صفحة PDF.");
+   await pdfPage.render({canvasContext:context,viewport:viewport}).promise;
+   var imageData=canvas.toDataURL("image/jpeg",0.62);
+   if(imageData.length>2000000)throw new Error("تعذر ضغط صورة صفحة "+pageNo+" إلى الحد الآمن. استخدم PDF بجودة أقل.");
+   var ocr=await api("ocr-page",{source_id:sourceId,page_number:pageNo,image_data_url:imageData});
+   if(ocr.text&&ocr.text.trim())pdfParts.push("صفحة "+pageNo+"\\n"+ocr.text);
+  }finally{
+   canvas.width=0;canvas.height=0;
+  }
+  progress(5+Math.round(pageNo/text.pdf.numPages*8),"استخراج النص من صفحات PDF: "+pageNo+" من "+text.pdf.numPages);
+ }
+ var resolved=pdfParts.join("\\n\\n").trim();
+ if(!resolved)throw new Error("لم يتم استخراج نص من صفحات PDF. قد يكون الملف محميًا أو الصور غير واضحة.");
+ return resolved;
 }
 async function createSource(title,subject,type,text,file,url){
  if(typeof text==="string"&&!text.trim())throw new Error("لم يُستخرج نص دراسي من الملف. لم يتم إنشاء مسودة فارغة.");
