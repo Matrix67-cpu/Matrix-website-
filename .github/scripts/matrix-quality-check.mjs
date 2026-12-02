@@ -214,7 +214,7 @@ for (const [name, expected] of [["matrix-admin-students", "true"], ["matrix-admi
 }
 
 const examFunction = files["supabase/functions/matrix-exams/index.ts"];
-requireText(examFunction.includes("auth.getUser(token)") && examFunction.includes("matrix_member_presence") && examFunction.includes("exam_attempts") && examFunction.includes("q.answerIndex") && examFunction.includes("sanitizeQuestion"), "Exam delivery must validate sessions, grade on the server, and save authenticated attempts without exposing answer keys");
+requireText(examFunction.includes("auth.getUser(token)") && examFunction.includes("token!==pub") && examFunction.includes("matrix_member_presence") && examFunction.includes("exam_attempts") && examFunction.includes("q.answerIndex") && examFunction.includes("sanitizeQuestion"), "Exam delivery must validate sessions, grade on the server, and save authenticated attempts without exposing answer keys");
 const visitorEventFunction = files["supabase/functions/matrix-site-visits/index.ts"];
 const visitorRestrictionMigration = files["supabase/migrations/20261202000003_matrix_restrict_visitor_tracking.sql"];
 requireText(
