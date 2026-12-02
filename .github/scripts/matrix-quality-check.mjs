@@ -51,6 +51,7 @@ const required = [
   "supabase/functions/matrix-assistant/index.ts",
   "supabase/functions/matrix-exams/index.ts",
   "supabase/migrations/20261202000000_matrix_exam_attempts.sql",
+  "supabase/migrations/20261202000001_matrix_protect_exam_answer_keys.sql",
 ];
 const files = Object.fromEntries(required.map((path) => [path, read(path)]));
 
@@ -210,6 +211,8 @@ for (const [name, expected] of [["matrix-admin-students", "true"], ["matrix-admi
 
 const examFunction = files["supabase/functions/matrix-exams/index.ts"];
 requireText(examFunction.includes("auth.getUser(token)") && examFunction.includes("matrix_member_presence") && examFunction.includes("exam_attempts") && examFunction.includes("q.answerIndex") && examFunction.includes("sanitizeQuestion"), "Exam delivery must validate sessions, grade on the server, and save authenticated attempts without exposing answer keys");
+const examProtectionMigration = files["supabase/migrations/20261202000001_matrix_protect_exam_answer_keys.sql"];
+requireText(examProtectionMigration.includes("revoke select on table public.exams from anon, authenticated") && examProtectionMigration.includes("grant select (id, title, subject, question_count") && examProtectionMigration.includes("to anon, authenticated"), "The final rollout stage must revoke broad exam reads and restore only safe metadata columns");
 const examMigration = files["supabase/migrations/20261202000000_matrix_exam_attempts.sql"];
 requireText(examMigration.includes("revoke select on table public.exams from anon, authenticated") && examMigration.includes("grant select on table public.exams to service_role") && examMigration.includes("grant select, insert on table public.exam_attempts to service_role") && examMigration.includes("alter table public.exam_attempts enable row level security") && examMigration.includes("exam_attempts_read_own") && examMigration.includes("exam_attempts_admin_read"), "Exam answer keys and attempt history must be protected by column privileges and owner/admin RLS");
 requireText(indexHtml.includes("question_count") && indexHtml.includes("functions.invoke('matrix-exams'") && indexHtml.includes("loadExamHistory()") && !indexHtml.includes("select('id,title,subject,questions"), "The browser must load exam questions through the server and expose a student attempt-history view");
