@@ -3107,7 +3107,7 @@ async function submitExam(autoSubmit=false){
  stopMatrixExamTimer();
  const box=document.getElementById('examRunner');box.innerHTML='<div class="empty"><strong>جارٍ تصحيح الامتحان</strong>يتم التحقق من جلسة الامتحان وحفظ النتيجة...</div>';
  try{
-  const {data,error}=await db.functions.invoke('matrix-exams',{body:{action:'submit',exam_id:activeExam.id,attempt_id:examAttemptId,answers:examAnswers}});
+  const {data,error}=await db.functions.invoke('matrix-exams',{body:{action:'submit',exam_id:activeExam.id,attempt_id:examAttemptId,answers:examAnswers,auto_submit:autoSubmit===true}});
   if(error)throw error;if(!data||!Array.isArray(data.review))throw new Error(data?.error||'تعذر تصحيح الامتحان.');
   activeExamResult={...data,feedback_loading:data.results_released!==false&&data.show_answers===true&&data.show_explanations===true};
   examSubmitted=true;renderExamQuestion();
