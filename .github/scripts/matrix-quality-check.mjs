@@ -461,6 +461,10 @@ const modernCss = files["matrix-modern.css"];
 requireText(
   modernCss.includes(".matrix-home-hero") &&
   modernCss.includes(".matrix-student-hub") &&
+  modernCss.includes(".mx-ai-shell") &&
+  modernCss.includes(".mx-ai-owner-form") &&
+  modernCss.includes(".mx-ai-owner-messages") &&
+  modernCss.includes("@media(max-width:760px)") &&
   modernCss.includes("@media(max-width:650px)") &&
   modernCss.includes("prefers-reduced-motion"),
   "MATRIX modern stylesheet must include the new responsive home/dashboard layout and reduced-motion support",
