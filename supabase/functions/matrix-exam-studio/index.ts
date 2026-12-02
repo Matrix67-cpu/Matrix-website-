@@ -758,7 +758,7 @@ Deno.serve(async (req: Request) => {
         return json({ error: "نص السؤال أو الاختيارات أو الإجابة الصحيحة غير صالحة." }, 400);
       }
       const { data: current, error: currentError } = await service.from("matrix_exam_draft_questions")
-        .select("source_id,origin,draft_id").eq("id", questionId).maybeSingle();
+        .select("source_id,origin,draft_id,chapter_key").eq("id", questionId).maybeSingle();
       if (currentError) throw currentError;
       if (!current) return json({ error: "السؤال غير موجود." }, 404);
       const { data: currentDraft, error: currentDraftError } = await service.from("matrix_exam_drafts").select("status").eq("id", current.draft_id).maybeSingle();
@@ -767,9 +767,9 @@ Deno.serve(async (req: Request) => {
       const sourceExcerpt = safeText(body?.source_excerpt, 4000);
       if (!sourceExcerpt) return json({ error: "أضف اقتباسًا حرفيًا من المصدر لإثبات مرجع السؤال." }, 400);
       const { data: sourceChunks, error: sourceChunksError } = await service.from("matrix_exam_source_chunks")
-        .select("content").eq("source_id", current.source_id);
+        .select("content,analysis").eq("source_id", current.source_id);
       if (sourceChunksError) throw sourceChunksError;
-      if (!(sourceChunks || []).some((x: { content: string }) => x.content.includes(sourceExcerpt))) {
+      if (!(sourceChunks || []).some((x: Record<string, unknown>) => typeof x.content === "string" && (x.content as string).includes(sourceExcerpt) && Array.isArray(asObject(x.analysis).sections) && (asObject(x.analysis).sections as unknown[]).some((section: unknown) => asObject(section).chapter_key === current.chapter_key))) {
         return json({ error: "الاقتباس المرجعي غير موجود حرفيًا في المصدر. لم نحفظ التعديل." }, 409);
       }
       const { error } = await service.from("matrix_exam_draft_questions").update({
