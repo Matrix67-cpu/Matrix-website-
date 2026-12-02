@@ -642,13 +642,15 @@ Deno.serve(async (req: Request) => {
       if (chunkError) throw chunkError;
       if (!chunk) {
         const { data: activeChunks, error: activeError } = await service.from("matrix_exam_source_chunks")
-          .select("id,analysis").eq("source_id", sourceId).eq("status", "processing");
+          .select("id,analysis,updated_at").eq("source_id", sourceId).eq("status", "processing");
         if (activeError) throw activeError;
         const staleBefore = Date.now() - 10 * 60 * 1000;
         const staleIds = (activeChunks || []).filter((item: Record<string, unknown>) => {
           const startedAt = asObject(item.analysis)._matrix_processing_started_at;
           const startedMs = typeof startedAt === "string" ? Date.parse(startedAt) : Number.NaN;
-          return Number.isFinite(startedMs) && startedMs < staleBefore;
+          const updatedMs = item.updated_at ? Date.parse(String(item.updated_at)) : Number.NaN;
+          return (Number.isFinite(startedMs) && startedMs < Date.now() - 5 * 60 * 1000)
+            || (!Number.isFinite(startedMs) && Number.isFinite(updatedMs) && updatedMs < staleBefore);
         }).map((item: Record<string, unknown>) => String(item.id));
         if (staleIds.length) {
           const { error: recoveryError } = await service.from("matrix_exam_source_chunks")
@@ -657,7 +659,7 @@ Deno.serve(async (req: Request) => {
           if (recoveryError) throw recoveryError;
           return json({ done: false, recovered_chunks: staleIds.length, message: "تم استرجاع أجزاء توقفت أثناء المعالجة؛ استكمال التحليل آمن." });
         }
-        if ((activeChunks || []).length > 0) return json({ done: false, busy: true, message: "هناك جزء قيد المعالجة بالفعل." }, 409);
+        if ((activeChunks || []).length > 0) return json({ done: false, busy: true, message: "هناك جزء قيد المعالجة بالفعل." });
         const { count: failedCount, error: failedError } = await service.from("matrix_exam_source_chunks")
           .select("id", { count: "exact", head: true }).eq("source_id", sourceId).eq("status", "failed");
         if (failedError) throw failedError;
@@ -665,7 +667,7 @@ Deno.serve(async (req: Request) => {
           .select("id", { count: "exact", head: true }).eq("source_id", sourceId);
         if (totalError) throw totalError;
         if (!totalCount) return json({ error: "لم تتم إضافة نص المصدر بعد." }, 409);
-        if ((failedCount || 0) > 0) return json({ done: false, failed_chunks: failedCount, message: "توجد أجزاء فشلت؛ أعد المحاولة قبل اعتماد المصدر." }, 409);
+        if ((failedCount || 0) > 0) return json({ done: false, failed_chunks: failedCount, message: "توجد أجزاء تحتاج إعادة المحاولة؛ استخدم زر استكمال التحليل." });
         await service.from("matrix_exam_sources").update({ processing_status: "needs_review", updated_at: new Date().toISOString() }).eq("id", sourceId);
         await service.from("matrix_exam_drafts").update({ status: "needs_review", updated_at: new Date().toISOString() }).eq("id", draft.id);
         return json({ done: true, message: "اكتملت قراءة الأجزاء المتاحة؛ راجع تقرير المصدر والمسودة.", draft_id: draft.id });
@@ -677,7 +679,7 @@ Deno.serve(async (req: Request) => {
           analysis: { ...asObject(chunk.analysis), _matrix_processing_started_at: claimedAt },
         }).eq("id", chunk.id).eq("status", "pending").select("id").maybeSingle();
       if (claimError) throw claimError;
-      if (!claimed) return json({ done: false, retry: true, message: "يتم العمل على هذا الجزء بالفعل." }, 409);
+      if (!claimed) return json({ done: false, retry: true, message: "يتم العمل على هذا الجزء بالفعل." });
 
       try {
         const { data: previousChunk, error: previousError } = await service.from("matrix_exam_source_chunks")
