@@ -261,8 +261,10 @@ requireText(
   examStudioFunction.includes("Recovered stale processing lock") &&
   examStudioFunction.includes("existingOriginalRows") &&
   examStudioFunction.includes('.eq("origin", "original")') &&
-  examStudioFunction.includes("draftUpdateError"),
-  "Long-source analysis must recover stale chunk locks, avoid duplicate original-question imports, and verify final draft/source writes",
+  examStudioFunction.includes("draftUpdateError") &&
+  examStudioFunction.indexOf("if (draftUpdateError) throw draftUpdateError;") <
+    examStudioFunction.indexOf("const { error: saveChunkError"),
+  "Long-source analysis must recover stale chunk locks, avoid duplicate originals, and commit chunk state only after source and draft writes",
 );
 const visitorEventFunction = files["supabase/functions/matrix-site-visits/index.ts"];
 const visitorRestrictionMigration = files["supabase/migrations/20261202015137_matrix_restrict_visitor_tracking.sql"];
