@@ -101,6 +101,19 @@ create table if not exists public.matrix_exam_jobs (
   completed_at timestamptz
 );
 
+alter table public.exams
+  add column if not exists duration_minutes integer
+    check (duration_minutes is null or duration_minutes between 1 and 600),
+  add column if not exists max_attempts integer
+    check (max_attempts is null or max_attempts between 1 and 100),
+  add column if not exists exam_mode text not null default 'practice'
+    check (exam_mode in ('practice','official')),
+  add column if not exists show_answers boolean not null default true,
+  add column if not exists show_explanations boolean not null default true,
+  add column if not exists show_results_immediately boolean not null default true,
+  add column if not exists allow_wrong_retry boolean not null default true,
+  add column if not exists published boolean not null default true;
+
 alter table public.exam_attempts
   add column if not exists attempt_type text not null default 'full'
     check (attempt_type in ('full','wrong_questions')),
