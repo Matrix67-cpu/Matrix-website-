@@ -1,0 +1,26 @@
+.matrix-exam-studio-form,.matrix-exam-studio-sources,.matrix-exam-studio-workspace{margin:14px 0;padding:16px;border:1px solid var(--line);border-radius:14px;background:var(--panel2)}
+.matrix-exam-studio-form .area{min-height:240px}
+.matrix-exam-studio-actions{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.matrix-exam-studio-actions .hint{margin:0}
+.matrix-exam-studio-progress{height:8px;margin:12px 0 2px;overflow:hidden;border-radius:20px;background:#34343b}
+.matrix-exam-studio-progress span{display:block;width:0;height:100%;background:var(--red);transition:width .2s}
+.matrix-exam-studio-sources h3,.matrix-exam-studio-draft-head h3{margin:0 0 12px;font-size:1rem}
+.matrix-exam-studio-source{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:12px 0;border-bottom:1px solid var(--line)}
+.matrix-exam-studio-source:last-child{border-bottom:0}
+.matrix-exam-studio-source strong,.matrix-exam-studio-source small{display:block}
+.matrix-exam-studio-source small,.matrix-exam-studio-source-meta{color:var(--muted);font-size:.78rem}
+.matrix-exam-studio-source-meta,.matrix-exam-studio-source-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.matrix-exam-studio-draft-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding-bottom:14px;border-bottom:1px solid var(--line)}
+.matrix-exam-studio-draft-head p{margin:0;color:var(--muted);font-size:.8rem}
+.matrix-exam-studio-chapter{margin-top:16px;padding:14px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
+.matrix-exam-studio-chapter-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.matrix-exam-studio-chapter-head h4{margin:0;font-size:.96rem}
+.matrix-exam-studio-chapter-head small{display:block;color:var(--muted);font-size:.76rem;margin-top:4px}
+.matrix-exam-studio-question{margin:10px 0;padding:13px;border:1px solid #393940;border-radius:11px;background:#101014}
+.matrix-exam-studio-question .area{margin-bottom:8px;min-height:65px}
+.matrix-exam-studio-question-meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;color:var(--muted);font-size:.74rem}
+.matrix-exam-studio-question-meta strong{color:#ffc078}
+.matrix-exam-studio-note{padding:9px 11px;margin:10px 0;color:var(--muted);font-size:.82rem;line-height:1.7}
+body.light-theme .matrix-exam-studio-form,body.light-theme .matrix-exam-studio-sources,body.light-theme .matrix-exam-studio-workspace,body.light-theme .matrix-exam-studio-chapter{background:#fff}
+body.light-theme .matrix-exam-studio-question{background:#f8f8fa;border-color:#dfe1e6}
+@media(max-width:620px){.matrix-exam-studio-form,.matrix-exam-studio-sources,.matrix-exam-studio-workspace{padding:11px}.matrix-exam-studio-question{padding:10px}.matrix-exam-studio-source{align-items:flex-start}.matrix-exam-studio-actions .btn{width:100%}}

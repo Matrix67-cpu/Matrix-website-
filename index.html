@@ -1041,7 +1041,7 @@ body{overscroll-behavior-y:auto}
   @media(min-width:421px) and (max-width:640px){#infoContent .matrix-support-amounts{grid-template-columns:repeat(3,minmax(0,1fr))}}
 </style>
   <link rel="stylesheet" href="./matrix-modern.css">
-</head>
+  <link rel="stylesheet" href="./matrix-exam-studio.css">\n</head>
 <body>
   <div class="matrix-splash" id="matrixSplash" aria-label="MATRIX" role="status"><div class="matrix-splash-inner"><span class="matrix-app-aura" aria-hidden="true"></span><span class="matrix-energy-ring" aria-hidden="true"></span><svg class="matrix-lightning-mark" viewBox="0 0 260 230" role="img" aria-label="MATRIX"><path class="matrix-lightning-path" d="M25 190 L25 48 L78 132 L130 28 L182 132 L235 48 L235 190"/><path class="matrix-lightning-core" d="M25 190 L25 48 L78 132 L130 28 L182 132 L235 48 L235 190"/><path class="matrix-lightning-streak" d="M5 145 Q75 110 130 94 T255 52"/></svg><div class="matrix-splash-word" aria-label="MATRIX"><span style="--letter-index:0">M</span><span style="--letter-index:1">A</span><span style="--letter-index:2">T</span><span style="--letter-index:3">R</span><span style="--letter-index:4">I</span><span style="--letter-index:5">X</span></div><div class="matrix-splash-line"></div></div></div>
   <div class="matrix-update-notice" id="matrixUpdateNotice" role="status" aria-live="assertive" aria-label="MATRIX is updating">
@@ -1254,9 +1254,23 @@ body{overscroll-behavior-y:auto}
     <div class="dialog wide">
       <div class="dialog-head"><h2 id="adminTitle">مركز التحكم — MATRIX</h2><button class="close" onclick="closeOverlay('adminOverlay')" aria-label="إغلاق">×</button></div>
       <div class="admin-top"><p>إدارة الطلاب والمحتوى والامتحانات وإعدادات المنصة من مكان واحد.</p><button class="btn btn-ghost btn-small" onclick="logoutAdmin()">تسجيل الخروج</button></div>
-      <div class="admin-tabs"><button class="admin-tab active" onclick="showAdminView('files',this)">إضافة ملف</button><button class="admin-tab" onclick="showAdminView('exams',this)">إضافة امتحان</button><button class="admin-tab" onclick="showAdminView('collections',this)">إضافة تجميعة</button><button class="admin-tab" onclick="showAdminView('manage',this)">إدارة المحتوى</button><button class="admin-tab" onclick="showAdminView('countdown',this)">جدول الامتحانات</button><button class="admin-tab" onclick="showAdminView('contact',this)">إعدادات المنصة والتواصل</button><button class="admin-tab" onclick="showAdminView('students',this)">إدارة الطلاب</button><button class="admin-tab" id="assistantInboxTab" onclick="showAdminView('assistant',this)">رسائل المساعد</button><button class="admin-tab" onclick="showAdminView(&quot;examstats&quot;,this)">إحصائيات الامتحانات</button></div>
+      <div class="admin-tabs"><button class="admin-tab active" onclick="showAdminView('files',this)">إضافة ملف</button><button class="admin-tab" onclick="showAdminView('exams',this)">إضافة امتحان</button><button class="admin-tab" onclick="showAdminView('collections',this)">إضافة تجميعة</button><button class="admin-tab" onclick="showAdminView('manage',this)">إدارة المحتوى</button><button class="admin-tab" onclick="showAdminView('countdown',this)">جدول الامتحانات</button><button class="admin-tab" onclick="showAdminView('contact',this)">إعدادات المنصة والتواصل</button><button class="admin-tab" onclick="showAdminView('students',this)">إدارة الطلاب</button><button class="admin-tab" id="assistantInboxTab" onclick="showAdminView('assistant',this)">رسائل المساعد</button><button class="admin-tab" onclick="showAdminView(&quot;examstats&quot;,this)">إحصائيات الامتحانات</button><button class="admin-tab" onclick="showAdminView('examstudio',this)">إدارة الامتحانات الذكية</button></div>
       <div class="admin-view" id="admin-examstats"><div class="admin-top"><p>ملخص أداء الامتحانات ومحاولات الطلاب المسجلة.</p><button class="btn btn-ghost btn-small" id="adminExamStatsRefresh" type="button" onclick="loadAdminExamStats()">تحديث البيانات ↻</button></div><div id="adminExamStatsMessage" aria-live="polite"><div class="empty">اضغط تحديث البيانات لتحميل الإحصائيات.</div></div><div id="adminExamStatsContent"></div></div>
-      <div class="admin-view active" id="admin-files">
+      <div class="admin-view" id="admin-examstudio">
+        <div class="admin-top"><p>استيراد النصوص الطويلة وتحليلها إلى فصول وأسئلة قابلة للمراجعة.</p><button class="btn btn-ghost btn-small" type="button" onclick="matrixExamStudioLoad()">تحديث المصادر ↻</button></div>
+        <div class="warning">المرحلة الحالية تدعم لصق النصوص الطويلة وتقسيمها تلقائيًا دون إسقاط ترتيبها. لا تُنشر الأسئلة تلقائيًا؛ يجب مراجعة كل سؤال واعتماده. دعم PDF وWord وHTML وZIP والروابط سيُضاف في المرحلة التالية.</div>
+        <div class="matrix-exam-studio-form">
+          <div class="form-grid"><div><label class="field-label" for="matrixExamStudioSubject">المادة</label><input class="field" id="matrixExamStudioSubject" maxlength="180" placeholder="اسم المادة"></div><div><label class="field-label" for="matrixExamStudioTitle">اسم المصدر / الامتحان</label><input class="field" id="matrixExamStudioTitle" maxlength="240" placeholder="مثال: كتاب مهارات التدخل المهني"></div></div>
+          <label class="field-label" for="matrixExamStudioText">النص الكامل للمصدر</label>
+          <textarea class="area" id="matrixExamStudioText" rows="12" style="min-height:260px;resize:vertical;line-height:1.9" placeholder="الصق هنا نص الكتاب أو المحاضرات أو الامتحان. سيقسمه النظام داخليًا إلى أجزاء متتابعة مع حفظ مواضعها..."></textarea>
+          <div class="matrix-exam-studio-actions"><button class="btn btn-red" id="matrixExamStudioCreateButton" type="button" onclick="matrixExamStudioCreate()">حفظ المصدر وبدء التحليل الذكي</button><span class="hint">قد تترتب تكلفة على طلبات الذكاء الاصطناعي حسب إعدادات مزود الخدمة.</span></div>
+          <div id="matrixExamStudioMessage" aria-live="polite"></div>
+          <div id="matrixExamStudioProgress" class="matrix-exam-studio-progress" hidden><span></span></div>
+        </div>
+        <div class="matrix-exam-studio-sources"><h3>المصادر المحفوظة</h3><div id="matrixExamStudioSources"><div class="empty">جارٍ تحميل المصادر...</div></div></div>
+        <div id="matrixExamStudioWorkspace" class="matrix-exam-studio-workspace"></div>
+      </div>
+      \n      <div class="admin-view active" id="admin-files">
         <div class="form-grid">
           <div><label class="field-label" for="fileCategory">القسم</label><select class="field" id="fileCategory"><option value="summaries">المذاكرة والشرح</option><option value="solutions">حل الشيتات</option><option value="library">الملفات الدراسية</option><option value="exams">ملفات الامتحانات</option></select></div>
           <div><label class="field-label" for="fileSubject">المادة</label><input class="field" id="fileSubject" placeholder="اكتب اسم المادة"></div>
@@ -3315,5 +3329,5 @@ if ('serviceWorker' in navigator) {
         <button class="btn btn-red" onclick="saveMatrixCategory()">حفظ القسم</button>
       </div>
     </div>
-</body>
+  <script src="./matrix-exam-studio.js"></script>\n</body>
 </html>

@@ -38,6 +38,8 @@ function syntaxCheck(source, filename) {
 const required = [
   "index.html",
   "matrix-modern.css",
+  "matrix-exam-studio.css",
+  "matrix-exam-studio.js",
   "config.js",
   "sw.js",
   "manifest.webmanifest",
@@ -67,7 +69,7 @@ const required = [
 ];
 const files = Object.fromEntries(required.map((path) => [path, read(path)]));
 
-for (const path of ["config.js", "sw.js"]) {
+for (const path of ["config.js", "sw.js", "matrix-exam-studio.js"]) {
   if (files[path]) syntaxCheck(files[path], path);
 }
 
