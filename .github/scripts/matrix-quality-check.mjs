@@ -559,11 +559,15 @@ requireText(
   studioFunction.includes("compose-material-post") &&
   studioFunction.includes("publish-material-post") &&
   studioFunction.includes("reject-material-post") &&
+  studioFunction.includes('action === "owner-assistant"') &&
+  studioFunction.includes("ownerAssistantSchema") &&
   studioFunction.includes("matrix_material_post_drafts") &&
   studioFunction.includes("trueFalseTotal < 30 || multipleChoiceTotal < 30"),
   "AI exam studio must generate owner-reviewable learning posts and require at least 30 true/false plus 30 MCQ questions per chapter",
 );
 requireText(
+  studioUi.includes("matrixAiOwnerSend") &&
+  studioUi.includes("mxAiOwnerMessages") &&
   studioUi.includes("matrixAiComposePost") &&
   studioUi.includes("matrixAiPublishPost") &&
   studioUi.includes("matrixAiRejectPost") &&
