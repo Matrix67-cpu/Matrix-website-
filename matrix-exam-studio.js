@@ -550,7 +550,7 @@
       showMessage("جارٍ إنشاء الأسئلة من الأدلة المرتبطة بهذا الفصل...");
       const result = await call("generate-chapter", { draft_id: state.draftId, chapter_key: chapterKey, true_false_count: 30, multiple_choice_count: 30 });
       await openDraft(state.draftId);
-      showMessage(`تم إنشاء ${result.generated} سؤالًا: ${result.true_false} صح/خطأ و${result.multiple_choice} اختيار متعدد. النقص عن المطلوب: ${result.shortfall}.`, result.shortfall ? "error" : "success");
+      showMessage(`تم إنشاء ${result.generated} سؤالًا: ${result.true_false} صح/خطأ و${result.multiple_choice} اختيار متعدد. النقص عن المطلوب: ${result.shortfall}. أسئلة مكررة تم تجاوزها: ${result.duplicates_skipped || 0}.`, result.shortfall ? "error" : "success");
     } catch (error) {
       showMessage(error.message, "error");
     }
