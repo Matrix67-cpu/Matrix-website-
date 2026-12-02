@@ -50,7 +50,9 @@ const required = [
   "database/20261201_matrix_member_directory_and_controls.sql",
   "supabase/functions/matrix-assistant/index.ts",
   "supabase/functions/matrix-exams/index.ts",
+  "supabase/functions/matrix-material-events/index.ts",
   "supabase/migrations/20261202000000_matrix_exam_attempts.sql",
+  "supabase/migrations/20261202000002_matrix_material_metrics.sql",
   "supabase/migrations/20261202000001_matrix_protect_exam_answer_keys.sql",
 ];
 const files = Object.fromEntries(required.map((path) => [path, read(path)]));
@@ -211,6 +213,18 @@ for (const [name, expected] of [["matrix-admin-students", "true"], ["matrix-admi
 
 const examFunction = files["supabase/functions/matrix-exams/index.ts"];
 requireText(examFunction.includes("auth.getUser(token)") && examFunction.includes("matrix_member_presence") && examFunction.includes("exam_attempts") && examFunction.includes("q.answerIndex") && examFunction.includes("sanitizeQuestion"), "Exam delivery must validate sessions, grade on the server, and save authenticated attempts without exposing answer keys");
+const materialEventFunction = files["supabase/functions/matrix-material-events/index.ts"];
+const materialMetricsMigration = files["supabase/migrations/20261202000002_matrix_material_metrics.sql"];
+requireText(
+  files["supabase/config.toml"].includes("[functions.matrix-material-events]") &&
+  materialEventFunction.includes("matrix_increment_material_metric") &&
+  materialMetricsMigration.includes("revoke all on table public.matrix_material_metrics from public, anon, authenticated") &&
+  materialMetricsMigration.includes("grant execute on function public.matrix_increment_material_metric(uuid,text) to service_role") &&
+  files["index.html"].includes("matrix-material-events") &&
+  examFunction.includes("matrix_material_metrics") &&
+  files["index.html"].includes("أكثر الملفات مشاهدة وتحميلًا"),
+  "Material analytics must use server-side counters, keep metric tables private, and expose aggregates only in the admin dashboard",
+);
 const examProtectionMigration = files["supabase/migrations/20261202000001_matrix_protect_exam_answer_keys.sql"];
 requireText(examProtectionMigration.includes("revoke select on table public.exams from anon, authenticated") && examProtectionMigration.includes("grant select (id, title, subject, question_count") && examProtectionMigration.includes("to anon, authenticated"), "The final rollout stage must revoke broad exam reads and restore only safe metadata columns");
 const examMigration = files["supabase/migrations/20261202000000_matrix_exam_attempts.sql"];
