@@ -524,12 +524,10 @@ Deno.serve(async (req: Request) => {
           ? await service.from("matrix_exam_draft_questions").insert(rowsToInsert)
           : { error: null };
         if (insertError) throw insertError;
-        const { error: saveChunkError } = await service.from("matrix_exam_source_chunks")
-          .update({ status: "processed", analysis: { content_kind: kind, language: nextLanguage, sections: savedSections }, processed_at: new Date().toISOString() }).eq("id", chunk.id);
-        if (saveChunkError) throw saveChunkError;
-        const { count: processed, error: processedError } = await service.from("matrix_exam_source_chunks")
+        const { count: processedBefore, error: processedError } = await service.from("matrix_exam_source_chunks")
           .select("id", { count: "exact", head: true }).eq("source_id", sourceId).eq("status", "processed");
         if (processedError) throw processedError;
+        const processed = (processedBefore || 0) + 1;
         const { count: questionCount, error: questionCountError } = await service.from("matrix_exam_draft_questions")
           .select("id", { count: "exact", head: true }).eq("draft_id", draft.id).eq("origin", "original");
         if (questionCountError) throw questionCountError;
@@ -545,7 +543,13 @@ Deno.serve(async (req: Request) => {
           status: finished ? "needs_review" : "processing", updated_at: new Date().toISOString(),
         }).eq("id", draft.id);
         if (draftUpdateError) throw draftUpdateError;
-        return json({ done: false, processed_chunks: processed || 0, total_chunks: source.chunk_count, chapters: savedSections.map((x: Record<string, unknown>) => ({ key: x.chapter_key, title: x.chapter_title })), original_questions_found: rowsToInsert.length, learning_points_found: savedSections.reduce((n, x) => n + (Array.isArray(x.learning_points) ? x.learning_points.length : 0), 0), draft_id: draft.id });
+        // Commit the chunk as processed only after its questions and both aggregate records are saved.
+        // If any earlier write fails, the catch below can safely put this still-processing chunk back in the queue.
+        const { error: saveChunkError } = await service.from("matrix_exam_source_chunks")
+          .update({ status: "processed", analysis: { content_kind: kind, language: nextLanguage, sections: savedSections }, processed_at: new Date().toISOString() })
+          .eq("id", chunk.id).eq("status", "processing");
+        if (saveChunkError) throw saveChunkError;
+        return json({ done: false, processed_chunks: processed, total_chunks: source.chunk_count, chapters: savedSections.map((x: Record<string, unknown>) => ({ key: x.chapter_key, title: x.chapter_title })), original_questions_found: rowsToInsert.length, learning_points_found: savedSections.reduce((n, x) => n + (Array.isArray(x.learning_points) ? x.learning_points.length : 0), 0), draft_id: draft.id });
 
       } catch (error) {
         const message = (error instanceof Error ? error.message : String(error)).slice(0, 1000);
