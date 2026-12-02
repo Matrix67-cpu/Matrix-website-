@@ -125,10 +125,10 @@ grant select, insert, update, delete on public.matrix_exam_sources,
   public.matrix_exam_draft_questions, public.matrix_exam_jobs to service_role;
 
 insert into storage.buckets (id, name, public, file_size_limit)
-values ('matrix-exam-sources', 'matrix-exam-sources', false, 104857600)
+values ('matrix-exam-sources', 'matrix-exam-sources', false, 52428800)
 on conflict (id) do update
 set public = false,
-    file_size_limit = 104857600;
+    file_size_limit = 52428800;
 
 drop policy if exists matrix_exam_sources_admin_select on storage.objects;
 create policy matrix_exam_sources_admin_select

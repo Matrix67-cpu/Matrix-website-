@@ -185,7 +185,7 @@ Deno.serve(async (req: Request) => {
 
   try {
     const auth = await verifyAdmin(req);
-    if (auth.error) return auth.error;
+    if ("error" in auth) return auth.error;
     const { service, user } = auth;
     const body = await req.json();
     const action = safeText(body?.action, 60);
@@ -317,6 +317,18 @@ Deno.serve(async (req: Request) => {
         .select("*").eq("source_id", sourceId).eq("status", "pending").order("chunk_index").limit(1).maybeSingle();
       if (chunkError) throw chunkError;
       if (!chunk) {
+        const { count: activeCount, error: activeError } = await service.from("matrix_exam_source_chunks")
+          .select("id", { count: "exact", head: true }).eq("source_id", sourceId).eq("status", "processing");
+        if (activeError) throw activeError;
+        if ((activeCount || 0) > 0) return json({ done: false, busy: true, message: "هناك جزء قيد المعالجة بالفعل." }, 409);
+        const { count: failedCount, error: failedError } = await service.from("matrix_exam_source_chunks")
+          .select("id", { count: "exact", head: true }).eq("source_id", sourceId).eq("status", "failed");
+        if (failedError) throw failedError;
+        const { count: totalCount, error: totalError } = await service.from("matrix_exam_source_chunks")
+          .select("id", { count: "exact", head: true }).eq("source_id", sourceId);
+        if (totalError) throw totalError;
+        if (!totalCount) return json({ error: "لم تتم إضافة نص المصدر بعد." }, 409);
+        if ((failedCount || 0) > 0) return json({ done: false, failed_chunks: failedCount, message: "توجد أجزاء فشلت؛ أعد المحاولة قبل اعتماد المصدر." }, 409);
         await service.from("matrix_exam_sources").update({ processing_status: "needs_review", updated_at: new Date().toISOString() }).eq("id", sourceId);
         await service.from("matrix_exam_drafts").update({ status: "needs_review", updated_at: new Date().toISOString() }).eq("id", draft.id);
         return json({ done: true, message: "اكتملت قراءة الأجزاء المتاحة؛ راجع تقرير المصدر والمسودة.", draft_id: draft.id });
@@ -456,9 +468,9 @@ Deno.serve(async (req: Request) => {
       if (!questionId || !["approved", "rejected", "needs_review"].includes(status)) return json({ error: "بيانات مراجعة السؤال غير صالحة." }, 400);
       const patch: Record<string, unknown> = { review_status: status, updated_at: new Date().toISOString() };
       if (status === "approved") {
-        const { data: current, error: currentError } = await service.from("matrix_exam_draft_questions").select("question,options,answer_index,source_excerpt,quality_flags").eq("id", questionId).maybeSingle();
+        const { data: current, error: currentError } = await service.from("matrix_exam_draft_questions").select("question,options,answer_index,source_excerpt,quality_flags,origin").eq("id", questionId).maybeSingle();
         if (currentError) throw currentError;
-        if (!current || !current.answer_index && current.answer_index !== 0 || !Array.isArray(current.options) || current.options.length < 2) return json({ error: "لا يمكن اعتماد سؤال بلا إجابة صحيحة أو اختيارات مكتملة." }, 409);
+        if (!current || current.answer_index === null || !Array.isArray(current.options) || current.options.length < 2 || !current.source_excerpt) return json({ error: "لا يمكن اعتماد سؤال بلا إجابة صحيحة أو اختيارات مكتملة." }, 409);
         const flags = Array.isArray(current.quality_flags) ? current.quality_flags : [];
         if (flags.length) return json({ error: "يحتوي السؤال على تنبيهات جودة؛ عالجها قبل الاعتماد." }, 409);
       }
@@ -475,9 +487,22 @@ Deno.serve(async (req: Request) => {
       if (!questionId || !question || options.length < 2 || options.some((x) => typeof x !== "string") || !Number.isInteger(answer) || answer < 0 || answer >= options.length) {
         return json({ error: "نص السؤال أو الاختيارات أو الإجابة الصحيحة غير صالحة." }, 400);
       }
+      const { data: current, error: currentError } = await service.from("matrix_exam_draft_questions")
+        .select("source_id,origin").eq("id", questionId).maybeSingle();
+      if (currentError) throw currentError;
+      if (!current) return json({ error: "السؤال غير موجود." }, 404);
+      const sourceExcerpt = safeText(body?.source_excerpt, 4000);
+      if (!sourceExcerpt) return json({ error: "أضف اقتباسًا حرفيًا من المصدر لإثبات مرجع السؤال." }, 400);
+      const { data: sourceChunks, error: sourceChunksError } = await service.from("matrix_exam_source_chunks")
+        .select("content").eq("source_id", current.source_id);
+      if (sourceChunksError) throw sourceChunksError;
+      if (!(sourceChunks || []).some((x) => x.content.includes(sourceExcerpt))) {
+        return json({ error: "الاقتباس المرجعي غير موجود حرفيًا في المصدر. لم نحفظ التعديل." }, 409);
+      }
       const { error } = await service.from("matrix_exam_draft_questions").update({
         question, options, answer_index: answer, explanation: safeText(body?.explanation, 4000),
-        review_status: "needs_review", quality_flags: [], updated_at: new Date().toISOString(),
+        source_excerpt: sourceExcerpt, review_status: "needs_review", quality_flags: [],
+        updated_at: new Date().toISOString(),
       }).eq("id", questionId);
       if (error) throw error;
       return json({ saved: true, requires_reapproval: true });
@@ -502,7 +527,7 @@ Deno.serve(async (req: Request) => {
       }
       const records = [];
       for (const [chapterKey, group] of groups) {
-        if (group.length > 500 || group.some((q) => q.answer_index === null || !Array.isArray(q.options) || q.answer_index < 0 || q.answer_index >= q.options.length)) {
+        if (group.length > 500 || group.some((q) => q.answer_index === null || !q.source_excerpt || (Array.isArray(q.quality_flags) && q.quality_flags.length > 0) || !Array.isArray(q.options) || q.answer_index < 0 || q.answer_index >= q.options.length)) {
           return json({ error: `تعذر نشر الفصل ${chapterKey}: عدد الأسئلة أو الإجابات غير صالح.` }, 409);
         }
         if (draft.content_kind === "learning_material" && group.length < 60) {
