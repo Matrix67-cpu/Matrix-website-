@@ -48,3 +48,6 @@ body.light-theme .matrix-exam-studio-question{background:#f8f8fa;border-color:#d
 .matrix-exam-studio-toggles{display:flex;flex-wrap:wrap;gap:12px 18px;margin-top:12px}
 .matrix-exam-studio-toggles label{display:flex;align-items:center;gap:7px;font-size:.8rem}
 @media(max-width:620px){.matrix-exam-studio-settings-grid{grid-template-columns:1fr}}
+
+.exam-timer{display:inline-flex;align-items:center;justify-content:center;padding:5px 10px;border-radius:8px;border:1px solid var(--line);font-weight:700;font-variant-numeric:tabular-nums;color:var(--text);background:var(--panel2)}
+.matrix-progress-save-note{font-size:.78rem;color:var(--muted);margin:7px 0}
