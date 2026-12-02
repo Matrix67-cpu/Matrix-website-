@@ -572,6 +572,7 @@ requireText(
   studioUi.includes("matrixAiImportPublishedMaterial") &&
   studioUi.includes("mxAiPublishedMaterials") &&
   studioUi.includes("تم استيراده بالفعل") &&
+  studioUi.includes("window.__matrixAiStudioObserver") &&
   studioUi.includes("matrixAiOwnerSend") &&
   studioUi.includes("mxAiOwnerMessages") &&
   studioUi.includes("matrixAiComposePost") &&
