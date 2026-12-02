@@ -565,10 +565,19 @@ Deno.serve(async (req: Request) => {
         "matrix_generated_questions",
         generationSchema,
       );
+      const { data: existingQuestions, error: existingQuestionsError } = await service.from("matrix_exam_draft_questions").select("question").eq("draft_id", draftId).eq("chapter_key", chapterKey);
+      if (existingQuestionsError) throw existingQuestionsError;
+      const normalizeQuestion = (value: unknown) => safeText(value, 3000).normalize("NFKC").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+      const seenQuestions = new Set((existingQuestions || []).map((item: Record<string, unknown>) => normalizeQuestion(item.question)));
+      let duplicatesSkipped = 0;
       const rows = [];
       for (const [i, item] of (Array.isArray(generated.questions) ? generated.questions : []).entries()) {
         const q = asObject(item), question = safeText(q.question, 3000), options = Array.isArray(q.options) ? q.options.filter((x) => typeof x === "string").map((x) => String(x).slice(0, 1000)) : [];
         const answer = Number(q.answer_index), type = q.question_type === "true_false" ? "true_false" : "multiple_choice";
+        const normalizedQuestion = normalizeQuestion(question);
+        if (!normalizedQuestion) continue;
+        if (seenQuestions.has(normalizedQuestion)) { duplicatesSkipped++; continue; }
+        seenQuestions.add(normalizedQuestion);
         const excerpt = safeText(q.source_excerpt, 4000);
         const matching = evidence.find((x) => x.source_excerpt === excerpt);
         const valid = question && options.length >= (type === "true_false" ? 2 : 3) && Number.isInteger(answer) && answer >= 0 && answer < options.length && matching;
@@ -578,6 +587,8 @@ Deno.serve(async (req: Request) => {
           draft_id: draftId, source_id: draft.source_id, chapter_key: chapterKey,
           chapter_title: chapter?.title || chapterKey, sort_order: 100000 + i,
           question, options, answer_index: answer, explanation: safeText(q.explanation, 3000),
+          learning_objective: safeText(q.learning_objective, 500),
+          cognitive_level: ["remembering", "understanding", "discrimination", "application", "analysis", "unknown"].includes(safeText(q.cognitive_level, 40)) ? safeText(q.cognitive_level, 40) : "unknown",
           question_type: type, origin: "generated",
           source_location: matching ? { ...asObject(matching.source_location), chunk_index: matching.chunk_index } : {},
           source_excerpt: excerpt, review_status: "needs_review",
