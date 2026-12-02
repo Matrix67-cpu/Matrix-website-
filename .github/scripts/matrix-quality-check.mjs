@@ -31,7 +31,7 @@ function syntaxCheck(source, filename) {
   try {
     new vm.Script(source, { filename });
   } catch (error) {
-    errors.push(`JavaScript syntax error in ${filename}: ${error.message}`);
+    errors.push(`JavaScript syntax error in ${filename}: ${error.message} (${error.stack || "no stack"})`);
   }
 }
 
@@ -469,8 +469,8 @@ requireText(
   "MATRIX modern stylesheet must have balanced CSS blocks",
 );
 requireText(
-  files["sw.js"].includes("matrix-app-shell-v87") && files["sw.js"].includes("./matrix-modern.css"),
-  "The refreshed stylesheet must be included in the versioned offline app shell",
+  files["sw.js"].includes("matrix-app-shell-v88") && files["sw.js"].includes("./matrix-modern.css") && files["sw.js"].includes("./matrix-exam-studio.css") && files["sw.js"].includes("./matrix-exam-studio.js"),
+  "The refreshed styles and scripts must be included in the versioned offline app shell",
 );
 const favoritesMigration = files["supabase/migrations/20261202033449_matrix_student_favorites.sql"];
 requireText(
