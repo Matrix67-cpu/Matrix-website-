@@ -570,7 +570,7 @@ requireText(
   studioUi.includes("لا تُنشر قبل موافقتك"),
   "Owner UI must support composing, previewing, editing, rejecting and explicitly approving AI learning posts",
 );
-const memberFunction = files["supabase/functions/matrix-admin-members/index.ts"];
+
 requireText(
   memberFunction.includes("temporary-ban") &&
   memberFunction.includes("duration_minutes") &&
