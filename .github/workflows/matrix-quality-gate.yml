@@ -26,9 +26,10 @@ jobs:
         uses: denoland/setup-deno@v2
         with:
           deno-version: v2.x
-      - name: Type-check Supabase Edge Functions
+      - name: Type-check generated database schema and Edge Functions
         run: >-
           deno check --no-lock
+          supabase/database.types.ts
           supabase/functions/matrix-admin-members/index.ts
           supabase/functions/matrix-admin-students/index.ts
           supabase/functions/matrix-assistant/index.ts
