@@ -51,3 +51,12 @@ body.light-theme .matrix-exam-studio-question{background:#f8f8fa;border-color:#d
 
 .exam-timer{display:inline-flex;align-items:center;justify-content:center;padding:5px 10px;border-radius:8px;border:1px solid var(--line);font-weight:700;font-variant-numeric:tabular-nums;color:var(--text);background:var(--panel2)}
 .matrix-progress-save-note{font-size:.78rem;color:var(--muted);margin:7px 0}
+
+
+.matrix-exam-studio-chapter-tools{display:flex;align-items:center;gap:7px;flex-wrap:wrap;min-width:0}
+.matrix-exam-studio-chapter-tools .field{width:min(220px,100%);min-width:130px;margin:0}
+.matrix-exam-studio-manual{margin-top:12px;padding:12px;border:1px dashed var(--line);border-radius:10px}
+.matrix-exam-studio-manual summary{cursor:pointer;font-weight:700;font-size:.85rem;margin-bottom:10px}
+.matrix-exam-studio-manual[open] summary{margin-bottom:14px}
+.matrix-exam-studio-manual .area,.matrix-exam-studio-manual .field{margin-bottom:8px}
+.matrix-exam-studio-question button:disabled,.matrix-exam-studio-chapter-tools button:disabled{opacity:.4;cursor:not-allowed}
