@@ -512,6 +512,21 @@ requireText(
   indexHtml.includes("maxlength=\"6000\""),
   "Student AI chat must expose supported attachments, read text files locally, and render safe clickable resource links",
 );
+requireText(
+  assistantFunction.includes("function isAcademicRequest") &&
+  assistantFunction.includes("isAcademicRequest(message)") &&
+  !assistantFunction.includes('"application/msword"') &&
+  !assistantFunction.includes('"application/vnd.ms-powerpoint"'),
+  "Academic questions must reach conversational AI and Office documents must be converted to text before model submission",
+);
+requireText(
+  indexHtml.includes("extractMatrixAssistantOfficeText") &&
+  indexHtml.includes("mammoth.extractRawText") &&
+  indexHtml.includes("JSZip.loadAsync") &&
+  indexHtml.includes("ppt/slides/slide") &&
+  indexHtml.includes("htmlDocument.querySelectorAll"),
+  "Word, PowerPoint and HTML attachments must be extracted or sanitized locally before submission",
+);
 
 if (errors.length) {
   console.error(`MATRIX pre-deploy checks failed (${errors.length} issue(s), ${checks} checks):`);
