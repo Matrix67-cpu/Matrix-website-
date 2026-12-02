@@ -116,8 +116,8 @@ Deno.serve(async(req:Request)=>{
   const {error:studentMessageError}=await db.from("matrix_support_messages").insert({thread_id:thread.id,sender_id:user.id,sender_role:"student",body:message});if(studentMessageError)throw studentMessageError;
   const reply=faqReply(message);
   if(!isPriorityRequest(message)){
-   const aiReply=await generateGeminiAssistantReply(db,thread.id,message);
-   const automatedReply=aiReply||reply||simpleFallbackReply();
+   const aiReply=reply?null:await generateGeminiAssistantReply(db,thread.id,message);
+   const automatedReply=reply||aiReply||simpleFallbackReply();
    const {error:assistantMessageError}=await db.from("matrix_support_messages").insert({thread_id:thread.id,sender_id:user.id,sender_role:"assistant",body:automatedReply});if(assistantMessageError)throw assistantMessageError;
    return json({reply:automatedReply,thread_id:thread.id,ticket_created:false,conversation_created:createdNewThread,automated:true,ai_powered:!!aiReply,review_required:false});
   }
