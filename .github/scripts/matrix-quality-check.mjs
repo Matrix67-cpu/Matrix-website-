@@ -570,12 +570,12 @@ requireText(
   studioUi.includes("لا تُنشر قبل موافقتك"),
   "Owner UI must support composing, previewing, editing, rejecting and explicitly approving AI learning posts",
 );
-const temporaryBanMemberFunction = files["supabase/functions/matrix-admin-members/index.ts"];
+const timedBanAdminFunction = files["supabase/functions/matrix-admin-members/index.ts"];
 requireText(
-  temporaryBanMemberFunction.includes("temporary-ban") &&
-  temporaryBanMemberFunction.includes("duration_minutes") &&
-  temporaryBanMemberFunction.includes("ban_expires_at") &&
-  temporaryBanMemberFunction.includes("PRIMARY_ADMIN_ID"),
+  timedBanAdminFunction.includes("temporary-ban") &&
+  timedBanAdminFunction.includes("duration_minutes") &&
+  timedBanAdminFunction.includes("ban_expires_at") &&
+  timedBanAdminFunction.includes("PRIMARY_ADMIN_ID"),
   "Member administration must support bounded temporary bans while protecting the primary owner account",
 );
 const banMigration = files["supabase/migrations/20261202143000_matrix_temporary_member_bans.sql"];
@@ -585,13 +585,13 @@ requireText(
   banMigration.includes("matrix_member_presence"),
   "Temporary bans must expire at the database presence check, not depend on a browser timer",
 );
-const examMigration = files["supabase/migrations/20261202140000_matrix_exam_sessions_ai_feedback_and_content_drafts.sql"];
+const examSessionMigration = files["supabase/migrations/20261202140000_matrix_exam_sessions_ai_feedback_and_content_drafts.sql"];
 requireText(
-  examMigration.includes("exam_attempt_sessions") &&
-  examMigration.includes("enable row level security") &&
-  examMigration.includes("revoke all") &&
-  examMigration.includes("matrix_material_post_drafts") &&
-  examMigration.includes("category = 'abusive'"),
+  examSessionMigration.includes("exam_attempt_sessions") &&
+  examSessionMigration.includes("enable row level security") &&
+  examSessionMigration.includes("revoke all") &&
+  examSessionMigration.includes("matrix_material_post_drafts") &&
+  examSessionMigration.includes("category = 'abusive'"),
   "Exam session and AI content draft tables must remain server-owned and protected by RLS",
 );
 requireText(
