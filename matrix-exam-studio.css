@@ -24,3 +24,7 @@
 body.light-theme .matrix-exam-studio-form,body.light-theme .matrix-exam-studio-sources,body.light-theme .matrix-exam-studio-workspace,body.light-theme .matrix-exam-studio-chapter{background:#fff}
 body.light-theme .matrix-exam-studio-question{background:#f8f8fa;border-color:#dfe1e6}
 @media(max-width:620px){.matrix-exam-studio-form,.matrix-exam-studio-sources,.matrix-exam-studio-workspace{padding:11px}.matrix-exam-studio-question{padding:10px}.matrix-exam-studio-source{align-items:flex-start}.matrix-exam-studio-actions .btn{width:100%}}
+
+.matrix-exam-studio-import-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:12px 0}
+.matrix-exam-studio-import-grid .field{width:100%;min-width:0}
+@media(max-width:620px){.matrix-exam-studio-import-grid{grid-template-columns:1fr}}

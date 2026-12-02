@@ -1259,12 +1259,17 @@ body{overscroll-behavior-y:auto}
       <div class="admin-view" id="admin-examstats"><div class="admin-top"><p>ملخص أداء الامتحانات ومحاولات الطلاب المسجلة.</p><button class="btn btn-ghost btn-small" id="adminExamStatsRefresh" type="button" onclick="loadAdminExamStats()">تحديث البيانات ↻</button></div><div id="adminExamStatsMessage" aria-live="polite"><div class="empty">اضغط تحديث البيانات لتحميل الإحصائيات.</div></div><div id="adminExamStatsContent"></div></div>
       <div class="admin-view" id="admin-examstudio">
         <div class="admin-top"><p>استيراد النصوص الطويلة وتحليلها إلى فصول وأسئلة قابلة للمراجعة.</p><button class="btn btn-ghost btn-small" type="button" onclick="matrixExamStudioLoad()">تحديث المصادر ↻</button></div>
-        <div class="warning">المرحلة الحالية تدعم لصق النصوص الطويلة وتقسيمها تلقائيًا دون إسقاط ترتيبها. لا تُنشر الأسئلة تلقائيًا؛ يجب مراجعة كل سؤال واعتماده. دعم PDF وWord وHTML وZIP والروابط سيُضاف في المرحلة التالية.</div>
+        <div class="warning">يدعم لصق النصوص الطويلة ورفع TXT وPDF وWord وPowerPoint وHTML وZIP، ومحاولة قراءة الروابط العامة التي تسمح بالوصول من المتصفح. الصفحات المصورة في PDF تمر عبر OCR؛ الصفحات غير المقروءة تمنع النشر حتى مراجعتها.</div>
         <div class="matrix-exam-studio-form">
           <div class="form-grid"><div><label class="field-label" for="matrixExamStudioSubject">المادة</label><input class="field" id="matrixExamStudioSubject" maxlength="180" placeholder="اسم المادة"></div><div><label class="field-label" for="matrixExamStudioTitle">اسم المصدر / الامتحان</label><input class="field" id="matrixExamStudioTitle" maxlength="240" placeholder="مثال: كتاب مهارات التدخل المهني"></div></div>
-          <label class="field-label" for="matrixExamStudioText">النص الكامل للمصدر</label>
-          <textarea class="area" id="matrixExamStudioText" rows="12" style="min-height:260px;resize:vertical;line-height:1.9" placeholder="الصق هنا نص الكتاب أو المحاضرات أو الامتحان. سيقسمه النظام داخليًا إلى أجزاء متتابعة مع حفظ مواضعها..."></textarea>
-          <div class="matrix-exam-studio-actions"><button class="btn btn-red" id="matrixExamStudioCreateButton" type="button" onclick="matrixExamStudioCreate()">حفظ المصدر وبدء التحليل الذكي</button><span class="hint">قد تترتب تكلفة على طلبات الذكاء الاصطناعي حسب إعدادات مزود الخدمة.</span></div>
+          <div class="matrix-exam-studio-import-grid">
+            <div><label class="field-label" for="matrixExamStudioFile">رفع ملف من الجهاز</label><input class="field" id="matrixExamStudioFile" type="file" accept=".txt,.md,.rtf,.html,.htm,.pdf,.docx,.pptx,.zip"></div>
+            <div><label class="field-label" for="matrixExamStudioUrl">رابط صفحة عامة</label><input class="field" id="matrixExamStudioUrl" type="url" placeholder="https://example.com/material"></div>
+          </div>
+          <div class="matrix-exam-studio-actions"><button class="btn btn-ghost" id="matrixExamStudioFileButton" type="button" onclick="matrixExamStudioCreateFromFile()">رفع الملف وتحليله</button><button class="btn btn-ghost" id="matrixExamStudioUrlButton" type="button" onclick="matrixExamStudioCreateFromUrl()">قراءة الرابط</button></div>
+          <label class="field-label" for="matrixExamStudioText">أو الصق النص الكامل للمصدر</label>
+          <textarea class="area" id="matrixExamStudioText" rows="12" style="min-height:220px;resize:vertical;line-height:1.9" placeholder="الصق هنا نص الكتاب أو المحاضرات أو الامتحان. سيقسمه النظام داخليًا إلى أجزاء متتابعة مع حفظ مواضعها..."></textarea>
+          <div class="matrix-exam-studio-actions"><button class="btn btn-red" id="matrixExamStudioCreateButton" type="button" onclick="matrixExamStudioCreate()">حفظ النص وبدء التحليل الذكي</button><span class="hint">قد تترتب تكلفة على طلبات الذكاء الاصطناعي، وخصوصًا OCR للصفحات المصورة.</span></div>
           <div id="matrixExamStudioMessage" aria-live="polite"></div>
           <div id="matrixExamStudioProgress" class="matrix-exam-studio-progress" hidden><span></span></div>
         </div>

@@ -76,6 +76,8 @@
       const total = Number(source.chunk_count || 0);
       const done = Number(source.processed_chunk_count || 0);
       const status = source.draft_status || source.processing_status || "جديد";
+      const unreadable = Array.isArray(source.report?.unreadable_pages) ? source.report.unreadable_pages.length : 0;
+      const warnings = Array.isArray(source.report?.extraction_warnings) ? source.report.extraction_warnings.length : 0;
       return `<article class="matrix-exam-studio-source">
         <div><strong>${escapeHtml(source.title)}</strong><small>${escapeHtml(source.subject)} · ${escapeHtml(source.content_kind || "غير مصنف")}</small></div>
         <div class="matrix-exam-studio-source-meta"><span>${escapeHtml(status)}</span><span>${done}/${total} جزء</span></div>
@@ -139,6 +141,247 @@
       await processSource(created.source.id);
     } catch (error) {
       showMessage(error.message, "error");
+    } finally {
+      state.busy = false;
+      if (button) button.disabled = false;
+    }
+  }
+
+
+  function textChunks(text, location = {}) {
+    return splitText(text).map((chunk) => ({ ...chunk, source_location: { ...location, ...chunk.source_location } }));
+  }
+
+  function htmlToText(raw) {
+    const doc = new DOMParser().parseFromString(raw, "text/html");
+    doc.querySelectorAll("script,style,noscript,iframe,svg,canvas,form").forEach((node) => node.remove());
+    const blocks = Array.from(doc.body.querySelectorAll("h1,h2,h3,h4,h5,h6,p,li,td,th,blockquote,pre"))
+      .map((node) => (node.textContent || "").replace(/\s+/g, " ").trim()).filter(Boolean);
+    return [doc.title || "", ...blocks].filter(Boolean).join("\n");
+  }
+
+  function rtfToText(raw) {
+    return raw.replace(/\\par[d]?/gi, "\n").replace(/\\line/gi, "\n")
+      .replace(/\\'[0-9a-f]{2}/gi, (hex) => String.fromCharCode(parseInt(hex.slice(2), 16)))
+      .replace(/\\[a-z]+-?\d* ?/gi, "").replace(/[{}]/g, "").replace(/\\\\/g, "\\").trim();
+  }
+
+  async function extractDocx(file) {
+    const zip = await JSZip.loadAsync(file);
+    const part = zip.file("word/document.xml");
+    if (!part) throw new Error("ملف Word لا يحتوي على document.xml صالح.");
+    const xml = new DOMParser().parseFromString(await part.async("text"), "application/xml");
+    if (xml.querySelector("parsererror")) throw new Error("تعذر قراءة بنية ملف Word.");
+    const ns = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
+    const paragraphs = Array.from(xml.getElementsByTagNameNS(ns, "p")).map((p) =>
+      Array.from(p.getElementsByTagNameNS(ns, "t")).map((t) => t.textContent || "").join("")
+    ).filter((x) => x.trim());
+    return textChunks(paragraphs.join("\n"), { format: "docx", file_name: file.name });
+  }
+
+  async function extractPptx(file) {
+    const zip = await JSZip.loadAsync(file);
+    const paths = Object.keys(zip.files).filter((x) => /^ppt\/slides\/slide\d+\.xml$/i.test(x))
+      .sort((a, b) => Number(a.match(/slide(\d+)/i)?.[1] || 0) - Number(b.match(/slide(\d+)/i)?.[1] || 0));
+    const ns = "http://schemas.openxmlformats.org/drawingml/2006/main", chunks = [];
+    for (let i = 0; i < paths.length; i++) {
+      const xml = new DOMParser().parseFromString(await zip.file(paths[i]).async("text"), "application/xml");
+      const paras = Array.from(xml.getElementsByTagNameNS(ns, "p")).map((p) =>
+        Array.from(p.getElementsByTagNameNS(ns, "t")).map((t) => t.textContent || "").join("")
+      ).filter((x) => x.trim());
+      if (paras.length) chunks.push(...textChunks("[الشريحة " + (i + 1) + "]\n" + paras.join("\n"), { format: "pptx", slide: i + 1 }));
+    }
+    if (!chunks.length) throw new Error("لم نعثر على نص قابل للقراءة في شرائح PowerPoint.");
+    return chunks;
+  }
+
+  async function extractPdf(file, sourceId, aiConfigured) {
+    const pdfjs = await import("https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.10.38/pdf.min.mjs");
+    pdfjs.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.10.38/pdf.worker.min.mjs";
+    const pdf = await pdfjs.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise;
+    const chunks = [], unreadablePages = [], warnings = [];
+    for (let pageNumber = 1; pageNumber <= pdf.numPages; pageNumber++) {
+      const page = await pdf.getPage(pageNumber);
+      const content = await page.getTextContent();
+      const pageText = content.items.map((item) => item.str || "").join(" ").replace(/\s+/g, " ").trim();
+      if (pageText.length >= 35) {
+        chunks.push(...textChunks(pageText, { format: "pdf", page: pageNumber, ocr: false, file_name: file.name }));
+        continue;
+      }
+      if (!aiConfigured) { unreadablePages.push(pageNumber); continue; }
+      try {
+        let viewport = page.getViewport({ scale: 1.3 });
+        const canvas = document.createElement("canvas"), context = canvas.getContext("2d");
+        if (!context) throw new Error("تعذر تجهيز صورة الصفحة.");
+        canvas.width = Math.ceil(viewport.width); canvas.height = Math.ceil(viewport.height);
+        await page.render({ canvasContext: context, viewport }).promise;
+        let imageData = canvas.toDataURL("image/jpeg", 0.5);
+        if (imageData.length > 1900000) {
+          viewport = page.getViewport({ scale: 0.9 });
+          canvas.width = Math.ceil(viewport.width); canvas.height = Math.ceil(viewport.height);
+          await page.render({ canvasContext: context, viewport }).promise;
+          imageData = canvas.toDataURL("image/jpeg", 0.42);
+        }
+        if (imageData.length > 2000000) throw new Error("صورة الصفحة أكبر من حد OCR.");
+        const ocr = await call("ocr-page", { source_id: sourceId, page_number: pageNumber, image_data_url: imageData });
+        if (!ocr.text || !ocr.text.trim()) unreadablePages.push(pageNumber);
+        else {
+          chunks.push(...textChunks(ocr.text, { format: "pdf", page: pageNumber, ocr: true, ocr_confidence: ocr.confidence, file_name: file.name }));
+          if (ocr.confidence < 0.75) warnings.push("صفحة PDF رقم " + pageNumber + ": دقة OCR منخفضة وتحتاج مراجعة.");
+        }
+      } catch (error) {
+        unreadablePages.push(pageNumber);
+        warnings.push("تعذر OCR للصفحة " + pageNumber + ": " + error.message);
+      }
+    }
+    return { chunks, unreadablePages, warnings };
+  }
+
+  async function parseFile(file, sourceId, aiConfigured) {
+    const ext = (file.name || "").split(".").pop().toLowerCase();
+    if (["txt", "md"].includes(ext)) return { chunks: textChunks(await file.text(), { format: ext, file_name: file.name }), unreadablePages: [], warnings: [] };
+    if (ext === "rtf") return { chunks: textChunks(rtfToText(await file.text()), { format: "rtf", file_name: file.name }), unreadablePages: [], warnings: [] };
+    if (["html", "htm"].includes(ext)) return { chunks: textChunks(htmlToText(await file.text()), { format: "html", file_name: file.name }), unreadablePages: [], warnings: [] };
+    if (ext === "docx") return { chunks: await extractDocx(file), unreadablePages: [], warnings: [] };
+    if (ext === "pptx") return { chunks: await extractPptx(file), unreadablePages: [], warnings: [] };
+    if (ext === "pdf") return extractPdf(file, sourceId, aiConfigured);
+    if (ext === "zip") {
+      const zip = await JSZip.loadAsync(file);
+      const entries = Object.values(zip.files).filter((entry) => !entry.dir && /\.(txt|md|rtf|html?|pdf|docx|pptx)$/i.test(entry.name)).sort((a, b) => a.name.localeCompare(b.name));
+      if (!entries.length) throw new Error("ملف ZIP لا يحتوي مستندات مدعومة.");
+      if (entries.length > 50) throw new Error("ملف ZIP يحتوي أكثر من 50 مستندًا؛ قسّمه إلى حزم أصغر.");
+      const size = entries.reduce((sum, entry) => sum + (entry._data?.uncompressedSize || 0), 0);
+      if (size > 100 * 1024 * 1024) throw new Error("الحجم المفكوك لملف ZIP يتجاوز 100 ميجابايت.");
+      const result = { chunks: [], unreadablePages: [], warnings: [] };
+      for (const entry of entries) {
+        const blob = await entry.async("blob");
+        const child = new File([blob], entry.name.split("/").pop(), { type: blob.type });
+        const parsed = await parseFile(child, sourceId, aiConfigured);
+        result.chunks.push(...parsed.chunks.map((chunk) => ({ ...chunk, source_location: { ...chunk.source_location, archive_entry: entry.name } })));
+        result.unreadablePages.push(...parsed.unreadablePages);
+        result.warnings.push(...parsed.warnings);
+      }
+      return result;
+    }
+    throw new Error("نوع الملف غير مدعوم. استخدم TXT أو PDF أو DOCX أو PPTX أو HTML أو ZIP.");
+  }
+
+  async function appendChunks(sourceId, chunks) {
+    for (let offset = 0; offset < chunks.length; offset += 10) {
+      const batch = chunks.slice(offset, offset + 10).map((chunk, index) => ({ ...chunk, chunk_index: offset + index }));
+      await call("append-chunks", { source_id: sourceId, chunks: batch });
+      setProgress(Math.min(100, ((offset + batch.length) / chunks.length) * 100), "حفظ المحتوى: " + Math.min(offset + batch.length, chunks.length) + " من " + chunks.length + " جزءًا...");
+    }
+  }
+
+  async function createFromFile(sourceType = "file", sourceUrl = null) {
+    if (state.busy || (typeof ensureAdmin === "function" && !ensureAdmin())) return;
+    const file = document.getElementById("matrixExamStudioFile")?.files?.[0];
+    const title = document.getElementById("matrixExamStudioTitle")?.value.trim() || file?.name || "";
+    const subject = document.getElementById("matrixExamStudioSubject")?.value.trim() || "";
+    if (!file || !subject || !title) return showMessage("اختر ملفًا وأدخل اسم المادة واسم المصدر.", "error");
+    if (file.size > 52428800) return showMessage("الحد الأقصى لحجم الملف 50 ميجابايت.", "error");
+    state.busy = true;
+    const button = document.getElementById("matrixExamStudioFileButton");
+    if (button) button.disabled = true;
+    try {
+      if (!state.capabilities) state.capabilities = await call("capabilities");
+      const created = await call("create-source", { title, subject, source_type: sourceType, source_url: sourceUrl, original_file_name: file.name, mime_type: file.type || "application/octet-stream", byte_size: file.size });
+      const safeName = file.name.normalize("NFKC").replace(/[^\p{L}\p{N}._-]+/gu, "_").slice(0, 120) || "source.bin";
+      const storagePath = created.source.id + "/" + safeName;
+      const { error: uploadError } = await db.storage.from("matrix-exam-sources").upload(storagePath, file, { upsert: false, contentType: file.type || "application/octet-stream" });
+      if (uploadError) throw new Error(uploadError.message || "تعذر رفع الملف إلى التخزين الخاص.");
+      await call("attach-file", { source_id: created.source.id, storage_path: storagePath });
+      const parsed = await parseFile(file, created.source.id, Boolean(state.capabilities.ai_configured));
+      if (parsed.unreadablePages.length || parsed.warnings.length) await call("record-source-issues", { source_id: created.source.id, unreadable_pages: parsed.unreadablePages, warnings: parsed.warnings });
+      if (!parsed.chunks.length) throw new Error("لم نستطع استخراج نص قابل للقراءة. تحقق من الملف أو فعّل OCR ثم أعد رفعه.");
+      await appendChunks(created.source.id, parsed.chunks);
+      await loadSources();
+      if (!state.capabilities.ai_configured) {
+        showMessage("تم حفظ الملف واستخراج " + parsed.chunks.length + " جزءًا. أضف OPENAI_API_KEY إلى Supabase لاستكمال التحليل وOCR.", "success");
+        return;
+      }
+      state.busy = false;
+      await processSource(created.source.id);
+      if (parsed.unreadablePages.length) showMessage("صفحات لم تُقرأ: " + parsed.unreadablePages.join("، ") + ". لن يسمح النظام بالنشر قبل معالجة النقص.", "error");
+    } catch (error) {
+      showMessage(error.message, "error");
+      await loadSources().catch(() => {});
+    } finally {
+      state.busy = false;
+      if (button) button.disabled = false;
+    }
+  }
+
+  async function createFromBlob(file, sourceType, sourceUrl, title, subject) {
+    if (state.busy) return;
+    state.busy = true;
+    try {
+      if (!state.capabilities) state.capabilities = await call("capabilities");
+      const created = await call("create-source", { title, subject, source_type: sourceType, source_url: sourceUrl, original_file_name: file.name, mime_type: file.type || "application/octet-stream", byte_size: file.size });
+      const safeName = file.name.normalize("NFKC").replace(/[^\p{L}\p{N}._-]+/gu, "_").slice(0, 120) || "source.bin";
+      const storagePath = created.source.id + "/" + safeName;
+      const { error: uploadError } = await db.storage.from("matrix-exam-sources").upload(storagePath, file, { upsert: false, contentType: file.type || "application/octet-stream" });
+      if (uploadError) throw new Error(uploadError.message || "تعذر حفظ ملف الرابط.");
+      await call("attach-file", { source_id: created.source.id, storage_path: storagePath });
+      const parsed = await parseFile(file, created.source.id, Boolean(state.capabilities.ai_configured));
+      if (parsed.unreadablePages.length || parsed.warnings.length) await call("record-source-issues", { source_id: created.source.id, unreadable_pages: parsed.unreadablePages, warnings: parsed.warnings });
+      if (!parsed.chunks.length) throw new Error("لم نستطع استخراج نص من الملف المرتبط بالرابط.");
+      await appendChunks(created.source.id, parsed.chunks);
+      await loadSources();
+      state.busy = false;
+      if (state.capabilities.ai_configured) await processSource(created.source.id);
+      else showMessage("تم حفظ الملف المرتبط بالرابط. يلزم إعداد مفتاح الذكاء الاصطناعي لاستكمال التحليل.", "success");
+    } catch (error) {
+      showMessage(error.message, "error");
+    } finally {
+      state.busy = false;
+    }
+  }
+
+  async function createFromUrl() {
+    if (state.busy || (typeof ensureAdmin === "function" && !ensureAdmin())) return;
+    const urlText = document.getElementById("matrixExamStudioUrl")?.value.trim() || "";
+    const title = document.getElementById("matrixExamStudioTitle")?.value.trim() || "";
+    const subject = document.getElementById("matrixExamStudioSubject")?.value.trim() || "";
+    if (!urlText || !subject) return showMessage("أدخل رابط المصدر واسم المادة.", "error");
+    let url;
+    try { url = new URL(urlText); if (!["http:", "https:"].includes(url.protocol) || url.username || url.password) throw new Error("invalid"); }
+    catch { return showMessage("الرابط غير صالح. استخدم رابط HTTP أو HTTPS عام.", "error"); }
+    state.busy = true;
+    const button = document.getElementById("matrixExamStudioUrlButton");
+    if (button) button.disabled = true;
+    try {
+      if (!state.capabilities) state.capabilities = await call("capabilities");
+      showMessage("جارٍ محاولة قراءة الرابط العام. قد تمنع بعض المواقع القراءة المباشرة أو تتطلب تسجيل الدخول...");
+      const response = await fetch(url.href, { redirect: "follow", credentials: "omit" });
+      if (!response.ok) throw new Error("الموقع أعاد حالة " + response.status + ". قد يحتاج إلى تسجيل دخول أو يمنع الوصول.");
+      const length = Number(response.headers.get("content-length") || 0);
+      if (length > 10485760) throw new Error("حجم الصفحة يتجاوز 10 ميجابايت.");
+      const blob = await response.blob();
+      if (blob.size > 10485760) throw new Error("حجم الصفحة يتجاوز 10 ميجابايت.");
+      const type = response.headers.get("content-type") || blob.type || "";
+      const fileName = decodeURIComponent(url.pathname.split("/").pop() || "source").slice(0, 180);
+      if (/pdf|wordprocessingml|presentationml|octet-stream/i.test(type) || /\.(pdf|docx|pptx|zip)$/i.test(fileName)) {
+        const ext = /\.([a-z0-9]+)$/i.exec(fileName)?.[1] || (type.includes("pdf") ? "pdf" : "docx");
+        const file = new File([blob], fileName.includes(".") ? fileName : "source." + ext, { type });
+        state.busy = false;
+        await createFromBlob(file, "url", url.href, title || file.name, subject);
+        return;
+      }
+      if (!type.includes("text/html") && !type.includes("text/plain") && !type.includes("application/xhtml")) throw new Error("نوع محتوى الرابط غير مدعوم. نزّل الملف وارفعه مباشرة.");
+      const raw = await blob.text();
+      const sourceText = type.includes("html") ? htmlToText(raw) : raw;
+      if (!sourceText.trim()) throw new Error("لم نعثر على نص قابل للقراءة في الصفحة.");
+      const created = await call("create-source", { title: title || url.hostname, subject, source_type: "url", source_url: url.href });
+      const chunks = textChunks(sourceText, { source_url: url.href });
+      await appendChunks(created.source.id, chunks);
+      await loadSources();
+      state.busy = false;
+      if (state.capabilities.ai_configured) await processSource(created.source.id);
+      else showMessage("تم حفظ نص الرابط. أضف مفتاح الذكاء الاصطناعي إلى Supabase ثم استكمل التحليل.", "success");
+    } catch (error) {
+      showMessage(error.message || "تعذرت قراءة الرابط من المتصفح. قد يمنع الموقع الوصول الخارجي؛ جرّب تنزيل الملف أو نسخ النص.", "error");
     } finally {
       state.busy = false;
       if (button) button.disabled = false;
@@ -320,4 +563,6 @@
 
   window.matrixExamStudioLoad = load;
   window.matrixExamStudioCreate = create;
+  window.matrixExamStudioCreateFromFile = createFromFile;
+  window.matrixExamStudioCreateFromUrl = createFromUrl;
 })();
