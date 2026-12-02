@@ -279,6 +279,17 @@ requireText(!examMigration.includes("revoke select on table public.exams from an
 requireText(indexHtml.includes("question_count") && indexHtml.includes("functions.invoke('matrix-exams'") && indexHtml.includes("loadExamHistory()") && !indexHtml.includes("select('id,title,subject,questions"), "The browser must load exam questions through the server and expose a student attempt-history view");
 
 requireText(indexHtml.includes("renderContent();if(isAdmin){await renderManage();}") && indexHtml.includes("currentUser&&matrixPresenceVerified?"), "Student exam history must refresh after login and remain hidden until the account session is verified");
+requireText(
+  indexHtml.includes('id="adminContactTab"') &&
+  indexHtml.includes("const ownerSession=Boolean(adminSession&&isPrimaryAdminUser())") &&
+  indexHtml.includes("view==='contact'&&!isPrimaryAdminUser()") &&
+  indexHtml.includes("if(!ensureAdmin()||!isPrimaryAdminUser())") &&
+  indexHtml.includes("isPrimaryAdminUser()&&(assistantTrashMode||assistantHistoryMode)") &&
+  indexHtml.includes("isPrimaryAdminUser()?'<button class=\\"btn btn-ghost btn-small\\" onclick=\\"permanentlyDeleteAssistantThread") &&
+  indexHtml.includes("async function permanentlyDeleteAssistantBatch(){\\n      if(!ensureAdmin()||!isPrimaryAdminUser()") &&
+  indexHtml.includes("async function permanentlyDeleteAssistantThread(id){if(!ensureAdmin()||!isPrimaryAdminUser()"),
+  "Secondary admins must not see or invoke owner-only contact settings or permanent assistant-thread deletion controls",
+);
 const memberFunction = files["supabase/functions/matrix-admin-members/index.ts"];
 requireText(
   memberFunction.includes("const PRIMARY_ADMIN_ID") &&
