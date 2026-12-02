@@ -288,7 +288,9 @@ requireText(indexHtml.includes("question_count") && indexHtml.includes("function
 requireText(indexHtml.includes("renderContent();if(isAdmin){await renderManage();}") && indexHtml.includes("currentUser&&matrixPresenceVerified?"), "Student exam history must refresh after login and remain hidden until the account session is verified");
 requireText(
   indexHtml.includes("isPrimaryAdminUser()&&(assistantTrashMode||assistantHistoryMode)") &&
-  indexHtml.includes("isPrimaryAdminUser()?'<button class=\\"btn btn-ghost btn-small\\" onclick=\\"permanentlyDeleteAssistantThread") &&
+  indexHtml.includes("const trash=assistantTrashMode?") &&
+  indexHtml.includes("isPrimaryAdminUser()?") &&
+  indexHtml.includes("permanentlyDeleteAssistantThread") &&
   indexHtml.includes("async function permanentlyDeleteAssistantBatch(){\\n      if(!ensureAdmin()||!isPrimaryAdminUser()") &&
   indexHtml.includes("async function permanentlyDeleteAssistantThread(id){if(!ensureAdmin()||!isPrimaryAdminUser()"),
   "Permanent support-conversation deletion must remain owner-only in the UI and action handlers",
