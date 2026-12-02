@@ -14,3 +14,6 @@ verify_jwt = false
 
 [functions.matrix-material-events]
 verify_jwt = false
+
+[functions.matrix-site-visits]
+verify_jwt = false
