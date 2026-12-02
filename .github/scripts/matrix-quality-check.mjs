@@ -56,6 +56,7 @@ const required = [
   "supabase/functions/matrix-exams/index.ts",
   "supabase/functions/matrix-exam-studio/index.ts",
   "supabase/migrations/20261202041000_matrix_ai_exam_studio.sql",
+  "supabase/migrations/20261202062128_matrix_grant_safe_exam_runtime_metadata.sql",
   "supabase/functions/matrix-material-events/index.ts",
   "supabase/functions/matrix-site-visits/index.ts",
   "supabase/migrations/20261202015137_matrix_restrict_visitor_tracking.sql",
@@ -295,6 +296,14 @@ requireText(
   files["index.html"].includes("أكثر الملفات مشاهدة وتحميلًا"),
   "Material analytics must use server-side counters, keep metric tables private, and expose aggregates only in the admin dashboard",
 );
+const safeExamMetadataMigration = files["supabase/migrations/20261202062128_matrix_grant_safe_exam_runtime_metadata.sql"];
+requireText(
+  safeExamMetadataMigration.includes("grant select (") &&
+  ["duration_minutes","max_attempts","exam_mode","show_answers","show_explanations","show_results_immediately","allow_wrong_retry","published"].every((column) => safeExamMetadataMigration.includes(column)) &&
+  !/grant\\s+select\\s*\\([^)]*\\bquestions\\b/is.test(safeExamMetadataMigration),
+  "Public exam cards may read safe runtime settings but must never receive SELECT permission on the questions/answer-key column",
+);
+
 const examProtectionMigration = files["supabase/migrations/20261202015140_matrix_protect_exam_answer_keys.sql"];
 requireText(examProtectionMigration.includes("revoke select on table public.exams from anon, authenticated") && examProtectionMigration.includes("grant select (id, title, subject, question_count") && examProtectionMigration.includes("to anon, authenticated"), "The final rollout stage must revoke broad exam reads and restore only safe metadata columns");
 const examMigration = files["supabase/migrations/20261202014747_matrix_exam_attempts.sql"];
