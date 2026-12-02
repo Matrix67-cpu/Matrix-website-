@@ -533,7 +533,7 @@ body>.site-menu-backdrop,#studentAuthOverlay{backdrop-filter:blur(4px)!important
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto!important}.site-menu-list>.menu-submenu>.menu-submenu-panel{transition:none!important}}
 
 
-.matrix-admin-add{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;min-height:150px;margin-top:16px;border:1.5px dashed #d94a54;border-radius:16px;background:linear-gradient(135deg,#9b20251c,#17171d99);color:#f4f4f5;cursor:pointer;transition:transform .18s ease,background .18s ease,border-color .18s ease}.matrix-admin-add:active,.matrix-back-top:active{transform:scale(.97)}.matrix-admin-add .plus{font-size:3rem;line-height:1;color:#ff626b;text-shadow:0 0 18px #ff394855}.matrix-admin-add strong{font-size:.95rem}.resource-actions{display:flex;flex-wrap:wrap;gap:7px}.resource-actions .btn{flex:0 1 auto}.matrix-new{display:inline-flex;align-items:center;border-radius:20px;padding:3px 8px;background:#8f1822;color:#fff;font-size:.68rem;font-weight:800;box-shadow:0 0 12px #f0444c55;margin-inline-start:7px}.matrix-pin{border:1px solid #75444a;background:#241518;color:#ffd36a;border-radius:8px;padding:5px 8px}.matrix-meta-count{font-size:.73rem;color:#aaa;white-space:nowrap}.matrix-back-top{position:fixed;z-index:45;inset-inline-end:18px;bottom:22px;width:44px;height:44px;border:1px solid #a83b45;border-radius:50%;background:#241216;color:#fff;font-size:1.25rem;box-shadow:0 5px 20px #0008;opacity:0;pointer-events:none;transform:translate3d(0,12px,0);transition:opacity .2s ease,transform .2s ease}.matrix-back-top.show{opacity:1;pointer-events:auto;transform:translate3d(0,0,0)}.matrix-edit-overlay{z-index:90}.matrix-edit-dialog{width:min(100%,520px);max-height:90vh;overflow:auto;background:#17171c;border:1px solid #45454d;border-radius:18px;padding:20px;box-shadow:0 20px 70px #000b}.matrix-edit-dialog h3{margin:0 0 14px}.matrix-toast{position:fixed;z-index:120;top:18px;left:50%;transform:translate3d(-50%,-15px,0);opacity:0;pointer-events:none;background:#123d2a;border:1px solid #27945c;color:#b9ffd4;border-radius:12px;padding:11px 17px;transition:opacity .22s ease,transform .22s ease}.matrix-toast.show{opacity:1;transform:translate3d(-50%,0,0)}.matrix-progress{height:5px;background:#29292f;border-radius:20px;overflow:hidden;margin:12px 0;display:none}.matrix-progress.show{display:block}.matrix-progress span{display:block;height:100%;width:0;background:linear-gradient(90deg,#a51d28,#ff626b);transition:width .25s ease}@media(prefers-reduced-motion:reduce){.matrix-admin-add,.matrix-back-top,.matrix-toast{transition:none}}
+.matrix-admin-add{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;min-height:150px;margin-top:16px;border:1.5px dashed #d94a54;border-radius:16px;background:linear-gradient(135deg,#9b20251c,#17171d99);color:#f4f4f5;cursor:pointer;transition:transform .18s ease,background .18s ease,border-color .18s ease}.matrix-admin-add:active{transform:scale(.97)}.matrix-admin-add .plus{font-size:3rem;line-height:1;color:#ff626b;text-shadow:0 0 18px #ff394855}.matrix-admin-add strong{font-size:.95rem}.resource-actions{display:flex;flex-wrap:wrap;gap:7px}.resource-actions .btn{flex:0 1 auto}.matrix-new{display:inline-flex;align-items:center;border-radius:20px;padding:3px 8px;background:#8f1822;color:#fff;font-size:.68rem;font-weight:800;box-shadow:0 0 12px #f0444c55;margin-inline-start:7px}.matrix-pin{border:1px solid #75444a;background:#241518;color:#ffd36a;border-radius:8px;padding:5px 8px}.matrix-meta-count{font-size:.73rem;color:#aaa;white-space:nowrap}.matrix-edit-overlay{z-index:90}.matrix-edit-dialog{width:min(100%,520px);max-height:90vh;overflow:auto;background:#17171c;border:1px solid #45454d;border-radius:18px;padding:20px;box-shadow:0 20px 70px #000b}.matrix-edit-dialog h3{margin:0 0 14px}.matrix-toast{position:fixed;z-index:120;top:18px;left:50%;transform:translate3d(-50%,-15px,0);opacity:0;pointer-events:none;background:#123d2a;border:1px solid #27945c;color:#b9ffd4;border-radius:12px;padding:11px 17px;transition:opacity .22s ease,transform .22s ease}.matrix-toast.show{opacity:1;transform:translate3d(-50%,0,0)}.matrix-progress{height:5px;background:#29292f;border-radius:20px;overflow:hidden;margin:12px 0;display:none}.matrix-progress.show{display:block}.matrix-progress span{display:block;height:100%;width:0;background:linear-gradient(90deg,#a51d28,#ff626b);transition:width .25s ease}@media(prefers-reduced-motion:reduce){.matrix-admin-add,.matrix-toast{transition:none}}
 
 
 /* Explicit, library-independent account glyphs: student cap / admin laptop */
@@ -1931,7 +1931,7 @@ https://...
         const filteredFiles=sortMatrixItems(files.filter(x=>(activeSubject==='الكل'||x.subject===activeSubject)&&matchesMatrixSearch(term,x.title,x.subject,x.description,x.file_name)));
         const filteredBanks=sortMatrixItems(banks.filter(x=>(activeSubject==='الكل'||x.subject===activeSubject)&&matchesMatrixSearch(term,x.title,x.subject,x.description)));
         let html=currentUser&&matrixPresenceVerified?'<div class="exam-history-toolbar"><button class="btn btn-ghost btn-small" type="button" onclick="loadExamHistory()">📊 سجل محاولاتي</button></div>':currentUser?'<div class="exam-history-toolbar"><span>جارٍ التحقق من صلاحية حسابك...</span></div>':'<div class="exam-history-toolbar"><span>سجّل الدخول لحفظ نتائجك ومتابعة محاولاتك.</span></div>';
-        if(filteredBanks.length){html+='<div class="exam-grid">'+filteredBanks.map(exam=>{const isHtml=exam.exam_type==='html',isLink=exam.exam_type==='link',opensExternal=isHtml||isLink;const pill=isLink?'امتحان برابط خارجي':isHtml?'امتحان HTML تفاعلي':'امتحان تفاعلي';const detail=opensExternal?'يفتح في تبويب جديد':(Number(exam.question_count)||0)+' سؤال';const aiAction='<button class="btn btn-ghost btn-small" type="button" onclick="openMatrixAssistantForExam(\''+safeText(exam.id)+'\')">اسأل AI</button>';const admin=isAdmin?`<button class="btn btn-ghost btn-small" onclick="openMatrixEdit('exam','${safeText(exam.id)}')">تعديل ✏️</button><button class="matrix-pin" onclick="toggleMatrixPin('${safeText(exam.id)}')">📌</button><button class="btn btn-ghost btn-small" onclick="deleteContent('exam','${safeText(exam.id)}')">حذف</button>`:'';const created=exam.created_at?new Date(exam.created_at).getTime():0;const fresh=created&&Date.now()-created<48*60*60*1000;return `<article class="exam-card"><span class="pill">${pill}</span><h3>${safeText(exam.title)}${fresh?'<span class="matrix-new">جديد</span>':''}</h3><p>${safeText(exam.subject)} • ${detail}</p><div class="exam-actions"><button class="btn btn-red" onclick="${opensExternal?'openHtmlExam':'startExam'}('${safeText(exam.id)}')">${opensExternal?'فتح الامتحان':'ابدأ الامتحان'}</button>${aiAction}${admin}</div></article>`;}).join('')+'</div>'; }
+        if(filteredBanks.length){html+='<div class="exam-grid">'+filteredBanks.map(exam=>{const isBaron=exam.id==='a21d3dfa-21af-4a00-bde9-a0d11295dd63',isHtml=exam.exam_type==='html',isLink=exam.exam_type==='link',opensExternal=isHtml||isLink;const pill=isBaron?'امتحان البارون الشامل':isLink?'امتحان برابط خارجي':isHtml?'امتحان HTML تفاعلي':'امتحان تفاعلي';const detail=isBaron?'480 سؤال • امتحان كامل داخل MATRIX':opensExternal?'يفتح في تبويب جديد':(Number(exam.question_count)||0)+' سؤال';const aiAction='<button class="btn btn-ghost btn-small" type="button" onclick="openMatrixAssistantForExam(\''+safeText(exam.id)+'\')">اسأل AI</button>';const admin=isAdmin?`<button class="btn btn-ghost btn-small" onclick="openMatrixEdit('exam','${safeText(exam.id)}')">تعديل ✏️</button><button class="matrix-pin" onclick="toggleMatrixPin('${safeText(exam.id)}')">📌</button><button class="btn btn-ghost btn-small" onclick="deleteContent('exam','${safeText(exam.id)}')">حذف</button>`:'';const created=exam.created_at?new Date(exam.created_at).getTime():0;const fresh=created&&Date.now()-created<48*60*60*1000;return `<article class="exam-card"><span class="pill">${pill}</span><h3>${safeText(exam.title)}${fresh?'<span class="matrix-new">جديد</span>':''}</h3><p>${safeText(exam.subject)} • ${detail}</p><div class="exam-actions"><button class="btn btn-red" onclick="${opensExternal?'openHtmlExam':'startExam'}('${safeText(exam.id)}')">${opensExternal?'فتح الامتحان':isBaron?'ابدأ امتحان البارون':'ابدأ الامتحان'}</button>${aiAction}${admin}</div></article>`;}).join('')+'</div>'; }
         if(filteredFiles.length){if(html)html+='<h3 style="font-size:1rem;margin:22px 0 10px">ملفات الامتحانات</h3>';html+=resourceCards(filteredFiles);}
         if(!filteredBanks.length&&!filteredFiles.length)html+=emptyHtml('لا توجد امتحانات أو ملفات في هذا القسم بعد','عندما تضيف الإدارة ملفات أو بنوك أسئلة ستظهر هنا.');area.innerHTML=html;
       }else{
@@ -1987,7 +1987,6 @@ https://...
         const progress=Math.max(0,Math.min(100,(y/max)*100));
         const bar=document.getElementById('matrixNavigationProgress');
         if(bar){const fill=bar.querySelector('span');if(fill)fill.style.width=progress.toFixed(2)+'%';bar.classList.toggle('is-active',y>2);}
-        document.getElementById('matrixBackTop')?.classList.toggle('show',y>320);
       });
       clearTimeout(matrixProgressHideTimer);
       matrixProgressHideTimer=setTimeout(()=>{if((window.scrollY||0)<3)document.getElementById('matrixNavigationProgress')?.classList.remove('is-active');},420);
@@ -3068,6 +3067,45 @@ https://...
          renderExamQuestion();startMatrixExamTimer();
        }catch(error){stopMatrixExamTimer();box.innerHTML='<div class="empty"><strong>تعذر فتح الامتحان</strong>'+safeText(error.message||'حاول مرة أخرى.')+'</div>';}
      }
+const MATRIX_BARON_EXAM_ID='a21d3dfa-21af-4a00-bde9-a0d11295dd63';
+function renderMatrixBaronFullSheet(){
+ const box=document.getElementById('examRunner'),questions=activeExam?.questions||[];
+ if(!box||!questions.length)return;
+ const answered=examAnswers.filter(value=>value!==null).length,total=questions.length;
+ let html='<div class="matrix-baron-sheet">';
+ html+='<div class="matrix-baron-toolbar"><div><strong>امتحان البارون الشامل</strong><small>'+safeText(activeExam.subject||'')+' · '+total+' سؤال</small></div><div class="matrix-baron-timer" id="examTimeRemaining">جارٍ حساب الوقت...</div></div>';
+ html+='<div class="matrix-baron-progress"><span id="matrixBaronAnswered">'+answered+'</span> / '+total+' تمت الإجابة <div class="matrix-baron-progress-track"><i id="matrixBaronProgressFill" style="width:'+Math.round(answered/total*100)+'%"></i></div></div>';
+ let chapter='';
+ questions.forEach(function(question,index){
+  const chapterName=String(question.chapter||('الفصل '+(Math.floor(index/60)+1)));
+  if(chapterName!==chapter){chapter=chapterName;html+='<div class="matrix-baron-chapter">'+safeText(chapterName)+'</div>';}
+  const opts=Array.isArray(question.options)?question.options:[];
+  const typeLabel=String(question.type||question.questionType||'').toLowerCase()==='true_false'?'صح أو خطأ':'اختيار من متعدد';
+  html+='<article class="matrix-baron-question" data-matrix-baron-question="'+index+'"><div class="matrix-baron-question-heading"><span>السؤال '+(index+1)+'</span><small>'+typeLabel+'</small></div><h3>'+safeText(question.question||'')+'</h3><div class="matrix-baron-options">';
+  opts.forEach(function(option,optionIndex){
+   const selected=examAnswers[index]===optionIndex;
+   html+='<button type="button" class="matrix-baron-option'+(selected?' selected':'')+'" data-matrix-baron-choice="'+optionIndex+'" aria-pressed="'+(selected?'true':'false')+'" onclick="chooseMatrixBaronFullSheetAnswer('+index+','+optionIndex+')"><span class="matrix-baron-option-mark">'+String.fromCharCode(65+optionIndex)+'</span><span>'+safeText(option)+'</span></button>';
+  });
+  html+='</div></article>';
+ });
+ html+='<div class="matrix-baron-submit"><p>راجع إجاباتك ثم سلّم الامتحان لحفظ النتيجة في سجلّك.</p><button type="button" class="btn btn-red" onclick="submitExam()">تسليم الامتحان وتصحيحه</button></div></div>';
+ box.innerHTML=html;updateMatrixExamTimer();
+}
+function chooseMatrixBaronFullSheetAnswer(questionIndex,optionIndex){
+ if(examSubmitted||!activeExam||activeExam.id!==MATRIX_BARON_EXAM_ID)return;
+ const question=activeExam.questions[questionIndex];
+ if(!question||!Array.isArray(question.options)||!Number.isInteger(optionIndex)||optionIndex<0||optionIndex>=question.options.length)return;
+ examAnswers[questionIndex]=optionIndex;
+ const card=document.querySelector('[data-matrix-baron-question="'+questionIndex+'"]');
+ if(card)card.querySelectorAll('[data-matrix-baron-choice]').forEach(function(button){
+  const selected=Number(button.getAttribute('data-matrix-baron-choice'))===optionIndex;
+  button.classList.toggle('selected',selected);button.setAttribute('aria-pressed',selected?'true':'false');
+ });
+ const answered=examAnswers.filter(value=>value!==null).length,total=examAnswers.length;
+ const count=document.getElementById('matrixBaronAnswered'),fill=document.getElementById('matrixBaronProgressFill');
+ if(count)count.textContent=String(answered);
+ if(fill)fill.style.width=Math.round(answered/Math.max(1,total)*100)+'%';
+}
 function renderExamQuestion(){
  const box=document.getElementById('examRunner'),questions=activeExam?.questions||[];
  if(!activeExam){box.innerHTML='<div class="empty">لا يوجد امتحان مفتوح.</div>';return;}
@@ -3096,6 +3134,7 @@ function renderExamQuestion(){
   html+='<div class="exam-controls"><button class="btn btn-ghost" onclick="stopMatrixExamTimer();closeOverlay(&quot;examOverlay&quot;)">إغلاق النتيجة</button></div>';
   box.innerHTML=html;return;
  }
+ if(activeExam.id===MATRIX_BARON_EXAM_ID){renderMatrixBaronFullSheet();return;}
  const opts=question.options.map((o,i)=>'<label class="option '+(examAnswers[examIndex]===i?'selected':'')+'"><input type="radio" name="answer" value="'+i+'" '+(examAnswers[examIndex]===i?'checked':'')+' onchange="chooseAnswer('+i+')"><span>'+safeText(o)+'</span></label>').join('');
  const declaredType=String(question.type||question.questionType||'').toLowerCase(),isTrueFalse=['true_false','true-false','tf','صح أو خطأ','صح وخطأ'].includes(declaredType)||((question.options||[]).length===2&&['صح','غلط'].every(v=>(question.options||[]).some(o=>String(o).trim()===v)));
  const typeLabel=isTrueFalse?'صح أو خطأ':(declaredType==='mcq'||declaredType==='multiple_choice'||declaredType==='اختيار من متعدد'?'اختيار من متعدد':'');
@@ -3419,9 +3458,7 @@ if ('serviceWorker' in navigator) {
 }
 </script>
 
-<div class="overlay matrix-edit-overlay" id="matrixEditOverlay" role="dialog" aria-modal="true" aria-labelledby="matrixEditHeading"><div class="matrix-edit-dialog"><div class="dialog-head"><h3 id="matrixEditHeading">تعديل الملف</h3><button class="close" onclick="closeMatrixEdit()" aria-label="إغلاق">×</button></div><input type="hidden" id="matrixEditId"><input type="hidden" id="matrixEditKind"><label class="field-label" for="matrixEditTitleField">اسم الملف</label><input class="field" id="matrixEditTitleField"><label class="field-label" for="matrixEditSubject">اسم المادة</label><input class="field" id="matrixEditSubject"><label class="field-label" for="matrixEditCategory">القسم</label><select class="field" id="matrixEditCategory"></select><label class="field-label" for="matrixEditDescription">الوصف</label><textarea class="area" id="matrixEditDescription" style="min-height:80px"></textarea><label class="field-label" for="matrixEditUrl">الرابط (اختياري)</label><input class="field" id="matrixEditUrl" type="url" placeholder="https://..."><div class="matrix-progress" id="matrixEditProgress"><span></span></div><div style="display:flex;gap:8px;margin-top:14px"><button class="btn btn-red" id="matrixEditSave" onclick="saveMatrixEdit()">حفظ التعديلات</button><button class="btn btn-ghost" onclick="closeMatrixEdit()">إلغاء</button></div></div></div><div class="matrix-toast" id="matrixToast" role="status" aria-live="polite">تم الحفظ بنجاح ✓</div><button class="matrix-back-top" id="matrixBackTop" onclick="window.scrollTo({top:0,behavior:'smooth'})" aria-label="العودة لأعلى">↑</button>
-
-<script>
+<div class="overlay matrix-edit-overlay" id="matrixEditOverlay" role="dialog" aria-modal="true" aria-labelledby="matrixEditHeading"><div class="matrix-edit-dialog"><div class="dialog-head"><h3 id="matrixEditHeading">تعديل الملف</h3><button class="close" onclick="closeMatrixEdit()" aria-label="إغلاق">×</button></div><input type="hidden" id="matrixEditId"><input type="hidden" id="matrixEditKind"><label class="field-label" for="matrixEditTitleField">اسم الملف</label><input class="field" id="matrixEditTitleField"><label class="field-label" for="matrixEditSubject">اسم المادة</label><input class="field" id="matrixEditSubject"><label class="field-label" for="matrixEditCategory">القسم</label><select class="field" id="matrixEditCategory"></select><label class="field-label" for="matrixEditDescription">الوصف</label><textarea class="area" id="matrixEditDescription" style="min-height:80px"></textarea><label class="field-label" for="matrixEditUrl">الرابط (اختياري)</label><input class="field" id="matrixEditUrl" type="url" placeholder="https://..."><div class="matrix-progress" id="matrixEditProgress"><span></span></div><div style="display:flex;gap:8px;margin-top:14px"><button class="btn btn-red" id="matrixEditSave" onclick="saveMatrixEdit()">حفظ التعديلات</button><button class="btn btn-ghost" onclick="closeMatrixEdit()">إلغاء</button></div></div></div><div class="matrix-toast" id="matrixToast" role="status" aria-live="polite">تم الحفظ بنجاح ✓</div><script>
 (function(){
   const splash=document.getElementById('matrixSplash');
   if(!splash)return;
