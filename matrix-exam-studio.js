@@ -97,7 +97,7 @@
       state.capabilities = await call("capabilities");
       await loadSources();
       if (!state.capabilities.ai_configured) {
-        showMessage("خدمة الذكاء الاصطناعي لم تُفعّل بعد. يمكنك حفظ النص الآن، لكن التحليل يحتاج إلى إعداد OPENAI_API_KEY كسرّ داخل Supabase Edge Function Secrets.", "error");
+        showMessage("خدمة الذكاء الاصطناعي لم تُفعّل بعد. يمكنك حفظ النص الآن، لكن التحليل يحتاج إلى مفتاح Gemini مجاني محفوظ كسرّ باسم GEMINI_API_KEY داخل Supabase Edge Function Secrets.", "error");
       } else {
         showMessage("خدمة التحليل جاهزة. الصق مصدرًا جديدًا أو افتح مصدرًا محفوظًا.", "success");
       }
@@ -133,7 +133,7 @@
       await loadSources();
       state.draftId = created.draft.id;
       if (!state.capabilities.ai_configured) {
-        showMessage("تم حفظ المصدر بأجزائه بنجاح. أضف OPENAI_API_KEY إلى Supabase Edge Function Secrets ثم اضغط «استكمال التحليل».", "success");
+        showMessage("تم حفظ المصدر بأجزائه بنجاح. أضف مفتاح Gemini المجاني باسم GEMINI_API_KEY إلى Supabase Edge Function Secrets ثم اضغط «استكمال التحليل».", "success");
         setProgress(100, "");
         return;
       }
@@ -298,7 +298,7 @@
       await appendChunks(created.source.id, parsed.chunks);
       await loadSources();
       if (!state.capabilities.ai_configured) {
-        showMessage("تم حفظ الملف واستخراج " + parsed.chunks.length + " جزءًا. أضف OPENAI_API_KEY إلى Supabase لاستكمال التحليل وOCR.", "success");
+        showMessage("تم حفظ الملف واستخراج " + parsed.chunks.length + " جزءًا. أضف مفتاح Gemini المجاني باسم GEMINI_API_KEY إلى Supabase لاستكمال التحليل وOCR.", "success");
         return;
       }
       state.busy = false;
@@ -395,7 +395,7 @@
     if (button) button.disabled = true;
     try {
       if (!state.capabilities) state.capabilities = await call("capabilities");
-      if (!state.capabilities.ai_configured) throw new Error("لم يتم إعداد OPENAI_API_KEY على الخادم بعد.");
+      if (!state.capabilities.ai_configured) throw new Error("لم يتم إعداد GEMINI_API_KEY على الخادم بعد.");
       let done = false;
       let calls = 0;
       while (!done && calls < 2000) {
