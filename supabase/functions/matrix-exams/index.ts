@@ -45,7 +45,7 @@ Deno.serve(async(req:Request)=>{
   if(!exam||exam.exam_type!=="json"||!Array.isArray(exam.questions)||!exam.questions.length||exam.questions.length>500)return json({error:"الامتحان غير متاح أو لا يحتوي على أسئلة."},404);
   if(action==="get-progress"){
    if(!user)return json({progress:null});
-   const {data:progress,error}=await service.from("matrix_exam_progress").select("attempt_type,question_indices,answers,current_index,updated_at").eq("user_id",user.id).eq("exam_id",exam.id).order("updated_at",{ascending:false}).limit(1).maybeSingle();
+   const {data:progress,error}=await service.from("matrix_exam_progress").select("attempt_type,question_indices,answers,current_index,started_at,updated_at").eq("user_id",user.id).eq("exam_id",exam.id).order("updated_at",{ascending:false}).limit(1).maybeSingle();
    if(error)throw error;return json({progress:progress||null});
   }
   if(action==="save-progress"){
@@ -117,7 +117,7 @@ Deno.serve(async(req:Request)=>{
   const recurringMistakes=[...mistakeCounts.entries()].filter(([,count])=>count>=2).map(([index,count])=>({question:String(questions[index].question||""),chapter:String(questions[index].chapter||""),attempts_wrong:count}));
   const performance={by_topic:topicStats,by_cognitive_level:cognitiveStats,strengths,weaknesses,recommendations,study_plan:weaknesses.slice(0,3).map(x=>"ابدأ بمراجعة "+x.label+"، ثم حل أسئلة تطبيقية عليه.")};
   let saved=false;
-  if(user){const raw=Number(body?.duration_seconds),duration=Number.isFinite(raw)?Math.max(0,Math.min(86400,Math.round(raw))):0;const {error}=await service.from("exam_attempts").insert({exam_id:exam.id,user_id:user.id,correct_count:correctCount,total_questions:totalQuestions,percentage,answers,duration_seconds:duration,attempt_type:attemptType,question_indices:selectedIndices});if(error)throw error;const {error:clearError}=await service.from("matrix_exam_progress").delete().eq("user_id",user.id).eq("exam_id",exam.id).eq("attempt_type",attemptType);if(clearError)console.error("MATRIX progress cleanup failed:",clearError.message);saved=true;}
+  if(user){const raw=Number(body?.duration_seconds);let duration=Number.isFinite(raw)?Math.max(0,Math.min(86400,Math.round(raw))):0;const {data:progressTime,error:progressTimeError}=await service.from("matrix_exam_progress").select("started_at").eq("user_id",user.id).eq("exam_id",exam.id).eq("attempt_type",attemptType).maybeSingle();if(progressTimeError)throw progressTimeError;if(progressTime?.started_at){const elapsed=Math.round((Date.now()-new Date(progressTime.started_at).getTime())/1000);if(Number.isFinite(elapsed))duration=Math.max(0,Math.min(86400,elapsed));}const {error}=await service.from("exam_attempts").insert({exam_id:exam.id,user_id:user.id,correct_count:correctCount,total_questions:totalQuestions,percentage,answers,duration_seconds:duration,attempt_type:attemptType,question_indices:selectedIndices});if(error)throw error;const {error:clearError}=await service.from("matrix_exam_progress").delete().eq("user_id",user.id).eq("exam_id",exam.id).eq("attempt_type",attemptType);if(clearError)console.error("MATRIX progress cleanup failed:",clearError.message);saved=true;}
   return json({correctCount,totalQuestions,percentage,answeredCount,review,saved,attemptType,performance,comparison,recurringMistakes});
 
  }catch(error){console.error("MATRIX exam API error:",error);return json({error:error instanceof Error?error.message:"حدث خطأ أثناء معالجة الامتحان."},500);}
