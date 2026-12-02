@@ -535,7 +535,7 @@ requireText(
   indexHtml.includes("mammoth.extractRawText") &&
   indexHtml.includes("JSZip.loadAsync") &&
   indexHtml.includes("ppt") && indexHtml.includes("slides") && indexHtml.includes("slide\\d+") &&
-  indexHtml.includes("htmlDocument.querySelectorAll"),
+  indexHtml.includes("extractMatrixAssistantHtmlText"),
   "Word, PowerPoint and HTML attachments must be extracted or sanitized locally before submission",
 );
 
