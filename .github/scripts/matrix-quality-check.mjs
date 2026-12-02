@@ -209,7 +209,7 @@ for (const [name, expected] of [["matrix-admin-students", "true"], ["matrix-admi
 }
 
 const examFunction = files["supabase/functions/matrix-exams/index.ts"];
-requireText(examFunction.includes("auth.getUser(token)") && examFunction.includes("matrix_member_presence") && examFunction.includes("exam_attempts") && examFunction.includes("question.answerIndex") && examFunction.includes("sanitizeQuestion"), "Exam delivery must validate sessions, grade on the server, and save authenticated attempts without exposing answer keys");
+requireText(examFunction.includes("auth.getUser(token)") && examFunction.includes("matrix_member_presence") && examFunction.includes("exam_attempts") && examFunction.includes("q.answerIndex") && examFunction.includes("sanitizeQuestion"), "Exam delivery must validate sessions, grade on the server, and save authenticated attempts without exposing answer keys");
 const examMigration = files["supabase/migrations/20261202000000_matrix_exam_attempts.sql"];
 requireText(examMigration.includes("revoke select (questions) on table public.exams from anon, authenticated") && examMigration.includes("alter table public.exam_attempts enable row level security") && examMigration.includes("exam_attempts_read_own") && examMigration.includes("exam_attempts_admin_read"), "Exam answer keys and attempt history must be protected by column privileges and owner/admin RLS");
 requireText(indexHtml.includes("question_count") && indexHtml.includes("functions.invoke('matrix-exams'") && indexHtml.includes("loadExamHistory()") && !indexHtml.includes("select('id,title,subject,questions"), "The browser must load exam questions through the server and expose a student attempt-history view");
