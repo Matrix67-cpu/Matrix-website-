@@ -22,7 +22,7 @@ Deno.serve(async(req:Request)=>{
   }
   const id=typeof body?.exam_id==="string"?body.exam_id:"";if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id))return json({error:"معرّف الامتحان غير صالح."},400);
   const {data:exam,error:examError}=await service.from("exams").select("id,title,subject,questions,exam_type,question_count").eq("id",id).maybeSingle();if(examError)throw examError;
-  if(!exam||exam.exam_type!=="json"||!Array.isArray(exam.questions)||!exam.questions.length)return json({error:"الامتحان غير متاح أو لا يحتوي على أسئلة."},404);
+  if(!exam||exam.exam_type!=="json"||!Array.isArray(exam.questions)||!exam.questions.length||exam.questions.length>500)return json({error:"الامتحان غير متاح أو لا يحتوي على أسئلة."},404);
   if(action==="get")return json({exam:{id:exam.id,title:exam.title,subject:exam.subject,question_count:exam.questions.length},questions:exam.questions.map((q:Record<string,unknown>)=>sanitizeQuestion(q))});
   if(action!=="submit")return json({error:"طلب غير معروف."},400);
   const questions=exam.questions as Array<Record<string,unknown>>,answers=body?.answers;if(!Array.isArray(answers)||answers.length!==questions.length||questions.length>500)return json({error:"الإجابات المرسلة لا تطابق عدد أسئلة الامتحان."},400);
