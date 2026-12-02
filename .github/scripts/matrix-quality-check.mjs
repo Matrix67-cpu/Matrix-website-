@@ -218,7 +218,7 @@ requireText(examFunction.includes("auth.getUser(token)") && examFunction.include
 const visitorEventFunction = files["supabase/functions/matrix-site-visits/index.ts"];
 const visitorRestrictionMigration = files["supabase/migrations/20261202000003_matrix_restrict_visitor_tracking.sql"];
 requireText(
-  files["supabase/config.toml"].includes("[functions.matrix-site-visits]\\nverify_jwt = false") &&
+  files["supabase/config.toml"].includes("[functions.matrix-site-visits]\nverify_jwt = false") &&
   visitorEventFunction.includes("matrix_track_site_visit") &&
   visitorRestrictionMigration.includes("revoke execute on function public.matrix_track_site_visit(uuid) from public, anon, authenticated") &&
   visitorRestrictionMigration.includes("grant execute on function public.matrix_track_site_visit(uuid) to service_role") &&
