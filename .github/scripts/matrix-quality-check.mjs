@@ -56,7 +56,7 @@ const required = [
   "supabase/functions/matrix-exams/index.ts",
   "supabase/functions/matrix-exam-studio/index.ts",
   "supabase/migrations/20261202041000_matrix_ai_exam_studio.sql",
-  "supabase/migrations/20261202062128_matrix_grant_safe_exam_runtime_metadata.sql",
+  "supabase/migrations/20261202062158_matrix_grant_safe_exam_runtime_metadata.sql",
   "supabase/functions/matrix-material-events/index.ts",
   "supabase/functions/matrix-site-visits/index.ts",
   "supabase/migrations/20261202015137_matrix_restrict_visitor_tracking.sql",
@@ -298,7 +298,7 @@ requireText(
   files["index.html"].includes("أكثر الملفات مشاهدة وتحميلًا"),
   "Material analytics must use server-side counters, keep metric tables private, and expose aggregates only in the admin dashboard",
 );
-const safeExamMetadataMigration = files["supabase/migrations/20261202062128_matrix_grant_safe_exam_runtime_metadata.sql"];
+const safeExamMetadataMigration = files["supabase/migrations/20261202062158_matrix_grant_safe_exam_runtime_metadata.sql"];
 const safeExamGrant = safeExamMetadataMigration.slice(safeExamMetadataMigration.toLowerCase().indexOf("grant select (")).split(") on table public.exams")[0];
 requireText(
   safeExamGrant.length > 0 &&
