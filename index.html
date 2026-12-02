@@ -1726,7 +1726,7 @@ https://...
       try{
         const [files,exams]=await Promise.all([
           db.from('materials').select('*').order('created_at',{ascending:false}),
-          db.from('exams').select('id,title,subject,question_count,exam_type,html_path,html_url,html_assets,created_at').order('created_at',{ascending:false})
+          db.from('exams').select('id,title,subject,question_count,exam_type,html_path,html_url,html_assets,created_at,published,duration_minutes,max_attempts,exam_mode,show_answers,show_explanations,show_results_immediately,allow_wrong_retry').order('created_at',{ascending:false})
         ]);
         if(files.error)throw files.error;if(exams.error)throw exams.error;
         resources=files.data||[];examBanks=exams.data||[];renderContent();updateCounts();
@@ -1908,12 +1908,12 @@ https://...
     function renderContent(){
       const area=document.getElementById('contentArea'),term=(document.getElementById('searchBox').value||'').trim();
       if(activeCategory==='exams'){
-        const files=resources.filter(x=>x.category==='exams');const banks=examBanks;
+        const files=resources.filter(x=>x.category==='exams');const banks=isAdmin?examBanks:examBanks.filter(x=>x.published!==false);
         const pins=Array.isArray(siteSettings.matrixPinned)?siteSettings.matrixPinned:[];banks.sort((a,b)=>Number(pins.includes(b.id))-Number(pins.includes(a.id)));const all=[...files,...banks];renderFilters(all);
         const filteredFiles=sortMatrixItems(files.filter(x=>(activeSubject==='الكل'||x.subject===activeSubject)&&matchesMatrixSearch(term,x.title,x.subject,x.description,x.file_name)));
         const filteredBanks=sortMatrixItems(banks.filter(x=>(activeSubject==='الكل'||x.subject===activeSubject)&&matchesMatrixSearch(term,x.title,x.subject,x.description)));
         let html=currentUser&&matrixPresenceVerified?'<div class="exam-history-toolbar"><button class="btn btn-ghost btn-small" type="button" onclick="loadExamHistory()">📊 سجل محاولاتي</button></div>':currentUser?'<div class="exam-history-toolbar"><span>جارٍ التحقق من صلاحية حسابك...</span></div>':'<div class="exam-history-toolbar"><span>سجّل الدخول لحفظ نتائجك ومتابعة محاولاتك.</span></div>';
-        if(filteredBanks.length){html+='<div class="exam-grid">'+filteredBanks.map(exam=>{const isHtml=exam.exam_type==='html',isLink=exam.exam_type==='link',opensExternal=isHtml||isLink;const pill=isLink?'امتحان برابط خارجي':isHtml?'امتحان HTML تفاعلي':'امتحان تفاعلي';const detail=opensExternal?'يفتح في تبويب جديد':(Number(exam.question_count)||0)+' سؤال';const admin=isAdmin?`<button class="btn btn-ghost btn-small" onclick="openMatrixEdit('exam','${safeText(exam.id)}')">تعديل ✏️</button><button class="matrix-pin" onclick="toggleMatrixPin('${safeText(exam.id)}')">📌</button><button class="btn btn-ghost btn-small" onclick="deleteContent('exam','${safeText(exam.id)}')">حذف</button>`:'';const created=exam.created_at?new Date(exam.created_at).getTime():0;const fresh=created&&Date.now()-created<48*60*60*1000;return `<article class="exam-card"><span class="pill">${pill}</span><h3>${safeText(exam.title)}${fresh?'<span class="matrix-new">جديد</span>':''}</h3><p>${safeText(exam.subject)} • ${detail}</p><div class="exam-actions"><button class="btn btn-red" onclick="${opensExternal?'openHtmlExam':'startExam'}('${safeText(exam.id)}')">${opensExternal?'فتح الامتحان':'ابدأ الامتحان'}</button>${admin}</div></article>`;}).join('')+'</div>'; }
+        if(filteredBanks.length){html+='<div class="exam-grid">'+filteredBanks.map(exam=>{const isHtml=exam.exam_type==='html',isLink=exam.exam_type==='link',opensExternal=isHtml||isLink;const pill=isLink?'امتحان برابط خارجي':isHtml?'امتحان HTML تفاعلي':'امتحان تفاعلي';const detail=opensExternal?'يفتح في تبويب جديد':(Number(exam.question_count)||0)+' سؤال';const admin=isAdmin?`<button class="btn btn-ghost btn-small" onclick="openMatrixEdit('exam','${safeText(exam.id)}')">تعديل ✏️</button><button class="btn btn-ghost btn-small" onclick="toggleExamPublished('${safeText(exam.id)}')">${exam.published===false?'إعادة نشر':'إيقاف'}</button><button class="matrix-pin" onclick="toggleMatrixPin('${safeText(exam.id)}')">📌</button><button class="btn btn-ghost btn-small" onclick="deleteContent('exam','${safeText(exam.id)}')">حذف</button>`:'';const created=exam.created_at?new Date(exam.created_at).getTime():0;const fresh=created&&Date.now()-created<48*60*60*1000;return `<article class="exam-card"><span class="pill">${exam.published===false?'متوقف':pill}</span><h3>${safeText(exam.title)}${fresh?'<span class="matrix-new">جديد</span>':''}</h3><p>${safeText(exam.subject)} • ${detail}</p><div class="exam-actions">${exam.published===false?'<span class="muted">هذا الامتحان متوقف مؤقتًا.</span>':`<button class="btn btn-red" onclick="${opensExternal?'openHtmlExam':'startExam'}('${safeText(exam.id)}')">${opensExternal?'فتح الامتحان':'ابدأ الامتحان'}</button>`}${admin}</div></article>`;}).join('')+'</div>'; }
         if(filteredFiles.length){if(html)html+='<h3 style="font-size:1rem;margin:22px 0 10px">ملفات الامتحانات</h3>';html+=resourceCards(filteredFiles);}
         if(!filteredBanks.length&&!filteredFiles.length)html+=emptyHtml('لا توجد امتحانات أو ملفات في هذا القسم بعد','عندما تضيف الإدارة ملفات أو بنوك أسئلة ستظهر هنا.');area.innerHTML=html;
       }else{
@@ -2777,9 +2777,9 @@ https://...
       finally{button.disabled=false;button.textContent='نشر الامتحان';}
     }
     let manageSelectedCategory='',manageSearchQuery='';
-    function getManageItems(){
+    async function toggleExamPublished(id){if(!ensureAdmin())return;const exam=examBanks.find(x=>x.id===id);if(!exam)return;const next=exam.published===false;const {error}=await db.from('exams').update({published:next}).eq('id',id);if(error){alert('تعذر تحديث حالة الامتحان: '+error.message);return;}await loadPublicContent();renderManage();}\n    function getManageItems(){
       const files=resources.map(x=>({kind:'file',id:x.id,title:x.title,subject:x.subject,category:x.category,categoryLabel:x.file_name==='matrix_collection_v1'?'تجميعة اختبارات':categoryLabel(x.category),collection:x.file_name==='matrix_collection_v1'}));
-      const exams=examBanks.map(x=>({kind:'exam',id:x.id,title:x.title,subject:x.subject,category:'exams',categoryLabel:'امتحان تفاعلي',collection:false}));
+      const exams=examBanks.map(x=>({kind:'exam',id:x.id,title:x.title,subject:x.subject,category:'exams',categoryLabel:'امتحان تفاعلي',collection:false,published:x.published!==false}));
       return [...files,...exams];
     }
     function renderManage(){
