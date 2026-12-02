@@ -71,6 +71,9 @@ create table if not exists public.matrix_exam_draft_questions (
   explanation text not null default '',
   question_type text not null default 'multiple_choice'
     check (question_type in ('true_false','multiple_choice','other')),
+  learning_objective text not null default '',
+  cognitive_level text not null default 'unknown'
+    check (cognitive_level in ('remembering','understanding','discrimination','application','analysis','unknown')),
   origin text not null check (origin in ('original','generated','manual')),
   source_location jsonb not null default '{}'::jsonb check (jsonb_typeof(source_location) = 'object'),
   source_excerpt text not null default '',
@@ -97,6 +100,12 @@ create table if not exists public.matrix_exam_jobs (
   started_at timestamptz,
   completed_at timestamptz
 );
+
+alter table public.exam_attempts
+  add column if not exists attempt_type text not null default 'full'
+    check (attempt_type in ('full','wrong_questions')),
+  add column if not exists question_indices jsonb not null default '[]'::jsonb
+    check (jsonb_typeof(question_indices) = 'array');
 
 create index if not exists matrix_exam_sources_created_idx
   on public.matrix_exam_sources(created_at desc);
