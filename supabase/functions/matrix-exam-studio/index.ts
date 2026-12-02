@@ -1062,6 +1062,23 @@ Deno.serve(async (req: Request) => {
       return json({ reply: safeText(result.reply, 9000), suggestions: Array.isArray(result.suggestions) ? result.suggestions.map((item: unknown) => safeText(item, 240)).filter(Boolean).slice(0, 5) : [] });
     }
 
+
+    if (action === "list-published-materials") {
+      const { data, error } = await service.from("materials")
+        .select("id,title,subject,category,description,file_name,file_url,external_url,created_at")
+        .order("created_at", { ascending: false }).limit(100);
+      if (error) throw error;
+      return json({
+        materials: (data || []).map((row: Record<string, unknown>) => ({
+          id: row.id, title: safeText(row.title, 240), subject: safeText(row.subject, 180),
+          category: safeText(row.category, 40), description: safeText(row.description, 800),
+          file_name: safeText(row.file_name, 255),
+          file_url: safeText(row.file_url, 2048), external_url: safeText(row.external_url, 2048),
+          created_at: row.created_at,
+        })),
+      });
+    }
+
     if (action === "list-material-post-drafts") {
       const { data, error } = await service.from("matrix_material_post_drafts")
         .select("id,source_id,title,subject,category,description,post_text,key_points,status,published_material_id,created_at,updated_at")
