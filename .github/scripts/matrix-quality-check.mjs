@@ -558,6 +558,7 @@ requireText(
 const studioFunction = files["supabase/functions/matrix-exam-studio/index.ts"];
 const studioUi = files["matrix-exam-studio.js"];
 requireText(
+  studioFunction.includes("list-published-materials") &&
   studioFunction.includes("compose-material-post") &&
   studioFunction.includes("publish-material-post") &&
   studioFunction.includes("reject-material-post") &&
@@ -568,6 +569,9 @@ requireText(
   "AI exam studio must generate owner-reviewable learning posts and require at least 30 true/false plus 30 MCQ questions per chapter",
 );
 requireText(
+  studioUi.includes("matrixAiImportPublishedMaterial") &&
+  studioUi.includes("mxAiPublishedMaterials") &&
+  studioUi.includes("تم استيراده بالفعل") &&
   studioUi.includes("matrixAiOwnerSend") &&
   studioUi.includes("mxAiOwnerMessages") &&
   studioUi.includes("matrixAiComposePost") &&
