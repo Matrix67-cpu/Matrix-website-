@@ -257,6 +257,22 @@ async function approveValidQuestions(){
  }catch(error){note("mxAiMainMsg",error.message||"تعذر اعتماد الأسئلة.","error");}
  finally{busy(false);}
 }
+async function deleteExamDraft(id){
+ if(state.busy)return;
+ if(!confirm("حذف مسودة الامتحان وأسئلتها ومصدر التحليل المؤقت؟ لن يتم حذف أي ملف منشور للطلاب أو الملف الأصلي في مكتبة MATRIX."))return;
+ busy(true);
+ try{await api("delete-draft",{draft_id:id});if(state.draft&&state.draft.id===id)closeDraft();await refresh();note("mxAiMainMsg","تم حذف المسودة غير المنشورة ومصدرها المؤقت. الملفات الأصلية المنشورة لم تتغير.","success");}
+ catch(error){note("mxAiMainMsg",error.message||"تعذر حذف المسودة.","error");}
+ finally{busy(false);}
+}
+async function deleteMaterialPostDraft(id){
+ if(state.busy)return;
+ if(!confirm("حذف مسودة المنشور غير المنشورة؟ لن يتم حذف أي منشور ظهر للطلاب أو ملف أصلي."))return;
+ busy(true);
+ try{await api("delete-material-post-draft",{draft_id:id});if(state.postDraft&&state.postDraft.id===id){state.postDraft=null;if($("mxAiPostPanel"))$("mxAiPostPanel").hidden=true;}await refresh();note("mxAiPostMsg","تم حذف مسودة المنشور غير المنشورة.","success");}
+ catch(error){note("mxAiPostMsg",error.message||"تعذر حذف مسودة المنشور.","error");}
+ finally{busy(false);}
+}
 function renderOwnerMessages(){
  var box=$("mxAiOwnerMessages");if(!box)return;
  if(!state.ownerMessages.length){box.innerHTML='<div class="mx-ai-muted">أهلًا بيك. أنا مساعدك الإداري في MATRIX. أقدر أراجع معاك الملفات والمصادر والامتحانات، وأقترح تحسينات وخطوات واضحة.</div>';return;}
@@ -298,6 +314,12 @@ async function refresh(){
    var button=document.createElement("button");button.type="button";button.className="mx-ai-btn";button.textContent="استكمال التحليل";
    button.textContent=Number(source.chunk_count||0)===0&&source.storage_path?"إعادة قراءة الملف المحفوظ":"استكمال التحليل";button.addEventListener("click",function(){if(Number(source.chunk_count||0)===0&&source.storage_path)readSavedSource(source.id);else resumeSource(source.id);});actions.insertBefore(button,actions.firstChild);
   });
+  if(host)host.querySelectorAll(".mx-ai-source").forEach(function(row,index){
+   var source=state.sources[index];if(!source||!source.draft||!source.draft.id)return;
+   var actions=row.querySelector(".mx-ai-actions");if(!actions||actions.querySelector("[data-delete-exam-draft]"))return;
+   var button=document.createElement("button");button.type="button";button.className="mx-ai-btn";button.dataset.deleteExamDraft="true";button.textContent="حذف المسودة";
+   button.addEventListener("click",function(){deleteExamDraft(source.draft.id);});actions.appendChild(button);
+  });
   renderPublishedMaterials();
   renderPostDraftList();
  }catch(e){note("mxAiMainMsg",e.message,"error");}
@@ -309,6 +331,12 @@ function renderPostDraftList(){
   var status=draft.status==="published"?"تم النشر":draft.status==="rejected"?"مرفوضة":"بانتظار الموافقة";
   return '<div class="mx-ai-post-draft"><div><strong>'+esc(draft.title)+'</strong><small>'+esc(draft.subject)+' · '+status+'</small></div>'+(draft.status==="draft"?'<button class="mx-ai-btn" onclick="matrixAiLoadPost(\''+esc(draft.id)+'\')">معاينة / تعديل</button>':'<span class="mx-ai-muted">'+status+'</span>')+'</div>';
  }).join("");
+ box.querySelectorAll(".mx-ai-post-draft").forEach(function(row,index){
+  var draft=state.postDrafts[index];if(!draft||draft.status==="published")return;
+  var actions=row.querySelector("button")?.parentElement||row;
+  var button=document.createElement("button");button.type="button";button.className="mx-ai-btn";button.textContent="حذف المسودة";
+  button.addEventListener("click",function(){deleteMaterialPostDraft(draft.id);});actions.appendChild(button);
+ });
 }
 function renderPostDraft(){
  var draft=state.postDraft;if(!draft)return;
@@ -373,6 +401,6 @@ async function edit(id){var q=state.questions.find(function(x){return x.id===id;
 async function remove(id){if(!confirm("حذف السؤال؟"))return;try{busy(true);await api("delete-question",{question_id:id});await openDraft(state.draft.id);}catch(e){note("mxAiMainMsg",e.message,"error");}finally{busy(false);}}
 async function publish(){if(!state.draft||!confirm("نشر الامتحان للطلاب بعد التحقق من اعتماد كل الأسئلة؟"))return;try{busy(true);var duration=$("mxAiDuration").value,attempts=$("mxAiAttempts").value,r=await api("publish-draft",{draft_id:state.draft.id,settings:{duration_minutes:duration?Number(duration):null,max_attempts:attempts?Number(attempts):null,exam_mode:$("mxAiOfficial").checked?"official":"practice",show_results_immediately:$("mxAiShowResults").checked,show_answers:$("mxAiShowAnswers").checked,show_explanations:$("mxAiShowExplanations").checked,allow_wrong_retry:$("mxAiRetry").checked}});note("mxAiPublishMsg","تم نشر "+r.count+" امتحان/امتحانات بنجاح.","success");await refresh();if(typeof loadPublicContent==="function")await loadPublicContent();}catch(e){note("mxAiPublishMsg",e.message,"error");}finally{busy(false);}}
 function closeDraft(){state.draft=null;state.questions=[];$("mxAiDraftPanel").hidden=true;}
-window.matrixAiImportAllPublishedMaterials=importAllPublishedMaterials;window.matrixAiImportPublishedMaterial=importPublishedMaterial;window.matrixAiRefreshPublished=refresh;window.matrixAiReadSavedSource=readSavedSource;window.matrixAiResumeSource=resumeSource;window.matrixAiGenerateAllChapters=generateAllChapters;window.matrixAiApproveValidQuestions=approveValidQuestions;window.matrixAiTestConnection=testAIConnection;window.matrixAiOwnerSend=ownerSend;window.matrixAiOwnerReset=ownerReset;window.matrixAiComposePost=composePost;window.matrixAiLoadPost=loadPost;window.matrixAiPublishPost=publishPost;window.matrixAiRejectPost=rejectPost;window.matrixAiClosePost=closePost;window.matrixAiStartText=function(){start("text");};window.matrixAiStartFile=function(){start("file");};window.matrixAiStartUrl=function(){start("url");};window.matrixAiRefresh=refresh;window.matrixAiOpenDraft=openDraft;window.matrixAiGenerate=generate;window.matrixAiReview=review;window.matrixAiEdit=edit;window.matrixAiDelete=remove;window.matrixAiPublish=publish;window.matrixAiCloseDraft=closeDraft;
+window.matrixAiImportAllPublishedMaterials=importAllPublishedMaterials;window.matrixAiImportPublishedMaterial=importPublishedMaterial;window.matrixAiRefreshPublished=refresh;window.matrixAiReadSavedSource=readSavedSource;window.matrixAiDeleteExamDraft=deleteExamDraft;window.matrixAiDeleteMaterialPostDraft=deleteMaterialPostDraft;window.matrixAiResumeSource=resumeSource;window.matrixAiGenerateAllChapters=generateAllChapters;window.matrixAiApproveValidQuestions=approveValidQuestions;window.matrixAiTestConnection=testAIConnection;window.matrixAiOwnerSend=ownerSend;window.matrixAiOwnerReset=ownerReset;window.matrixAiComposePost=composePost;window.matrixAiLoadPost=loadPost;window.matrixAiPublishPost=publishPost;window.matrixAiRejectPost=rejectPost;window.matrixAiClosePost=closePost;window.matrixAiStartText=function(){start("text");};window.matrixAiStartFile=function(){start("file");};window.matrixAiStartUrl=function(){start("url");};window.matrixAiRefresh=refresh;window.matrixAiOpenDraft=openDraft;window.matrixAiGenerate=generate;window.matrixAiReview=review;window.matrixAiEdit=edit;window.matrixAiDelete=remove;window.matrixAiPublish=publish;window.matrixAiCloseDraft=closeDraft;
 var boot=function(){install();if(document.body&&!window.__matrixAiStudioObserver){window.__matrixAiStudioObserver=new MutationObserver(function(){if($("adminOverlay")&&document.querySelector("#adminOverlay .admin-tabs")&&!$("matrixAiStudioTab"))install();});window.__matrixAiStudioObserver.observe(document.body,{childList:true,subtree:true});}};if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",boot,{once:true});else boot();
 })();
