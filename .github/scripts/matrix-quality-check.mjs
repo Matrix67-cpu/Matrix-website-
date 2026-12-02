@@ -45,6 +45,7 @@ const required = [
   "_headers",
   "exam-template.json",
   "supabase/config.toml",
+  "supabase/database.types.ts",
   "supabase/functions/matrix-admin-students/index.ts",
   "supabase/functions/matrix-admin-members/index.ts",
   "database/20261201_matrix_member_directory_and_controls.sql",
@@ -199,6 +200,15 @@ requireText(
   !/samyanwerhsap@instapay|@instapay/i.test(indexHtml) &&
   !/Visa|Mastercard|Paymob/i.test(indexHtml),
   "Support must disclose manual transfer honestly, keep the private IPA hidden, and never advertise an unconfigured card gateway",
+);
+
+const databaseTypes = files["supabase/database.types.ts"];
+for (const table of ["profiles", "materials", "exams", "exam_attempts", "matrix_support_threads", "matrix_support_messages", "matrix_material_metrics"]) {
+  requireText(databaseTypes.includes(`      ${table}: {`), `Generated Supabase database types are missing table: ${table}`);
+}
+requireText(
+  databaseTypes.includes("export type Database =") && databaseTypes.includes("export type Tables<"),
+  "Generated Supabase database types must export the Database schema and table helpers",
 );
 
 const supabaseConfig = files["supabase/config.toml"];
