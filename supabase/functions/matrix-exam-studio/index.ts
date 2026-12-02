@@ -315,13 +315,13 @@ Deno.serve(async (req: Request) => {
       }
       const { data: existing, error: existingError } = await service.from("matrix_exam_source_chunks")
         .select("chunk_index,content_sha256").eq("source_id", sourceId)
-        .in("chunk_index", rows.map((r: { chunk_index: number }) => r.chunk_index));
+        .in("chunk_index", rows.map((r: Record<string, unknown>) => Number(r.chunk_index)));
       if (existingError) throw existingError;
       for (const old of existing || []) {
         const next = rows.find((r) => r.chunk_index === old.chunk_index);
         if (next && next.content_sha256 !== old.content_sha256) return json({ error: "رقم جزء موجود بمحتوى مختلف؛ أوقفنا الإضافة لحماية المصدر." }, 409);
       }
-      const known = new Set((existing || []).map((r) => r.chunk_index));
+      const known = new Set((existing || []).map((r: Record<string, unknown>) => Number(r.chunk_index)));
       const fresh = rows.filter((r) => !known.has(r.chunk_index));
       if (fresh.length) {
         const { error } = await service.from("matrix_exam_source_chunks").insert(fresh);
