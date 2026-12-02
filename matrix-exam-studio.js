@@ -317,7 +317,7 @@ async function refresh(){
   if(host)host.querySelectorAll(".mx-ai-source").forEach(function(row,index){
    var source=state.sources[index];if(!source||!source.draft||!source.draft.id)return;
    var actions=row.querySelector(".mx-ai-actions");if(!actions||actions.querySelector("[data-delete-exam-draft]"))return;
-   var button=document.createElement("button");button.type="button";button.className="mx-ai-btn";button.dataset.deleteExamDraft="true";button.textContent="حذف المسودة";
+   var button=document.createElement("button");button.type="button";button.className="mx-ai-btn danger";button.dataset.deleteExamDraft="true";button.title="حذف المسودة";button.setAttribute("aria-label","حذف المسودة");button.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2m-10 0 1 14h10l1-14M10 10v6m4-6v6"/></svg>حذف المسودة';
    button.addEventListener("click",function(){deleteExamDraft(source.draft.id);});actions.appendChild(button);
   });
   renderPublishedMaterials();
