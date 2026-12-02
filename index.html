@@ -3148,7 +3148,7 @@ function initMatrixVisitorTracking(){
       const owner=m.id===MATRIX_PRIMARY_ADMIN_ID,self=m.id===currentUser?.id,roles=isPrimaryAdminUser()&&!owner,moderate=!owner&&(m.role!=='admin'||isPrimaryAdminUser());
       let buttons=self?'<p class="hint">هذا حسابك الحالي؛ لا يمكن تنفيذ إجراءات إدارية عليه من هنا.</p>':`<button type="button" onclick="performMatrixMemberAction('logout')">تسجيل خروج من كل الأجهزة</button>`;
       if(!self&&roles)buttons+=m.role==='admin'?`<button type="button" onclick="performMatrixMemberAction('demote')">إلغاء صلاحية Admin</button>`:`<button type="button" onclick="performMatrixMemberAction('promote')">تعيين Admin</button>`;
-      if(!self&&moderate)buttons+=m.is_banned?`<button type="button" class="unban" onclick="performMatrixMemberAction('unban')">فك الحظر</button>`:`<button type="button" class="ban" onclick="performMatrixMemberAction('ban')">حظر العضو</button>`;
+      if(!self&&moderate)buttons+=m.is_banned?`<button type="button" class="unban" onclick="performMatrixMemberAction('unban')">فك الحظر</button>`:`<button type="button" class="ban" onclick="performMatrixMemberAction('temporary-ban')">إيقاف مؤقت بمدة</button><button type="button" class="ban" onclick="performMatrixMemberAction('ban')">حظر دائم</button>`;
       if(owner)buttons='<p class="hint">حساب المالك الأساسي محمي ولا يمكن إدارته من هذه القائمة.</p>';else if(!self&&!moderate&&!roles)buttons='<p class="hint">إدارة حسابات الأدمن متاحة للمالك الأساسي فقط.</p>';
       sheet.innerHTML='<div class="matrix-member-action-head"><div><strong>'+safeText(m.name)+'</strong><small>'+safeText(m.email||'')+'</small></div><button type="button" onclick="closeMatrixMemberActions()" aria-label="إغلاق">×</button></div><div class="matrix-member-action-buttons">'+buttons+'</div>';
       sheet.hidden=false;requestAnimationFrame(()=>sheet.classList.add('show'));
@@ -3156,10 +3156,16 @@ function initMatrixVisitorTracking(){
     function closeMatrixMemberActions(){const sheet=document.getElementById('matrixMemberActionSheet');if(!sheet)return;sheet.classList.remove('show');sheet.hidden=true;matrixMemberActionId=null;}
     async function performMatrixMemberAction(action){
       if(!ensureAdmin()||!matrixMemberActionId)return;const m=matrixMembersCache.find(x=>x.id===matrixMemberActionId);if(!m)return;
-      const labels={logout:'تسجيل خروج العضو من كل الأجهزة؟',promote:'تعيين هذا العضو كأدمن؟',demote:'إلغاء صلاحية الأدمن لهذا العضو؟',ban:'حظر هذا العضو من استخدام MATRIX؟',unban:'فك الحظر عن هذا العضو؟'};
-      if(!confirm(labels[action]||'تأكيد الإجراء؟'))return;
-      try{const {data,error}=await db.functions.invoke('matrix-admin-members',{body:{action,userId:m.id,reason:action==='ban'?'حظر إداري من MATRIX':''}});if(error)throw error;if(data?.error)throw new Error(data.error);
-        closeMatrixMemberActions();showMatrixToast(({logout:'تم طلب تسجيل خروج العضو من كل الأجهزة.',promote:'تم تعيين العضو كأدمن.',demote:'تم إلغاء صلاحية الأدمن.',ban:'تم حظر العضو وإنهاء جلساته.',unban:'تم فك الحظر.'})[action]||'تم تنفيذ الإجراء.');await loadMatrixMembers(true);
+      const labels={logout:'تسجيل خروج العضو من كل الأجهزة؟',promote:'تعيين هذا العضو كأدمن؟',demote:'إلغاء صلاحية الأدمن لهذا العضو؟',ban:'حظر هذا العضو نهائيًا من استخدام MATRIX؟',unban:'فك الحظر عن هذا العضو؟'};
+      let durationMinutes=null;
+      if(action==='temporary-ban'){const raw=prompt('مدة الإيقاف بالدقائق (60 = ساعة، 1440 = يوم):','60');if(raw===null)return;durationMinutes=Number(raw);if(!Number.isInteger(durationMinutes)||durationMinutes<1||durationMinutes>43200){alert('أدخل مدة صحيحة من دقيقة واحدة إلى 30 يومًا.');return;}}
+      if(!confirm(action==='temporary-ban'?'إيقاف '+m.name+' لمدة '+durationMinutes+' دقيقة مع تسجيل خروجه الآن؟':(labels[action]||'تأكيد الإجراء؟')))return;
+      try{
+        const {data,error}=await db.functions.invoke('matrix-admin-members',{body:{action,userId:m.id,duration_minutes:durationMinutes,reason:action==='ban'?'حظر دائم بواسطة مالك MATRIX':action==='temporary-ban'?'إيقاف مؤقت بواسطة مالك MATRIX':''}});
+        if(error)throw error;if(data?.error)throw new Error(data.error);
+        closeMatrixMemberActions();
+        showMatrixToast(({logout:'تم طلب تسجيل خروج العضو من كل الأجهزة.',promote:'تم تعيين العضو كأدمن.',demote:'تم إلغاء صلاحية الأدمن.',ban:'تم حظر العضو نهائيًا وإنهاء جلساته.',temporary-ban:'تم إيقاف العضو مؤقتًا وتسجيل خروجه.',unban:'تم فك الحظر.'})[action]||'تم تنفيذ الإجراء.');
+        await loadMatrixMembers(true);
       }catch(error){console.error(error);alert('تعذر تنفيذ الإجراء: '+(error.message||'تحقق من الصلاحيات وحاول مرة أخرى.'));}
     }
     function openMatrixGuardian(){
