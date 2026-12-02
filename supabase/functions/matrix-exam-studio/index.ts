@@ -82,35 +82,45 @@ async function askModel(system: string, prompt: string, name: string, schema: Re
 const analysisSchema = {
   type: "object",
   additionalProperties: false,
-  required: ["content_kind", "language", "chapter_title", "chapter_key", "original_questions", "learning_points"],
+  required: ["content_kind", "language", "sections"],
   properties: {
     content_kind: { type: "string", enum: ["exam", "learning_material", "mixed"] },
     language: { type: "string" },
-    chapter_title: { type: "string" },
-    chapter_key: { type: "string" },
-    original_questions: {
+    sections: {
       type: "array",
       items: {
         type: "object",
         additionalProperties: false,
-        required: ["question_verbatim", "verbatim_block", "options", "answer_index", "explanation", "question_type"],
+        required: ["chapter_title", "chapter_key", "original_questions", "learning_points"],
         properties: {
-          question_verbatim: { type: "string" },
-          verbatim_block: { type: "string" },
-          options: { type: "array", items: { type: "string" } },
-          answer_index: { anyOf: [{ type: "integer" }, { type: "null" }] },
-          explanation: { type: "string" },
-          question_type: { type: "string", enum: ["true_false", "multiple_choice", "other"] },
+          chapter_title: { type: "string" },
+          chapter_key: { type: "string" },
+          original_questions: {
+            type: "array",
+            items: {
+              type: "object",
+              additionalProperties: false,
+              required: ["question_verbatim", "verbatim_block", "options", "answer_index", "explanation", "question_type"],
+              properties: {
+                question_verbatim: { type: "string" },
+                verbatim_block: { type: "string" },
+                options: { type: "array", items: { type: "string" } },
+                answer_index: { anyOf: [{ type: "integer" }, { type: "null" }] },
+                explanation: { type: "string" },
+                question_type: { type: "string", enum: ["true_false", "multiple_choice", "other"] },
+              },
+            },
+          },
+          learning_points: {
+            type: "array",
+            items: {
+              type: "object",
+              additionalProperties: false,
+              required: ["point", "source_excerpt"],
+              properties: { point: { type: "string" }, source_excerpt: { type: "string" } },
+            },
+          },
         },
-      },
-    },
-    learning_points: {
-      type: "array",
-      items: {
-        type: "object",
-        additionalProperties: false,
-        required: ["point", "source_excerpt"],
-        properties: { point: { type: "string" }, source_excerpt: { type: "string" } },
       },
     },
   },
@@ -289,7 +299,13 @@ Deno.serve(async (req: Request) => {
         .select("id,title,subject,source_type,content_kind,processing_status,chunk_count,processed_chunk_count,report,created_at,updated_at")
         .order("created_at", { ascending: false }).limit(100);
       if (error) throw error;
-      return json({ sources: data || [] });
+      const ids = (data || []).map((x) => x.id);
+      const { data: drafts, error: draftsError } = ids.length
+        ? await service.from("matrix_exam_drafts").select("id,source_id,status").in("source_id", ids)
+        : { data: [], error: null };
+      if (draftsError) throw draftsError;
+      const bySource = new Map((drafts || []).map((x) => [x.source_id, x]));
+      return json({ sources: (data || []).map((x) => ({ ...x, draft_id: bySource.get(x.id)?.id || null, draft_status: bySource.get(x.id)?.status || null })) });
     }
 
     if (action === "get-draft") {
@@ -353,54 +369,66 @@ Deno.serve(async (req: Request) => {
         throw error;
       }
       const kind = ["exam", "learning_material", "mixed"].includes(analysis.content_kind) ? analysis.content_kind : "learning_material";
-      const chapterTitle = safeText(analysis.chapter_title, 240) || "فصل غير محدد";
-      const chapterKey = safeText(analysis.chapter_key, 120).toLowerCase().replace(/[^\p{L}\p{N}_-]+/gu, "-").replace(/^-+|-+$/g, "") || `chapter-${chunk.chunk_index + 1}`;
+      const nextKind = combineKind(source.content_kind || "unknown", kind);
+      const nextLanguage = safeText(analysis.language, 80) || source.detected_language || null;
+      const sections = Array.isArray(analysis.sections) ? analysis.sections : [];
+      const chapters = Array.isArray(draft.chapters) ? draft.chapters.slice() : [];
       const originalRows = [];
-      for (const [i, item] of (Array.isArray(analysis.original_questions) ? analysis.original_questions : []).entries()) {
-        const q = asObject(item), question = safeText(q.question_verbatim, 12000), block = safeText(q.verbatim_block, 12000);
-        const options = Array.isArray(q.options) ? q.options.filter((x) => typeof x === "string").map((x) => String(x).slice(0, 2000)) : [];
-        const answer = Number.isInteger(q.answer_index) && Number(q.answer_index) >= 0 && Number(q.answer_index) < options.length ? Number(q.answer_index) : null;
-        const exact = Boolean(question && block && chunk.content.includes(block) && block.includes(question) && orderedOptionsAreVerbatim(block, options));
-        if (!question || options.length < 2) continue;
-        originalRows.push({
-          draft_id: draft.id, source_id: sourceId, chapter_key: chapterKey, chapter_title: chapterTitle,
-          sort_order: chunk.chunk_index * 1000 + i, question, options, answer_index: answer,
-          explanation: safeText(q.explanation, 4000),
-          question_type: ["true_false", "multiple_choice", "other"].includes(q.question_type) ? q.question_type : "other",
-          origin: "original", source_location: { ...asObject(chunk.source_location), chunk_index: chunk.chunk_index },
-          source_excerpt: exact ? block : "", review_status: "needs_review",
-          quality_flags: exact ? [] : ["verbatim_source_match_failed"],
-        });
+      const savedSections = [];
+      for (const [sectionIndex, sectionValue] of sections.entries()) {
+        const section = asObject(sectionValue);
+        const chapterTitle = safeText(section.chapter_title, 240) || "فصل غير محدد";
+        const titleKey = chapterTitle.toLowerCase().replace(/[^\\p{L}\\p{N}_-]+/gu, "-").replace(/^-+|-+$/g, "");
+        const chapterKey = titleKey || safeText(section.chapter_key, 120).toLowerCase() || `chapter-${chunk.chunk_index + 1}-${sectionIndex + 1}`;
+        if (!chapters.some((x) => x?.key === chapterKey)) chapters.push({ key: chapterKey, title: chapterTitle });
+        const points = Array.isArray(section.learning_points) ? section.learning_points
+          .map((x) => ({ point: safeText(x?.point, 1200), source_excerpt: safeText(x?.source_excerpt, 4000) }))
+          .filter((x) => x.point && x.source_excerpt && chunk.content.includes(x.source_excerpt)) : [];
+        let foundInSection = 0;
+        for (const [i, item] of (Array.isArray(section.original_questions) ? section.original_questions : []).entries()) {
+          const q = asObject(item), question = safeText(q.question_verbatim, 12000), block = safeText(q.verbatim_block, 12000);
+          const options = Array.isArray(q.options) ? q.options.filter((x) => typeof x === "string").map((x) => String(x).slice(0, 2000)) : [];
+          const answer = Number.isInteger(q.answer_index) && Number(q.answer_index) >= 0 && Number(q.answer_index) < options.length ? Number(q.answer_index) : null;
+          const exact = Boolean(question && block && chunk.content.includes(block) && block.includes(question) && orderedOptionsAreVerbatim(block, options));
+          if (!question || options.length < 2) continue;
+          originalRows.push({
+            draft_id: draft.id, source_id: sourceId, chapter_key: chapterKey, chapter_title: chapterTitle,
+            sort_order: chunk.chunk_index * 10000 + sectionIndex * 1000 + i, question, options, answer_index: answer,
+            explanation: safeText(q.explanation, 4000),
+            question_type: ["true_false", "multiple_choice", "other"].includes(q.question_type) ? q.question_type : "other",
+            origin: "original", source_location: { ...asObject(chunk.source_location), chunk_index: chunk.chunk_index },
+            source_excerpt: exact ? block : "", review_status: "needs_review",
+            quality_flags: exact ? [] : ["verbatim_source_match_failed"],
+          });
+          foundInSection++;
+        }
+        savedSections.push({ chapter_key: chapterKey, chapter_title: chapterTitle, learning_points: points, original_questions_found: foundInSection });
       }
       const { error: insertError } = originalRows.length
         ? await service.from("matrix_exam_draft_questions").insert(originalRows)
         : { error: null };
       if (insertError) throw insertError;
-      const chapters = Array.isArray(draft.chapters) ? draft.chapters.slice() : [];
-      if (!chapters.some((x) => x?.key === chapterKey)) chapters.push({ key: chapterKey, title: chapterTitle });
-      const nextKind = combineKind(source.content_kind || "unknown", kind);
-      const nextLanguage = safeText(analysis.language, 80) || source.detected_language || null;
-      const learningPoints = Array.isArray(analysis.learning_points) ? analysis.learning_points
-        .map((x) => ({ point: safeText(x?.point, 1200), source_excerpt: safeText(x?.source_excerpt, 4000) }))
-        .filter((x) => x.point && x.source_excerpt && chunk.content.includes(x.source_excerpt)) : [];
-      const savedAnalysis = { content_kind: kind, language: nextLanguage, chapter_title: chapterTitle, chapter_key: chapterKey, learning_points: learningPoints, original_questions_found: originalRows.length };
       const { error: saveChunkError } = await service.from("matrix_exam_source_chunks")
-        .update({ status: "processed", analysis: savedAnalysis, processed_at: new Date().toISOString() }).eq("id", chunk.id);
+        .update({ status: "processed", analysis: { content_kind: kind, language: nextLanguage, sections: savedSections }, processed_at: new Date().toISOString() }).eq("id", chunk.id);
       if (saveChunkError) throw saveChunkError;
       const { count: processed, error: processedError } = await service.from("matrix_exam_source_chunks")
         .select("id", { count: "exact", head: true }).eq("source_id", sourceId).eq("status", "processed");
       if (processedError) throw processedError;
+      const { count: questionCount, error: questionCountError } = await service.from("matrix_exam_draft_questions")
+        .select("id", { count: "exact", head: true }).eq("draft_id", draft.id);
+      if (questionCountError) throw questionCountError;
+      const report = { total_chunks: source.chunk_count, processed_chunks: processed || 0, original_questions_found: questionCount || 0, detected_chapters: chapters.length };
+      const finished = (processed || 0) >= (source.chunk_count || 0);
       await service.from("matrix_exam_sources").update({
         content_kind: nextKind, detected_language: nextLanguage, processed_chunk_count: processed || 0,
-        processing_status: (processed || 0) >= (source.chunk_count || 0) ? "needs_review" : "processing",
+        processing_status: finished ? "needs_review" : "processing", report,
         updated_at: new Date().toISOString(),
       }).eq("id", sourceId);
       await service.from("matrix_exam_drafts").update({
-        content_kind: nextKind, detected_language: nextLanguage, chapters,
-        status: (processed || 0) >= (source.chunk_count || 0) ? "needs_review" : "processing",
-        updated_at: new Date().toISOString(),
+        content_kind: nextKind, detected_language: nextLanguage, chapters, report,
+        status: finished ? "needs_review" : "processing", updated_at: new Date().toISOString(),
       }).eq("id", draft.id);
-      return json({ done: false, processed_chunks: processed || 0, total_chunks: source.chunk_count, chapter: { key: chapterKey, title: chapterTitle }, original_questions_found: originalRows.length, learning_points_found: learningPoints.length, draft_id: draft.id });
+      return json({ done: false, processed_chunks: processed || 0, total_chunks: source.chunk_count, chapters: savedSections.map((x) => ({ key: x.chapter_key, title: x.chapter_title })), original_questions_found: originalRows.length, learning_points_found: savedSections.reduce((n, x) => n + x.learning_points.length, 0), draft_id: draft.id });
     }
 
     if (action === "generate-chapter") {
@@ -413,15 +441,18 @@ Deno.serve(async (req: Request) => {
       const { data: draft, error: draftError } = await service.from("matrix_exam_drafts").select("*").eq("id", draftId).maybeSingle();
       if (draftError) throw draftError;
       if (!draft) return json({ error: "المسودة غير موجودة." }, 404);
+      if (draft.content_kind === "exam") return json({ error: "المصدر يحتوي امتحانًا جاهزًا؛ لا نولّد أسئلة جديدة في مسار الاستيراد الأصلي." }, 409);
       const { data: chunks, error: chunksError } = await service.from("matrix_exam_source_chunks").select("chunk_index,content,source_location,analysis").eq("source_id", draft.source_id).eq("status", "processed");
       if (chunksError) throw chunksError;
       const evidence = [];
       for (const chunk of chunks || []) {
         const analysis = asObject(chunk.analysis);
-        if (analysis.chapter_key !== chapterKey) continue;
-        for (const point of Array.isArray(analysis.learning_points) ? analysis.learning_points : []) {
-          if (point?.point && point?.source_excerpt && chunk.content.includes(point.source_excerpt)) {
-            evidence.push({ point: point.point, source_excerpt: point.source_excerpt, chunk_index: chunk.chunk_index, source_location: chunk.source_location });
+        for (const section of Array.isArray(analysis.sections) ? analysis.sections : []) {
+          if (section?.chapter_key !== chapterKey) continue;
+          for (const point of Array.isArray(section.learning_points) ? section.learning_points : []) {
+            if (point?.point && point?.source_excerpt && chunk.content.includes(point.source_excerpt)) {
+              evidence.push({ point: point.point, source_excerpt: point.source_excerpt, chunk_index: chunk.chunk_index, source_location: chunk.source_location });
+            }
           }
         }
       }
@@ -530,8 +561,9 @@ Deno.serve(async (req: Request) => {
         if (group.length > 500 || group.some((q) => q.answer_index === null || !q.source_excerpt || (Array.isArray(q.quality_flags) && q.quality_flags.length > 0) || !Array.isArray(q.options) || q.answer_index < 0 || q.answer_index >= q.options.length)) {
           return json({ error: `تعذر نشر الفصل ${chapterKey}: عدد الأسئلة أو الإجابات غير صالح.` }, 409);
         }
-        if (draft.content_kind === "learning_material" && group.length < 60) {
-          return json({ error: `الفصل ${chapterKey} يحتوي ${group.length} سؤالًا فقط. يلزم استكمال 60 سؤالًا على الأقل أو معالجة نقص المصدر قبل النشر.` }, 409);
+        const generatedCount = group.filter((q) => q.origin === "generated").length;
+        if ((draft.content_kind === "learning_material" || generatedCount > 0) && generatedCount < 60) {
+          return json({ error: `الفصل ${chapterKey} يحتوي ${generatedCount} سؤالًا مولدًا فقط. يلزم استكمال 60 سؤالًا على الأقل أو معالجة نقص المصدر قبل النشر.` }, 409);
         }
         const chapterTitle = group[0].chapter_title || chapterKey;
         const examQuestions = group.map((q) => ({
