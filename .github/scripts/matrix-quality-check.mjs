@@ -301,12 +301,12 @@ requireText(
   indexHtml.includes("async function permanentlyDeleteAssistantThread(id){if(!ensureAdmin()||!isPrimaryAdminUser()"),
   "Permanent support-conversation deletion must remain owner-only in the UI and action handlers",
 );
-const memberFunction = files["supabase/functions/matrix-admin-members/index.ts"];
+const temporaryBanMemberFunction = files["supabase/functions/matrix-admin-members/index.ts"];
 requireText(
-  memberFunction.includes("const PRIMARY_ADMIN_ID") &&
-  memberFunction.includes("Only the primary owner can change administrator roles.") &&
-  memberFunction.includes("targetId === PRIMARY_ADMIN_ID") &&
-  memberFunction.includes("requesterProfile?.role !== \"admin\""),
+  temporaryBanMemberFunction.includes("const PRIMARY_ADMIN_ID") &&
+  temporaryBanMemberFunction.includes("Only the primary owner can change administrator roles.") &&
+  temporaryBanMemberFunction.includes("targetId === PRIMARY_ADMIN_ID") &&
+  temporaryBanMemberFunction.includes("requesterProfile?.role !== \"admin\""),
   "Member management must authenticate admins, protect the primary owner, and reserve role changes for the primary owner",
 );
 const memberMigration = files["database/20261201_matrix_member_directory_and_controls.sql"];
@@ -329,7 +329,7 @@ requireText(
   "Member directory, visitor tracking, and Guardian UI must remain wired into MATRIX",
 );
 requireText(
-  memberFunction.includes('authClient.rpc("matrix_member_presence")') &&
+  temporaryBanMemberFunction.includes('authClient.rpc("matrix_member_presence")') &&
   files["supabase/functions/matrix-admin-students/index.ts"].includes('authClient.rpc("matrix_member_presence")') &&
   files["supabase/functions/matrix-assistant/index.ts"].includes('db.rpc("matrix_member_presence")'),
   "Every authenticated backend entry point must reject banned, invalid, or force-logged-out sessions",
@@ -570,12 +570,12 @@ requireText(
   studioUi.includes("لا تُنشر قبل موافقتك"),
   "Owner UI must support composing, previewing, editing, rejecting and explicitly approving AI learning posts",
 );
-const memberFunction = files["supabase/functions/matrix-admin-members/index.ts"];
+const temporaryBanMemberFunction = files["supabase/functions/matrix-admin-members/index.ts"];
 requireText(
-  memberFunction.includes("temporary-ban") &&
-  memberFunction.includes("duration_minutes") &&
-  memberFunction.includes("ban_expires_at") &&
-  memberFunction.includes("PRIMARY_ADMIN_ID"),
+  temporaryBanMemberFunction.includes("temporary-ban") &&
+  temporaryBanMemberFunction.includes("duration_minutes") &&
+  temporaryBanMemberFunction.includes("ban_expires_at") &&
+  temporaryBanMemberFunction.includes("PRIMARY_ADMIN_ID"),
   "Member administration must support bounded temporary bans while protecting the primary owner account",
 );
 const banMigration = files["supabase/migrations/20261202143000_matrix_temporary_member_bans.sql"];
