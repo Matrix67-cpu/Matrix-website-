@@ -2624,7 +2624,7 @@ async function loadAdminExamStats(){
 function initMatrixVisitorTracking(){
       if(!db)return;let visitorId='';
       try{visitorId=localStorage.getItem('matrix-visitor-id')||'';if(!/^[0-9a-f-]{36}$/i.test(visitorId)){visitorId=window.crypto?.randomUUID?.()||'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{const r=Math.random()*16|0;return(c==='x'?r:(r&3|8)).toString(16);});localStorage.setItem('matrix-visitor-id',visitorId);}}catch(_){visitorId=window.crypto?.randomUUID?.()||'';}
-      if(visitorId)db.rpc('matrix_track_site_visit',{p_visitor_id:visitorId}).then(({error})=>{if(error)console.warn('تعذر تسجيل زيارة الموقع:',error);});
+      if(visitorId)db.functions.invoke('matrix-site-visits',{body:{visitor_id:visitorId}}).then(({error})=>{if(error)console.warn('تعذر تسجيل زيارة الموقع:',error);});
     }
     function stopMatrixPresenceHeartbeat(){if(matrixPresenceTimer){clearInterval(matrixPresenceTimer);matrixPresenceTimer=null;}}
     async function matrixPresencePing(){
