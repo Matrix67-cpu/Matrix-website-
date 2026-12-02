@@ -51,6 +51,8 @@ const required = [
   "supabase/functions/matrix-assistant/index.ts",
   "supabase/functions/matrix-exams/index.ts",
   "supabase/functions/matrix-material-events/index.ts",
+  "supabase/functions/matrix-site-visits/index.ts",
+  "supabase/migrations/20261202000003_matrix_restrict_visitor_tracking.sql",
   "supabase/migrations/20261202000000_matrix_exam_attempts.sql",
   "supabase/migrations/20261202000002_matrix_material_metrics.sql",
   "supabase/migrations/20261202000001_matrix_protect_exam_answer_keys.sql",
@@ -213,6 +215,17 @@ for (const [name, expected] of [["matrix-admin-students", "true"], ["matrix-admi
 
 const examFunction = files["supabase/functions/matrix-exams/index.ts"];
 requireText(examFunction.includes("auth.getUser(token)") && examFunction.includes("matrix_member_presence") && examFunction.includes("exam_attempts") && examFunction.includes("q.answerIndex") && examFunction.includes("sanitizeQuestion"), "Exam delivery must validate sessions, grade on the server, and save authenticated attempts without exposing answer keys");
+const visitorEventFunction = files["supabase/functions/matrix-site-visits/index.ts"];
+const visitorRestrictionMigration = files["supabase/migrations/20261202000003_matrix_restrict_visitor_tracking.sql"];
+requireText(
+  files["supabase/config.toml"].includes("[functions.matrix-site-visits]\\nverify_jwt = false") &&
+  visitorEventFunction.includes("matrix_track_site_visit") &&
+  visitorRestrictionMigration.includes("revoke execute on function public.matrix_track_site_visit(uuid) from public, anon, authenticated") &&
+  visitorRestrictionMigration.includes("grant execute on function public.matrix_track_site_visit(uuid) to service_role") &&
+  files["index.html"].includes("matrix-site-visits") &&
+  !files["index.html"].includes("rpc('matrix_track_site_visit'"),
+  "Visitor tracking must be mediated by an Edge Function and the SECURITY DEFINER RPC must be service-only",
+);
 const materialEventFunction = files["supabase/functions/matrix-material-events/index.ts"];
 const materialMetricsMigration = files["supabase/migrations/20261202000002_matrix_material_metrics.sql"];
 requireText(
