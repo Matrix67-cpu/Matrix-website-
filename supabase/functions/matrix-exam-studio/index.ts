@@ -1,0 +1,532 @@
+import { createClient } from "npm:@supabase/supabase-js@2";
+
+const corsHeaders = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+  "Content-Type": "application/json",
+  "Cache-Control": "no-store, max-age=0",
+  "Vary": "Authorization",
+};
+
+function json(body: unknown, status = 200) {
+  return new Response(JSON.stringify(body), { status, headers: corsHeaders });
+}
+
+function readKey(names: string[], mapName: string): string {
+  for (const name of names) {
+    const value = Deno.env.get(name);
+    if (value) return value;
+  }
+  const raw = Deno.env.get(mapName);
+  if (raw) {
+    try {
+      const values = JSON.parse(raw);
+      if (typeof values.default === "string") return values.default;
+    } catch { /* optional fallback */ }
+  }
+  throw new Error("Missing Supabase server configuration.");
+}
+
+function safeText(value: unknown, max = 12000): string {
+  return typeof value === "string" ? value.trim().slice(0, max) : "";
+}
+
+function asObject(value: unknown): Record<string, unknown> {
+  return value && typeof value === "object" && !Array.isArray(value)
+    ? value as Record<string, unknown>
+    : {};
+}
+
+function outputText(response: Record<string, unknown>): string {
+  if (typeof response.output_text === "string") return response.output_text;
+  const output = Array.isArray(response.output) ? response.output : [];
+  for (const item of output) {
+    const row = asObject(item);
+    const content = Array.isArray(row.content) ? row.content : [];
+    for (const part of content) {
+      const piece = asObject(part);
+      if (typeof piece.text === "string") return piece.text;
+    }
+  }
+  throw new Error("لم يرجع نموذج الذكاء الاصطناعي نتيجة نصية مكتملة.");
+}
+
+async function askModel(system: string, prompt: string, name: string, schema: Record<string, unknown>) {
+  const key = Deno.env.get("OPENAI_API_KEY");
+  if (!key) throw new Error("AI_NOT_CONFIGURED");
+  const model = Deno.env.get("MATRIX_EXAM_MODEL") || "gpt-6.2-astra";
+  const response = await fetch("https://api.openai.com/v1/responses", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+    body: JSON.stringify({
+      model,
+      store: false,
+      max_output_tokens: 7000,
+      input: [
+        { role: "system", content: [{ type: "input_text", text: system }] },
+        { role: "user", content: [{ type: "input_text", text: prompt }] },
+      ],
+      text: { format: { type: "json_schema", name, strict: true, schema } },
+    }),
+  });
+  const payload = await response.json();
+  if (!response.ok) {
+    console.error("MATRIX AI provider error:", response.status, payload?.error?.type || "provider_error");
+    throw new Error("تعذر تحليل المصدر عبر مزود الذكاء الاصطناعي. راجع إعدادات الخدمة أو حاول لاحقًا.");
+  }
+  if (payload.status === "incomplete") throw new Error("نتيجة التحليل غير مكتملة؛ أعد المحاولة لهذا الجزء.");
+  return JSON.parse(outputText(payload));
+}
+
+const analysisSchema = {
+  type: "object",
+  additionalProperties: false,
+  required: ["content_kind", "language", "chapter_title", "chapter_key", "original_questions", "learning_points"],
+  properties: {
+    content_kind: { type: "string", enum: ["exam", "learning_material", "mixed"] },
+    language: { type: "string" },
+    chapter_title: { type: "string" },
+    chapter_key: { type: "string" },
+    original_questions: {
+      type: "array",
+      items: {
+        type: "object",
+        additionalProperties: false,
+        required: ["question_verbatim", "verbatim_block", "options", "answer_index", "explanation", "question_type"],
+        properties: {
+          question_verbatim: { type: "string" },
+          verbatim_block: { type: "string" },
+          options: { type: "array", items: { type: "string" } },
+          answer_index: { anyOf: [{ type: "integer" }, { type: "null" }] },
+          explanation: { type: "string" },
+          question_type: { type: "string", enum: ["true_false", "multiple_choice", "other"] },
+        },
+      },
+    },
+    learning_points: {
+      type: "array",
+      items: {
+        type: "object",
+        additionalProperties: false,
+        required: ["point", "source_excerpt"],
+        properties: { point: { type: "string" }, source_excerpt: { type: "string" } },
+      },
+    },
+  },
+};
+
+const generationSchema = {
+  type: "object",
+  additionalProperties: false,
+  required: ["questions"],
+  properties: {
+    questions: {
+      type: "array",
+      items: {
+        type: "object",
+        additionalProperties: false,
+        required: ["question", "options", "answer_index", "explanation", "question_type", "source_excerpt"],
+        properties: {
+          question: { type: "string" },
+          options: { type: "array", items: { type: "string" } },
+          answer_index: { type: "integer" },
+          explanation: { type: "string" },
+          question_type: { type: "string", enum: ["true_false", "multiple_choice"] },
+          source_excerpt: { type: "string" },
+        },
+      },
+    },
+  },
+};
+
+function combineKind(current: string, incoming: string): string {
+  if (current === "unknown") return incoming;
+  if (current === incoming) return current;
+  return "mixed";
+}
+
+function orderedOptionsAreVerbatim(block: string, options: string[]): boolean {
+  let cursor = 0;
+  for (const option of options) {
+    const index = block.indexOf(option, cursor);
+    if (!option || index < 0) return false;
+    cursor = index + option.length;
+  }
+  return true;
+}
+
+async function verifyAdmin(req: Request) {
+  const url = Deno.env.get("SUPABASE_URL");
+  if (!url) throw new Error("Server configuration error.");
+  const publishable = readKey(["SUPABASE_ANON_KEY", "SUPABASE_PUBLISHABLE_KEY"], "SUPABASE_PUBLISHABLE_KEYS");
+  const secret = readKey(["SUPABASE_SERVICE_ROLE_KEY", "SUPABASE_SECRET_KEY"], "SUPABASE_SECRET_KEYS");
+  const token = (req.headers.get("Authorization") || "").match(/^Bearer\s+(.+)$/i)?.[1] || "";
+  if (!token || token === publishable || token.split(".").length !== 3) {
+    return { error: json({ error: "سجّل الدخول بحساب إدارة MATRIX أولًا." }, 401) };
+  }
+  const auth = createClient(url, publishable, {
+    global: { headers: { Authorization: `Bearer ${token}` } },
+    auth: { autoRefreshToken: false, persistSession: false },
+  });
+  const { data, error } = await auth.auth.getUser(token);
+  if (error || !data?.user) return { error: json({ error: "جلسة الدخول غير صالحة. سجّل الدخول مجددًا." }, 401) };
+  const { data: presence, error: presenceError } = await auth.rpc("matrix_member_presence");
+  if (presenceError || !presence || presence.profile_missing || presence.banned || presence.force_logout || presence.role !== "admin") {
+    return { error: json({ error: "هذه الخدمة متاحة لإدارة MATRIX فقط." }, 403) };
+  }
+  const service = createClient(url, secret, { auth: { autoRefreshToken: false, persistSession: false } });
+  return { service, user: data.user };
+}
+
+Deno.serve(async (req: Request) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
+  if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
+
+  try {
+    const auth = await verifyAdmin(req);
+    if (auth.error) return auth.error;
+    const { service, user } = auth;
+    const body = await req.json();
+    const action = safeText(body?.action, 60);
+
+    if (action === "capabilities") {
+      return json({
+        ai_configured: Boolean(Deno.env.get("OPENAI_API_KEY")),
+        model: Deno.env.get("MATRIX_EXAM_MODEL") || "gpt-6.2-astra",
+        max_chunk_chars: 100000,
+        max_chunks_per_request: 20,
+        supported_source_types: ["text", "file", "url"],
+      });
+    }
+
+    if (action === "create-source") {
+      const title = safeText(body?.title, 240);
+      const subject = safeText(body?.subject, 180);
+      const sourceType = safeText(body?.source_type, 20);
+      if (!title || !subject || !["text", "file", "url"].includes(sourceType)) {
+        return json({ error: "أدخل اسم المصدر والمادة ونوع مصدر صحيح." }, 400);
+      }
+      const sourceUrl = safeText(body?.source_url, 2048);
+      if (sourceType === "url") {
+        try {
+          const parsed = new URL(sourceUrl);
+          if (!["https:", "http:"].includes(parsed.protocol) || parsed.username || parsed.password) throw new Error("invalid");
+        } catch {
+          return json({ error: "الرابط غير صالح. استخدم رابط HTTP أو HTTPS عام." }, 400);
+        }
+      }
+      const { data: source, error: sourceError } = await service.from("matrix_exam_sources").insert({
+        title, subject, source_type: sourceType,
+        original_file_name: safeText(body?.original_file_name, 255) || null,
+        mime_type: safeText(body?.mime_type, 180) || null,
+        byte_size: Number.isFinite(Number(body?.byte_size)) ? Math.max(0, Number(body.byte_size)) : null,
+        source_url: sourceType === "url" ? sourceUrl : null,
+        storage_path: safeText(body?.storage_path, 1024) || null,
+        source_sha256: safeText(body?.source_sha256, 128) || null,
+        created_by: user.id,
+      }).select("id,title,subject,source_type,processing_status,created_at").single();
+      if (sourceError) throw sourceError;
+      const { data: draft, error: draftError } = await service.from("matrix_exam_drafts").insert({
+        source_id: source.id, title, subject, created_by: user.id,
+      }).select("id,status").single();
+      if (draftError) {
+        await service.from("matrix_exam_sources").delete().eq("id", source.id);
+        throw draftError;
+      }
+      return json({ source, draft });
+    }
+
+    if (action === "append-chunks") {
+      const sourceId = safeText(body?.source_id, 64);
+      const chunks = Array.isArray(body?.chunks) ? body.chunks : [];
+      if (!sourceId || !chunks.length || chunks.length > 20) return json({ error: "أرسل من 1 إلى 20 جزءًا في كل دفعة." }, 400);
+      const { data: source, error: sourceError } = await service.from("matrix_exam_sources").select("id,processing_status").eq("id", sourceId).maybeSingle();
+      if (sourceError) throw sourceError;
+      if (!source || ["ready", "published"].includes(source.processing_status)) return json({ error: "المصدر غير متاح للإضافة." }, 404);
+      let totalChars = 0;
+      const rows = [];
+      for (const item of chunks) {
+        const row = asObject(item);
+        const index = Number(row.chunk_index);
+        const content = typeof row.content === "string" ? row.content : "";
+        if (!Number.isInteger(index) || index < 0 || !content.trim() || content.length > 100000) return json({ error: "يوجد جزء فارغ أو يتجاوز الحد المسموح أو رقمه غير صحيح." }, 400);
+        totalChars += content.length;
+        if (totalChars > 1000000) return json({ error: "حجم الدفعة أكبر من الحد المسموح. أرسل أجزاء أقل." }, 413);
+        const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(content));
+        const checksum = [...new Uint8Array(digest)].map((x) => x.toString(16).padStart(2, "0")).join("");
+        rows.push({
+          source_id: sourceId, chunk_index: index, content,
+          source_location: asObject(row.source_location),
+          content_sha256: checksum,
+        });
+      }
+      const { data: existing, error: existingError } = await service.from("matrix_exam_source_chunks")
+        .select("chunk_index,content_sha256").eq("source_id", sourceId)
+        .in("chunk_index", rows.map((r) => r.chunk_index));
+      if (existingError) throw existingError;
+      for (const old of existing || []) {
+        const next = rows.find((r) => r.chunk_index === old.chunk_index);
+        if (next && next.content_sha256 !== old.content_sha256) return json({ error: "رقم جزء موجود بمحتوى مختلف؛ أوقفنا الإضافة لحماية المصدر." }, 409);
+      }
+      const known = new Set((existing || []).map((r) => r.chunk_index));
+      const fresh = rows.filter((r) => !known.has(r.chunk_index));
+      if (fresh.length) {
+        const { error } = await service.from("matrix_exam_source_chunks").insert(fresh);
+        if (error) throw error;
+      }
+      const { count, error: countError } = await service.from("matrix_exam_source_chunks")
+        .select("id", { count: "exact", head: true }).eq("source_id", sourceId);
+      if (countError) throw countError;
+      await service.from("matrix_exam_sources").update({
+        chunk_count: count || 0, processing_status: "queued", updated_at: new Date().toISOString(),
+      }).eq("id", sourceId);
+      return json({ source_id: sourceId, received: fresh.length, total_chunks: count || 0 });
+    }
+
+    if (action === "list-sources") {
+      const { data, error } = await service.from("matrix_exam_sources")
+        .select("id,title,subject,source_type,content_kind,processing_status,chunk_count,processed_chunk_count,report,created_at,updated_at")
+        .order("created_at", { ascending: false }).limit(100);
+      if (error) throw error;
+      return json({ sources: data || [] });
+    }
+
+    if (action === "get-draft") {
+      const draftId = safeText(body?.draft_id, 64);
+      if (!draftId) return json({ error: "معرّف المسودة مطلوب." }, 400);
+      const [{ data: draft, error: draftError }, { data: questions, error: questionError }] = await Promise.all([
+        service.from("matrix_exam_drafts").select("*").eq("id", draftId).maybeSingle(),
+        service.from("matrix_exam_draft_questions").select("*").eq("draft_id", draftId).order("chapter_key").order("sort_order"),
+      ]);
+      if (draftError) throw draftError;
+      if (questionError) throw questionError;
+      if (!draft) return json({ error: "المسودة غير موجودة." }, 404);
+      return json({ draft, questions: questions || [] });
+    }
+
+    if (action === "analyze-next") {
+      const sourceId = safeText(body?.source_id, 64);
+      if (!sourceId) return json({ error: "معرّف المصدر مطلوب." }, 400);
+      const { data: source, error: sourceError } = await service.from("matrix_exam_sources").select("*").eq("id", sourceId).maybeSingle();
+      if (sourceError) throw sourceError;
+      if (!source) return json({ error: "المصدر غير موجود." }, 404);
+      const { data: draft, error: draftError } = await service.from("matrix_exam_drafts").select("*").eq("source_id", sourceId).single();
+      if (draftError) throw draftError;
+      const { data: chunk, error: chunkError } = await service.from("matrix_exam_source_chunks")
+        .select("*").eq("source_id", sourceId).eq("status", "pending").order("chunk_index").limit(1).maybeSingle();
+      if (chunkError) throw chunkError;
+      if (!chunk) {
+        await service.from("matrix_exam_sources").update({ processing_status: "needs_review", updated_at: new Date().toISOString() }).eq("id", sourceId);
+        await service.from("matrix_exam_drafts").update({ status: "needs_review", updated_at: new Date().toISOString() }).eq("id", draft.id);
+        return json({ done: true, message: "اكتملت قراءة الأجزاء المتاحة؛ راجع تقرير المصدر والمسودة.", draft_id: draft.id });
+      }
+      const { data: claimed, error: claimError } = await service.from("matrix_exam_source_chunks")
+        .update({ status: "processing", last_error: null }).eq("id", chunk.id).eq("status", "pending").select("id").maybeSingle();
+      if (claimError) throw claimError;
+      if (!claimed) return json({ done: false, retry: true, message: "يتم العمل على هذا الجزء بالفعل." }, 409);
+
+      const analysis = await askModel(
+        "أنت محلل مصادر تعليمية دقيق. صنّف الجزء فقط، ولا تضف معرفة خارج النص. إذا كان يحتوي أسئلة أصلية فانقل نص السؤال والاختيارات حرفيًا داخل verbatim_block وquestion_verbatim، ولا تصلح الإملاء ولا تعيد الصياغة. إذا لم تستطع النقل الحرفي فلا تخمّن السؤال؛ اتركه خارج original_questions. لا تستنتج إجابة غير مذكورة. استخرج نقاطًا تعليمية قصيرة مرتبطة باقتباس حرفي من النص. أعد JSON مطابقًا للمخطط.",
+        `عنوان المصدر: ${source.title}\nالمادة: ${source.subject}\nرقم الجزء: ${chunk.chunk_index}\nموقع الجزء: ${JSON.stringify(chunk.source_location)}\n\nنص المصدر:\n${chunk.content}`,
+        "matrix_source_analysis",
+        analysisSchema,
+      );
+      const kind = ["exam", "learning_material", "mixed"].includes(analysis.content_kind) ? analysis.content_kind : "learning_material";
+      const chapterTitle = safeText(analysis.chapter_title, 240) || "فصل غير محدد";
+      const chapterKey = safeText(analysis.chapter_key, 120).toLowerCase().replace(/[^\p{L}\p{N}_-]+/gu, "-").replace(/^-+|-+$/g, "") || `chapter-${chunk.chunk_index + 1}`;
+      const originalRows = [];
+      for (const [i, item] of (Array.isArray(analysis.original_questions) ? analysis.original_questions : []).entries()) {
+        const q = asObject(item), question = safeText(q.question_verbatim, 12000), block = safeText(q.verbatim_block, 12000);
+        const options = Array.isArray(q.options) ? q.options.filter((x) => typeof x === "string").map((x) => String(x).slice(0, 2000)) : [];
+        const answer = Number.isInteger(q.answer_index) ? Number(q.answer_index) : null;
+        const exact = Boolean(question && block && chunk.content.includes(block) && block.includes(question) && orderedOptionsAreVerbatim(block, options));
+        if (!question || options.length < 2) continue;
+        originalRows.push({
+          draft_id: draft.id, source_id: sourceId, chapter_key: chapterKey, chapter_title: chapterTitle,
+          sort_order: chunk.chunk_index * 1000 + i, question, options, answer_index: answer,
+          explanation: safeText(q.explanation, 4000),
+          question_type: ["true_false", "multiple_choice", "other"].includes(q.question_type) ? q.question_type : "other",
+          origin: "original", source_location: { ...asObject(chunk.source_location), chunk_index: chunk.chunk_index },
+          source_excerpt: exact ? block : "", review_status: "needs_review",
+          quality_flags: exact ? [] : ["verbatim_source_match_failed"],
+        });
+      }
+      const { error: insertError } = originalRows.length
+        ? await service.from("matrix_exam_draft_questions").insert(originalRows)
+        : { error: null };
+      if (insertError) throw insertError;
+      const chapters = Array.isArray(draft.chapters) ? draft.chapters.slice() : [];
+      if (!chapters.some((x) => x?.key === chapterKey)) chapters.push({ key: chapterKey, title: chapterTitle });
+      const nextKind = combineKind(source.content_kind || "unknown", kind);
+      const nextLanguage = safeText(analysis.language, 80) || source.detected_language || null;
+      const learningPoints = Array.isArray(analysis.learning_points) ? analysis.learning_points
+        .map((x) => ({ point: safeText(x?.point, 1200), source_excerpt: safeText(x?.source_excerpt, 4000) }))
+        .filter((x) => x.point && x.source_excerpt && chunk.content.includes(x.source_excerpt)) : [];
+      const savedAnalysis = { content_kind: kind, language: nextLanguage, chapter_title: chapterTitle, chapter_key: chapterKey, learning_points: learningPoints, original_questions_found: originalRows.length };
+      const { error: saveChunkError } = await service.from("matrix_exam_source_chunks")
+        .update({ status: "processed", analysis: savedAnalysis, processed_at: new Date().toISOString() }).eq("id", chunk.id);
+      if (saveChunkError) throw saveChunkError;
+      const { count: processed, error: processedError } = await service.from("matrix_exam_source_chunks")
+        .select("id", { count: "exact", head: true }).eq("source_id", sourceId).eq("status", "processed");
+      if (processedError) throw processedError;
+      await service.from("matrix_exam_sources").update({
+        content_kind: nextKind, detected_language: nextLanguage, processed_chunk_count: processed || 0,
+        processing_status: (processed || 0) >= (source.chunk_count || 0) ? "needs_review" : "processing",
+        updated_at: new Date().toISOString(),
+      }).eq("id", sourceId);
+      await service.from("matrix_exam_drafts").update({
+        content_kind: nextKind, detected_language: nextLanguage, chapters,
+        status: (processed || 0) >= (source.chunk_count || 0) ? "needs_review" : "processing",
+        updated_at: new Date().toISOString(),
+      }).eq("id", draft.id);
+      return json({ done: false, processed_chunks: processed || 0, total_chunks: source.chunk_count, chapter: { key: chapterKey, title: chapterTitle }, original_questions_found: originalRows.length, learning_points_found: learningPoints.length, draft_id: draft.id });
+    }
+
+    if (action === "generate-chapter") {
+      const draftId = safeText(body?.draft_id, 64), chapterKey = safeText(body?.chapter_key, 120);
+      const trueFalseCount = Number.isInteger(body?.true_false_count) ? body.true_false_count : 30;
+      const multipleChoiceCount = Number.isInteger(body?.multiple_choice_count) ? body.multiple_choice_count : 30;
+      if (!draftId || !chapterKey || trueFalseCount < 0 || multipleChoiceCount < 0 || trueFalseCount + multipleChoiceCount < 1 || trueFalseCount + multipleChoiceCount > 100) {
+        return json({ error: "إعدادات توليد الأسئلة غير صالحة. الحد الأقصى 100 سؤال في الدفعة." }, 400);
+      }
+      const { data: draft, error: draftError } = await service.from("matrix_exam_drafts").select("*").eq("id", draftId).maybeSingle();
+      if (draftError) throw draftError;
+      if (!draft) return json({ error: "المسودة غير موجودة." }, 404);
+      const { data: chunks, error: chunksError } = await service.from("matrix_exam_source_chunks").select("chunk_index,content,source_location,analysis").eq("source_id", draft.source_id).eq("status", "processed");
+      if (chunksError) throw chunksError;
+      const evidence = [];
+      for (const chunk of chunks || []) {
+        const analysis = asObject(chunk.analysis);
+        if (analysis.chapter_key !== chapterKey) continue;
+        for (const point of Array.isArray(analysis.learning_points) ? analysis.learning_points : []) {
+          if (point?.point && point?.source_excerpt && chunk.content.includes(point.source_excerpt)) {
+            evidence.push({ point: point.point, source_excerpt: point.source_excerpt, chunk_index: chunk.chunk_index, source_location: chunk.source_location });
+          }
+        }
+      }
+      if (!evidence.length) return json({ error: "لا توجد نقاط تعليمية موثقة لهذا الفصل. لن ننشئ أسئلة بلا سند من المصدر." }, 409);
+      const chapter = (Array.isArray(draft.chapters) ? draft.chapters : []).find((x) => x?.key === chapterKey);
+      const generated = await askModel(
+        "أنشئ أسئلة تعليمية جديدة اعتمادًا حصريًا على الأدلة المرفقة. لا تضف معلومة من خارجها. كل سؤال يجب أن يختبر فكرة واضحة، وألا يكرر سؤالًا آخر أو يعيد صياغته سطحيًا. لكل سؤال أرفق source_excerpt حرفيًا من الأدلة، ولا تخترع اقتباسًا. أسئلة الصح والخطأ لها خياران بالترتيب [صح، غلط]. أسئلة الاختيار من متعدد لها 3 أو 4 خيارات وإجابة واحدة صحيحة. إذا لم تكف الأدلة لإنتاج العدد المطلوب بجودة جيدة فأعد عددًا أقل بدل اختلاق الأسئلة.",
+        `الفصل: ${chapter?.title || chapterKey}\nالمطلوب: ${trueFalseCount} صح/خطأ و${multipleChoiceCount} اختيار متعدد.\nالأدلة:\n${JSON.stringify(evidence)}`,
+        "matrix_generated_questions",
+        generationSchema,
+      );
+      const rows = [];
+      for (const [i, item] of (Array.isArray(generated.questions) ? generated.questions : []).entries()) {
+        const q = asObject(item), question = safeText(q.question, 3000), options = Array.isArray(q.options) ? q.options.filter((x) => typeof x === "string").map((x) => String(x).slice(0, 1000)) : [];
+        const answer = Number(q.answer_index), type = q.question_type === "true_false" ? "true_false" : "multiple_choice";
+        const excerpt = safeText(q.source_excerpt, 4000);
+        const matching = evidence.find((x) => x.source_excerpt === excerpt);
+        const valid = question && options.length >= (type === "true_false" ? 2 : 3) && Number.isInteger(answer) && answer >= 0 && answer < options.length && matching;
+        if (!question || options.length < 2 || !Number.isInteger(answer) || answer < 0 || answer >= options.length) continue;
+        if (type === "true_false" && (options[0] !== "صح" || options[1] !== "غلط")) continue;
+        rows.push({
+          draft_id: draftId, source_id: draft.source_id, chapter_key: chapterKey,
+          chapter_title: chapter?.title || chapterKey, sort_order: 100000 + i,
+          question, options, answer_index: answer, explanation: safeText(q.explanation, 3000),
+          question_type: type, origin: "generated",
+          source_location: matching ? { ...asObject(matching.source_location), chunk_index: matching.chunk_index } : {},
+          source_excerpt: excerpt, review_status: "needs_review",
+          quality_flags: valid ? [] : ["source_evidence_needs_review"],
+        });
+      }
+      if (rows.length) {
+        const { error } = await service.from("matrix_exam_draft_questions").insert(rows);
+        if (error) throw error;
+      }
+      await service.from("matrix_exam_drafts").update({ status: "needs_review", updated_at: new Date().toISOString() }).eq("id", draftId);
+      const trueFalseActual = rows.filter((x) => x.question_type === "true_false").length;
+      const mcqActual = rows.filter((x) => x.question_type === "multiple_choice").length;
+      return json({ generated: rows.length, true_false: trueFalseActual, multiple_choice: mcqActual, requested: trueFalseCount + multipleChoiceCount, shortfall: Math.max(0, trueFalseCount + multipleChoiceCount - rows.length), draft_id: draftId });
+    }
+
+    if (action === "review-question") {
+      const questionId = safeText(body?.question_id, 64);
+      const status = safeText(body?.review_status, 30);
+      if (!questionId || !["approved", "rejected", "needs_review"].includes(status)) return json({ error: "بيانات مراجعة السؤال غير صالحة." }, 400);
+      const patch: Record<string, unknown> = { review_status: status, updated_at: new Date().toISOString() };
+      if (status === "approved") {
+        const { data: current, error: currentError } = await service.from("matrix_exam_draft_questions").select("question,options,answer_index,source_excerpt,quality_flags").eq("id", questionId).maybeSingle();
+        if (currentError) throw currentError;
+        if (!current || !current.answer_index && current.answer_index !== 0 || !Array.isArray(current.options) || current.options.length < 2) return json({ error: "لا يمكن اعتماد سؤال بلا إجابة صحيحة أو اختيارات مكتملة." }, 409);
+        const flags = Array.isArray(current.quality_flags) ? current.quality_flags : [];
+        if (flags.length) return json({ error: "يحتوي السؤال على تنبيهات جودة؛ عالجها قبل الاعتماد." }, 409);
+      }
+      const { error } = await service.from("matrix_exam_draft_questions").update(patch).eq("id", questionId);
+      if (error) throw error;
+      return json({ saved: true });
+    }
+
+    if (action === "update-question") {
+      const questionId = safeText(body?.question_id, 64);
+      const question = safeText(body?.question, 12000);
+      const options = Array.isArray(body?.options) ? body.options : [];
+      const answer = Number(body?.answer_index);
+      if (!questionId || !question || options.length < 2 || options.some((x) => typeof x !== "string") || !Number.isInteger(answer) || answer < 0 || answer >= options.length) {
+        return json({ error: "نص السؤال أو الاختيارات أو الإجابة الصحيحة غير صالحة." }, 400);
+      }
+      const { error } = await service.from("matrix_exam_draft_questions").update({
+        question, options, answer_index: answer, explanation: safeText(body?.explanation, 4000),
+        review_status: "needs_review", quality_flags: [], updated_at: new Date().toISOString(),
+      }).eq("id", questionId);
+      if (error) throw error;
+      return json({ saved: true, requires_reapproval: true });
+    }
+
+    if (action === "publish-draft") {
+      const draftId = safeText(body?.draft_id, 64);
+      if (!draftId) return json({ error: "معرّف المسودة مطلوب." }, 400);
+      const { data: draft, error: draftError } = await service.from("matrix_exam_drafts").select("*").eq("id", draftId).maybeSingle();
+      if (draftError) throw draftError;
+      if (!draft) return json({ error: "المسودة غير موجودة." }, 404);
+      const { data: questions, error: questionsError } = await service.from("matrix_exam_draft_questions").select("*").eq("draft_id", draftId).order("chapter_key").order("sort_order");
+      if (questionsError) throw questionsError;
+      if (!questions?.length) return json({ error: "لا توجد أسئلة في المسودة." }, 409);
+      const pending = questions.filter((q) => q.review_status !== "approved");
+      if (pending.length) return json({ error: "لا يمكن النشر قبل مراجعة واعتماد كل الأسئلة.", pending_review: pending.length }, 409);
+      const groups = new Map<string, typeof questions>();
+      for (const question of questions) {
+        const group = groups.get(question.chapter_key) || [];
+        group.push(question);
+        groups.set(question.chapter_key, group);
+      }
+      const created = [];
+      for (const [chapterKey, group] of groups) {
+        if (group.length > 500 || group.some((q) => q.answer_index === null || !Array.isArray(q.options) || q.answer_index < 0 || q.answer_index >= q.options.length)) {
+          return json({ error: `تعذر نشر الفصل ${chapterKey}: عدد الأسئلة أو الإجابات غير صالح.` }, 409);
+        }
+        if (draft.content_kind === "learning_material" && group.length < 60) {
+          return json({ error: `الفصل ${chapterKey} يحتوي ${group.length} سؤالًا فقط. يلزم استكمال 60 سؤالًا على الأقل أو معالجة نقص المصدر قبل النشر.` }, 409);
+        }
+        const chapterTitle = group[0].chapter_title || chapterKey;
+        const examQuestions = group.map((q) => ({
+          question: q.question, options: q.options, answerIndex: q.answer_index,
+          explanation: q.explanation, type: q.question_type, chapter: chapterTitle,
+          origin: q.origin, sourceLocation: q.source_location, sourceExcerpt: q.source_excerpt,
+        }));
+        const { data: exam, error: insertError } = await service.from("exams").insert({
+          title: `${draft.title} — ${chapterTitle}`, subject: draft.subject,
+          questions: examQuestions, question_count: examQuestions.length,
+          exam_type: "json", created_by: user.id,
+        }).select("id,title,subject,question_count").single();
+        if (insertError) throw insertError;
+        created.push(exam);
+      }
+      await service.from("matrix_exam_drafts").update({
+        status: "published", published_exam_ids: created.map((x) => x.id), updated_at: new Date().toISOString(),
+      }).eq("id", draftId);
+      await service.from("matrix_exam_sources").update({ processing_status: "ready", updated_at: new Date().toISOString() }).eq("id", draft.source_id);
+      return json({ published: created, count: created.length });
+    }
+
+    return json({ error: "طلب غير معروف." }, 400);
+  } catch (error) {
+    if (error instanceof Error && error.message === "AI_NOT_CONFIGURED") {
+      return json({ error: "لم يتم إعداد مفتاح مزود الذكاء الاصطناعي على الخادم بعد.", code: "AI_NOT_CONFIGURED" }, 503);
+    }
+    console.error("MATRIX exam studio error:", error);
+    return json({ error: error instanceof Error ? error.message : "حدث خطأ أثناء معالجة المصدر." }, 500);
+  }
+});

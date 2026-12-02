@@ -17,3 +17,6 @@ verify_jwt = false
 
 [functions.matrix-site-visits]
 verify_jwt = false
+
+[functions.matrix-exam-studio]
+verify_jwt = true
