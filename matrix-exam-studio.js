@@ -72,7 +72,7 @@ async function refresh(){
    host.innerHTML=state.sources.length?state.sources.map(function(source){
     var draft=source.draft||{},label=({queued:"في انتظار التحليل",processing:"قيد التحليل",needs_review:"جاهز للمراجعة",ready:"تم النشر",failed:"تعذرت المعالجة"})[source.processing_status]||source.processing_status;
     var linked=state.postDrafts.filter(function(p){return p.source_id===source.id;}).sort(function(a,b){return String(b.updated_at||"").localeCompare(String(a.updated_at||""));})[0];
-    return '<div class="mx-ai-source"><div><strong>'+esc(source.title)+'</strong><small>'+esc(source.subject)+" · "+esc(label)+" · "+Number(source.processed_chunk_count||0)+"/"+Number(source.chunk_count||0)+" جزء"+(linked?" · منشور: "+esc(linked.status):"")+'</small></div><div class="mx-ai-actions">'+(draft.id?'<button class="mx-ai-btn" onclick="matrixAiOpenDraft(\\''+esc(draft.id)+'\\')">فتح المسودة</button>':'')+'<button class="mx-ai-btn primary" onclick="matrixAiComposePost(\\''+esc(source.id)+'\\')">اقتراح منشور للطالب</button></div></div>';
+    return '<div class="mx-ai-source"><div><strong>'+esc(source.title)+'</strong><small>'+esc(source.subject)+" · "+esc(label)+" · "+Number(source.processed_chunk_count||0)+"/"+Number(source.chunk_count||0)+" جزء"+(linked?" · منشور: "+esc(linked.status):"")+'</small></div><div class="mx-ai-actions">'+(draft.id?'<button class="mx-ai-btn" onclick="matrixAiOpenDraft(\''+esc(draft.id)+'\')">فتح المسودة</button>':'')+'<button class="mx-ai-btn primary" onclick="matrixAiComposePost(\''+esc(source.id)+'\')">اقتراح منشور للطالب</button></div></div>';
    }).join(""):'لا توجد مصادر بعد. أضف كتابًا أو محاضرة ثم اطلب اقتراح منشور.';
   }
   renderPostDraftList();
@@ -83,7 +83,7 @@ function renderPostDraftList(){
  if(!state.postDrafts.length){box.textContent="لا توجد مسودات منشورات بعد. اختر مصدرًا واضغط اقتراح منشور للطالب.";return;}
  box.innerHTML=state.postDrafts.map(function(draft){
   var status=draft.status==="published"?"تم النشر":draft.status==="rejected"?"مرفوضة":"بانتظار الموافقة";
-  return '<div class="mx-ai-post-draft"><div><strong>'+esc(draft.title)+'</strong><small>'+esc(draft.subject)+' · '+status+'</small></div>'+(draft.status==="draft"?'<button class="mx-ai-btn" onclick="matrixAiLoadPost(\\''+esc(draft.id)+'\\')">معاينة / تعديل</button>':'<span class="mx-ai-muted">'+status+'</span>')+'</div>';
+  return '<div class="mx-ai-post-draft"><div><strong>'+esc(draft.title)+'</strong><small>'+esc(draft.subject)+' · '+status+'</small></div>'+(draft.status==="draft"?'<button class="mx-ai-btn" onclick="matrixAiLoadPost(\''+esc(draft.id)+'\')">معاينة / تعديل</button>':'<span class="mx-ai-muted">'+status+'</span>')+'</div>';
  }).join("");
 }
 function renderPostDraft(){
