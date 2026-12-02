@@ -675,7 +675,7 @@ requireText(
 );
 requireText(
   indexHtml.includes("extractMatrixAssistantHtmlText") &&
-  indexHtml.includes("matrix-exam-studio.js") &&
+  (indexHtml.includes("matrix-exam-studio.js") || indexHtml.includes("matrix-exam-studio-v21.js")) &&
   indexHtml.includes("auto_submit:autoSubmit===true"),
   "Student HTML attachments must be sanitized as readable text and exam auto-submit must be wired to the server",
 );
