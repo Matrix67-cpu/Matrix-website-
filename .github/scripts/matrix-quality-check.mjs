@@ -57,6 +57,7 @@ const required = [
   "supabase/migrations/20261202000000_matrix_exam_attempts.sql",
   "supabase/migrations/20261202000002_matrix_material_metrics.sql",
   "supabase/migrations/20261202000001_matrix_protect_exam_answer_keys.sql",
+  "supabase/migrations/20261202015617_matrix_grant_service_role_visitor_read.sql",
 ];
 const files = Object.fromEntries(required.map((path) => [path, read(path)]));
 
@@ -216,6 +217,13 @@ for (const table of ["profiles", "materials", "exams", "exam_attempts", "matrix_
 requireText(
   databaseTypes.includes("export type Database =") && databaseTypes.includes("export type Tables<"),
   "Generated Supabase database types must export the Database schema and table helpers",
+);
+
+const visitorReadGrantMigration = files["supabase/migrations/20261202015617_matrix_grant_service_role_visitor_read.sql"];
+requireText(
+  visitorReadGrantMigration.includes("grant select on table public.matrix_site_visitors to service_role") &&
+  !/grant\\s+select[\\s\\S]*?to\\s+(?:public|anon|authenticated)/i.test(visitorReadGrantMigration),
+  "Visitor aggregates must be readable only by trusted server-side service_role functions",
 );
 
 const supabaseConfig = files["supabase/config.toml"];
