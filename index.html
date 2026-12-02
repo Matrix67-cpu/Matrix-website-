@@ -2054,10 +2054,11 @@ https://...
         const {data,error}=await db.functions.invoke('matrix-exams',{body:{action:'history'}});if(error)throw error;
         if(currentUser?.id!==owner||!canUseMatrixStudentWorkspace())return;
         const rows=Array.isArray(data?.attempts)?data.attempts:[];
-        const average=rows.length?Math.round(rows.reduce((sum,row)=>sum+Number(row.percentage||0),0)/rows.length):0;
-        const best=rows.length?Math.max(...rows.map(row=>Number(row.percentage)||0)):0;
+        const fullRows=rows.filter(row=>row.attempt_type!=="wrong_questions");
+        const average=fullRows.length?Math.round(fullRows.reduce((sum,row)=>sum+Number(row.percentage||0),0)/fullRows.length):0;
+        const best=fullRows.length?Math.max(...fullRows.map(row=>Number(row.percentage)||0)):0;
         const grouped=new Map();
-        rows.forEach(row=>{const exam=Array.isArray(row.exams)?row.exams[0]:(row.exams||{});const subject=String(exam.subject||'غير محدد');const values=grouped.get(subject)||[];values.push(Number(row.percentage)||0);grouped.set(subject,values);});
+        fullRows.forEach(row=>{const exam=Array.isArray(row.exams)?row.exams[0]:(row.exams||{});const subject=String(exam.subject||'غير محدد');const values=grouped.get(subject)||[];values.push(Number(row.percentage)||0);grouped.set(subject,values);});
         const subjects=[...grouped.entries()].map(([name,values])=>({name,count:values.length,average:Math.round(values.reduce((a,b)=>a+b,0)/values.length)})).sort((a,b)=>b.count-a.count||b.average-a.average).slice(0,4);
         const badges=[];
         if(fullRows.length>=1)badges.push('<span class="matrix-achievement">✦ أول خطوة</span>');
