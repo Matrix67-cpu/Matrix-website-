@@ -661,6 +661,14 @@ requireText(
   files["sw.js"].includes("matrix-app-shell-v98") && files["sw.js"].includes("'./matrix-exam-studio-v21.js'"),
   "The PWA app shell must precache the versioned exam studio asset",
 );
+const pdfResolver = studioUiRecovery.match(/async function resolveSourceText\\(sourceId,text\\)\\{([\\s\\S]*?)\\n\\}\\nasync function createSource/);
+requireText(
+  Boolean(pdfResolver) &&
+  pdfResolver[1].includes("pdfParts.join") &&
+  pdfResolver[1].includes("source_id:sourceId") &&
+  !pdfResolver[1].includes("source_id:source.id"),
+  "PDF extraction must preserve page text and pass the correct source ID to OCR",
+);
 requireText(
   studioUiRecovery.includes("extractMatrixHtmlLearningText") &&
   studioUiRecovery.includes("readSavedSource") &&
