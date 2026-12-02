@@ -36,6 +36,10 @@ function faqReply(message:string):string|null{
  if(/(مياه|الماء|الميه).*(تغلي|الغليان)|درجة غليان الماء/.test(text))return "الماء النقي يغلي عند 100 درجة مئوية تقريبًا عند الضغط الجوي المعتاد، ودرجة الغليان تتغير مع الارتفاع والضغط.";
  return null;
 }
+function isAcademicRequest(message:string):boolean{
+ const text=normalize(message);
+ return /(اشرح|شرح|وضح|فهمني|لخص|تلخيص|مذاكره|محاضره|محاضرات|ملف|ملخص|ماده|مواد|مقرر|فصل|كتاب|امتحان|اختبار|اسئله|سؤال|حل|شيت|واجب|تمرين|ابحث عن|دور على|عايز.*(ملف|محاضره|امتحان|ملخص)|فين.*(ملف|محاضره|ملخص))/.test(text);
+}
 function isPriorityRequest(message:string):boolean{
  const text=normalize(message);
  return /(عايز الاداره|كلم الاداره|تواصل مع الاداره|محتاج موظف|محتاج شخص|مراجعه بشريه|شكوى|بلاغ|اقتراح|طلب اضافه|مشكله|عطل|خطا|مش شغال|مش شغاله|مش بيفتح|مش بيظهر|ناقص|غلط في الملف|ملف غلط|محتوى غلط|مشكله.*امتحان|عطل.*امتحان|الدرجه|النتيجه|حسابي.*(مخترق|مسروق|مش شغال)|مشكله.*حساب|تسجيل الدخول مش|مش قادر اسجل|اختراق|تسريب|خصوصيه|ابتزاز|تهديد|تنمر|تحرش|طارئ|عاجل|ضروري)/.test(text);
@@ -209,7 +213,7 @@ const payload=await req.json().catch(()=>({}));const action=typeof payload.actio
    const {data,error}=await db.from("matrix_support_threads").insert({user_id:user.id,title,status:"conversation"}).select("id,status").single();if(error)throw error;thread=data;createdNewThread=true;
   }
   const {error:studentMessageError}=await db.from("matrix_support_messages").insert({thread_id:thread.id,sender_id:user.id,sender_role:"student",body:storedMessage});if(studentMessageError)throw studentMessageError;
-  const reply=(attachment||documentText)?null:faqReply(message);
+  const reply=(attachment||documentText||isAcademicRequest(message))?null:faqReply(message);
   if(!isPriorityRequest(message)){
    let aiReply:string|null=null;let matchedMaterials:Array<Record<string,any>>=[];
    if(!reply){
