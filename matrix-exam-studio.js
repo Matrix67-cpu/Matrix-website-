@@ -80,7 +80,7 @@
       const warnings = Array.isArray(source.report?.extraction_warnings) ? source.report.extraction_warnings.length : 0;
       return `<article class="matrix-exam-studio-source">
         <div><strong>${escapeHtml(source.title)}</strong><small>${escapeHtml(source.subject)} · ${escapeHtml(source.content_kind || "غير مصنف")}</small></div>
-        <div class="matrix-exam-studio-source-meta"><span>${escapeHtml(status)}</span><span>${done}/${total} جزء</span></div>
+        <div class="matrix-exam-studio-source-meta"><span>${escapeHtml(status)}</span><span>${done}/${total} جزء</span>${unreadable ? `<strong>صفحات غير مقروءة: ${unreadable}</strong>` : ""}${warnings ? `<span>تنبيهات استخراج: ${warnings}</span>` : ""}</div>
         <div class="matrix-exam-studio-source-actions">
           ${source.draft_id ? `<button class="btn btn-ghost btn-small" type="button" data-open-draft="${escapeHtml(source.draft_id)}">فتح المراجعة</button>` : ""}
           ${source.processing_status !== "ready" && total ? `<button class="btn btn-ghost btn-small" type="button" data-resume-source="${escapeHtml(source.id)}">استكمال التحليل</button>` : ""}
@@ -242,8 +242,8 @@
     if (["txt", "md"].includes(ext)) return { chunks: textChunks(await file.text(), { format: ext, file_name: file.name }), unreadablePages: [], warnings: [] };
     if (ext === "rtf") return { chunks: textChunks(rtfToText(await file.text()), { format: "rtf", file_name: file.name }), unreadablePages: [], warnings: [] };
     if (["html", "htm"].includes(ext)) return { chunks: textChunks(htmlToText(await file.text()), { format: "html", file_name: file.name }), unreadablePages: [], warnings: [] };
-    if (ext === "docx") return { chunks: await extractDocx(file), unreadablePages: [], warnings: [] };
-    if (ext === "pptx") return { chunks: await extractPptx(file), unreadablePages: [], warnings: [] };
+    if (ext === "docx") return { chunks: (await extractDocx(file)).map((x) => ({ ...x, source_location: { ...x.source_location, file_name: file.name } })), unreadablePages: [], warnings: [] };
+    if (ext === "pptx") return { chunks: (await extractPptx(file)).map((x) => ({ ...x, source_location: { ...x.source_location, file_name: file.name } })), unreadablePages: [], warnings: [] };
     if (ext === "pdf") return extractPdf(file, sourceId, aiConfigured);
     if (ext === "zip") {
       const zip = await JSZip.loadAsync(file);
@@ -362,7 +362,7 @@
       if (blob.size > 10485760) throw new Error("حجم الصفحة يتجاوز 10 ميجابايت.");
       const type = response.headers.get("content-type") || blob.type || "";
       const fileName = decodeURIComponent(url.pathname.split("/").pop() || "source").slice(0, 180);
-      if (/pdf|wordprocessingml|presentationml|octet-stream/i.test(type) || /\.(pdf|docx|pptx|zip)$/i.test(fileName)) {
+      if (/pdf|wordprocessingml|presentationml|octet-stream|zip/i.test(type) || /\.(pdf|docx|pptx|zip)$/i.test(fileName)) {
         const ext = /\.([a-z0-9]+)$/i.exec(fileName)?.[1] || (type.includes("pdf") ? "pdf" : "docx");
         const file = new File([blob], fileName.includes(".") ? fileName : "source." + ext, { type });
         state.busy = false;
