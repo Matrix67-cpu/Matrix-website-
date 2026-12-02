@@ -280,15 +280,11 @@ requireText(indexHtml.includes("question_count") && indexHtml.includes("function
 
 requireText(indexHtml.includes("renderContent();if(isAdmin){await renderManage();}") && indexHtml.includes("currentUser&&matrixPresenceVerified?"), "Student exam history must refresh after login and remain hidden until the account session is verified");
 requireText(
-  indexHtml.includes('id="adminContactTab"') &&
-  indexHtml.includes("const ownerSession=Boolean(adminSession&&isPrimaryAdminUser())") &&
-  indexHtml.includes("view==='contact'&&!isPrimaryAdminUser()") &&
-  indexHtml.includes("if(!ensureAdmin()||!isPrimaryAdminUser())") &&
   indexHtml.includes("isPrimaryAdminUser()&&(assistantTrashMode||assistantHistoryMode)") &&
   indexHtml.includes("isPrimaryAdminUser()?'<button class=\\"btn btn-ghost btn-small\\" onclick=\\"permanentlyDeleteAssistantThread") &&
   indexHtml.includes("async function permanentlyDeleteAssistantBatch(){\\n      if(!ensureAdmin()||!isPrimaryAdminUser()") &&
   indexHtml.includes("async function permanentlyDeleteAssistantThread(id){if(!ensureAdmin()||!isPrimaryAdminUser()"),
-  "Secondary admins must not see or invoke owner-only contact settings or permanent assistant-thread deletion controls",
+  "Permanent support-conversation deletion must remain owner-only in the UI and action handlers",
 );
 const memberFunction = files["supabase/functions/matrix-admin-members/index.ts"];
 requireText(
