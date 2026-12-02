@@ -362,7 +362,7 @@
       if (blob.size > 10485760) throw new Error("حجم الصفحة يتجاوز 10 ميجابايت.");
       const type = response.headers.get("content-type") || blob.type || "";
       const fileName = decodeURIComponent(url.pathname.split("/").pop() || "source").slice(0, 180);
-      if (/pdf|wordprocessingml|presentationml|octet-stream|zip/i.test(type) || /\.(pdf|docx|pptx|zip)$/i.test(fileName)) {
+      if (/pdf|wordprocessingml|presentationml|octet-stream|zip|rtf/i.test(type) || /\.(pdf|docx|pptx|zip|rtf)$/i.test(fileName)) {
         const ext = /\.([a-z0-9]+)$/i.exec(fileName)?.[1] || (type.includes("pdf") ? "pdf" : "docx");
         const file = new File([blob], fileName.includes(".") ? fileName : "source." + ext, { type });
         state.busy = false;
