@@ -8,14 +8,28 @@ Deno.serve(async(req:Request)=>{
  try{
   const url=Deno.env.get("SUPABASE_URL");if(!url)return json({error:"Server configuration error"},500);
   const pub=readKey(["SUPABASE_ANON_KEY","SUPABASE_PUBLISHABLE_KEY"],"SUPABASE_PUBLISHABLE_KEYS"),secret=readKey(["SUPABASE_SERVICE_ROLE_KEY","SUPABASE_SECRET_KEY"],"SUPABASE_SECRET_KEYS");
-  const service=createClient(url,secret,{auth:{autoRefreshToken:false,persistSession:false}});let user:{id:string}|null=null;
+  const service=createClient(url,secret,{auth:{autoRefreshToken:false,persistSession:false}});let user:{id:string}|null=null;let verifiedRole:string|null=null;
   const token=(req.headers.get("Authorization")||"").match(/^Bearer\s+(.+)$/i)?.[1]||"";
   if(token.split(".").length===3){const auth=createClient(url,pub,{global:{headers:{Authorization:`Bearer ${token}`}},auth:{autoRefreshToken:false,persistSession:false}});
    const {data,error}=await auth.auth.getUser(token);if(error||!data?.user)return json({error:"جلسة الدخول غير صالحة. سجّل الدخول مجددًا."},401);
    const {data:presence,error:presenceError}=await auth.rpc("matrix_member_presence");
-   if(presenceError||!presence||presence.profile_missing||presence.banned||presence.force_logout||!["student","admin"].includes(presence.role))return json({error:"هذا الحساب غير نشط حاليًا ولا يمكنه استخدام الامتحانات."},403);user={id:data.user.id};
+   if(presenceError||!presence||presence.profile_missing||presence.banned||presence.force_logout||!["student","admin"].includes(presence.role))return json({error:"هذا الحساب غير نشط حاليًا ولا يمكنه استخدام الامتحانات."},403);user={id:data.user.id};verifiedRole=presence.role;
   }
   const body=await req.json(),action=body?.action;
+  if(action==="admin-stats"){
+   if(!user||verifiedRole!=="admin")return json({error:"هذه الإحصائيات متاحة لإدارة MATRIX فقط."},403);
+   const {data:rows,error}=await service.from("exam_attempts").select("id,exam_id,user_id,correct_count,total_questions,percentage,duration_seconds,submitted_at,exams(title,subject)").order("submitted_at",{ascending:false}).limit(5000);
+   if(error)throw error;
+   const attempts=rows||[],uniqueStudents=new Set(attempts.map((r:Record<string,unknown>)=>r.user_id)).size;
+   const totalCorrect=attempts.reduce((n:number,r:Record<string,unknown>)=>n+Number(r.correct_count||0),0);
+   const totalQuestions=attempts.reduce((n:number,r:Record<string,unknown>)=>n+Number(r.total_questions||0),0);
+   const average=attempts.length?Math.round(attempts.reduce((n:number,r:Record<string,unknown>)=>n+Number(r.percentage||0),0)/attempts.length*100)/100:0;
+   const byExam=new Map<string,{exam_id:string,title:string,subject:string,attempts:number,students:Set<string>,average:number,total:number}>();
+   for(const r of attempts){const exam=Array.isArray(r.exams)?r.exams[0]:(r.exams||{}),key=String(r.exam_id);let item=byExam.get(key);if(!item){item={exam_id:key,title:String(exam.title||"امتحان"),subject:String(exam.subject||""),attempts:0,students:new Set(),average:0,total:0};byExam.set(key,item);}item.attempts++;item.students.add(String(r.user_id));item.total+=Number(r.percentage||0);}
+   const exams=[...byExam.values()].map(x=>({exam_id:x.exam_id,title:x.title,subject:x.subject,attempts:x.attempts,students:x.students.size,average:Math.round(x.total/x.attempts*100)/100})).sort((a,b)=>b.attempts-a.attempts).slice(0,30);
+   const recent=attempts.slice(0,40).map((r:Record<string,unknown>)=>{const exam=Array.isArray(r.exams)?r.exams[0]:(r.exams||{});return {id:r.id,exam_id:r.exam_id,title:String(exam.title||"امتحان"),subject:String(exam.subject||""),user_id:r.user_id,correct_count:r.correct_count,total_questions:r.total_questions,percentage:r.percentage,duration_seconds:r.duration_seconds,submitted_at:r.submitted_at};});
+   return json({summary:{attempts:attempts.length,students:uniqueStudents,average_percentage:average,correct_answers:totalCorrect,total_questions:totalQuestions},exams,recent,limited:attempts.length===5000});
+  }
   if(action==="history"){if(!user)return json({error:"سجّل الدخول لعرض سجل محاولاتك."},401);
    const {data,error}=await service.from("exam_attempts").select("id,exam_id,correct_count,total_questions,percentage,duration_seconds,submitted_at,exams(title,subject)").eq("user_id",user.id).order("submitted_at",{ascending:false}).limit(100);
    if(error)throw error;return json({attempts:data||[]});
