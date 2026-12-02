@@ -55,7 +55,7 @@ function outputText(response: Record<string, unknown>): string {
 async function askModel(system: string, prompt: string, name: string, schema: Record<string, unknown>) {
   const key = Deno.env.get("OPENAI_API_KEY");
   if (!key) throw new Error("AI_NOT_CONFIGURED");
-  const model = Deno.env.get("MATRIX_EXAM_MODEL") || "gpt-6.2-astra";
+  const model = Deno.env.get("MATRIX_EXAM_MODEL") || "gpt-6.2-sol";
   const response = await fetch("https://api.openai.com/v1/responses", {
     method: "POST",
     headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
@@ -82,7 +82,7 @@ async function askModel(system: string, prompt: string, name: string, schema: Re
 async function askVision(imageDataUrl: string, pageNumber: number) {
   const key = Deno.env.get("OPENAI_API_KEY");
   if (!key) throw new Error("AI_NOT_CONFIGURED");
-  const model = Deno.env.get("MATRIX_EXAM_MODEL") || "gpt-6.2-astra";
+  const model = Deno.env.get("MATRIX_EXAM_MODEL") || "gpt-6.2-sol";
   const schema = {
     type: "object",
     additionalProperties: false,
@@ -247,7 +247,7 @@ Deno.serve(async (req: Request) => {
     if (action === "capabilities") {
       return json({
         ai_configured: Boolean(Deno.env.get("OPENAI_API_KEY")),
-        model: Deno.env.get("MATRIX_EXAM_MODEL") || "gpt-6.2-astra",
+        model: Deno.env.get("MATRIX_EXAM_MODEL") || "gpt-6.2-sol",
         max_chunk_chars: 100000,
         max_chunks_per_request: 20,
         supported_source_types: ["text", "file", "url"],
