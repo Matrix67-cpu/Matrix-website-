@@ -21,34 +21,25 @@ alter table public.matrix_material_metric_events enable row level security;
 revoke all on table public.matrix_material_metric_events from public, anon, authenticated;
 grant select, insert on table public.matrix_material_metric_events to service_role;
 
-create or replace function public.matrix_increment_material_metric(p_material_id uuid, p_metric text, p_visitor_id uuid)
-returns void
+create or replace function public.matrix_material_metric_after_insert()
+returns trigger
 language plpgsql
-security definer
 set search_path = ''
 as $$
-declare
- inserted_count integer;
 begin
- if p_metric not in ('views','downloads') then
-  raise exception 'Unsupported material metric';
- end if;
- if not exists(select 1 from public.materials where id = p_material_id) then
-  raise exception 'Material not found';
- end if;
- insert into public.matrix_material_metric_events(material_id,visitor_id,metric,event_day)
- values(p_material_id,p_visitor_id,p_metric,current_date) on conflict do nothing;
- get diagnostics inserted_count = row_count;
- if inserted_count > 0 then
-  insert into public.matrix_material_metrics(material_id,view_count,download_count,updated_at)
-  values(p_material_id,case when p_metric='views' then 1 else 0 end,case when p_metric='downloads' then 1 else 0 end,now())
-  on conflict(material_id) do update set
-   view_count=public.matrix_material_metrics.view_count+excluded.view_count,
-   download_count=public.matrix_material_metrics.download_count+excluded.download_count,
-   updated_at=now();
- end if;
+ insert into public.matrix_material_metrics(material_id,view_count,download_count,updated_at)
+ values(new.material_id,case when new.metric='views' then 1 else 0 end,case when new.metric='downloads' then 1 else 0 end,now())
+ on conflict(material_id) do update set
+  view_count=public.matrix_material_metrics.view_count+excluded.view_count,
+  download_count=public.matrix_material_metrics.download_count+excluded.download_count,
+  updated_at=now();
+ return new;
 end;
 $$;
-revoke all on function public.matrix_increment_material_metric(uuid,text,uuid) from public, anon, authenticated;
-grant execute on function public.matrix_increment_material_metric(uuid,text,uuid) to service_role;
+revoke all on function public.matrix_material_metric_after_insert() from public, anon, authenticated;
+grant execute on function public.matrix_material_metric_after_insert() to service_role;
+drop trigger if exists matrix_material_metric_inserted on public.matrix_material_metric_events;
+create trigger matrix_material_metric_inserted
+after insert on public.matrix_material_metric_events
+for each row execute function public.matrix_material_metric_after_insert();
 commit;
