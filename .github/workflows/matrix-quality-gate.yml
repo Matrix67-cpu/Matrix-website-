@@ -26,7 +26,7 @@ jobs:
         uses: denoland/setup-deno@v2
         with:
           deno-version: v2.x
-      - name: Type-check the secure exam Edge Function
-        run: deno check supabase/functions/matrix-exams/index.ts
+      - name: Type-check secure exam and material analytics Edge Functions
+        run: deno check supabase/functions/matrix-exams/index.ts supabase/functions/matrix-material-events/index.ts
 
 # Exam schema and answer-key hardening are validated as separate rollout stages.
