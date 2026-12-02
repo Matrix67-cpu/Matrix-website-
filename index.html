@@ -2662,6 +2662,34 @@ https://...
       }
       return '';
     }
+    function extractMatrixAssistantHtmlText(source){
+      const doc=new DOMParser().parseFromString(String(source||""),"text/html");
+      const title=doc.title||"";
+      doc.querySelectorAll("script,style,noscript,iframe,object,embed,svg,canvas,nav,footer,header,form,template,pre,code,textarea,button,select,input,option").forEach(node=>node.remove());
+      doc.querySelectorAll("[hidden],[aria-hidden='true'],[style*='display:none'],[style*='display: none']").forEach(node=>node.remove());
+      let visible=(doc.body?.innerText||doc.body?.textContent||"").replace(/\u00a0/g," ").replace(/[ \t]+\n/g,"\n").replace(/\n{3,}/g,"\n\n").trim();
+      const structured=[];
+      const scripts=String(source||"").match(/<script\b[^>]*>([\s\S]*?)<\/script\s*>/gi)||[];
+      scripts.forEach(block=>{
+        const body=block.replace(/^<script\b[^>]*>/i,"").replace(/<\/script\s*>$/i,"");
+        const pattern=/(?:questionText|question|prompt|statement|explanation|correctAnswer|description)\s*[:=]\s*(["'])([\s\S]{1,900}?)\1/gi;
+        let match;
+        while((match=pattern.exec(body))!==null){
+          const value=match[2].replace(/\\n/g,"\n").replace(/\\r/g,"\r").replace(/\\"/g,'"').replace(/\\'/g,"'");
+          if(/[A-Za-z\u0600-\u06ff]{3}/.test(value))structured.push("نص سؤال أو شرح: "+value);
+        }
+        const arrays=/(?:options|choices|answers)\s*[:=]\s*(\[[\s\S]{2,1400}?\])/gi;let arr;
+        while((arr=arrays.exec(body))!==null){try{const parsed=JSON.parse(arr[1].replace(/'/g,'"'));if(Array.isArray(parsed))structured.push("الاختيارات: "+parsed.map(String).join(" | "));}catch(_){}}
+      });
+      const lines=visible.split(/\n/).map(x=>x.trim()).filter(Boolean);
+      const codeLines=lines.filter(line=>/(?:\bfunction\s*\(|\b(?:const|let|var)\s+[A-Za-z_$]+\s*=|=>|<\/?[A-Za-z][^>]*>|[{};]{2,}|document\.|window\.)/.test(line)).length;
+      if(lines.length&&codeLines/lines.length>0.28)visible="";
+      if(visible.length<50&&structured.length)visible=structured.join("\n");
+      else if(structured.length)visible+="\n\nأسئلة ونصوص منظمة مستخرجة من الصفحة:\n"+structured.slice(0,60).join("\n");
+      const result=[title,visible].filter(Boolean).join("\n\n").trim();
+      if(result.length<40)throw new Error("ملف HTML يحتوي على أكواد أو عناصر تفاعلية فقط، ولم نستخرج منه نص أسئلة ظاهر. افتح الصفحة واحفظ محتوى الأسئلة PDF أو أرسل نص الأسئلة مباشرة.");
+      return result;
+    }
     async function sendMatrixAssistantMessage(){
       if(assistantBusy)return;
       if(!currentUser||currentRole!=='student'){alert('سجّل الدخول بحساب الطالب أولًا.');return;}
@@ -2684,9 +2712,7 @@ https://...
             if(selectedFile.size>60000)throw new Error('الملف النصي أكبر من الحد المسموح للمحادثة. قسّمه إلى أجزاء أصغر.');
             documentText=await selectedFile.text();
             if(extension==='html'||extension==='htm'){
-              const htmlDocument=new DOMParser().parseFromString(documentText,'text/html');
-              htmlDocument.querySelectorAll('script,style,noscript,iframe,object,svg').forEach(function(node){node.remove();});
-              documentText=htmlDocument.body.innerText||htmlDocument.body.textContent||'';
+              documentText=extractMatrixAssistantHtmlText(documentText);
             }
             if(documentText.length>60000)throw new Error('محتوى الملف النصي أطول من الحد المسموح. قسّمه إلى أجزاء أصغر.');
             attachment={name:selectedFile.name,mime_type:'text/plain'};
