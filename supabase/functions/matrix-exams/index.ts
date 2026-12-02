@@ -46,7 +46,7 @@ Deno.serve(async(req:Request)=>{
   if(action==="get")return json({exam:{id:exam.id,title:exam.title,subject:exam.subject,question_count:exam.questions.length},questions:exam.questions.map((q:Record<string,unknown>)=>sanitizeQuestion(q))});
   if(action!=="submit")return json({error:"طلب غير معروف."},400);
   const questions=exam.questions as Array<Record<string,unknown>>;
-  const requestedIndices=Array.isArray(body?.question_indices)?body.question_indices:questions.map((_,i)=>i);
+  const requestedIndices=Array.isArray(body?.question_indices)?body.question_indices:questions.map((_q: Record<string, unknown>,i: number)=>i);
   const selectedIndices=requestedIndices.map((x:unknown)=>Number(x));
   if(!selectedIndices.length||selectedIndices.length>questions.length||selectedIndices.some((x:number)=>!Number.isInteger(x)||x<0||x>=questions.length)||new Set(selectedIndices).size!==selectedIndices.length)return json({error:"قائمة الأسئلة المحددة غير صالحة."},400);
   const selectedQuestions=selectedIndices.map((index:number)=>questions[index]);
