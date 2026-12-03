@@ -1317,6 +1317,88 @@ body.light-theme .accent-swatch.active{border-color:#fff!important}
  .accent-swatches{gap:12px!important}
 }
 </style>
+<style id="matrix-menu-header-fit">
+/* Compact, responsive MATRIX drawer heading: every element stays inside its frame. */
+.site-menu-list .site-menu-close{
+  box-sizing:border-box!important;
+  position:relative!important;
+  display:flex!important;
+  flex-direction:row!important;
+  align-items:center!important;
+  justify-content:space-between!important;
+  gap:10px!important;
+  width:100%!important;
+  min-width:0!important;
+  min-height:64px!important;
+  margin:0 0 10px!important;
+  padding:10px 14px!important;
+  overflow:hidden!important;
+  border:1px solid rgba(255,105,112,.62)!important;
+  border-radius:19px!important;
+  background:linear-gradient(110deg,#351116 0%,#241014 55%,#191317 100%)!important;
+  color:#ff9298!important;
+  box-shadow:0 0 0 1px rgba(255,90,100,.08),0 0 18px rgba(229,9,20,.22),inset 0 1px 0 rgba(255,255,255,.06)!important;
+  text-align:right!important;
+  white-space:normal!important;
+}
+.site-menu-list .site-menu-close span:first-child{
+  display:flex!important;
+  align-items:center!important;
+  justify-content:flex-start!important;
+  flex:1 1 auto!important;
+  min-width:0!important;
+  max-width:100%!important;
+  gap:9px!important;
+  overflow:hidden!important;
+  color:inherit!important;
+  font-size:clamp(.96rem,4.1vw,1.18rem)!important;
+  line-height:1.25!important;
+  font-weight:900!important;
+  letter-spacing:0!important;
+  white-space:nowrap!important;
+  text-overflow:ellipsis!important;
+}
+.site-menu-list .site-menu-close span:first-child::before{
+  content:"▦";
+  display:inline-grid;
+  place-items:center;
+  flex:0 0 30px;
+  width:30px;
+  height:30px;
+  border:1.5px solid currentColor;
+  border-radius:9px;
+  font-size:21px;
+  line-height:1;
+}
+.site-menu-list .site-menu-close span:last-child{
+  display:grid!important;
+  place-items:center!important;
+  flex:0 0 32px!important;
+  width:32px!important;
+  height:32px!important;
+  margin:0!important;
+  border:1px solid rgba(255,145,150,.28)!important;
+  border-radius:10px!important;
+  background:rgba(255,255,255,.055)!important;
+  color:#ffe7e8!important;
+  font-size:1.35rem!important;
+  line-height:1!important;
+}
+.site-menu-list .site-menu-close:focus-visible{
+  outline:2px solid #ff9298!important;
+  outline-offset:3px!important;
+}
+@media(max-width:380px){
+  .site-menu-list .site-menu-close{min-height:58px!important;padding:8px 10px!important;gap:7px!important}
+  .site-menu-list .site-menu-close span:first-child{font-size:.94rem!important;gap:7px!important}
+  .site-menu-list .site-menu-close span:first-child::before{flex-basis:27px;width:27px;height:27px}
+}
+@media(prefers-reduced-motion:no-preference){
+  .site-menu-list .site-menu-close{transition:box-shadow .2s ease,border-color .2s ease,transform .2s ease!important}
+  .site-menu-list .site-menu-close:active{transform:scale(.985)}
+  .site-menu-list .site-menu-close:hover{border-color:#ff9298!important;box-shadow:0 0 22px rgba(229,9,20,.3),inset 0 1px 0 rgba(255,255,255,.08)!important}
+}
+</style>
 </head>
 <body>
   <div class="matrix-splash" id="matrixSplash" aria-label="MATRIX" role="status"><div class="matrix-splash-inner"><span class="matrix-app-aura" aria-hidden="true"></span><span class="matrix-energy-ring" aria-hidden="true"></span><svg class="matrix-lightning-mark" viewBox="0 0 260 230" role="img" aria-label="MATRIX"><path class="matrix-lightning-path" d="M25 190 L25 48 L78 132 L130 28 L182 132 L235 48 L235 190"/><path class="matrix-lightning-core" d="M25 190 L25 48 L78 132 L130 28 L182 132 L235 48 L235 190"/><path class="matrix-lightning-streak" d="M5 145 Q75 110 130 94 T255 52"/></svg><div class="matrix-splash-word" aria-label="MATRIX"><span style="--letter-index:0">M</span><span style="--letter-index:1">A</span><span style="--letter-index:2">T</span><span style="--letter-index:3">R</span><span style="--letter-index:4">I</span><span style="--letter-index:5">X</span></div><div class="matrix-splash-line"></div></div></div>
