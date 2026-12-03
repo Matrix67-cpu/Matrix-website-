@@ -44,6 +44,7 @@ const required = [
   "sw-v112.js",
   "sw-v113.js",
   "sw-v114.js",
+  "sw-v115.js",
   "matrix-exam-studio.js",
   "matrix-exam-studio-v21.js",
   "supabase/functions/matrix-exam-studio/index.ts",
@@ -80,7 +81,7 @@ const required = [
 ];
 const files = Object.fromEntries(required.map((path) => [path, read(path)]));
 
-for (const path of ["config.js", "sw.js", "sw-v112.js", "sw-v113.js", "sw-v114.js", "matrix-app.js", "matrix-faith-companion.js", "matrix-exam-studio.js", "matrix-exam-studio-v21.js"]) {
+for (const path of ["config.js", "sw.js", "sw-v112.js", "sw-v113.js", "sw-v114.js", "sw-v115.js", "matrix-app.js", "matrix-faith-companion.js", "matrix-exam-studio.js", "matrix-exam-studio-v21.js"]) {
   if (files[path]) syntaxCheck(files[path], path);
 }
 
@@ -424,10 +425,10 @@ requireText(
 );
 
 requireText(
-  sw.includes("matrix-app-shell-v114") &&
-  indexHtml.includes("navigator.serviceWorker.register('./sw-v114.js', { scope: './', updateViaCache: 'none' })") &&
+  sw.includes("matrix-app-shell-v115") &&
+  indexHtml.includes("navigator.serviceWorker.register('./sw-v115.js', { scope: './', updateViaCache: 'none' })") &&
   indexHtml.includes("registration.update().catch") &&
-  existsSync(resolve(root, "sw-v114.js")),
+  existsSync(resolve(root, "sw-v115.js")),
   "PWA must register a uniquely versioned service-worker URL, force a fresh update check, and advance the app-shell cache",
 );
 const shellMatch = sw.match(/const\s+APP_SHELL\s*=\s*(\[[\s\S]*?\]);/);
