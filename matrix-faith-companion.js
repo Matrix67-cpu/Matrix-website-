@@ -12,6 +12,7 @@ let state=loadState(),shell=null,currentView='overview',currentTask=null,prayerT
 const prayers=[['Fajr','الفجر'],['Dhuhr','الظهر'],['Asr','العصر'],['Maghrib','المغرب'],['Isha','العشاء']];
 const sources={
  tirmidhi:'https://sunnah.com/tirmidhi:3469',
+ tirmidhiPrayer:'https://sunnah.com/tirmidhi:262',
  bukhari:'https://sunnah.com/bukhari:6306',
  abudawud:'https://sunnah.com/abudawud:5082',
  muslim:'https://sunnah.com/muslim:597'
@@ -33,7 +34,9 @@ const duas=[
  {text:'رَبِّ اشْرَحْ لِي صَدْرِي ۝ وَيَسِّرْ لِي أَمْرِي',ref:'سورة طه · الآيتان 25–26'},
  {text:'رَبَّنَا آتِنَا فِي الدُّنْيَا حَسَنَةً وَفِي الْآخِرَةِ حَسَنَةً وَقِنَا عَذَابَ النَّارِ',ref:'سورة البقرة · الآية 201'},
  {text:'رَبَّنَا لَا تُزِغْ قُلُوبَنَا بَعْدَ إِذْ هَدَيْتَنَا وَهَبْ لَنَا مِنْ لَدُنْكَ رَحْمَةً ۚ إِنَّكَ أَنْتَ الْوَهَّابُ',ref:'سورة آل عمران · الآية 8'},
- {text:'رَبِّ اغْفِرْ لِي وَلِوَالِدَيَّ وَلِلْمُؤْمِنِينَ يَوْمَ يَقُومُ الْحِسَابُ',ref:'سورة إبراهيم · الآية 41'}
+ {text:'رَبِّ اغْفِرْ لِي وَلِوَالِدَيَّ وَلِلْمُؤْمِنِينَ يَوْمَ يَقُومُ الْحِسَابُ',ref:'سورة إبراهيم · الآية 41'},
+ {text:'سُبْحَانَ رَبِّيَ الْعَظِيمِ',ref:'ذكر الركوع · جامع الترمذي 262 · حسن صحيح',url:sources.tirmidhiPrayer},
+ {text:'سُبْحَانَ رَبِّيَ الْأَعْلَى',ref:'ذكر السجود · جامع الترمذي 262 · حسن صحيح',url:sources.tirmidhiPrayer}
 ];
 const taskPool=[
  {id:'task-subhan',title:'ورد التسبيح',text:'قل: سبحان الله وبحمده 100 مرة.',view:'adhkar',dhikr:'subhan100',target:100},
@@ -66,6 +69,7 @@ function randomTask(){
  const last=state.progress.lastTaskId;
  const choices=pool.filter(t=>t.id!==last);
  const chosen=(choices.length?choices:pool)[Math.floor(Math.random()*(choices.length?choices:pool).length)];
+ chosen.startPagesRead=(state.progress.pagesReadToday||[]).length;
  state.progress.lastTaskId=chosen.id;saveState();return chosen;
 }
 function notify(message,type,title,kind,action){
@@ -98,7 +102,6 @@ function buildShell(){
  shell.innerHTML='<div class="mfc-container"><header class="mfc-header"><div class="mfc-brand"><span class="mfc-brand-mark" aria-hidden="true">م</span><div><h1>رفيق الإيمان</h1><p>زاد يومك من الذكر والقرآن</p></div></div><button type="button" class="mfc-close" data-action="close" aria-label="إغلاق رفيق الإيمان">×</button></header><nav class="mfc-nav" aria-label="أقسام رفيق الإيمان"><button class="mfc-tab" data-view="overview" aria-selected="true">الرئيسية</button><button class="mfc-tab" data-view="adhkar" aria-selected="false">الأذكار</button><button class="mfc-tab" data-view="quran" aria-selected="false">المصحف</button><button class="mfc-tab" data-view="prayer" aria-selected="false">الصلاة</button><button class="mfc-tab" data-view="dua" aria-selected="false">الأدعية</button><button class="mfc-tab" data-view="settings" aria-selected="false">الإعدادات</button></nav><main><section class="mfc-view is-active" data-panel="overview"><div class="mfc-hero"><span class="mfc-eyebrow">رفيقك اليومي · '+periodLabel()+'</span><h2>اذكر الله على قدر استطاعتك</h2><p>مساحة هادئة للذكر والقرآن ومتابعة مواقيت الصلاة. كل ميزة اختيارية، والتقدم محفوظ على هذا الجهاز.</p></div><div class="mfc-grid"><article class="mfc-card mfc-task" id="mfcTaskCard"></article><article class="mfc-card" id="mfcPrayerSummary"><h3>مواقيت الصلاة</h3><p class="mfc-muted">جارٍ تحميل المواقيت عند فتح القسم.</p><div class="mfc-actions"><button class="mfc-btn" data-view="prayer">عرض المواقيت</button></div></article><article class="mfc-card"><h3>إنجازك اليوم</h3><div class="mfc-row"><div><div class="mfc-stat" id="mfcDhikrTotal">0</div><div class="mfc-muted">ذكر مسجل اليوم</div></div><div><div class="mfc-stat" id="mfcPagesTotal">0</div><div class="mfc-muted">صفحة قرآن</div></div></div></article><article class="mfc-card"><h3>موضعك في المصحف</h3><div class="mfc-stat" id="mfcCurrentPage">1 / 604</div><p class="mfc-muted">آخر صفحة وصلت إليها.</p><div class="mfc-actions"><button class="mfc-btn" data-view="quran">متابعة القراءة</button></div></article></div></section><section class="mfc-view" data-panel="adhkar"><div class="mfc-hero"><span class="mfc-eyebrow">الأذكار المأثورة والأذكار المطلقة</span><h2>اذكر الله واطمئن</h2><p>الأعداد الثابتة موضحة بمراجعها. الأذكار المطلقة لا نضع لها عددًا شرعيًا غير ثابت.</p></div><div class="mfc-adhkar-list" id="mfcAdhkarList"></div></section><section class="mfc-view" data-panel="quran"><div class="mfc-hero"><span class="mfc-eyebrow">المصحف الشريف</span><h2>اقرأ وتابع ختمتك</h2><p>ترتيب المصحف وصفحاته، مع حفظ موضع القراءة على جهازك.</p></div><div class="mfc-card"><div class="mfc-row"><label for="mfcPageInput">رقم الصفحة</label><input id="mfcPageInput" class="mfc-field" type="number" min="1" max="604" style="width:105px" value="1"></div><div class="mfc-quran-page"><div class="mfc-quran-page-head"><span id="mfcPageLabel">صفحة 1 من 604</span><span id="mfcSurahLabel">المصحف الشريف</span></div><div id="mfcQuranVerses" class="mfc-quran-verses" aria-live="polite"><div class="mfc-loading">اضغط تحميل الصفحة لعرض نص القرآن من مصدر المصحف.</div></div></div><div class="mfc-actions"><button class="mfc-btn" data-action="page-prev">السابق</button><button class="mfc-btn primary" data-action="page-read">أنهيت قراءة الصفحة</button><button class="mfc-btn" data-action="page-next">التالي</button></div><div class="mfc-grid" style="margin-top:12px"><div><label for="mfcDailyPages" class="mfc-muted">هدف الصفحات اليومي</label><select id="mfcDailyPages" class="mfc-field"><option value="2">صفحتان</option><option value="5">5 صفحات</option><option value="10">10 صفحات</option><option value="20">20 صفحة</option><option value="custom">عدد مخصص</option></select></div><div><label for="mfcCustomPages" class="mfc-muted">عدد مخصص</label><input id="mfcCustomPages" class="mfc-field" type="number" min="1" max="604" value="2"></div></div><p class="mfc-muted" id="mfcQuranProgress">تقدم القراءة اليوم: 0 صفحة.</p><div class="mfc-note">نص المصحف يُحمّل من واجهة AlQuran Cloud بإصدار النص العثماني. يلزم اتصال بالإنترنت لفتح الصفحات التي لم تُحمّل من قبل.</div></div></section><section class="mfc-view" data-panel="prayer"><div class="mfc-hero"><span class="mfc-eyebrow">مواقيت تتغير حسب موقعك وتاريخك</span><h2>الصلاة في وقتها</h2><p>طريقة الحساب الافتراضية: الهيئة المصرية العامة للمساحة. يمكن تعديل موقعك وطريقة حساب العصر.</p></div><div class="mfc-card"><div class="mfc-row"><div><div class="mfc-muted">الصلاة القادمة</div><div class="mfc-prayer-next" id="mfcNextPrayer">جارٍ تحديد المواقيت</div><div class="mfc-muted" id="mfcNextCountdown">—</div></div><button class="mfc-btn" data-action="refresh-prayer">تحديث المواقيت</button></div><div class="mfc-prayer-grid" id="mfcPrayerGrid"></div><p class="mfc-muted" id="mfcPrayerSource">المصدر: AlAdhan Prayer Times API · طريقة الحساب المصرية (5).</p><div class="mfc-note">قد تختلف الحسابات الفلكية دقائق عن إعلان المسجد أو الجهة الرسمية في منطقتك. راجع توقيت المسجد المحلي واضبط أي فرق من إعدادات الحساب عند الحاجة. التنبيه عند دخول الوقت لا يشغّل ملفًا صوتيًا للأذان تلقائيًا.</div></div><div class="mfc-card" style="margin-top:12px"><h3>تحديد موقعك</h3><p class="mfc-muted">يمكنك استخدام موقع الجهاز بعد إذنك، أو إدخال المدينة يدويًا.</p><div class="mfc-actions"><button class="mfc-btn primary" data-action="use-location">استخدم موقعي بإذني</button></div><label class="mfc-muted" for="mfcCity">المدينة</label><input class="mfc-field" id="mfcCity" value="Cairo" autocomplete="address-level2"><label class="mfc-muted" for="mfcCountry">الدولة</label><input class="mfc-field" id="mfcCountry" value="Egypt" autocomplete="country-name"><label class="mfc-muted" for="mfcSchool">حساب صلاة العصر</label><select class="mfc-field" id="mfcSchool"><option value="0">الشافعي / المالكي / الحنبلي</option><option value="1">الحنفي</option></select><div class="mfc-actions"><button class="mfc-btn" data-action="save-city">حفظ المدينة وتحديث المواقيت</button></div></div></section><section class="mfc-view" data-panel="dua"><div class="mfc-hero"><span class="mfc-eyebrow">أدعية من القرآن الكريم</span><h2>أدعية جامعة</h2><p>النصوص التالية آيات قرآنية مع مواضعها، وليست أحاديث منسوبة للنبي ﷺ.</p></div><div id="mfcDuaList"></div></section><section class="mfc-view" data-panel="settings"><div class="mfc-hero"><span class="mfc-eyebrow">أنت المتحكم</span><h2>إعدادات رفيق الإيمان</h2><p>شغّل أو أوقف كل ميزة على حدة. لا تُرسل التذكيرات إلا وفق اختياراتك.</p></div><div class="mfc-card" id="mfcSettingsList"></div><div class="mfc-card" style="margin-top:12px"><h3>إدارة التقدم</h3><p class="mfc-muted">إعادة الضبط تمسح العدادات والصفحات والمهام المسجلة محليًا على هذا الجهاز، ولا تمسح إعداداتك أو أي بيانات أخرى في MATRIX.</p><button class="mfc-btn mfc-danger" data-action="reset-progress">محو تقدمي والبدء من الصفر</button></div><div class="mfc-note">إشعارات Dynamic Island تظهر داخل MATRIX أثناء استخدامه. إشعارات الجهاز تعمل عند منح الإذن، لكن وصولها في الخلفية أو بعد إغلاق التطبيق ليس مضمونًا حاليًا دون إعداد خدمة Push وجدولة خادمية مستقلة.</div></section></main><div class="mfc-confirm" id="mfcConfirm" role="dialog" aria-modal="true" aria-labelledby="mfcConfirmTitle"><div class="mfc-confirm-card"><h3 id="mfcConfirmTitle">تأكيد إعادة ضبط التقدم</h3><p>هل أنت متأكد أنك تريد مسح تقدمك والبدء من الصفر؟ لن يمكن استرجاع هذا التقدم بعد التأكيد.</p><div class="mfc-actions"><button class="mfc-btn" data-action="cancel-reset">إلغاء</button><button class="mfc-btn primary" data-action="confirm-reset">نعم، امسح التقدم</button></div></div></div></div>';
  document.body.appendChild(shell);
  shell.addEventListener('click',handleClick);
- shell.querySelectorAll('[data-view]').forEach(button=>button.addEventListener('click',()=>showView(button.dataset.view)));
  renderDuas();renderAdhkar();renderSettings();renderStats();renderTask();
  byId('mfcPageInput').value=String(state.progress.currentPage||1);
  byId('mfcDailyPages').value=String(state.settings.dailyPages||2);
@@ -145,7 +148,7 @@ function renderTask(){
  if(!state.settings.dailyTasks){card.innerHTML='<h3>المهام اليومية متوقفة</h3><p class="mfc-muted">فعّل المفتاح الموجود بجوار رفيق الإيمان في القائمة، أو شغّل المهام من الإعدادات.</p><div class="mfc-actions"><button class="mfc-btn primary" data-action="enable-tasks">تفعيل المهام اليومية</button></div>';return;}
  if(!currentTask)currentTask=randomTask();
  const completed=state.progress.completedTasks.includes(currentTask.id);
- card.innerHTML='<span class="mfc-eyebrow">مهمة مقترحة · '+periodLabel()+'</span><h3>'+escapeHtml(currentTask.title)+'</h3><p class="mfc-task-text">'+escapeHtml(currentTask.text)+'</p><div class="mfc-actions"><button class="mfc-btn primary" data-action="task-open">'+(currentTask.view==='quran'?'افتح المصحف':'ابدأ الذكر')+'</button><button class="mfc-btn" data-action="task-skip">مهمة أخرى</button>'+(completed?'<span class="mfc-muted">تم إنجازها اليوم</span>':'')+'</div>';
+ card.innerHTML='<span class="mfc-eyebrow">مهمة مقترحة · '+periodLabel()+'</span><h3>'+escapeHtml(currentTask.title)+'</h3><p class="mfc-task-text">'+escapeHtml(currentTask.text)+'</p><div class="mfc-actions"><button class="mfc-btn primary" data-action="task-open">'+(currentTask.view==='quran'?'افتح المصحف':'ابدأ الذكر')+'</button><button class="mfc-btn" data-action="task-skip">مهمة أخرى</button>'+(currentTask.view==='adhkar'&&currentTask.target==null&&!completed?'<button class="mfc-btn" data-action="task-complete">أنهيت المهمة</button>':'')+(completed?'<span class="mfc-muted">تم إنجازها اليوم</span>':'')+'</div>';
 }
 function renderStats(){
  const counts=Object.values(state.progress.counts||{}).reduce((a,b)=>a+(Number(b)||0),0);
@@ -183,7 +186,7 @@ function incrementDhikr(id){
 function completeTask(){if(!currentTask)return;if(!state.progress.completedTasks.includes(currentTask.id))state.progress.completedTasks.push(currentTask.id);saveState();renderTask();renderStats();notify('بارك الله فيك، تم تسجيل إنجاز المهمة.','success','أحسنت','success','overview');}
 function renderDuas(){
  const list=byId('mfcDuaList');if(!list)return;list.replaceChildren();
- duas.forEach(item=>{const card=document.createElement('article');card.className='mfc-dua';const p=document.createElement('p');p.dir='rtl';p.textContent=item.text;const ref=document.createElement('div');ref.className='mfc-source';ref.textContent=item.ref;card.append(p,ref);list.appendChild(card);});
+ duas.forEach(item=>{const card=document.createElement('article');card.className='mfc-dua';const p=document.createElement('p');p.dir='rtl';p.textContent=item.text;const ref=document.createElement('div');ref.className='mfc-source';ref.textContent=item.ref;if(item.url){const link=document.createElement('a');link.href=item.url;link.target='_blank';link.rel='noopener noreferrer';link.textContent='عرض المصدر';ref.append(document.createTextNode(' · '),link);}card.append(p,ref);list.appendChild(card);});
 }
 function renderSettings(){
  const list=byId('mfcSettingsList');if(!list)return;
@@ -205,7 +208,7 @@ function renderSettings(){
  });
  const interval=document.createElement('div');interval.className='mfc-switch-row';
  const desc=document.createElement('div');desc.innerHTML='<strong>الفاصل بين التذكيرات</strong><small>يطبق أثناء فتح MATRIX فقط، ويمكن تغييره في أي وقت.</small>';
- const select=document.createElement('select');select.className='mfc-field';select.style.width='115px';[15,30,45,60].forEach(v=>{const o=document.createElement('option');o.value=String(v);o.textContent=v+' دقيقة';select.appendChild(o);});select.value=String(state.settings.interval||30);select.addEventListener('change',()=>{state.settings.interval=Number(select.value);lastReminderAt=Date.now();saveState();});
+ const select=document.createElement('select');select.className='mfc-field';select.style.width='115px';[5,10,15,30,45,60].forEach(v=>{const o=document.createElement('option');o.value=String(v);o.textContent=v+' دقيقة';select.appendChild(o);});select.value=String(state.settings.interval||30);select.addEventListener('change',()=>{state.settings.interval=Number(select.value);lastReminderAt=Date.now();saveState();});
  interval.append(desc,select);list.appendChild(interval);
  const lead=document.createElement('div');lead.className='mfc-switch-row';const leadDesc=document.createElement('div');leadDesc.innerHTML='<strong>التنبيه قبل الصلاة</strong><small>مدة التذكير قبل دخول الوقت.</small>';const leadSelect=document.createElement('select');leadSelect.className='mfc-field';leadSelect.style.width='115px';[0,5,10,15,20].forEach(v=>{const o=document.createElement('option');o.value=String(v);o.textContent=v===0?'عند الدخول':v+' دقائق';leadSelect.appendChild(o);});leadSelect.value=String(state.settings.prayerLead??10);leadSelect.addEventListener('change',()=>{state.settings.prayerLead=Number(leadSelect.value);saveState();});lead.append(leadDesc,leadSelect);list.appendChild(lead);
 }
@@ -264,14 +267,13 @@ function renderPrayer(){
  rows.forEach(row=>{const box=document.createElement('div');box.className='mfc-prayer-time'+(next&&row.key===next.key?' is-next':'');const strong=document.createElement('strong');strong.textContent=row.name;const time=document.createElement('span');time.textContent=row.time;box.append(strong,time);byId('mfcPrayerGrid').appendChild(box);});
  byId('mfcNextPrayer').textContent=next?next.name:'لا توجد بيانات';
  byId('mfcNextCountdown').textContent=next?'موعدها '+next.time+' · يتبقى '+formatRemaining(next.at.getTime()-Date.now()):'';
- byId('mfcPrayerSource').textContent='المصدر: AlAdhan API · '+(prayerMeta&&prayerMeta.timezone||'التوقيت المحلي')+' · طريقة الحساب المصرية (5).';
+ const source=byId('mfcPrayerSource');source.replaceChildren(document.createTextNode('المصدر: '));const link=document.createElement('a');link.href='https://aladhan.com/prayer-times-api';link.target='_blank';link.rel='noopener noreferrer';link.textContent='AlAdhan Prayer Times API';source.append(link,document.createTextNode(' · '+(prayerMeta&&prayerMeta.timezone||'التوقيت المحلي')+' · طريقة الحساب المصرية (5).'));
 }
 function renderPrayerError(message){if(byId('mfcPrayerGrid'))byId('mfcPrayerGrid').innerHTML='<div class="mfc-empty">'+escapeHtml(message)+'<br>يمكنك إدخال المدينة يدويًا أو المحاولة لاحقًا.</div>';}
 function renderPrayerSummary(){
  const box=byId('mfcPrayerSummary');if(!box)return;
  const next=getNextPrayer();
  box.innerHTML='<h3>مواقيت الصلاة</h3>'+(next?'<div class="mfc-prayer-next">'+next.name+'</div><p class="mfc-muted">الموعد '+next.time+' · متبقي '+formatRemaining(next.at.getTime()-Date.now())+'</p>':'<p class="mfc-muted">افتح قسم الصلاة لتحميل مواقيت مدينتك.</p>')+'<div class="mfc-actions"><button class="mfc-btn" data-view="prayer">عرض المواقيت</button></div>';
- box.querySelector('[data-view]').addEventListener('click',()=>showView('prayer'));
 }
 function formatRemaining(ms){
  if(!Number.isFinite(ms)||ms<0)ms=0;const total=Math.floor(ms/1000),h=Math.floor(total/3600),m=Math.floor((total%3600)/60),s=total%60;return [h,m,s].map(v=>String(v).padStart(2,'0')).join(':');
@@ -302,6 +304,7 @@ async function loadQuranPage(page){
    const mark=document.createElement('span');mark.className='mfc-ayah-number';mark.textContent=String(ayah.numberInSurah);mark.setAttribute('aria-label','الآية '+ayah.numberInSurah);span.appendChild(mark);holder.appendChild(span);
   });
   const surahNames=[...new Set(json.data.ayahs.map(a=>a.surah&&a.surah.name).filter(Boolean))];byId('mfcSurahLabel').textContent=surahNames.join(' · ')||'المصحف الشريف';holder.dataset.loaded='1';
+ const goal=Number(state.settings.dailyPages||2);byId('mfcQuranProgress').textContent='تقدم القراءة اليوم: '+(state.progress.pagesReadToday||[]).length+' صفحة من هدف '+goal+' · تقدير الختم: '+Math.ceil(604/goal)+' يومًا.';
  }catch(error){holder.innerHTML='<div class="mfc-empty">'+escapeHtml(error.message)+'<br>تحقق من الاتصال بالإنترنت ثم حاول مرة أخرى.</div>';holder.dataset.loaded='0';}
 }
 function markPageRead(){
@@ -309,7 +312,8 @@ function markPageRead(){
  if(!done.includes(page)){done.push(page);state.progress.pagesReadToday=done;state.progress.pagesReadTotal=Number(state.progress.pagesReadTotal||0)+1;saveState();renderStats();notify('بارك الله فيك. تم تسجيل قراءة الصفحة '+page+'.','success','ورد القرآن','success','quran');}
  else notify('هذه الصفحة مسجلة بالفعل ضمن قراءة اليوم.','hint');
  const goal=Number(state.settings.dailyPages||2);if(done.length>=goal)notify('أتممت هدفك اليومي من الصفحات. تقبّل الله منك.','success','أحسنت','success','quran');
- byId('mfcQuranProgress').textContent='تقدم القراءة اليوم: '+done.length+' صفحة من هدف '+goal+'.';
+ if(currentTask&&currentTask.view==='quran'&&currentTask.pages&&done.length-(currentTask.startPagesRead||0)>=currentTask.pages)completeTask();
+ byId('mfcQuranProgress').textContent='تقدم القراءة اليوم: '+done.length+' صفحة من هدف '+goal+' · تقدير الختم: '+Math.ceil(604/goal)+' يومًا.';
 }
 function resetProgress(){
  state.progress={counts:{},currentPage:1,pagesReadToday:[],pagesReadTotal:0,completedTasks:[],date:todayKey()};saveState();currentTask=null;
@@ -324,6 +328,7 @@ function handleClick(event){
  else if(name==='enable-tasks'){state.settings.dailyTasks=true;saveState();updateMenuSwitch();currentTask=randomTask();renderTask();}
  else if(name==='task-open'&&currentTask){showView(currentTask.view);if(currentTask.view==='adhkar'){const item=adhkar.find(x=>x.id===currentTask.dhikr);if(item&&item.target===null)notify(item.text,'hint',item.title,'hint','adhkar');}else if(currentTask.view==='quran')loadQuranPage(state.progress.currentPage||1);}
  else if(name==='task-skip'){currentTask=randomTask();renderTask();}
+ else if(name==='task-complete')completeTask();
  else if(name==='page-prev')loadQuranPage((state.progress.currentPage||1)-1);
  else if(name==='page-next')loadQuranPage((state.progress.currentPage||1)+1);
  else if(name==='page-read')markPageRead();
@@ -345,9 +350,9 @@ function checkReminders(){
   currentTask=task;renderTask();notify(task.text,'hint','تذكير لطيف من رفيق الإيمان','hint',task.view);
  }
  if(state.settings.prayerNotifications&&prayerTimes){
-  const rows=prayerRows(),lead=Number(state.settings.prayerLead||0);
+  const rows=prayerRows(),lead=Number(state.settings.prayerLead??10);
   rows.forEach(row=>{
-   const diff=row.at.getTime()-now;if(diff< -60000||diff>Math.max(60000,lead*60000))return;
+   const diff=row.at.getTime()-now,windowMs=lead===0?30000:lead*60000;if(diff< -30000||diff>windowMs)return;
    const isNow=diff<=30000,key=todayKey()+'-'+row.key+'-'+(isNow?'now':'before');
    if(lastPrayerAlerts[key])return;lastPrayerAlerts[key]=true;
    const message=isNow?'حان الآن وقت صلاة '+row.name+'.':'اقترب وقت صلاة '+row.name+'، بقي '+Math.max(1,Math.ceil(diff/60000))+' دقائق.';
