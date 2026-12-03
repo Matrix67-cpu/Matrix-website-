@@ -30,6 +30,7 @@ create policy "Members update own comment reactions" on public.matrix_exam_post_
 grant select (id,comment_id,reaction,created_at) on public.matrix_exam_post_comment_reactions to anon,authenticated;
 grant select (user_id) on public.matrix_exam_post_comment_reactions to authenticated;
 grant insert,update,delete on public.matrix_exam_post_comment_reactions to authenticated;
+grant select (parent_id,author_is_admin) on public.matrix_exam_post_comments to anon,authenticated;
 
 drop policy if exists "Admins remove any exam post comments" on public.matrix_exam_post_comments;
 create policy "Admins remove any exam post comments" on public.matrix_exam_post_comments
