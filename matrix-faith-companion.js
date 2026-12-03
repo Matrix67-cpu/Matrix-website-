@@ -10,7 +10,7 @@ const defaults={
 };
 let activeStore=resolveStoreKey(),state=loadState(activeStore),shell=null,currentView='overview',currentTask=null,prayerTimes=null,prayerMeta=null,prayerHijri=null,reminderTimer=null,lastReminderAt=Date.now(),lastPrayerAlerts={};
 state.settings.quranReadingMode='webtoon';
-let quranFullscreenActive=false,quranFullscreenHistory=false,quranBackPresses=0,contentFullscreenTarget=null,contentTapStart=null,contentLastTapAt=0,contentLastTapKey='';
+let quranFullscreenActive=false,quranFullscreenHistory=false,quranBackPresses=0,quranFullscreenReturnScrollTop=0,contentFullscreenTarget=null,contentTapStart=null,contentLastTapAt=0,contentLastTapKey='';
 const prayers=[['Fajr','الفجر'],['Dhuhr','الظهر'],['Asr','العصر'],['Maghrib','المغرب'],['Isha','العشاء']];
 const sources={
  tirmidhi:'https://sunnah.com/tirmidhi:3469',
@@ -496,12 +496,14 @@ function refreshQuranObservers(){
 }
 function enterQuranFullscreen(){
  const reader=byId('mfcQuranReader');if(!reader||quranFullscreenActive)return;
- quranFullscreenActive=true;quranBackPresses=0;
+ quranFullscreenActive=true;quranBackPresses=0;quranFullscreenReturnScrollTop=shell?shell.scrollTop:0;
  if(shell){shell.classList.add('mfc-quran-fullscreen-fallback');const exit=shell.querySelector('.mfc-fullscreen-exit');if(exit)exit.hidden=true;}
  document.body.classList.add('mfc-quran-reading-fullscreen');
  history.pushState({matrixQuranFullscreen:true},'','#matrix-quran-fullscreen');
  quranFullscreenHistory=true;
  refreshQuranObservers();
+ const currentCard=byId('mfcQuranPages')&&byId('mfcQuranPages').querySelector('[data-page="'+(Number(state.progress.currentPage)||1)+'"]');
+ if(currentCard)currentCard.scrollIntoView({block:'start'});
 }
 function leaveQuranFullscreen(){
  if(!quranFullscreenActive)return;
@@ -510,6 +512,7 @@ function leaveQuranFullscreen(){
  document.body.classList.remove('mfc-quran-reading-fullscreen');
  if(location.hash==='#matrix-quran-fullscreen')history.replaceState(history.state,'',location.pathname+location.search);
  refreshQuranObservers();
+ if(shell)shell.scrollTo({top:quranFullscreenReturnScrollTop,behavior:'auto'});
 }
 function resetQuranReadingProgress(){
  const confirm=byId('mfcQuranResetConfirm');if(confirm)confirm.classList.remove('is-open');
