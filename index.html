@@ -1830,7 +1830,7 @@ https://...
     let studentAccountsCache = [];
     let studentStatusFilter = 'all';
     let resources = [], examBanks = [], activeCategory = 'summaries', activeSubject = 'الكل', matrixSortOrder='newest';
-    let activeExam = null, examAnswers = [], examIndex = 0, examSubmitted = false, activeExamResult = null, examStartedAt = 0, examAttemptId = null, examAttemptType = 'full', examExpiresAt = null, examAllowWrongRetry = false, examTimerInterval = null, examAbandonPromise = null, examDisplayMode='single';
+    let activeExam = null, examAnswers = [], examIndex = 0, examSubmitted = false, activeExamResult = null, examStartedAt = 0, examAttemptId = null, examAttemptType = 'full', examExpiresAt = null, examAllowWrongRetry = false, examTimerInterval = null, examAbandonPromise = null, examDisplayMode='single', pendingExamProgress=null;
     let editingCollectionId = null;
     let siteSettings={phone:'01069550974',owner:'محمد سامي أنور إسماعيل',ownerPhone:'01000194770',groups:[],countdownExams:[]};
     let editingCountdownId=null, countdownTimer=null, matrixToastTimer=null;
@@ -2939,8 +2939,8 @@ https://...
       const overlay=document.getElementById(id);if(!overlay)return;
       const wasOpen=overlay.classList.contains('show');
       if(id==='examOverlay'&&wasOpen&&activeExam&&examAttemptId&&!examSubmitted){
-        if(!confirm('هل أنت متأكد أنك تريد مغادرة الامتحان؟ سيتم إلغاء المحاولة الحالية ومسح تقدمك ووقتك، وستبدأ من السؤال الأول عند الدخول مرة أخرى.'))return;
-        void abandonExamAttempt();
+        if(!examExpiresAt){saveMatrixExamProgress();if(!confirm('تقدمك محفوظ تلقائيًا. هل تريد الخروج الآن والعودة لاحقًا لاستكمال الامتحان؟'))return;}
+        else{if(!confirm('هل أنت متأكد أنك تريد مغادرة الامتحان المحدد بوقت؟ سيتم إلغاء المحاولة الحالية.'))return;void abandonExamAttempt();}
       }
       overlay.classList.remove('show');
       if(wasOpen&&!matrixHistoryHandlingPop&&history.state?.matrixOverlay===id){
@@ -3595,7 +3595,9 @@ https://...
          examAttemptId=data.attempt_id;examAttemptType=data.attempt_type||'full';examExpiresAt=data.expires_at?new Date(data.expires_at).getTime():null;
          examAllowWrongRetry=data.exam.allow_wrong_retry===true;
          examAnswers=Array(data.questions.length).fill(null);examIndex=0;examStartedAt=data.started_at?new Date(data.started_at).getTime():Date.now();
-         renderExamQuestion();startMatrixExamTimer();
+         const savedProgress=readMatrixExamProgress();
+         if(savedProgress){pendingExamProgress=savedProgress;renderMatrixExamResumeChoice(savedProgress);}
+         else{pendingExamProgress=null;renderExamQuestion();startMatrixExamTimer();}
        }catch(error){stopMatrixExamTimer();box.innerHTML='<div class="empty"><strong>تعذر فتح الامتحان</strong>'+safeText(error.message||'حاول مرة أخرى.')+'</div>';}
      }
 const MATRIX_BARON_EXAM_ID='a21d3dfa-21af-4a00-bde9-a0d11295dd63';
@@ -3637,19 +3639,70 @@ function chooseMatrixBaronFullSheetAnswer(questionIndex,optionIndex){
  if(count)count.textContent=String(answered);
  if(fill)fill.style.width=Math.round(answered/Math.max(1,total)*100)+'%';
 }
+function matrixExamProgressKey(){
+ if(!currentUser?.id||!activeExam?.id||!examAttemptId)return '';
+ return 'matrix-exam-progress-v1:'+currentUser.id+':'+activeExam.id+':'+examAttemptId;
+}
+function saveMatrixExamProgress(){
+ if(!activeExam||!examAttemptId||examSubmitted)return;
+ const key=matrixExamProgressKey();if(!key)return;
+ try{localStorage.setItem(key,JSON.stringify({answers:examAnswers.map(value=>Number.isInteger(value)?value:null),index:examIndex,displayMode:examDisplayMode==='all'?'all':'single',savedAt:Date.now()}));}catch(error){console.warn('تعذر حفظ تقدم الامتحان محليًا:',error);}
+}
+function readMatrixExamProgress(){
+ const key=matrixExamProgressKey();if(!key)return null;
+ try{
+  const saved=JSON.parse(localStorage.getItem(key)||'null');
+  if(!saved||!Array.isArray(saved.answers)||saved.answers.length!==(activeExam?.questions||[]).length)return null;
+  const valid=saved.answers.every((value,index)=>value===null||(Number.isInteger(value)&&value>=0&&value<(activeExam.questions[index]?.options||[]).length));
+  if(!valid)return null;
+  return {answers:saved.answers,index:Math.max(0,Math.min(saved.answers.length-1,Number(saved.index)||0)),displayMode:saved.displayMode==='all'?'all':'single',savedAt:Number(saved.savedAt)||0};
+ }catch(error){return null;}
+}
+function clearMatrixExamProgress(){
+ const key=matrixExamProgressKey();if(!key)return;
+ try{localStorage.removeItem(key);}catch(error){console.warn('تعذر مسح تقدم الامتحان:',error);}
+}
+function renderMatrixExamResumeChoice(saved){
+ const box=document.getElementById('examRunner');if(!box)return;
+ const answered=saved.answers.filter(value=>value!==null).length,total=saved.answers.length;
+ const savedAt=saved.savedAt?new Date(saved.savedAt).toLocaleString('ar-EG'):'';
+ box.innerHTML='<div class="empty"><strong>لقينا تقدمًا محفوظًا للامتحان</strong><p>أجبت عن '+answered+' من '+total+' سؤالًا.'+(savedAt?'<br>آخر حفظ: '+safeText(savedAt):'')+'</p><p>تقدر تكمل من مكانك أو تبدأ المحاولة من الأول.</p><div class="exam-controls"><button class="btn btn-red" type="button" onclick="resumeMatrixExamProgress()">استكمال الامتحان</button><button class="btn btn-ghost" type="button" onclick="restartMatrixExamProgress()">إعادة من البداية</button></div></div>';
+}
+function resumeMatrixExamProgress(){
+ if(!pendingExamProgress||!activeExam)return;
+ examAnswers=pendingExamProgress.answers.slice();examIndex=pendingExamProgress.index;examDisplayMode=pendingExamProgress.displayMode;pendingExamProgress=null;
+ renderExamQuestion();startMatrixExamTimer();saveMatrixExamProgress();
+}
+async function restartMatrixExamProgress(){
+ if(!activeExam||!examAttemptId)return;
+ const box=document.getElementById('examRunner');if(box)box.innerHTML='<div class="empty"><strong>جارٍ بدء محاولة جديدة</strong>نحفظ اختيارك ونجهز الامتحان من البداية...</div>';
+ try{
+  const oldAttemptId=examAttemptId;
+  const abandoned=await db.functions.invoke('matrix-exams',{body:{action:'abandon',exam_id:activeExam.id,attempt_id:oldAttemptId}});
+  if(abandoned.error)throw abandoned.error;
+  clearMatrixExamProgress();pendingExamProgress=null;
+  const next=await db.functions.invoke('matrix-exams',{body:{action:'get',exam_id:activeExam.id}});
+  if(next.error)throw next.error;if(!next.data?.attempt_id||!Array.isArray(next.data.questions))throw new Error(next.data?.error||'تعذر إنشاء محاولة جديدة.');
+  activeExam={...activeExam,...next.data.exam,questions:next.data.questions};examAttemptId=next.data.attempt_id;examAttemptType=next.data.attempt_type||'full';
+  examExpiresAt=next.data.expires_at?new Date(next.data.expires_at).getTime():null;examAllowWrongRetry=next.data.exam.allow_wrong_retry===true;
+  examAnswers=Array(next.data.questions.length).fill(null);examIndex=0;examSubmitted=false;activeExamResult=null;examStartedAt=next.data.started_at?new Date(next.data.started_at).getTime():Date.now();examDisplayMode='single';
+  renderExamQuestion();startMatrixExamTimer();saveMatrixExamProgress();
+ }catch(error){if(box)box.innerHTML='<div class="empty"><strong>تعذر بدء محاولة جديدة</strong>'+safeText(error.message||'حاول مرة أخرى.')+'<div class="exam-controls"><button class="btn btn-ghost" onclick="renderMatrixExamResumeChoice(pendingExamProgress)">العودة</button></div></div>';}
+ saveMatrixExamProgress();
+}
 function chooseAnswer(optionIndex){
  if(examSubmitted||!activeExam||!Number.isInteger(optionIndex)||optionIndex<0||optionIndex>=(activeExam.questions?.[examIndex]?.options||[]).length)return;
- examAnswers[examIndex]=optionIndex;renderExamQuestion();
+ examAnswers[examIndex]=optionIndex;saveMatrixExamProgress();renderExamQuestion();
 }
 function moveQuestion(step){
  if(examSubmitted||!activeExam)return;
- examIndex=Math.max(0,Math.min((activeExam.questions||[]).length-1,examIndex+Number(step||0)));renderExamQuestion();
+ examIndex=Math.max(0,Math.min((activeExam.questions||[]).length-1,examIndex+Number(step||0)));saveMatrixExamProgress();renderExamQuestion();
 }
 function setExamDisplayMode(mode){
  if(examSubmitted)return;
  if(mode==='all')examDisplayMode='all';
  else{examDisplayMode='single';const firstEmpty=examAnswers.findIndex(value=>value===null);if(firstEmpty>=0)examIndex=firstEmpty;}
- renderExamQuestion();
+ saveMatrixExamProgress();renderExamQuestion();
 }
 function chooseExamAnswerAt(questionIndex,optionIndex){
  if(examSubmitted||!activeExam)return;
@@ -3662,6 +3715,7 @@ function chooseExamAnswerAt(questionIndex,optionIndex){
   label.classList.toggle('selected',selected);if(input)input.checked=selected;
  });
  const count=document.getElementById('matrixExamAllAnswered');if(count)count.textContent=String(examAnswers.filter(value=>value!==null).length);
+ saveMatrixExamProgress();
 }
 function renderExamAllQuestions(){
  const box=document.getElementById('examRunner'),questions=activeExam.questions||[],total=questions.length,answered=examAnswers.filter(value=>value!==null).length;
@@ -3746,7 +3800,7 @@ async function submitExam(autoSubmit=false){
   const {data,error}=await db.functions.invoke('matrix-exams',{body:{action:'submit',exam_id:activeExam.id,attempt_id:examAttemptId,answers:examAnswers,auto_submit:autoSubmit===true}});
   if(error)throw error;if(!data||!Array.isArray(data.review))throw new Error(data?.error||'تعذر تصحيح الامتحان.');
   activeExamResult={...data,feedback_loading:data.results_released!==false&&data.show_answers===true&&data.show_explanations===true};
-  examSubmitted=true;renderExamQuestion();
+  examSubmitted=true;clearMatrixExamProgress();pendingExamProgress=null;renderExamQuestion();
   if(data.saved&&data.results_released!==false&&data.show_answers===true&&data.show_explanations===true&&data.attempt_id){
    try{
     const feedback=await db.functions.invoke('matrix-exams',{body:{action:'explain-mistakes',exam_id:activeExam.id,attempt_id:data.attempt_id}});
