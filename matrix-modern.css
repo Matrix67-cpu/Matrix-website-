@@ -326,3 +326,15 @@ body[dir="rtl"] #examRunner .q-card,body[dir="rtl"] #examRunner .matrix-baron-qu
 body[dir="rtl"] #examRunner .result,body[dir="rtl"] #examRunner .review-item{text-align:center}
 body[dir="rtl"] #examRunner .q-card h3,body[dir="rtl"] #examRunner .review-item>strong{direction:rtl;text-align:center}
 @media(prefers-reduced-motion:reduce){.site-menu-list>button>span:first-child,.menu-login-icon{transition:none!important}}
+
+
+/* MATRIX platform-wide accessibility, mobile ergonomics and motion safeguards */
+:where(a,button,input,select,textarea,[tabindex]):focus-visible{outline:3px solid var(--matrix-accent,#e50914)!important;outline-offset:3px!important}
+:where(button,a,input,select,textarea){touch-action:manipulation}
+:where(img,svg,video,canvas){max-width:100%}
+html{scroll-padding-top:16px;overflow-x:clip}
+body{overflow-x:clip}
+[hidden]{display:none!important}
+@media(prefers-contrast:more){:where(.resource,.exam-card,.collection-card,.content-panel,.category-card,.dialog){border-width:2px!important}:where(.hint,.meta,.muted,.content-title p){color:CanvasText!important}}
+@media(prefers-reduced-motion:reduce){html:focus-within{scroll-behavior:auto!important}*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+@media(max-width:650px){.overlay{padding:max(10px,env(safe-area-inset-top)) 10px max(10px,env(safe-area-inset-bottom))}.dialog{max-height:calc(100dvh - 20px);overscroll-behavior:contain}.matrix-toast-stage{top:max(10px,env(safe-area-inset-top))}.matrix-pinned-notifications{bottom:max(12px,env(safe-area-inset-bottom))}:where(.resource-actions,.exam-actions,.collection-actions)>.btn{min-height:42px}}
