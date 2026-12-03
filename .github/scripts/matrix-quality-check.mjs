@@ -721,6 +721,19 @@ requireText(
   "Single-question mode must enforce its isolated 60-second clock, 15-second warning and three-second transition without applying it to whole-exam mode",
 );
 requireText(
+  examRunnerUi.includes("questionDeadline:examDisplayMode==='single'?matrixQuestionDeadline:0") &&
+  examRunnerUi.includes("matrixQuestionResumeDeadline>0?matrixQuestionResumeDeadline:Date.now()+60000") &&
+  examRunnerUi.includes("firstUnanswered=examAnswers.findIndex(value=>value===null)"),
+  "Exam resume must preserve the remaining per-question time and continue from the next unanswered question",
+);
+requireText(
+  examAutoSubmitApi.includes('select("*")') &&
+  examAutoSubmitApi.includes("if(activeIsUsable)") &&
+  examAutoSubmitApi.includes("makeSessionResponse(active,savedIndices)") &&
+  examAutoSubmitApi.includes('update({status:"expired"})'),
+  "Refreshing an active exam must reuse its secure session instead of consuming a new attempt, while expired sessions are closed",
+);
+requireText(
   examAutoSubmitApi.includes('if(action==="answer-feedback"||action==="answer-timeout"||action==="hint")') &&
   examAutoSubmitApi.includes('if(action==="answer-timeout")') &&
   examAutoSubmitApi.includes("answeredCount,review,saved:true"),
