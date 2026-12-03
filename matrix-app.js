@@ -25,7 +25,7 @@
     let matrixExamCommentsOpen = new Set();
     let matrixExamReplyTargets = new Map();
     let matrixExamSelectedComments = new Map();
-    let matrixCommentPressTimer = null, matrixCommentPressTarget = null;
+    let matrixCommentPressTimer = null, matrixCommentPressTarget = null, matrixCommentContextLastTarget = '', matrixCommentContextLastOpenAt = 0;
     let siteSettings={phone:'01069550974',owner:'محمد سامي أنور إسماعيل',ownerPhone:'01000194770',groups:[],countdownExams:[]};
     let editingCountdownId=null, countdownTimer=null, matrixToastTimer=null;
     let matrixPresenceTimer=null, matrixMembersRefreshTimer=null, matrixMembersCache=[], matrixMemberActionId=null;
@@ -845,8 +845,14 @@
     }
     function matrixExamCommentContextMenu(examId,commentId){
       const article=document.querySelector('.matrix-exam-comment[data-comment-id="'+commentId+'"]');if(!article)return;
-      const existing=article.querySelector('.matrix-comment-context-menu');if(existing){existing.remove();return;}
+      const existing=article.querySelector('.matrix-comment-context-menu');
+      const targetKey=examId+':'+commentId;
+      if(existing){
+        if(matrixCommentContextLastTarget===targetKey&&Date.now()-matrixCommentContextLastOpenAt<1000)return;
+        existing.remove();return;
+      }
       document.querySelectorAll('.matrix-comment-context-menu').forEach(menu=>menu.remove());
+      matrixCommentContextLastTarget=targetKey;matrixCommentContextLastOpenAt=Date.now();
       const reactions=[['like','👍'],['love','❤️'],['clap','👏'],['fire','🔥']].map(([key,emoji])=>'<button type="button" onclick="setMatrixExamCommentReaction(\''+commentId+'\',\''+examId+'\',\''+key+'\')">'+emoji+'</button>').join('');
       const commentNode=article;
       const pending=commentNode.querySelector('.matrix-comment-moderation-badge.pending');
