@@ -425,7 +425,7 @@ requireText(
 );
 
 requireText(
-  sw.includes("matrix-app-shell-v115") &&
+  sw.includes("matrix-app-shell-v116") &&
   indexHtml.includes("navigator.serviceWorker.register('./sw-v116.js', { scope: './', updateViaCache: 'none' })") &&
   indexHtml.includes("registration.update().catch") &&
   existsSync(resolve(root, "sw-v116.js")),
