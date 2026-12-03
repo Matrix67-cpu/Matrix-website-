@@ -191,7 +191,7 @@ function extractMatrixStructuredExamQuestions(source){
     while(i<text.length&&text[i]!=="}"){
      var key;
      if(text[i]==="'"||text[i]==='"')key=stringValue();
-     else{var m=text.slice(i).match(/^[A-Za-z_$][A-Za-z0-9_$-]*/);if(!m)throw new Error("Invalid key");key=m[0];i+=key.length;}
+     else{var m=text.slice(i).match(/^(?:[A-Za-z_$][A-Za-z0-9_$-]*|\\d+)/);if(!m)throw new Error("Invalid key");key=m[0];i+=key.length;}
      skip();if(text[i++]!==":")throw new Error("Missing colon");
      obj[key]=value(depth+1);skip();
      if(text[i]===","){i++;skip();continue;}
