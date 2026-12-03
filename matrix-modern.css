@@ -482,3 +482,15 @@ body.light-theme .matrix-exam-mode{background:linear-gradient(145deg,rgba(229,9,
 @keyframes matrixExamCommentIn{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
 @media(max-width:620px){.matrix-exam-mode-grid{grid-template-columns:1fr}.matrix-exam-social{gap:6px}.matrix-exam-react,.matrix-exam-social-action{padding:7px 8px}.matrix-exam-post .exam-actions{flex-wrap:wrap}.matrix-exam-post .exam-actions .btn{flex:1 1 120px}}
 @media(prefers-reduced-motion:reduce){.matrix-exam-comments,.matrix-exam-mode,.matrix-exam-react,.matrix-exam-social-action{animation:none!important;transition:none!important}}
+
+
+/* MATRIX AI private comment replies: visible only through recipient/admin RLS. */
+.matrix-private-ai-reply{margin:9px 0 2px 12px;padding:10px 12px;border:1px solid rgba(210,35,55,.3);border-radius:13px;background:linear-gradient(135deg,rgba(210,25,48,.09),rgba(128,70,90,.045));box-shadow:inset 3px 0 0 rgba(231,45,68,.65);animation:matrixPrivateAiIn .24s ease both}
+.matrix-private-ai-head{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.matrix-private-ai-mark{display:grid;place-items:center;width:21px;height:21px;border-radius:7px;background:#d91f3d;color:#fff;font-size:.72rem;font-weight:950}
+.matrix-private-ai-head strong{font-size:.73rem;color:#ff8792;letter-spacing:.02em}
+.matrix-private-ai-head small{font-size:.65rem;color:var(--muted,#999);padding:2px 6px;border:1px solid rgba(210,35,55,.22);border-radius:20px}
+.matrix-private-ai-head time{margin-inline-start:auto;font-size:.62rem;color:var(--muted,#999)}
+.matrix-private-ai-reply p{margin:7px 0 0;color:var(--text,#eee);font-size:.82rem;line-height:1.7;white-space:pre-wrap;overflow-wrap:anywhere}
+@keyframes matrixPrivateAiIn{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+@media(prefers-reduced-motion:reduce){.matrix-private-ai-reply{animation:none}}
