@@ -263,3 +263,6 @@ body.mfc-quran-reading-fullscreen{overflow:hidden!important}
 .mfc-shell.mfc-quran-fullscreen-fallback #mfcQuranReader .mfc-quran-page-footer{margin-top:auto;padding-top:12px}
 @media(max-width:640px){.mfc-quran-reading-modes{gap:6px}.mfc-quran-reading-modes>span{width:100%}.mfc-quran-pages.is-webtoon{max-height:68vh}.mfc-shell.mfc-quran-fullscreen-fallback #mfcQuranReader .mfc-quran-page .mfc-quran-verses{font-size:calc(1.18rem * var(--mfc-quran-scale,1.15));line-height:2.45}}
 @media(prefers-reduced-motion:reduce){.mfc-quran-pages.is-webtoon{scroll-behavior:auto}}
+
+.mfc-quran-hero h2,.mfc-quran-page-head>span:first-child{font-family:'Amiri','Noto Naskh Arabic','Traditional Arabic',serif;font-weight:800;letter-spacing:0;font-size:1.15em}
+.mfc-quran-hero h2{font-size:clamp(1.55rem,4vw,2rem);line-height:1.6}

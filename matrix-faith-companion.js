@@ -479,12 +479,16 @@ function leaveQuranFullscreen(){
  if(!quranFullscreenActive)return;quranFullscreenActive=false;quranBackPresses=0;quranFullscreenHistory=false;
  if(shell)shell.classList.remove('mfc-quran-fullscreen-fallback');document.body.classList.remove('mfc-quran-reading-fullscreen');
 }
+function animateQuranPageTurn(page,forward){
+ if(!page)return;const name=forward?'mfc-page-turn-next':'mfc-page-turn-prev';page.classList.remove('mfc-page-turn-next','mfc-page-turn-prev');void page.offsetWidth;page.classList.add(name);page.addEventListener('animationend',()=>page.classList.remove(name),{once:true});
+}
 function onQuranPointerDown(event){const page=event.target.closest('.mfc-quran-page');if(page)quranGestureStart={x:event.clientX,y:event.clientY,time:Date.now(),page};}
 function onQuranPointerUp(event){
  if(!quranGestureStart)return;const start=quranGestureStart;quranGestureStart=null;
  const dx=event.clientX-start.x,dy=event.clientY-start.y,elapsed=Date.now()-start.time;
  if(state.settings.quranReadingMode!=='webtoon'&&Math.abs(dx)>68&&Math.abs(dy)<85&&elapsed<900){
-  const page=Number(state.progress.currentPage)||1;if(dx>0&&page<604)loadQuranPage(page+1);else if(dx<0&&page>1)loadQuranPage(page-1);return;
+  const page=Number(state.progress.currentPage)||1;animateQuranPageTurn(start.page,dx>0);
+  if(dx>0&&page<604)loadQuranPage(page+1);else if(dx<0&&page>1)loadQuranPage(page-1);return;
  }
  if(Math.abs(dx)>15||Math.abs(dy)>15)return;const now=Date.now();
  if(quranLastTapAt&&now-quranLastTapAt<360&&!quranFullscreenActive){quranLastTapAt=0;enterQuranFullscreen();}else quranLastTapAt=now;
