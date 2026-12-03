@@ -359,9 +359,9 @@ async function approveValidQuestions(){
 }
 async function deleteExamDraft(id){
  if(state.busy)return;
- if(!confirm("حذف مسودة الامتحان وأسئلتها ومصدر التحليل المؤقت؟ لن يتم حذف أي ملف منشور للطلاب أو الملف الأصلي في مكتبة MATRIX."))return;
+ if(!confirm("سيتم حذف مسودة الامتحان وأسئلتها فقط. سيظل الملف الأصلي والمصدر والمقاطع والمنشورات المرتبطة به محفوظة. هل تتابع؟"))return;
  busy(true);
- try{await api("delete-draft",{draft_id:id});if(state.draft&&state.draft.id===id)closeDraft();await refresh();note("mxAiMainMsg","تم حذف المسودة غير المنشورة ومصدرها المؤقت. الملفات الأصلية المنشورة لم تتغير.","success");}
+ try{await api("delete-exam-draft-preserve-source",{draft_id:id});if(state.draft&&state.draft.id===id)closeDraft();await refresh();note("mxAiMainMsg","تم حذف مسودة الامتحان وأسئلتها فقط، وتم الاحتفاظ بالمصدر والملف الأصلي.","success");}
  catch(error){note("mxAiMainMsg",error.message||"تعذر حذف المسودة.","error");}
  finally{busy(false);}
 }
@@ -374,7 +374,7 @@ async function deleteDraftBatch(ids,label){
  busy(true);var deleted=0,skipped=[];
  try{
   for(var i=0;i<unique.length;i++){
-   try{await api("delete-draft",{draft_id:unique[i]});deleted++;if(state.draft&&state.draft.id===unique[i])closeDraft();}
+   try{await api("delete-exam-draft-preserve-source",{draft_id:unique[i]});deleted++;if(state.draft&&state.draft.id===unique[i])closeDraft();}
    catch(error){skipped.push(error.message||"تعذر حذف مسودة");}
    progress(Math.round((i+1)/unique.length*100),"حذف المسودات المحددة: "+(i+1)+"/"+unique.length);
   }
