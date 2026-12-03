@@ -291,6 +291,7 @@ body.light-theme .mx-ai-btn{color:#20232a}
 .matrix-dynamic-island.is-visible{transform:translateY(0) scale(1);opacity:1}
 .matrix-toast-stage{position:fixed;z-index:10050;top:max(10px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);display:grid;gap:8px;justify-items:center;pointer-events:none;width:100%;padding:0 10px}
 .matrix-dynamic-island{pointer-events:auto}.matrix-dynamic-island.error{border-color:rgba(255,92,104,.55)}
+.matrix-dynamic-island.hint{border-color:rgba(126,118,199,.6)}.matrix-dynamic-island.hint .matrix-dynamic-island-icon{background:rgba(126,118,199,.2);color:#c2bbff}
 .matrix-dynamic-island-icon{width:30px;height:30px;display:grid;place-items:center;flex:0 0 30px;border-radius:11px;background:rgba(30,190,120,.16);color:#70e0aa;font-weight:950}
 .matrix-dynamic-island.error .matrix-dynamic-island-icon{background:rgba(229,9,20,.18);color:#ff8b94}
 .matrix-dynamic-island-copy{min-width:0;flex:1;display:grid;gap:3px;text-align:start}.matrix-dynamic-island-copy strong{font-size:.78rem;font-weight:950}
