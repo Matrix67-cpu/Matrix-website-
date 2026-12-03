@@ -16,7 +16,9 @@ async function classifyComment(text: string) {
   const apiKey = Deno.env.get("GEMINI_API_KEY");
   if (!apiKey) return { decision: "review", confidence: 0, reason: "تعذر تشغيل نموذج المراجعة الآلية", model: "unavailable" };
 
-  const model = Deno.env.get("MATRIX_CHAT_MODEL") || Deno.env.get("MATRIX_GEMINI_MODEL") || "gemini-3.8-flash";
+  const primaryModel = Deno.env.get("MATRIX_CHAT_MODEL") || Deno.env.get("MATRIX_GEMINI_MODEL") || "gemini-3.8-flash";
+  const fallbackModels = (Deno.env.get("MATRIX_GEMINI_FALLBACK_MODELS") || "gemini-3.5-flash-lite,gemini-3.6-flash").split(",").map((value) => value.trim()).filter(Boolean);
+  const models = [...new Set([primaryModel, ...fallbackModels, "gemini-3.6-flash"])].slice(0, 3);
   const prompt = `أنت نظام مراجعة تعليقات لمنصة تعليمية مصرية اسمها MATRIX. افحص التعليق التالي فقط.
 صنّف إلى allow أو review أو remove.
 allow: نقاش طبيعي، اختلاف رأي، نقد محترم، مزاح غير مؤذٍ، كلام عام، لهجة مصرية أو ألفاظ دارجة غير موجهة للإهانة.
@@ -27,27 +29,35 @@ remove: إهانة شخصية واضحة وموجهة، تهديد، تحرش، 
 التعليق:
 <<<${text.slice(0, 1200)}>>>`;
 
-  const response = await fetch(
-    "https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent",
-    {
-      method: "POST",
-      headers: { "x-goog-api-key": apiKey, "Content-Type": "application/json" },
-      signal: AbortSignal.timeout(18000),
-      body: JSON.stringify({
-        contents: [{ role: "user", parts: [{ text: prompt }] }],
-        generationConfig: { temperature: 0.1, maxOutputTokens: 180, responseMimeType: "application/json" },
-      }),
-    },
-  );
-  if (!response.ok) throw new Error("moderation_provider_" + response.status);
-  const payload = await response.json();
-  const raw = (payload?.candidates?.[0]?.content?.parts || []).map((part: any) => part.text || "").join("").trim();
-  const match = raw.match(/\{[\s\S]*\}/);
-  if (!match) throw new Error("moderation_invalid_response");
-  const parsed = JSON.parse(match[0]);
-  const decision = ["allow", "review", "remove"].includes(parsed.decision) ? parsed.decision : "review";
-  const confidence = Math.max(0, Math.min(1, Number(parsed.confidence) || 0));
-  return { decision, confidence, reason: String(parsed.reason || "").slice(0, 180), model };
+  let lastError: unknown = null;
+  for (const model of models) {
+    try {
+      const response = await fetch(
+        "https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent",
+        {
+          method: "POST",
+          headers: { "x-goog-api-key": apiKey, "Content-Type": "application/json" },
+          signal: AbortSignal.timeout(18000),
+          body: JSON.stringify({
+            contents: [{ role: "user", parts: [{ text: prompt }] }],
+            generationConfig: { temperature: 0.1, maxOutputTokens: 180, responseMimeType: "application/json" },
+          }),
+        },
+      );
+      if (!response.ok) throw new Error("moderation_provider_" + response.status);
+      const payload = await response.json();
+      const raw = (payload?.candidates?.[0]?.content?.parts || []).map((part: any) => part.text || "").join("").trim();
+      const match = raw.match(/\{[\s\S]*\}/);
+      if (!match) throw new Error("moderation_invalid_response");
+      const parsed = JSON.parse(match[0]);
+      const decision = ["allow", "review", "remove"].includes(parsed.decision) ? parsed.decision : "review";
+      const confidence = Math.max(0, Math.min(1, Number(parsed.confidence) || 0));
+      return { decision, confidence, reason: String(parsed.reason || "").slice(0, 180), model };
+    } catch (error) {
+      lastError = error;
+    }
+  }
+  throw lastError instanceof Error ? lastError : new Error("moderation_provider_unavailable");
 }
 
 Deno.serve(async (req: Request) => {
