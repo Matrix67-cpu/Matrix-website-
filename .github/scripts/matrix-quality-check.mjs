@@ -170,55 +170,56 @@ requireText(
 );
 
 const indexHtml = files["index.html"];
-requireText(!/matrixSocial|matrix_social|social\.html|MATRIX Social|matrix-username-login|studentUsername|matrix_username|MATRIX MEDIA/i.test(indexHtml), "Retired Social functionality must not remain in the main app");
-requireText(indexHtml.includes("file.size>50*1024*1024"), "Resource uploads must enforce the 50 MB client-side limit");
-requireText(indexHtml.includes("studentCapIcon") && indexHtml.includes("adminLaptopIcon") && indexHtml.includes("menu-login-icon"), "Role-aware student/admin account icons are missing");
-requireText(!indexHtml.includes("</details></button>"), "Invalid nested menu closing tag detected");
-requireText(indexHtml.includes('role="navigation" aria-label="قائمة MATRIX الجانبية"'), "MATRIX side drawer must expose a labeled navigation landmark");
+const appSource = indexHtml + "\n" + files["matrix-app.js"];
+requireText(!/matrixSocial|matrix_social|social\.html|MATRIX Social|matrix-username-login|studentUsername|matrix_username|MATRIX MEDIA/i.test(appSource), "Retired Social functionality must not remain in the main app");
+requireText(appSource.includes("file.size>50*1024*1024"), "Resource uploads must enforce the 50 MB client-side limit");
+requireText(appSource.includes("studentCapIcon") && appSource.includes("adminLaptopIcon") && appSource.includes("menu-login-icon"), "Role-aware student/admin account icons are missing");
+requireText(!appSource.includes("</details></button>"), "Invalid nested menu closing tag detected");
+requireText(appSource.includes('role="navigation" aria-label="قائمة MATRIX الجانبية"'), "MATRIX side drawer must expose a labeled navigation landmark");
 requireText(
-  indexHtml.includes("const adminSession=Boolean(currentUser&&isAdmin&&currentRole==='admin')") &&
-  indexHtml.includes("membersButton.hidden=!adminSession") &&
-  indexHtml.includes("membersButton.style.setProperty('display',adminSession?'flex':'none','important')") &&
-  indexHtml.includes("membersButton.setAttribute('aria-hidden',String(!adminSession))") &&
-  indexHtml.includes("membersButton.tabIndex=adminSession?0:-1"),
+  appSource.includes("const adminSession=Boolean(currentUser&&isAdmin&&currentRole==='admin')") &&
+  appSource.includes("membersButton.hidden=!adminSession") &&
+  appSource.includes("membersButton.style.setProperty('display',adminSession?'flex':'none','important')") &&
+  appSource.includes("membersButton.setAttribute('aria-hidden',String(!adminSession))") &&
+  appSource.includes("membersButton.tabIndex=adminSession?0:-1"),
   "The all-members menu entry must be hidden and removed from keyboard navigation for every non-admin session",
 );
 requireText(
-  indexHtml.includes("if(membersOverlay?.classList.contains('show'))closeMatrixMembers();") &&
-  indexHtml.includes("matrixMembersCache=[];") &&
-  indexHtml.includes(".matrix-members-menu-button[hidden]{display:none!important}") &&
-  indexHtml.includes("if(!ensureAdmin())return;showMatrixOverlay('matrixMembersOverlay')"),
+  appSource.includes("if(membersOverlay?.classList.contains('show'))closeMatrixMembers();") &&
+  appSource.includes("matrixMembersCache=[];") &&
+  appSource.includes(".matrix-members-menu-button[hidden]{display:none!important}") &&
+  appSource.includes("if(!ensureAdmin())return;showMatrixOverlay('matrixMembersOverlay')"),
   "Non-admin transitions must close and clear the members panel, and opening it must remain admin-guarded",
 );
 
 // Keep the public support flow honest and aligned with the verified manual InstaPay path.
 const supportAmountInput = indexHtml.match(/<input[^>]*id="matrixSupportCustomAmount"[^>]*>/)?.[0] ?? "";
 requireText(
-  indexHtml.includes("const amounts=[[30,'0.55'],[35,'0.64'],[50,'0.92'],[100,'1.84'],[200,'3.68'],[500,'9.19'],[1000,'18.38']]") &&
+  appSource.includes("const amounts=[[30,'0.55'],[35,'0.64'],[50,'0.92'],[100,'1.84'],[200,'3.68'],[500,'9.19'],[1000,'18.38']]") &&
   supportAmountInput.includes('min="30"') &&
   !supportAmountInput.includes("max=") &&
-  indexHtml.includes("Or enter any amount you choose (EGP 30 or more)") &&
-  indexHtml.includes("أو اكتب أي مبلغ تختاره (30 جنيه أو أكثر)") &&
-  indexHtml.includes("function matrixSupportAmountLabel(value)") &&
-  indexHtml.includes("Number.isSafeInteger(value)||value<30") &&
-  indexHtml.includes("MATRIX_SUPPORT_USD_RATE") &&
-  indexHtml.includes("(en?'Support MATRIX':'ادعم MATRIX')") &&
-  indexHtml.includes("matrix-support-styles"),
+  appSource.includes("Or enter any amount you choose (EGP 30 or more)") &&
+  appSource.includes("أو اكتب أي مبلغ تختاره (30 جنيه أو أكثر)") &&
+  appSource.includes("function matrixSupportAmountLabel(value)") &&
+  appSource.includes("Number.isSafeInteger(value)||value<30") &&
+  appSource.includes("MATRIX_SUPPORT_USD_RATE") &&
+  appSource.includes("(en?'Support MATRIX':'ادعم MATRIX')") &&
+  appSource.includes("matrix-support-styles"),
   "Support must show all seven student-friendly presets in both languages, enforce a 30 EGP minimum, allow open-ended custom whole EGP amounts, and use the responsive support layout",
 );
 requireText(
-  indexHtml.includes("01028068881") &&
-  indexHtml.includes("function copySupportNumber()") &&
-  indexHtml.includes("navigator.clipboard.writeText('01028068881')") &&
-  indexHtml.includes("سامي أنور") &&
-  indexHtml.includes("اسم المستفيد") &&
-  indexHtml.includes("Beneficiary:"),
+  appSource.includes("01028068881") &&
+  appSource.includes("function copySupportNumber()") &&
+  appSource.includes("navigator.clipboard.writeText('01028068881')") &&
+  appSource.includes("سامي أنور") &&
+  appSource.includes("اسم المستفيد") &&
+  appSource.includes("Beneficiary:"),
   "Support must retain the approved InstaPay number, recipient name, Arabic and English beneficiary copy, and copy action",
 );
 requireText(
-  indexHtml.includes("التحويل يدوي وليس دفعًا إلكترونيًا تلقائيًا") &&
-  !/samyanwerhsap@instapay|@instapay/i.test(indexHtml) &&
-  !/Visa|Mastercard|Paymob/i.test(indexHtml),
+  appSource.includes("التحويل يدوي وليس دفعًا إلكترونيًا تلقائيًا") &&
+  !/samyanwerhsap@instapay|@instapay/i.test(appSource) &&
+  !/Visa|Mastercard|Paymob/i.test(appSource),
   "Support must disclose manual transfer honestly, keep the private IPA hidden, and never advertise an unconfigured card gateway",
 );
 
@@ -293,16 +294,16 @@ const examProtectionMigration = files["supabase/migrations/20261202015140_matrix
 requireText(examProtectionMigration.includes("revoke select on table public.exams from anon, authenticated") && examProtectionMigration.includes("grant select (id, title, subject, question_count") && examProtectionMigration.includes("to anon, authenticated"), "The final rollout stage must revoke broad exam reads and restore only safe metadata columns");
 const examMigration = files["supabase/migrations/20261202014747_matrix_exam_attempts.sql"];
 requireText(!examMigration.includes("revoke select on table public.exams from anon, authenticated") && examMigration.includes("grant select on table public.exams to service_role") && examMigration.includes("grant select, insert on table public.exam_attempts to service_role") && examMigration.includes("alter table public.exam_attempts enable row level security") && examMigration.includes("exam_attempts_read_own") && examMigration.includes("exam_attempts_admin_read"), "Exam attempt history must be protected by owner/admin RLS, with service-role-only writes");
-requireText(indexHtml.includes("question_count") && indexHtml.includes("functions.invoke('matrix-exams'") && indexHtml.includes("loadExamHistory()") && !indexHtml.includes("select('id,title,subject,questions"), "The browser must load exam questions through the server and expose a student attempt-history view");
+requireText(appSource.includes("question_count") && appSource.includes("functions.invoke('matrix-exams'") && appSource.includes("loadExamHistory()") && !appSource.includes("select('id,title,subject,questions"), "The browser must load exam questions through the server and expose a student attempt-history view");
 
-requireText(indexHtml.includes("renderContent();if(isAdmin){await renderManage();}") && indexHtml.includes("currentUser&&matrixPresenceVerified?"), "Student exam history must refresh after login and remain hidden until the account session is verified");
+requireText(appSource.includes("renderContent();if(isAdmin){await renderManage();}") && appSource.includes("currentUser&&matrixPresenceVerified?"), "Student exam history must refresh after login and remain hidden until the account session is verified");
 requireText(
-  indexHtml.includes("isPrimaryAdminUser()&&(assistantTrashMode||assistantHistoryMode)") &&
-  indexHtml.includes("const trash=assistantTrashMode?") &&
-  indexHtml.includes("isPrimaryAdminUser()?") &&
-  indexHtml.includes("permanentlyDeleteAssistantThread") &&
-  indexHtml.includes("if(!ensureAdmin()||!isPrimaryAdminUser()||(!assistantTrashMode&&!assistantHistoryMode))return;") &&
-  indexHtml.includes("async function permanentlyDeleteAssistantThread(id){if(!ensureAdmin()||!isPrimaryAdminUser()"),
+  appSource.includes("isPrimaryAdminUser()&&(assistantTrashMode||assistantHistoryMode)") &&
+  appSource.includes("const trash=assistantTrashMode?") &&
+  appSource.includes("isPrimaryAdminUser()?") &&
+  appSource.includes("permanentlyDeleteAssistantThread") &&
+  appSource.includes("if(!ensureAdmin()||!isPrimaryAdminUser()||(!assistantTrashMode&&!assistantHistoryMode))return;") &&
+  appSource.includes("async function permanentlyDeleteAssistantThread(id){if(!ensureAdmin()||!isPrimaryAdminUser()"),
   "Permanent support-conversation deletion must remain owner-only in the UI and action handlers",
 );
 const temporaryBanMemberFunction = files["supabase/functions/matrix-admin-members/index.ts"];
@@ -519,14 +520,14 @@ requireText(
   "AI file handling must be size-limited, restrict library PDF retrieval to the MATRIX bucket, and preserve administration escalation",
 );
 requireText(
-  (indexHtml.includes('src="./matrix-exam-studio-v21.js" defer') || indexHtml.includes('src="./matrix-exam-studio.js" defer')) &&
-  !indexHtml.includes("/* MATRIX AI EXAM STUDIO */") &&
-  indexHtml.includes('id="matrixAssistantAttachment"') &&
-  indexHtml.includes("updateMatrixAssistantAttachment()") &&
-  indexHtml.includes("readMatrixAssistantFileDataUrl(selectedFile)") &&
-  indexHtml.includes("await selectedFile.text()") &&
-  indexHtml.includes("formatAssistantInline") &&
-  indexHtml.includes("maxlength=\"6000\""),
+  (appSource.includes('src="./matrix-exam-studio-v21.js" defer') || appSource.includes('src="./matrix-exam-studio.js" defer')) &&
+  !appSource.includes("/* MATRIX AI EXAM STUDIO */") &&
+  appSource.includes('id="matrixAssistantAttachment"') &&
+  appSource.includes("updateMatrixAssistantAttachment()") &&
+  appSource.includes("readMatrixAssistantFileDataUrl(selectedFile)") &&
+  appSource.includes("await selectedFile.text()") &&
+  appSource.includes("formatAssistantInline") &&
+  appSource.includes("maxlength=\"6000\""),
   "Student AI chat must expose supported attachments, read text files locally, and render safe clickable resource links",
 );
 requireText(
@@ -537,11 +538,11 @@ requireText(
   "Academic questions must reach conversational AI and Office documents must be converted to text before model submission",
 );
 requireText(
-  indexHtml.includes("extractMatrixAssistantOfficeText") &&
-  indexHtml.includes("mammoth.extractRawText") &&
-  indexHtml.includes("JSZip.loadAsync") &&
-  indexHtml.includes("ppt") && indexHtml.includes("slides") && indexHtml.includes("slide\\d+") &&
-  indexHtml.includes("extractMatrixAssistantHtmlText"),
+  appSource.includes("extractMatrixAssistantOfficeText") &&
+  appSource.includes("mammoth.extractRawText") &&
+  appSource.includes("JSZip.loadAsync") &&
+  appSource.includes("ppt") && appSource.includes("slides") && appSource.includes("slide\\d+") &&
+  appSource.includes("extractMatrixAssistantHtmlText"),
   "Word, PowerPoint and HTML attachments must be extracted or sanitized locally before submission",
 );
 
@@ -559,10 +560,10 @@ requireText(
   "Interactive exams must enforce server-side sessions, timers, attempt limits, wrong-answer retry and AI feedback",
 );
 requireText(
-  indexHtml.includes("startMatrixExamTimer") &&
-  indexHtml.includes("startMatrixWrongRetry") &&
-  indexHtml.includes("renderMatrixExamAIFeedback") &&
-  indexHtml.includes("examAttemptId"),
+  appSource.includes("startMatrixExamTimer") &&
+  appSource.includes("startMatrixWrongRetry") &&
+  appSource.includes("renderMatrixExamAIFeedback") &&
+  appSource.includes("examAttemptId"),
   "Student exam runner must display server timers, retry wrong answers and present the AI learning report",
 );
 const studioFunction = files["supabase/functions/matrix-exam-studio/index.ts"];
@@ -705,24 +706,24 @@ requireText(
   "Owner studio must read HTML as learning text, restore uploaded source files, resume analysis, generate per-chapter questions, import the library, test AI, and safely delete unpublished drafts",
 );
 requireText(
-  indexHtml.includes("extractMatrixAssistantHtmlText") &&
-  (indexHtml.includes("matrix-exam-studio.js") || indexHtml.includes("matrix-exam-studio-v21.js")) &&
-  indexHtml.includes("auto_submit:autoSubmit===true"),
+  appSource.includes("extractMatrixAssistantHtmlText") &&
+  (appSource.includes("matrix-exam-studio.js") || appSource.includes("matrix-exam-studio-v21.js")) &&
+  appSource.includes("auto_submit:autoSubmit===true"),
   "Student HTML attachments must be sanitized as readable text and exam auto-submit must be wired to the server",
 );
-const examRunnerUi = indexHtml;
+const examRunnerUi = appSource;
 requireText(
-  indexHtml.includes("async function confirmActiveExamExit()") &&
-  indexHtml.includes("عند دخولك مرة أخرى ستبدأ من السؤال الأول") &&
-  indexHtml.includes("if(guardExamNavigation(openMenu))return;") &&
-  indexHtml.includes("if(guardExamNavigation(()=>navigateMatrixView(view)))return;") &&
-  indexHtml.includes("if(!exited){history.pushState({matrixOverlay:'examOverlay'"),
+  appSource.includes("async function confirmActiveExamExit()") &&
+  appSource.includes("عند دخولك مرة أخرى ستبدأ من السؤال الأول") &&
+  appSource.includes("if(guardExamNavigation(openMenu))return;") &&
+  appSource.includes("if(guardExamNavigation(()=>navigateMatrixView(view)))return;") &&
+  appSource.includes("if(!exited){history.pushState({matrixOverlay:'examOverlay'"),
   "Leaving an active exam through close, browser Back, home or the menu must require confirmation and end only the active attempt while retaining previous results",
 );
 requireText(
-  indexHtml.includes("void confirmActiveExamExit().then(exited=>{") &&
-  indexHtml.includes("if(!exited){history.pushState({matrixOverlay:'examOverlay'") &&
-  !indexHtml.includes("عدّاد الوقت سيستمر أثناء خروجك"),
+  appSource.includes("void confirmActiveExamExit().then(exited=>{") &&
+  appSource.includes("if(!exited){history.pushState({matrixOverlay:'examOverlay'") &&
+  !appSource.includes("عدّاد الوقت سيستمر أثناء خروجك"),
   "Mobile/browser Back must use the same confirm-exit-and-restart flow as the close button",
 );
 
