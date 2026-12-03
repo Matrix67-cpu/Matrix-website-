@@ -2257,50 +2257,105 @@ body.light-theme .field,body.light-theme input,body.light-theme textarea,body.li
 </style>
 
 
-<style id="matrix-accent-global-application-v2">
-/* Accent selection is a global UI token; keep the MATRIX charcoal/crystal surfaces intact. */
+
+
+
+<style id="matrix-accent-global-application-v3">
+/* Full palette skinning: the default red palette reproduces the original MATRIX look. */
 :root{
- --red:var(--matrix-accent,#e50914);
- --red2:var(--matrix-accent-deep,#b90610);
- --accent-soft:rgba(var(--matrix-accent-rgb,229,9,20),.14);
+ --mx-a:var(--matrix-accent,#e50914);
+ --mx-d:var(--matrix-accent-deep,#b90610);
+ --mx-rgb:var(--matrix-accent-rgb,229,9,20);
+ --mx-tint:rgba(var(--mx-rgb),.15);
+ --mx-line:rgba(var(--mx-rgb),.48);
+ --mx-glow:rgba(var(--mx-rgb),.24);
+ --mx-metal:color-mix(in srgb,var(--mx-a) 68%,white);
+ --mx-dark:color-mix(in srgb,var(--mx-d) 42%,#09090c);
+ --red:var(--mx-a)!important;
+ --red2:var(--mx-d)!important;
+ --accent-soft:var(--mx-tint)!important;
+ --matrix-accent-glow:var(--mx-glow)!important;
 }
+/* Main shell and branded surfaces */
+body:not(.light-theme){
+ background:radial-gradient(ellipse at 50% -12%,rgba(var(--mx-rgb),.23),transparent 42%),radial-gradient(ellipse at 100% 42%,rgba(var(--mx-rgb),.12),transparent 36%),#08080b!important;
+}
+header{border-bottom-color:var(--mx-line)!important}
+.brand{filter:drop-shadow(0 5px 18px var(--mx-glow))!important}
+.brand>span:first-child{
+ background-image:linear-gradient(180deg,#fff 0%,color-mix(in srgb,var(--mx-a) 25%,white) 28%,var(--mx-a) 58%,var(--mx-d) 100%)!important;
+}
+.brand-mark{
+ border-color:var(--mx-metal)!important;color:var(--mx-metal)!important;
+ box-shadow:inset 0 1px 0 #ffffff35,inset 0 -8px 18px #0009,0 0 0 1px var(--mx-d),0 0 28px var(--mx-glow)!important;
+ text-shadow:0 0 12px var(--mx-a),0 3px 2px #310008!important;
+}
+/* Buttons, active controls and navigation */
 .btn-red{
- background:linear-gradient(135deg,color-mix(in srgb,var(--matrix-accent,#e50914) 82%,white),var(--matrix-accent,#e50914) 48%,var(--matrix-accent-deep,#b90610))!important;
- border-color:color-mix(in srgb,var(--matrix-accent,#e50914) 72%,white)!important;
- box-shadow:inset 0 1px #ffffff55,0 7px 22px rgba(var(--matrix-accent-rgb,229,9,20),.25)!important;
+ background:linear-gradient(135deg,var(--mx-metal),var(--mx-a) 46%,var(--mx-d))!important;
+ border-color:var(--mx-metal)!important;
+ box-shadow:inset 0 1px #ffffff55,0 7px 22px var(--mx-glow)!important;
 }
-.btn:hover,.matrix-icon-button:hover,.home-card:hover,.category-card:hover,.category-card.active,.quick-card:hover,.resource:hover,.exam-card:hover,.collection-card:hover{
- border-color:var(--matrix-accent,#e50914)!important;
- box-shadow:inset 0 1px #ffffff20,0 16px 36px #0008,0 0 24px rgba(var(--matrix-accent-rgb,229,9,20),.18)!important;
+.btn:hover,.matrix-icon-button:hover{box-shadow:0 0 0 1px var(--mx-metal),0 8px 25px var(--mx-glow)!important}
+.site-menu-list{border-right-color:var(--mx-line)!important}
+.site-menu-close{background:linear-gradient(135deg,color-mix(in srgb,var(--mx-d) 70%,#171216),#1b0b10)!important;border-color:var(--mx-metal)!important}
+.admin-tab.active,.filter.active,.filter:hover,.option.selected{
+ background:linear-gradient(135deg,color-mix(in srgb,var(--mx-d) 52%,#171216),color-mix(in srgb,var(--mx-d) 24%,#09090c))!important;
+ border-color:var(--mx-metal)!important;
 }
-.brand-mark,.brand>span:first-child,.admin-stat strong,.support-number,.policy-copy h3,
-.menu-group-title,.site-menu-list .accent-picker>strong,.theme-state{
- color:var(--matrix-accent,#e50914)!important;
-}
-.brand-mark{border-color:var(--matrix-accent,#e50914)!important;box-shadow:inset 0 1px 0 #ffffff35,inset 0 -8px 18px #0009,0 0 0 1px var(--matrix-accent-deep,#b90610),0 0 28px rgba(var(--matrix-accent-rgb,229,9,20),.22)!important}
-.brand>span:first-child{-webkit-text-fill-color:transparent;background-image:linear-gradient(180deg,#fff 0%,color-mix(in srgb,var(--matrix-accent,#e50914) 24%,white) 28%,var(--matrix-accent,#e50914) 58%,var(--matrix-accent-deep,#a90016) 100%)!important}
+/* All cards, tiles, panels, dialogs and exam surfaces */
 .home-card,.category-card,.quick-card,.content-panel,.resource,.exam-card,.collection-card,.q-card,.admin-stat,.dialog,.assistant-dialog,.matrix-journey-home-card,.countdown-card,.stat-card{
- border-color:rgba(var(--matrix-accent-rgb,229,9,20),.30)!important;
+ border-color:var(--mx-line)!important;
+ box-shadow:var(--matrix-shadow),0 12px 30px #0005,0 0 0 1px rgba(var(--mx-rgb),.035)!important;
+}
+.home-card:before,.category-card:before,.quick-card:before,.resource:before,.exam-card:before,.collection-card:before,.q-card:before{
+ background:linear-gradient(125deg,#ffffff12 0%,transparent 22%,transparent 70%,rgba(var(--mx-rgb),.10) 100%)!important;
+}
+.home-card:hover,.category-card:hover,.category-card.active,.quick-card:hover,.resource:hover,.exam-card:hover,.collection-card:hover{
+ border-color:var(--mx-metal)!important;
+ box-shadow:inset 0 1px #ffffff20,0 16px 36px #0008,0 0 24px var(--mx-glow)!important;
 }
 .cat-icon,.quick-card-icon,.file-icon,.assistant-avatar{
- color:color-mix(in srgb,var(--matrix-accent,#e50914) 62%,white)!important;
- border-color:rgba(var(--matrix-accent-rgb,229,9,20),.55)!important;
+ background:linear-gradient(145deg,color-mix(in srgb,var(--mx-a) 32%,#211116),#211116 62%,#0c0b0f)!important;
+ color:var(--mx-metal)!important;border-color:var(--mx-line)!important;
+ box-shadow:inset 0 1px #ffffff30,0 7px 20px #0007,0 0 18px var(--mx-glow)!important;
 }
-.pill,.question-type{border-color:rgba(var(--matrix-accent-rgb,229,9,20),.62)!important;color:color-mix(in srgb,var(--matrix-accent,#e50914) 58%,white)!important}
-.field:focus,.area:focus,.search:focus{border-color:var(--matrix-accent,#e50914)!important;box-shadow:0 0 0 3px rgba(var(--matrix-accent-rgb,229,9,20),.18)!important}
-.admin-tab.active,.filter.active,.filter:hover,.option.selected{
- background:linear-gradient(135deg,color-mix(in srgb,var(--matrix-accent-deep,#b90610) 38%,#171216),#171014)!important;
- border-color:var(--matrix-accent,#e50914)!important;
+.pill,.question-type{
+ background:linear-gradient(135deg,color-mix(in srgb,var(--mx-d) 48%,#1c0c12),#1c0c12)!important;
+ border-color:var(--mx-line)!important;color:color-mix(in srgb,var(--mx-a) 58%,white)!important;
 }
-.result{border-color:rgba(var(--matrix-accent-rgb,229,9,20),.7)!important}
-.progress span{background:linear-gradient(90deg,var(--matrix-accent-deep,#b90610),var(--matrix-accent,#e50914),color-mix(in srgb,var(--matrix-accent,#e50914) 48%,white))!important;box-shadow:0 0 12px rgba(var(--matrix-accent-rgb,229,9,20),.5)!important}
-.site-menu-close{border-color:rgba(var(--matrix-accent-rgb,229,9,20),.65)!important}
+.content-panel,.dialog{border-color:var(--mx-line)!important}
+.field:focus,.area:focus,.search:focus{border-color:var(--mx-metal)!important;box-shadow:0 0 0 3px var(--mx-tint)!important}
+.result{
+ background:linear-gradient(145deg,color-mix(in srgb,var(--mx-d) 48%,#1b0b10),#1b0b10)!important;
+ border-color:var(--mx-line)!important;box-shadow:inset 0 1px #ffffff18,0 10px 25px #0006!important;
+}
+.admin-stat strong,.support-number,.policy-copy h3{color:var(--mx-metal)!important;text-shadow:0 0 14px var(--mx-glow)!important}
+.progress span{background:linear-gradient(90deg,var(--mx-d),var(--mx-a),var(--mx-metal))!important;box-shadow:0 0 12px var(--mx-glow)!important}
+.overlay{backdrop-filter:blur(12px)!important}
+.dialog{box-shadow:0 28px 80px #000c,0 0 30px var(--mx-glow)!important}
+footer{border-top-color:var(--mx-line)!important}
+/* Light mode keeps its existing white/soft-gray surfaces and readable text. */
+body.light-theme{
+ --bg:#f3f3f6!important;--panel:#fff!important;--panel2:#fff!important;--line:#e0d5d9!important;
+ background:radial-gradient(ellipse at 50% -12%,rgba(var(--mx-rgb),.11),transparent 44%),#f3f3f6!important;
+}
+body.light-theme header{border-bottom-color:color-mix(in srgb,var(--mx-a) 18%,#dedee5)!important}
 body.light-theme .home-card,body.light-theme .category-card,body.light-theme .quick-card,body.light-theme .content-panel,body.light-theme .resource,body.light-theme .exam-card,body.light-theme .collection-card,body.light-theme .q-card,body.light-theme .admin-stat,body.light-theme .dialog,body.light-theme .matrix-journey-home-card{
- border-color:color-mix(in srgb,var(--matrix-accent,#e50914) 20%,#dedee5)!important;
+ border-color:color-mix(in srgb,var(--mx-a) 20%,#e3cbd1)!important;
 }
-body.light-theme .btn-red{color:#fff!important}
-@media(prefers-reduced-motion:reduce){.btn-red,.home-card,.category-card,.quick-card,.resource,.exam-card,.collection-card{transition:none!important}}
+body.light-theme .btn-red{background:linear-gradient(135deg,var(--mx-a),var(--mx-d))!important;border-color:var(--mx-a)!important;color:#fff!important}
+body.light-theme .brand-mark{color:var(--mx-a)!important;border-color:color-mix(in srgb,var(--mx-a) 35%,#fff)!important}
+body.light-theme .field:focus,body.light-theme .area:focus,body.light-theme .search:focus{border-color:var(--mx-a)!important;box-shadow:0 0 0 3px var(--mx-tint)!important}
+body.light-theme .admin-tab.active,body.light-theme .filter.active,body.light-theme .filter:hover,body.light-theme .option.selected{
+ background:color-mix(in srgb,var(--mx-a) 10%,white)!important;border-color:var(--mx-a)!important;color:#202127!important;
+}
+body.light-theme .cat-icon,body.light-theme .quick-card-icon,body.light-theme .file-icon,body.light-theme .assistant-avatar{
+ background:color-mix(in srgb,var(--mx-a) 9%,white)!important;color:var(--mx-d)!important;border-color:color-mix(in srgb,var(--mx-a) 28%,white)!important;
+}
+body.light-theme .pill,body.light-theme .question-type{background:color-mix(in srgb,var(--mx-a) 9%,white)!important;color:var(--mx-d)!important;border-color:color-mix(in srgb,var(--mx-a) 30%,white)!important}
+body.light-theme .admin-stat strong,body.light-theme .support-number,body.light-theme .policy-copy h3{color:var(--mx-d)!important;text-shadow:none!important}
+@media(prefers-reduced-motion:reduce){.btn,.matrix-icon-button,.home-card,.category-card,.quick-card,.resource,.exam-card,.collection-card{transition:none!important}}
 </style>
-
 </body>
 </html>
