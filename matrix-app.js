@@ -867,8 +867,14 @@
     function cancelMatrixExamReply(examId){matrixExamReplyTargets.delete(examId);loadMatrixExamComments(examId);}
     async function approveMatrixExamComment(examId,commentId){
       if(!(isAdmin||isPrimaryAdminUser()))return;
-      try{const {error}=await db.rpc('matrix_admin_review_exam_comment',{p_comment_id:commentId,p_approved:true});if(error)throw error;await loadMatrixExamComments(examId);showMatrixToast('تم اعتماد التعليق ونشره');}
-      catch(error){alert('تعذر اعتماد التعليق: '+(error.message||''));}
+      try{
+        const {error}=await db.rpc('matrix_admin_review_exam_comment',{p_comment_id:commentId,p_approved:true});if(error)throw error;
+        let aiReply=null;
+        try{const reviewed=await db.functions.invoke('matrix-exam-comment-moderation',{body:{comment_id:commentId}});if(reviewed.error)throw reviewed.error;aiReply=reviewed.data?.ai_reply||null;}
+        catch(aiError){console.warn('MATRIX AI private reply after admin approval:',aiError);}
+        await loadMatrixExamComments(examId);
+        showMatrixToast(aiReply?'تم اعتماد التعليق وMATRIX AI رد على صاحبه في الخاص.':'تم اعتماد التعليق ونشره');
+      }catch(error){alert('تعذر اعتماد التعليق: '+(error.message||''));}
     }
     async function banMatrixExamCommentAuthor(examId,commentId){
       if(!(isAdmin||isPrimaryAdminUser()))return;
