@@ -201,7 +201,7 @@ function extractMatrixStructuredExamQuestions(source){
  if(parsed)walk(parsed,0,"");
  var scripts=doc?Array.from(doc.querySelectorAll("script")):[];
  if(doc)Array.from(doc.querySelectorAll('script[type="application/json"],script[type="application/ld+json"]')).forEach(function(node){try{walk(JSON.parse(node.textContent||""),0,"");}catch(_){}});
- var scriptSources=scripts.map(function(node){return node.textContent||"";});if(!doc&&input.trim())scriptSources.push(input);
+ var scriptSources=scripts.map(function(node){return node.textContent||"";});if(input.trim())scriptSources.push(input);
  scriptSources.forEach(function(code){
   var assignment=/(?:\b(?:const|let|var)\s+)?(?:window\.)?([A-Za-z_$][A-Za-z0-9_$]*)\s*=\s*([\[{])/g,match,count=0;
   while((match=assignment.exec(code))!==null&&count++<120){
@@ -348,7 +348,7 @@ async function start(kind){
    var ext=file.name.toLowerCase().split(".").pop();
    if(ext==="html"||ext==="htm"||ext==="json")rawSource=await file.text();
    text=await extract(file);
-   if(["json","html","htm"].includes(ext))structuredQuestions=extractMatrixStructuredExamQuestions(rawSource||text);
+   if(["json","html","htm","zip","js","mjs","cjs","ts","tsx","jsx","vue","svelte"].includes(ext))structuredQuestions=extractMatrixStructuredExamQuestions(rawSource||text);
    if(ext==="json"){
     try{
      var parsed=JSON.parse(text);
@@ -378,7 +378,7 @@ async function start(kind){
     file=new File([bytes],fetchedName,{type:fetched.mime_type||"application/octet-stream"});
     text=await extract(file);
     var fetchedExt=fetchedName.toLowerCase().split(".").pop();
-    if(fetchedExt==="json")structuredQuestions=extractMatrixStructuredExamQuestions(text);
+    if(["json","zip","js","mjs","cjs","ts","tsx","jsx","vue","svelte"].includes(fetchedExt))structuredQuestions=extractMatrixStructuredExamQuestions(text);
    }else{
     rawSource=String(fetched.content||"");
     if(!rawSource.trim())throw new Error("الرابط لم يُرجع محتوى قابلًا للقراءة.");
@@ -388,7 +388,7 @@ async function start(kind){
      try{var pageDoc=new DOMParser().parseFromString(rawSource,"text/html");if(!title)title=String(pageDoc.title||"").trim();}catch(_){}
     }else{
      text=rawSource;
-     if(/json/i.test(String(fetched.mime_type||"")))structuredQuestions=extractMatrixStructuredExamQuestions(rawSource);
+     structuredQuestions=extractMatrixStructuredExamQuestions(rawSource);
     }
     if(!title)title=fetchedName.replace(/\.[^.]+$/,"").slice(0,240);
    }
@@ -402,7 +402,7 @@ async function start(kind){
   if(!text||!String(typeof text==="string"?text:"").trim()&&!(text&&text.__matrixPdf))throw new Error("لم يتم استخراج نص من المصدر. لم ننشئ مسودة فارغة.");
   if(kind==="file"||kind==="url"){
    var sourceExt=(file&&file.name||"").toLowerCase().split(".").pop();
-   if(["json","html","htm"].includes(sourceExt)&&!structuredQuestions.length)structuredQuestions=extractMatrixStructuredExamQuestions(rawSource||String(text));
+   if(["json","html","htm","zip","js","mjs","cjs","ts","tsx","jsx","vue","svelte"].includes(sourceExt)&&!structuredQuestions.length)structuredQuestions=extractMatrixStructuredExamQuestions(rawSource||String(text));
   }
   if(structuredQuestions.length&&typeof text==="string"){
    var structuredEvidence=structuredQuestions.map(function(item,index){
