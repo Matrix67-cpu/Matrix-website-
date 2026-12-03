@@ -707,6 +707,14 @@ requireText(
 );
 const examRunnerUi = indexHtml;
 requireText(
+  indexHtml.includes("async function confirmActiveExamExit()") &&
+  indexHtml.includes("عند دخولك مرة أخرى ستبدأ من السؤال الأول") &&
+  indexHtml.includes("if(guardExamNavigation(openMenu))return;") &&
+  indexHtml.includes("if(guardExamNavigation(()=>navigateMatrixView(view)))return;") &&
+  indexHtml.includes("if(!exited){history.pushState({matrixOverlay:'examOverlay'"),
+  "Leaving an active exam through close, browser Back, home or the menu must require confirmation and end only the active attempt while retaining previous results",
+);
+requireText(
   indexHtml.includes("if(topOverlay.id==='examOverlay'&&activeExam&&examAttemptId&&!examSubmitted){\n          saveMatrixExamProgress();") &&
   indexHtml.includes("عدّاد الوقت سيستمر أثناء خروجك") &&
   !indexHtml.includes("void abandonExamAttempt();return;"),
