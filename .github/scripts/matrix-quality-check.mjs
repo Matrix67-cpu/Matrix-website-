@@ -715,7 +715,7 @@ requireText(
   "App and exam notifications must share one sequenced Dynamic Island host, and stale AI hints must not overwrite newer exam feedback",
 );
 requireText(
-  examRunnerUi.includes("matrixQuestionDeadline=Date.now()+60000") &&
+  examRunnerUi.includes("matrixQuestionResumeDeadline>0?matrixQuestionResumeDeadline:Date.now()+60000") &&
   examRunnerUi.includes("seconds<=15&&!matrixQuestionWarned") &&
   examRunnerUi.includes("setTimeout(()=>advanceAfterMatrixQuestion(token),3000)") &&
   examRunnerUi.includes("examDisplayMode!=='single'"),
