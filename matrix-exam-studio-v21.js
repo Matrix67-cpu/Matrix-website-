@@ -84,7 +84,7 @@ async function extract(file){
  }
  if(ext==="pptx"){if(!window.JSZip)throw new Error("قارئ PowerPoint غير متاح.");var z=await JSZip.loadAsync(file),names=Object.keys(z.files).filter(function(n){return /^ppt\/slides\/slide\d+\.xml$/.test(n);}).sort(function(a,b){return Number(a.match(/slide(\d+)/)[1])-Number(b.match(/slide(\d+)/)[1]);});var pages=[];for(var n of names){var xml=await z.file(n).async("text"),doc=new DOMParser().parseFromString(xml,"application/xml");pages.push(Array.from(doc.getElementsByTagName("a:t")).map(function(x){return x.textContent;}).join(" "));}return pages.join("\n\n");}
  if(ext==="pdf"){var pdfjs=await import("https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.10.38/pdf.min.mjs");pdfjs.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.10.38/pdf.worker.min.mjs";var pdf=await pdfjs.getDocument({data:await file.arrayBuffer()}).promise;var pages=[];for(var i=1;i<=pdf.numPages;i++){var pg=await pdf.getPage(i),tc=await pg.getTextContent(),line=tc.items.map(function(x){return x.str||"";}).join(" ");pages.push(line.trim()?line:"");}return {__matrixPdf:true,pdf:pdf,pages:pages};}
- throw new Error("الأنواع المدعومة: PDF وDOCX وPPTX وTXT وMD وRTF وHTML.");
+ throw new Error("الأنواع المدعومة: PDF وDOCX وPPTX وXLSX وXLS وCSV وJSON وTXT وMD وRTF وHTML.");
 }
 async function resolveSourceText(sourceId,text){
  if(typeof text==="string")return text;
@@ -167,9 +167,13 @@ async function start(kind){
   if(!title||!subject)throw new Error("اكتب اسم المصدر والمادة أولًا. إذا كان الملف JSON يمكن للنظام اقتراحهما من بياناته تلقائيًا.");
   await createSource(title,subject,kind,text,file,url);
   if(structuredQuestions.length&&state.draft&&state.draft.id){
-   var imported=await api("import-structured-questions",{draft_id:state.draft.id,questions:structuredQuestions});
-   await openDraft(state.draft.id);
-   note("mxAiMainMsg","تم استيراد "+Number(imported.imported||0)+" سؤالًا من الملف، وتجاوز "+Number(imported.skipped||0)+" عنصر غير مطابق. الأسئلة تحتاج مراجعتك واعتمادك. "+(imported.imported?"استخدم توليد جميع الفصول لاستكمال أي نقص إلى 60 سؤالًا لكل فصل.":""),imported.imported?"success":"error");
+   if(confirm("اكتشف MATRIX "+structuredQuestions.length+" سؤالًا منظمًا داخل الملف. هل تريد استيراد الأسئلة الموجودة أولًا بدل إعادة توليدها؟")){
+    var imported=await api("import-structured-questions",{draft_id:state.draft.id,questions:structuredQuestions});
+    await openDraft(state.draft.id);
+    note("mxAiMainMsg","تم استيراد "+Number(imported.imported||0)+" سؤالًا من الملف، وتجاوز "+Number(imported.skipped||0)+" عنصر غير مطابق. الأسئلة تحتاج مراجعتك واعتمادك. "+(imported.imported?"استخدم توليد جميع الفصول لاستكمال أي نقص إلى 60 سؤالًا لكل فصل.":""),imported.imported?"success":"error");
+   }else{
+    note("mxAiMainMsg","تم حفظ الملف وتحليله دون استيراد الأسئلة الموجودة. يمكنك توليد أسئلة جديدة من جميع الفصول عند الحاجة.","success");
+   }
   }else{
    note("mxAiMainMsg","تم إنشاء المصدر وتحليله بنجاح. راجع الفصول ثم ولّد الأسئلة واعتمدها قبل النشر.","success");
   }
@@ -476,7 +480,7 @@ async function refresh(){
    host.innerHTML=state.sources.length?state.sources.map(function(source){
     var draft=source.draft||{},label=({queued:"في انتظار التحليل",processing:"قيد التحليل",needs_review:"جاهز للمراجعة",ready:"تم النشر",failed:"تعذرت المعالجة"})[source.processing_status]||source.processing_status;
     var linked=state.postDrafts.filter(function(p){return p.source_id===source.id;}).sort(function(a,b){return String(b.updated_at||"").localeCompare(String(a.updated_at||""));})[0];
-    return '<div class="mx-ai-source"><label class="mx-ai-select-item"><input type="checkbox" data-mx-ai-select-draft value="'+esc(draft.id||"")+'" '+(draft.id?"":"disabled")+' aria-label="تحديد مسودة "+esc(source.title)+'></label><div><strong>'+esc(source.title)+'</strong><small>'+esc(source.subject)+" · "+esc(label)+" · "+Number(source.processed_chunk_count||0)+"/"+Number(source.chunk_count||0)+" جزء"+(linked?" · منشور: "+esc(linked.status):"")+'</small></div><div class="mx-ai-actions">'+(draft.id?'<button class="mx-ai-btn" onclick="matrixAiOpenDraft(\''+esc(draft.id)+'\')">فتح المسودة</button>':'')+'<button class="mx-ai-btn primary" onclick="matrixAiComposePost(\''+esc(source.id)+'\')">اقتراح منشور للطالب</button></div></div>';
+    return '<div class="mx-ai-source"><label class="mx-ai-select-item"><input type="checkbox" data-mx-ai-select-draft value="'+esc(draft.id||"")+'" '+(draft.id?"":"disabled")+' aria-label="تحديد مسودة الامتحان"+'></label><div><strong>'+esc(source.title)+'</strong><small>'+esc(source.subject)+" · "+esc(label)+" · "+Number(source.processed_chunk_count||0)+"/"+Number(source.chunk_count||0)+" جزء"+(linked?" · منشور: "+esc(linked.status):"")+'</small></div><div class="mx-ai-actions">'+(draft.id?'<button class="mx-ai-btn" onclick="matrixAiOpenDraft(\''+esc(draft.id)+'\')">فتح المسودة</button>':'')+'<button class="mx-ai-btn primary" onclick="matrixAiComposePost(\''+esc(source.id)+'\')">اقتراح منشور للطالب</button></div></div>';
    }).join(""):'لا توجد مصادر بعد. أضف كتابًا أو محاضرة ثم اطلب اقتراح منشور.';
   }
   if(host)host.querySelectorAll(".mx-ai-source").forEach(function(row,index){
