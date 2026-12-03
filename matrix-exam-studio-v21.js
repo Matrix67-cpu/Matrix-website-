@@ -78,7 +78,7 @@ function extractMatrixHtmlLearningText(source){
   }
   var questionPattern=/(?:questionText|question_text|questionTitle|question_title|question|prompt|statement|stem|questionBody|question_body)\s*[:=]\s*(["'])([\s\S]{5,3000}?)\1/gi,match;
   while((match=questionPattern.exec(body))!==null){
-   var value=match[2].replace(/\\n/g,"\n").replace(/\\r/g,"\r").replace(/\\"/g,'"').replace(/\\'/g,"'");
+   var value=match[2].replace(/\\u([0-9a-f]{4})/gi,function(_,hex){return String.fromCharCode(parseInt(hex,16));}).replace(/\\x([0-9a-f]{2})/gi,function(_,hex){return String.fromCharCode(parseInt(hex,16));}).replace(/\\n/g,"\n").replace(/\\r/g,"\r").replace(/\\"/g,'"').replace(/\\'/g,"'").replace(/\\\\/g,"\\");
    add(value,"نص سؤال من كود الصفحة");
   }
   var optionPattern=/(?:options|choices|alternatives)\s*[:=]\s*(\[[\s\S]{2,5000}?\])/gi,optionMatch;
