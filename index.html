@@ -1179,6 +1179,48 @@ body.light-theme .home-grid .home-card:not(.future-card){
 }
 </style>
 
+
+<style id="matrix-drawer-clock-header-v3">
+body>.site-menu-list .site-menu-close{
+ box-sizing:border-box!important;width:100%!important;max-width:100%!important;min-width:0!important;
+ display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;align-items:center!important;
+ justify-content:space-between!important;gap:10px!important;padding:8px 4px 14px!important;
+ min-height:64px!important;overflow:hidden!important;direction:rtl!important;
+}
+body>.site-menu-list .site-menu-close>span:first-child{
+ display:block!important;flex:1 1 0!important;width:auto!important;min-width:0!important;max-width:100%!important;
+ font-size:clamp(1rem,4.8vw,1.22rem)!important;font-weight:850!important;line-height:1.25!important;
+ letter-spacing:0!important;text-align:right!important;white-space:nowrap!important;
+ overflow:hidden!important;text-overflow:clip!important;overflow-wrap:normal!important;word-break:keep-all!important;
+}
+body>.site-menu-list .site-menu-close>span:last-child{
+ display:grid!important;place-items:center!important;flex:0 0 36px!important;width:36px!important;
+ height:36px!important;max-width:36px!important;line-height:1!important;white-space:nowrap!important;
+}
+.matrix-clock-card{
+ box-sizing:border-box!important;position:relative!important;display:grid!important;
+ grid-template-columns:82px minmax(0,1fr)!important;align-items:center!important;gap:15px!important;
+ width:100%!important;min-width:0!important;max-width:100%!important;min-height:122px!important;
+ margin:18px 0 18px!important;padding:16px!important;border-radius:20px!important;overflow:hidden!important;
+}
+.matrix-clock-face{width:82px!important;height:82px!important;flex:0 0 82px!important}
+.matrix-clock-info{min-width:0!important;display:grid!important;gap:7px!important;align-content:center!important}
+.matrix-clock-info strong{font-size:clamp(1rem,4.5vw,1.22rem)!important;line-height:1.25!important;letter-spacing:.02em!important;white-space:nowrap!important}
+.matrix-clock-info span{font-size:.82rem!important;line-height:1.5!important;white-space:normal!important;overflow-wrap:normal!important;word-break:normal!important}
+.matrix-clock-info small{font-size:.68rem!important;line-height:1.4!important;letter-spacing:.03em!important;white-space:normal!important;overflow-wrap:anywhere!important}
+@media(max-width:390px){
+ .matrix-clock-card{grid-template-columns:74px minmax(0,1fr)!important;gap:11px!important;min-height:116px!important;margin:16px 0!important;padding:13px!important}
+ .matrix-clock-face{width:74px!important;height:74px!important;flex-basis:74px!important}
+ .matrix-clock-info strong{font-size:.98rem!important}.matrix-clock-info span{font-size:.75rem!important}
+}
+body.light-theme .matrix-clock-card{background:linear-gradient(145deg,#fff,#f1eff0)!important;border-color:#d9cdd0!important}
+@media(prefers-reduced-motion:no-preference){
+ .matrix-clock-card{animation:matrixClockEnter .55s cubic-bezier(.2,.75,.25,1) both}
+ @keyframes matrixClockEnter{from{opacity:0;transform:translateY(9px)}to{opacity:1;transform:translateY(0)}}
+}
+@media(prefers-reduced-motion:reduce){.matrix-clock-card{animation:none!important}}
+</style>
+
 </head>
 <body>
   <div class="matrix-splash" id="matrixSplash" aria-label="MATRIX" role="status"><div class="matrix-splash-inner"><span class="matrix-app-aura" aria-hidden="true"></span><span class="matrix-energy-ring" aria-hidden="true"></span><svg class="matrix-lightning-mark" viewBox="0 0 260 230" role="img" aria-label="MATRIX"><path class="matrix-lightning-path" d="M25 190 L25 48 L78 132 L130 28 L182 132 L235 48 L235 190"/><path class="matrix-lightning-core" d="M25 190 L25 48 L78 132 L130 28 L182 132 L235 48 L235 190"/><path class="matrix-lightning-streak" d="M5 145 Q75 110 130 94 T255 52"/></svg><div class="matrix-splash-word" aria-label="MATRIX"><span style="--letter-index:0">M</span><span style="--letter-index:1">A</span><span style="--letter-index:2">T</span><span style="--letter-index:3">R</span><span style="--letter-index:4">I</span><span style="--letter-index:5">X</span></div><div class="matrix-splash-line"></div></div></div>
@@ -1768,8 +1810,8 @@ https://...
     function startMatrixClock(){
       const hour=document.getElementById('matrixClockHour'),minute=document.getElementById('matrixClockMinute'),second=document.getElementById('matrixClockSecond');
       if(!hour||!minute||!second)return;
-      let zone='UTC';try{zone=Intl.DateTimeFormat().resolvedOptions().timeZone||siteSettings.timeZone||'Africa/Cairo';}catch(_){zone=siteSettings.timeZone||'Africa/Cairo';}
-      const zoneCity=String(zone).split('/').pop().replace(/_/g,' ');
+      let zone=String(siteSettings.timeZone||'Africa/Cairo').trim()||'Africa/Cairo';
+      const displayCity=String(siteSettings.timeCity||'Cairo · Egypt').trim()||'Cairo · Egypt';
       const tick=()=>{
         const now=new Date();let parts;
         try{parts=new Intl.DateTimeFormat('en-GB',{timeZone:zone,hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'}).formatToParts(now);}
@@ -1781,7 +1823,7 @@ https://...
         const time=document.getElementById('matrixClockTime'),date=document.getElementById('matrixClockDate'),city=document.getElementById('matrixClockCity');
         if(time)time.textContent=new Intl.DateTimeFormat('en-US',{timeZone:zone,hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:true}).format(now);
         if(date)date.textContent=new Intl.DateTimeFormat('en-GB',{timeZone:zone,weekday:'short',day:'2-digit',month:'short',year:'numeric'}).format(now);
-        if(city)city.textContent=zoneCity+' · '+zone;
+        if(city)city.textContent=displayCity;
         const card=document.querySelector('.matrix-clock-card');if(card)card.dataset.localTimeZone=zone;
       };
       tick();if(window.matrixClockInterval)clearInterval(window.matrixClockInterval);window.matrixClockInterval=setInterval(tick,1000);
