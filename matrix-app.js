@@ -14,7 +14,7 @@
     let studentAccountsCache = [];
     let studentStatusFilter = 'all';
     let resources = [], examBanks = [], activeCategory = 'summaries', activeSubject = 'الكل', matrixSortOrder='newest';
-    let activeExam = null, examAnswers = [], examIndex = 0, examSubmitted = false, activeExamResult = null, examStartedAt = 0, examAttemptId = null, examAttemptType = 'full', examExpiresAt = null, examAllowWrongRetry = false, examTimerInterval = null, examAbandonPromise = null, examDisplayMode='single', pendingExamProgress=null, matrixExamFeedbackSequence=0;
+    let activeExam = null, examAnswers = [], examIndex = 0, examSubmitted = false, activeExamResult = null, examStartedAt = 0, examAttemptId = null, examAttemptType = 'full', examExpiresAt = null, examAllowWrongRetry = false, examTimerInterval = null, examAbandonPromise = null, examDisplayMode='single', pendingExamProgress=null, matrixExamFeedbackSequence=0, pendingMatrixExamId=null, matrixExamLaunchInProgress=false;
     let editingCollectionId = null;
     let siteSettings={phone:'01069550974',owner:'محمد سامي أنور إسماعيل',ownerPhone:'01000194770',groups:[],countdownExams:[]};
     let editingCountdownId=null, countdownTimer=null, matrixToastTimer=null;
@@ -410,7 +410,7 @@
           db.from('exams').select('id,title,subject,question_count,exam_type,html_path,html_url,html_assets,created_at').order('created_at',{ascending:false})
         ]);
         if(files.error)throw files.error;if(exams.error)throw exams.error;
-        resources=files.data||[];examBanks=exams.data||[];renderContent();updateCounts();
+        resources=files.data||[];examBanks=exams.data||[];renderContent();updateCounts();void resumePendingMatrixExam();
       }catch(error){setCloudStatus(false,'تعذّر تحميل المكتبة');console.error(error);document.getElementById('contentArea').innerHTML='<div class="empty"><strong>تعذّر تحميل المحتوى</strong>تأكد من إعداد قاعدة البيانات وسياسات الوصول في Supabase.</div>';}
     }
     let matrixProgressTimer=null;
@@ -902,6 +902,7 @@
         updateAccountButton();
         if(currentRole==='student'&&matrixPresenceVerified){await Promise.all([loadMatrixStudentFavorites(),loadMatrixStudentDashboard(true)]);}
         else{resetMatrixStudentWorkspace();}
+        if(matrixPresenceVerified)void resumePendingMatrixExam();
         if(!matrixPresenceVerified&&document.getElementById('studentAuthMessage'))showMessage('studentAuthMessage','تم الاحتفاظ بتسجيل الدخول. جارٍ إعادة التحقق من أمان الحساب؛ صلاحيات الإدارة تظل مغلقة حتى اكتمال التحقق.','error');
         return true;
       }catch(error){
@@ -974,6 +975,7 @@
       document.getElementById('studentAuthForm').style.display=signedIn?'none':'block';
       document.getElementById('studentSignedInPanel').style.display=signedIn?'block':'none';
       document.getElementById('studentAuthMessage').textContent='';
+      const authHint=document.getElementById('studentAuthHint');if(authHint)authHint.textContent=readPendingMatrixExam()?'سجّل الدخول لبدء الامتحان وحفظ نتيجتك. بعد التحقق من حسابك سيفتح الامتحان الذي اخترته تلقائيًا.':'تصفح MATRIX متاح للجميع. سجّل الدخول أو أنشئ حسابًا لاستخدام المميزات التي تتطلب حسابًا.';
       if(signedIn){document.getElementById('studentSignedInText').textContent=isAdmin?'أنت مسجل الدخول بحساب إدارة MATRIX.':'أنت مسجل الدخول بحساب طالب في MATRIX.';}
       else{setStudentAuthMode(studentAuthMode);document.getElementById('studentEmail').focus();}
     }
@@ -1156,6 +1158,7 @@
       const overlay=document.getElementById(id);if(!overlay)return false;
       const wasOpen=overlay.classList.contains('show');
       if(id==='examOverlay'&&wasOpen&&!await confirmActiveExamExit())return false;
+      if(id==='studentAuthOverlay'&&wasOpen&&readPendingMatrixExam())clearPendingMatrixExam();
       overlay.classList.remove('show');
       if(id==='examOverlay'&&wasOpen)window.dispatchEvent(new Event('matrix:exam-overlay-closed'));
       if(wasOpen&&!matrixHistoryHandlingPop&&history.state?.matrixOverlay===id){
@@ -1797,9 +1800,42 @@
        stopMatrixExamTimer();updateMatrixExamTimer();
        if(examExpiresAt&&!examSubmitted)examTimerInterval=setInterval(updateMatrixExamTimer,1000);
      }
-     async function startExam(id){
+     const MATRIX_PENDING_EXAM_KEY='matrix-pending-exam-v1';
+    function rememberPendingMatrixExam(id){
+      const value=String(id||'').trim();if(!value)return;
+      pendingMatrixExamId=value;
+      try{sessionStorage.setItem(MATRIX_PENDING_EXAM_KEY,JSON.stringify({id:value,savedAt:Date.now()}));}catch(_){}
+    }
+    function readPendingMatrixExam(){
+      if(pendingMatrixExamId)return pendingMatrixExamId;
+      try{
+        const raw=sessionStorage.getItem(MATRIX_PENDING_EXAM_KEY);if(!raw)return '';
+        const record=JSON.parse(raw),savedAt=Number(record?.savedAt),id=String(record?.id||'').trim();
+        if(!id||!Number.isFinite(savedAt)||Date.now()-savedAt>30*60*1000||Date.now()<savedAt){sessionStorage.removeItem(MATRIX_PENDING_EXAM_KEY);return '';}
+        pendingMatrixExamId=id;
+      }catch(_){}
+      return pendingMatrixExamId||'';
+    }
+    function clearPendingMatrixExam(){
+      pendingMatrixExamId=null;
+      try{sessionStorage.removeItem(MATRIX_PENDING_EXAM_KEY);}catch(_){}
+    }
+    async function resumePendingMatrixExam(){
+      if(matrixExamLaunchInProgress||!currentUser||!['student','admin'].includes(currentRole)||!matrixPresenceVerified)return false;
+      const id=readPendingMatrixExam();
+      if(!id||!examBanks.some(exam=>String(exam.id)===id))return false;
+      clearPendingMatrixExam();
+      matrixExamLaunchInProgress=true;
+      try{
+        const authOverlay=document.getElementById('studentAuthOverlay');
+        if(authOverlay?.classList.contains('show'))await closeOverlay('studentAuthOverlay',true);
+        await startExam(id);
+        return true;
+      }finally{matrixExamLaunchInProgress=false;}
+    }
+    async function startExam(id){
        if(examAbandonPromise&&!(await examAbandonPromise))return;
-       if(!currentUser||!['student','admin'].includes(currentRole)||!matrixPresenceVerified){openStudentAuth();return;}
+       if(!currentUser||!['student','admin'].includes(currentRole)||!matrixPresenceVerified){rememberPendingMatrixExam(id);openStudentAuth();return;}
        const exam=examBanks.find(x=>x.id===id);if(!exam||!db)return;
        stopMatrixExamTimer();activeExam={...exam,questions:[]};examAnswers=[];examIndex=0;examDisplayMode='single';examSubmitted=false;activeExamResult=null;
        examAttemptId=null;examAttemptType='full';examExpiresAt=null;examAllowWrongRetry=false;examStartedAt=Date.now();matrixQuestionResumeDeadline=0;
