@@ -1099,6 +1099,7 @@ body{overscroll-behavior-y:auto}
 </style>
   <link rel="stylesheet" href="./matrix-modern.css">
   <link rel="stylesheet" href="./matrix-faith-companion.css">
+  <link rel="stylesheet" href="./matrix-agency-redesign.css">
 <style id="matrix-assistant-attachment-layout">
 #matrixAssistantOverlay .assistant-chat-form{grid-template-columns:minmax(0,1fr) auto auto;align-items:end}
 #matrixAssistantOverlay .assistant-chat-form textarea{min-width:0}
@@ -2009,7 +2010,7 @@ if ('serviceWorker' in navigator) {
   });
   window.addEventListener('matrix:exam-overlay-closed', applyMatrixUpdateWhenSafe);
   window.addEventListener('load', function () {
-    navigator.serviceWorker.register('./sw-v124.js', { scope: './', updateViaCache: 'none' }).then(function (registration) {
+    navigator.serviceWorker.register('./sw-v125.js', { scope: './', updateViaCache: 'none' }).then(function (registration) {
       if (hadMatrixController && registration.waiting) {
         matrixUpdatePending = true;
         applyMatrixUpdateWhenSafe();
