@@ -1137,7 +1137,7 @@ Deno.serve(async (req: Request) => {
           chapter_title: safeText(chapter.title, 240) || String(chapter.key), sort_order: 200000 + rows.length,
           question, options, answer_index: answer, explanation: safeText(item.explanation, 3000),
           learning_objective: safeText(item.learning_objective || item.topic, 500),
-          cognitive_level: "unknown", question_type: questionType, origin: "imported",
+          cognitive_level: "unknown", question_type: questionType, origin: "original",
           source_location: asObject(sourceChunk.source_location), source_excerpt: excerpt,
           review_status: "needs_review", quality_flags: [],
         });
