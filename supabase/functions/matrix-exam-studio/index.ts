@@ -1432,44 +1432,44 @@ Deno.serve(async (req: Request) => {
       return json({ draft: saved, source: { title: source.title, subject: source.subject, file_name: source.original_file_name } });
     }
 
-    if (action === "delete-draft") {
+    if (action === "delete-exam-draft-preserve-source") {
       const draftId = safeText(body?.draft_id, 64);
       if (!draftId) return json({ error: "معرّف المسودة مطلوب." }, 400);
       const { data: draft, error: draftError } = await service.from("matrix_exam_drafts")
-        .select("id,source_id,status,published_exam_ids").eq("id", draftId).maybeSingle();
+        .select("id,status,published_exam_ids").eq("id", draftId).maybeSingle();
       if (draftError) throw draftError;
       if (!draft) return json({ error: "المسودة غير موجودة." }, 404);
       if (draft.status === "published" || (Array.isArray(draft.published_exam_ids) && draft.published_exam_ids.length > 0)) {
         return json({ error: "هذه المسودة مرتبطة بامتحان منشور؛ لا يمكن حذفها من هنا." }, 409);
       }
-      const { data: source, error: sourceError } = await service.from("matrix_exam_sources")
-        .select("id,storage_path").eq("id", draft.source_id).maybeSingle();
-      if (sourceError) throw sourceError;
-      if (source) {
-        const { data: publishedPosts, error: publishedPostError } = await service.from("matrix_material_post_drafts")
-          .select("id").eq("source_id", source.id).eq("status", "published").limit(1);
-        if (publishedPostError) throw publishedPostError;
-        if (publishedPosts?.length) return json({ error: "المصدر مرتبط بمنشور تعليمي منشور؛ يمكن حذف مسودة الامتحان فقط مع الاحتفاظ بالمصدر." }, 409);
-      }
-      const { error: questionDeleteError } = await service.from("matrix_exam_draft_questions").delete().eq("draft_id", draftId);
+      const { error: questionDeleteError } = await service.from("matrix_exam_draft_questions")
+        .delete().eq("draft_id", draftId);
       if (questionDeleteError) throw questionDeleteError;
-      if (source) {
-        const { error: chunkDeleteError } = await service.from("matrix_exam_source_chunks").delete().eq("source_id", source.id);
-        if (chunkDeleteError) throw chunkDeleteError;
-        const { error: postDeleteError } = await service.from("matrix_material_post_drafts").delete().eq("source_id", source.id).neq("status", "published");
-        if (postDeleteError) throw postDeleteError;
-        if (source.storage_path) {
-          const { error: storageError } = await service.storage.from("matrix-exam-sources").remove([source.storage_path]);
-          if (storageError) console.warn("MATRIX draft source storage cleanup failed:", storageError.message);
-        }
-      }
-      const { error: draftDeleteError } = await service.from("matrix_exam_drafts").delete().eq("id", draftId);
+      const { error: draftDeleteError } = await service.from("matrix_exam_drafts")
+        .delete().eq("id", draftId);
       if (draftDeleteError) throw draftDeleteError;
-      if (source) {
-        const { error: sourceDeleteError } = await service.from("matrix_exam_sources").delete().eq("id", source.id);
-        if (sourceDeleteError) throw sourceDeleteError;
+      return json({ deleted: true, source_preserved: true, original_file_preserved: true });
+    }
+
+    if (action === "delete-draft") {
+      // Backward-compatible alias: deleting an exam draft must never delete
+      // its original source file, processed chunks, source row, or linked posts.
+      const draftId = safeText(body?.draft_id, 64);
+      if (!draftId) return json({ error: "معرّف المسودة مطلوب." }, 400);
+      const { data: draft, error: draftError } = await service.from("matrix_exam_drafts")
+        .select("id,status,published_exam_ids").eq("id", draftId).maybeSingle();
+      if (draftError) throw draftError;
+      if (!draft) return json({ error: "المسودة غير موجودة." }, 404);
+      if (draft.status === "published" || (Array.isArray(draft.published_exam_ids) && draft.published_exam_ids.length > 0)) {
+        return json({ error: "هذه المسودة مرتبطة بامتحان منشور؛ لا يمكن حذفها من هنا." }, 409);
       }
-      return json({ deleted: true, draft_id: draftId, source_id: source?.id || null });
+      const { error: questionDeleteError } = await service.from("matrix_exam_draft_questions")
+        .delete().eq("draft_id", draftId);
+      if (questionDeleteError) throw questionDeleteError;
+      const { error: draftDeleteError } = await service.from("matrix_exam_drafts")
+        .delete().eq("id", draftId);
+      if (draftDeleteError) throw draftDeleteError;
+      return json({ deleted: true, draft_id: draftId, source_preserved: true, original_file_preserved: true });
     }
 
     if (action === "delete-material-post-draft") {
