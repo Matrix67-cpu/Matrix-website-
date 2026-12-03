@@ -184,6 +184,8 @@ const indexHtml = files["index.html"];
 const appSource = indexHtml + "\n" + files["matrix-app.js"];
 requireText(!/matrixSocial|matrix_social|social\.html|MATRIX Social|matrix-username-login|studentUsername|matrix_username|MATRIX MEDIA/i.test(appSource), "Retired Social functionality must not remain in the main app");
 requireText(appSource.includes("file.size>50*1024*1024"), "Resource uploads must enforce the 50 MB client-side limit");
+requireText(files["matrix-app.js"].includes("async function loadPagedPublicTable(table,columns)") && files["matrix-app.js"].includes(".range(offset,offset+pageSize-1)") && files["matrix-app.js"].includes("let matrixPublicLoadPromise=null"), "Public materials and exams must load in bounded pages without overlapping duplicate loads");
+requireText(files["_headers"].includes("Cache-Control: no-store, no-cache, must-revalidate") && files["_headers"].includes("stale-while-revalidate=86400"), "HTML must revalidate while static JS/CSS assets use bounded stale-while-revalidate caching");
 requireText(appSource.includes("studentCapIcon") && appSource.includes("adminLaptopIcon") && appSource.includes("menu-login-icon"), "Role-aware student/admin account icons are missing");
 requireText(!appSource.includes("</details></button>"), "Invalid nested menu closing tag detected");
 requireText(appSource.includes('role="navigation" aria-label="قائمة MATRIX الجانبية"'), "MATRIX side drawer must expose a labeled navigation landmark");
