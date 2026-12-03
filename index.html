@@ -1154,21 +1154,21 @@ body>.site-menu-backdrop{transition:opacity .28s ease,visibility .28s ease!impor
   .matrix-clock-info span{font-size:.7rem!important}
 }
 /* Keep the agreed soft red Countdown visual language consistent across home cards. */
-.home-grid>.home-card:not(.future-card){
+.home-grid .home-card:not(.future-card){
   background:radial-gradient(ellipse at 12% 18%,rgba(229,9,20,.16),transparent 48%),linear-gradient(115deg,#241015,#151216 72%)!important;
   border-color:rgba(119,35,45,.88)!important;
   box-shadow:0 12px 30px rgba(0,0,0,.28),inset 0 1px rgba(255,255,255,.07)!important;
 }
-.home-grid>.home-card:not(.future-card) .home-icon{
+.home-grid .home-card:not(.future-card) .home-icon{
   background:linear-gradient(145deg,#3a1118,#211015)!important;
   border-color:rgba(229,9,20,.38)!important;color:#ff737d!important;
 }
-.home-grid>.home-card:not(.future-card):hover{
+.home-grid .home-card:not(.future-card):hover{
   transform:translateY(-4px)!important;border-color:rgba(255,90,101,.72)!important;
   box-shadow:0 18px 36px rgba(0,0,0,.38),0 0 22px rgba(229,9,20,.09)!important;
 }
-.home-grid>.home-card:not(.future-card):active{transform:translateY(-1px) scale(.992)!important}
-body.light-theme .home-grid>.home-card:not(.future-card){
+.home-grid .home-card:not(.future-card):active{transform:translateY(-1px) scale(.992)!important}
+body.light-theme .home-grid .home-card:not(.future-card){
   background:linear-gradient(115deg,#fff0f1,#fff 78%)!important;
   border-color:#efc6ca!important;box-shadow:0 10px 25px rgba(55,20,24,.08)!important;
 }
