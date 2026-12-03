@@ -1441,7 +1441,7 @@ https://...
     let studentAccountsCache = [];
     let studentStatusFilter = 'all';
     let resources = [], examBanks = [], activeCategory = 'summaries', activeSubject = 'الكل', matrixSortOrder='newest';
-    let activeExam = null, examAnswers = [], examIndex = 0, examSubmitted = false, activeExamResult = null, examStartedAt = 0, examAttemptId = null, examAttemptType = 'full', examExpiresAt = null, examAllowWrongRetry = false, examTimerInterval = null;
+    let activeExam = null, examAnswers = [], examIndex = 0, examSubmitted = false, activeExamResult = null, examStartedAt = 0, examAttemptId = null, examAttemptType = 'full', examExpiresAt = null, examAllowWrongRetry = false, examTimerInterval = null, examAbandonPromise = null;
     let editingCollectionId = null;
     let siteSettings={phone:'01069550974',owner:'محمد سامي أنور إسماعيل',ownerPhone:'01000194770',groups:[],countdownExams:[]};
     let editingCountdownId=null, countdownTimer=null, matrixToastTimer=null;
@@ -1562,7 +1562,29 @@ https://...
     }
 
     function categoryLabel(category){return CATEGORY_NAMES[category]||'ملفات';}
-    function showMessage(id,message,type='success'){const el=document.getElementById(id);el.className=type==='error'?'error-msg':'success-msg';el.textContent=message;}
+    function matrixToastStage(){
+      let root=document.getElementById('matrixDynamicIsland');
+      if(!root){root=document.createElement('div');root.id='matrixDynamicIsland';root.className='matrix-toast-stage';root.setAttribute('aria-live','polite');root.setAttribute('aria-atomic','false');document.body.appendChild(root);}
+      let pinned=document.getElementById('matrixPinnedNotifications');
+      if(!pinned){pinned=document.createElement('div');pinned.id='matrixPinnedNotifications';pinned.className='matrix-pinned-notifications';pinned.setAttribute('aria-live','polite');document.body.appendChild(pinned);}
+      return root;
+    }
+    window.MATRIXNotify=function(message,type='success'){
+      const text=String(message||'').trim();if(!text)return;
+      const root=matrixToastStage(),kind=type==='error'?'error':'success',toast=document.createElement('div');
+      toast.className='matrix-dynamic-island '+kind;
+      const icon=document.createElement('span');icon.className='matrix-dynamic-island-icon';icon.textContent=kind==='error'?'!':'✓';icon.setAttribute('aria-hidden','true');
+      const copy=document.createElement('div');copy.className='matrix-dynamic-island-copy';
+      const title=document.createElement('strong');title.textContent=kind==='error'?'تنبيه من MATRIX':'تم بنجاح';
+      const detail=document.createElement('span');detail.textContent=text;copy.append(title,detail);
+      const pin=document.createElement('button');pin.type='button';pin.className='matrix-toast-pin';pin.textContent='تثبيت';
+      pin.addEventListener('click',()=>{const item=document.createElement('div');item.className='matrix-pinned-item '+kind;item.textContent=text;const close=document.createElement('button');close.type='button';close.textContent='×';close.setAttribute('aria-label','إغلاق التنبيه المثبت');close.addEventListener('click',()=>item.remove());item.appendChild(close);document.getElementById('matrixPinnedNotifications').appendChild(item);toast.remove();});
+      const close=document.createElement('button');close.type='button';close.className='matrix-toast-close';close.textContent='×';close.setAttribute('aria-label','إغلاق التنبيه');close.addEventListener('click',()=>toast.remove());
+      toast.append(icon,copy,pin,close);root.appendChild(toast);
+      requestAnimationFrame(()=>toast.classList.add('is-visible'));
+      window.setTimeout(()=>{toast.classList.remove('is-visible');window.setTimeout(()=>toast.remove(),260);},kind==='error'?6500:4200);
+    };
+    function showMessage(id,message,type='success'){const el=document.getElementById(id);if(!el)return;el.className=type==='error'?'error-msg':'success-msg';el.textContent=message;if(window.MATRIXNotify)window.MATRIXNotify(message,type);}
     function clearMessage(id){const el=document.getElementById(id);el.className='';el.textContent='';}
 
     function applyTheme(theme){const light=theme==='light';document.body.classList.toggle('light-theme',light);const label=document.getElementById('themeStateLabel');if(label)label.textContent=light?'فاتح':'داكن';try{localStorage.setItem('matrix-theme',light?'light':'dark');}catch(e){}}
@@ -1840,8 +1862,15 @@ https://...
       }
       const overlays=[...document.querySelectorAll('.overlay.show')];
       if(overlays.length){
+        const topOverlay=overlays[overlays.length-1];
+        if(topOverlay.id==='examOverlay'&&activeExam&&examAttemptId&&!examSubmitted){
+          const leave=confirm('هل أنت متأكد أنك تريد مغادرة الامتحان؟ سيتم إلغاء المحاولة الحالية ومسح تقدمك ووقتك، وستبدأ من السؤال الأول عند الدخول مرة أخرى.');
+          if(!leave){history.pushState({matrixOverlay:'examOverlay',matrixView:matrixCurrentView},'',window.location.href);return;}
+          matrixHistoryHandlingPop=true;topOverlay.classList.remove('show');history.replaceState({matrixView:matrixCurrentView},'',window.location.href);matrixHistoryHandlingPop=false;
+          void abandonExamAttempt();return;
+        }
         matrixHistoryHandlingPop=true;
-        overlays[overlays.length-1].classList.remove('show');
+        topOverlay.classList.remove('show');
         matrixHistoryHandlingPop=false;
         return;
       }
@@ -2469,11 +2498,35 @@ https://...
     }
     function closeOverlay(id,skipHistory=false){
       const overlay=document.getElementById(id);if(!overlay)return;
-      const wasOpen=overlay.classList.contains('show');overlay.classList.remove('show');
+      const wasOpen=overlay.classList.contains('show');
+      if(id==='examOverlay'&&wasOpen&&activeExam&&examAttemptId&&!examSubmitted){
+        if(!confirm('هل أنت متأكد أنك تريد مغادرة الامتحان؟ سيتم إلغاء المحاولة الحالية ومسح تقدمك ووقتك، وستبدأ من السؤال الأول عند الدخول مرة أخرى.'))return;
+        void abandonExamAttempt();
+      }
+      overlay.classList.remove('show');
       if(wasOpen&&!matrixHistoryHandlingPop&&history.state?.matrixOverlay===id){
         if(skipHistory)history.replaceState({matrixView:matrixCurrentView},'',window.location.href);
         else history.back();
       }
+    }
+    async function abandonExamAttempt(){
+      if(examAbandonPromise)return examAbandonPromise;
+      const attemptId=examAttemptId,examId=activeExam&&activeExam.id;
+      if(!attemptId||!examId)return Promise.resolve(true);
+      stopMatrixExamTimer();
+      examAbandonPromise=(async()=>{
+        try{
+          const {data,error}=await db.functions.invoke('matrix-exams',{body:{action:'abandon',exam_id:examId,attempt_id:attemptId}});
+          if(error)throw error;
+          if(window.MATRIXNotify)window.MATRIXNotify(data?.abandoned===false?'تم إغلاق الجلسة السابقة بالفعل؛ يمكنك البدء من جديد.':'تم إلغاء المحاولة. عند العودة ستبدأ من البداية.','success');
+          examAttemptId=null;examAnswers=[];examIndex=0;examSubmitted=false;activeExamResult=null;activeExam=null;examExpiresAt=null;examStartedAt=0;
+          return true;
+        }catch(error){
+          if(window.MATRIXNotify)window.MATRIXNotify('تعذر تأكيد إلغاء الجلسة: '+(error.message||'تحقق من الاتصال')+'. أعد المحاولة بعد استقرار الاتصال.','error');
+          return false;
+        }
+      })().finally(()=>{examAbandonPromise=null;});
+      return examAbandonPromise;
     }
     async function loginAdmin(){
       clearMessage('loginMessage');
@@ -3089,6 +3142,7 @@ https://...
        if(examExpiresAt&&!examSubmitted)examTimerInterval=setInterval(updateMatrixExamTimer,1000);
      }
      async function startExam(id){
+       if(examAbandonPromise&&!(await examAbandonPromise))return;
        if(!currentUser||currentRole!=='student'||!matrixPresenceVerified){openStudentAuth();return;}
        const exam=examBanks.find(x=>x.id===id);if(!exam||!db)return;
        stopMatrixExamTimer();activeExam={...exam,questions:[]};examAnswers=[];examIndex=0;examSubmitted=false;activeExamResult=null;
