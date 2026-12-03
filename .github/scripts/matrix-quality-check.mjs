@@ -709,7 +709,7 @@ const examRunnerUi = indexHtml;
 requireText(
   examRunnerUi.includes("let matrixDynamicIslandSequence=0") &&
   examRunnerUi.includes("root.replaceChildren()") &&
-  examRunnerUi.includes("window.MATRIXNotify(message,type,{kind,title,duration:autoHideMs,pin:false,channel:'exam'") &&
+  examRunnerUi.includes("window.MATRIXNotify(message,type,{kind:type,title,duration:autoHideMs,pin:false,channel:'exam'") &&
   examRunnerUi.includes("let matrixExamHintSequence=0") &&
   examRunnerUi.includes("feedbackSequence===matrixExamFeedbackSequence"),
   "App and exam notifications must share one sequenced Dynamic Island host, and stale AI hints must not overwrite newer exam feedback",
