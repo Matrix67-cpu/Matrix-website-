@@ -404,6 +404,12 @@ async function start(kind){
    var sourceExt=(file&&file.name||"").toLowerCase().split(".").pop();
    if(["json","html","htm"].includes(sourceExt)&&!structuredQuestions.length)structuredQuestions=extractMatrixStructuredExamQuestions(rawSource||String(text));
   }
+  if(structuredQuestions.length&&typeof text==="string"){
+   var structuredEvidence=structuredQuestions.map(function(item,index){
+    return "السؤال الأصلي "+(index+1)+": "+item.question+"\nالاختيارات: "+item.options.map(function(option,i){return String.fromCharCode(65+i)+") "+option;}).join(" | ")+"\nالإجابة المثبتة في بيانات المصدر: "+String(item.answerIndex)+"\n"+(item.explanation?"الشرح الموجود: "+item.explanation+"\n":"")+(item.chapter?"الفصل: "+item.chapter:"");
+   }).join("\n\n");
+   text+="\n\nأسئلة منظمة مستخرجة حرفيًا من بيانات الصفحة/الملف لاستخدامها في التحليل والمراجعة:\n"+structuredEvidence;
+  }
   await createSource(title,subject,kind,text,file,url);
   if(structuredQuestions.length&&state.draft&&state.draft.id){
    var structuredImport=confirm("اكتشف MATRIX "+structuredQuestions.length+" سؤالًا له اختيارات وإجابة موجودة داخل الملف. هل تريد استيراد الأسئلة الأصلية كما هي؟");
