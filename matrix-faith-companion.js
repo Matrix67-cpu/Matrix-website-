@@ -114,7 +114,7 @@ function requestNotificationPermission(){
 }
 async function showSystemNotification(title,body,tag){
  if(!('Notification'in window)||Notification.permission!=='granted')return;
- const options={body:body,icon:'./icons/icon-512.svg',badge:'./icons/icon-512.svg',tag:tag||'matrix-faith',renotify:false,data:{url:'./?faith=1'}};
+ const options={body:body,icon:'./icons/matrix-icon-192.svg',badge:'./icons/matrix-icon-192.svg',tag:tag||'matrix-faith',renotify:false,data:{url:'./?faith=1'}};
  try{if('serviceWorker'in navigator){const reg=await navigator.serviceWorker.ready;if(reg&&reg.showNotification){await reg.showNotification(title,options);return;}}new Notification(title,options);}
  catch(error){console.warn('MATRIX faith notification unavailable:',error);}
 }
