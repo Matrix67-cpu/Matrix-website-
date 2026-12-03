@@ -1952,6 +1952,7 @@ https://...
     }
 
     function categoryLabel(category){return CATEGORY_NAMES[category]||'ملفات';}
+    let matrixDynamicIslandSequence=0;
     function matrixToastStage(){
       let root=document.getElementById('matrixDynamicIsland');
       if(!root){root=document.createElement('div');root.id='matrixDynamicIsland';root.className='matrix-toast-stage';root.setAttribute('aria-live','polite');root.setAttribute('aria-atomic','false');document.body.appendChild(root);}
@@ -1959,20 +1960,26 @@ https://...
       if(!pinned){pinned=document.createElement('div');pinned.id='matrixPinnedNotifications';pinned.className='matrix-pinned-notifications';pinned.setAttribute('aria-live','polite');document.body.appendChild(pinned);}
       return root;
     }
-    window.MATRIXNotify=function(message,type='success'){
+    window.MATRIXNotify=function(message,type='success',options={}){
       const text=String(message||'').trim();if(!text)return;
-      const root=matrixToastStage(),kind=type==='error'?'error':'success',toast=document.createElement('div');
-      toast.className='matrix-dynamic-island '+kind;
-      const icon=document.createElement('span');icon.className='matrix-dynamic-island-icon';icon.textContent=kind==='error'?'!':'✓';icon.setAttribute('aria-hidden','true');
+      const root=matrixToastStage(),sequence=++matrixDynamicIslandSequence;
+      const kind=options.kind||(['error','hint'].includes(type)?type:'success');
+      root.replaceChildren();
+      const toast=document.createElement('div');toast.className='matrix-dynamic-island '+kind;toast.dataset.channel=String(options.channel||'app');toast.setAttribute('role','status');
+      const icon=document.createElement('span');icon.className='matrix-dynamic-island-icon';icon.textContent=options.icon||(kind==='error'?'!':kind==='hint'?'✦':'✓');icon.setAttribute('aria-hidden','true');
       const copy=document.createElement('div');copy.className='matrix-dynamic-island-copy';
-      const title=document.createElement('strong');title.textContent=kind==='error'?'تنبيه من MATRIX':'تم بنجاح';
+      const title=document.createElement('strong');title.textContent=String(options.title||(kind==='error'?'تنبيه من MATRIX':kind==='hint'?'مساعدة من MATRIX':'تم بنجاح'));
       const detail=document.createElement('span');detail.textContent=text;copy.append(title,detail);
-      const pin=document.createElement('button');pin.type='button';pin.className='matrix-toast-pin';pin.textContent='تثبيت';
-      pin.addEventListener('click',()=>{const item=document.createElement('div');item.className='matrix-pinned-item '+kind;item.textContent=text;const close=document.createElement('button');close.type='button';close.textContent='×';close.setAttribute('aria-label','إغلاق التنبيه المثبت');close.addEventListener('click',()=>item.remove());item.appendChild(close);document.getElementById('matrixPinnedNotifications').appendChild(item);toast.remove();});
-      const close=document.createElement('button');close.type='button';close.className='matrix-toast-close';close.textContent='×';close.setAttribute('aria-label','إغلاق التنبيه');close.addEventListener('click',()=>toast.remove());
-      toast.append(icon,copy,pin,close);root.appendChild(toast);
-      requestAnimationFrame(()=>toast.classList.add('is-visible'));
-      window.setTimeout(()=>{toast.classList.remove('is-visible');window.setTimeout(()=>toast.remove(),260);},kind==='error'?6500:4200);
+      const close=document.createElement('button');close.type='button';close.className='matrix-toast-close';close.textContent='×';close.setAttribute('aria-label','إغلاق التنبيه');close.addEventListener('click',()=>{if(sequence===matrixDynamicIslandSequence)toast.remove();});
+      if(options.pin!==false){
+       const pin=document.createElement('button');pin.type='button';pin.className='matrix-toast-pin';pin.textContent='تثبيت';
+       pin.addEventListener('click',()=>{const item=document.createElement('div');item.className='matrix-pinned-item '+kind;item.textContent=text;const pinnedClose=document.createElement('button');pinnedClose.type='button';pinnedClose.textContent='×';pinnedClose.setAttribute('aria-label','إغلاق التنبيه المثبت');pinnedClose.addEventListener('click',()=>item.remove());item.appendChild(pinnedClose);document.getElementById('matrixPinnedNotifications').appendChild(item);toast.remove();});
+       toast.append(icon,copy,pin,close);
+      }else toast.append(icon,copy,close);
+      root.appendChild(toast);
+      requestAnimationFrame(()=>{if(sequence===matrixDynamicIslandSequence)toast.classList.add('is-visible');});
+      const duration=Math.max(1200,Number(options.duration)||(kind==='error'?6500:4200));
+      window.setTimeout(()=>{if(sequence!==matrixDynamicIslandSequence)return;toast.classList.remove('is-visible');window.setTimeout(()=>{if(sequence===matrixDynamicIslandSequence)toast.remove();},260);},duration);
     };
     function showMessage(id,message,type='success'){const el=document.getElementById(id);if(!el)return;el.className=type==='error'?'error-msg':'success-msg';el.textContent=message;if(window.MATRIXNotify)window.MATRIXNotify(message,type);}
     function clearMessage(id){const el=document.getElementById(id);el.className='';el.textContent='';}
@@ -3698,23 +3705,10 @@ async function restartMatrixExamProgress(){
  }catch(error){if(box)box.innerHTML='<div class="empty"><strong>تعذر بدء محاولة جديدة</strong>'+safeText(error.message||'حاول مرة أخرى.')+'<div class="exam-controls"><button class="btn btn-ghost" onclick="renderMatrixExamResumeChoice(pendingExamProgress)">العودة</button></div></div>';}
  saveMatrixExamProgress();
 }
-let matrixIslandSequence=0;
 function showMatrixExamFeedbackToast(kind,title,message,autoHideMs=60000){
- const islandSequence=++matrixIslandSequence;
- let root=document.getElementById('matrixExamFeedbackToast');
- if(!root){
-  root=document.createElement('div');root.id='matrixExamFeedbackToast';root.setAttribute('role','status');root.setAttribute('aria-live','polite');
-  root.style.cssText='position:fixed;z-index:10050;top:calc(12px + env(safe-area-inset-top));left:12px;right:12px;max-width:620px;margin:0 auto;padding:14px 48px 14px 14px;border:1px solid #5b3439;border-radius:15px;background:#17171d;color:#fff;box-shadow:0 16px 45px #0009;transform:translateY(-18px);opacity:0;transition:transform .22s ease,opacity .22s ease;direction:rtl;text-align:right';
-  document.body.appendChild(root);
- }
- const colors=kind==='correct'?['#17452b','#36a866']:kind==='wrong'?['#43191e','#d34a56']:['#242333','#7e76c7'];
- root.style.background=colors[0];root.style.borderColor=colors[1];root.innerHTML='';
- const heading=document.createElement('strong');heading.textContent=title;heading.style.cssText='display:block;font-size:1rem;margin-bottom:4px';
- const detail=document.createElement('div');detail.textContent=message||'';detail.style.cssText='font-size:.88rem;line-height:1.8;white-space:pre-wrap';
- const close=document.createElement('button');close.type='button';close.textContent='×';close.setAttribute('aria-label','إغلاق الإشعار');close.style.cssText='position:absolute;left:10px;top:8px;border:0;background:transparent;color:#fff;font-size:1.5rem;cursor:pointer';close.onclick=()=>{root.style.opacity='0';root.style.transform='translateY(-18px)';};
- root.append(heading,detail,close);root.style.opacity='1';root.style.transform='translateY(0)';
- if(root._hideTimer)clearTimeout(root._hideTimer);
- root._hideTimer=setTimeout(()=>{if(islandSequence!==matrixIslandSequence)return;root.style.opacity='0';root.style.transform='translateY(-18px)';},Math.max(1200,Number(autoHideMs)||60000));
+ if(!window.MATRIXNotify)return;
+ const type=kind==='wrong'?'error':kind==='hint'?'hint':'success';
+ window.MATRIXNotify(message,type,{kind,title,duration:autoHideMs,pin:false,channel:'exam',icon:kind==='wrong'?'!':kind==='hint'?'✦':'✓'});
 }
 function showMatrixExamCelebration(kind='correct'){const el=document.createElement('div');el.className='matrix-exam-celebration';el.setAttribute('aria-hidden','true');el.textContent=kind==='correct'?'🎉 ✨ 🥳 👏':'💪 🌟 😅';document.body.appendChild(el);setTimeout(()=>el.remove(),1250);}
 async function requestMatrixExamAnswerFeedback(questionIndex,optionIndex,autoHideMs=60000){if(!activeExam||!examAttemptId||!db)return null;const sequence=++matrixExamFeedbackSequence;showMatrixExamFeedbackToast('hint','جارٍ التحقق من إجابتك','لحظة واحدة...',autoHideMs);try{const {data,error}=await db.functions.invoke('matrix-exams',{body:{action:'answer-feedback',exam_id:activeExam.id,attempt_id:examAttemptId,question_index:questionIndex,answer_index:optionIndex}});if(error)throw error;if(sequence!==matrixExamFeedbackSequence)return null;if(!data||typeof data.is_correct!=='boolean')throw new Error(data?.error||'تعذر تصحيح الإجابة الآن.');if(data.is_correct)showMatrixExamFeedbackToast('correct','إجابة صحيحة! 🎉','برافو عليك! إجابة مظبوطة 👏✨'+(data.explanation?'\n\nالتوضيح: '+data.explanation:''),autoHideMs);else showMatrixExamFeedbackToast('wrong','إجابة خاطئة 😅','ولا يهمك، كل سؤال بيعلّمك حاجة جديدة!\nالإجابة الصحيحة: '+(data.correct_answer||'راجع الشرح')+(data.explanation?'\n\nالتوضيح: '+data.explanation:''),autoHideMs);return data.is_correct;}catch(error){if(sequence===matrixExamFeedbackSequence)showMatrixExamFeedbackToast('wrong','تعذر التحقق الآن',error.message||'حاول مرة أخرى بعد لحظات.',autoHideMs);return null;}}
