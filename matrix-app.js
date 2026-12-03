@@ -402,16 +402,33 @@
       try{const settings={...siteSettings,phone:phoneRows[0].phone,phones:phoneRows,ownerPhone,groups:groupRows,timeZone,timeCity};const {error}=await db.from('site_settings').upsert({id:true,settings},{onConflict:'id'});if(error)throw error;siteSettings=settings;renderContactSettings();showMessage('contactSettingsMessage','تم حفظ أرقام وجروبات الواتساب وإعدادات الساعة بنجاح.');}
       catch(error){showMessage('contactSettingsMessage','تعذر حفظ الإعدادات: '+error.message,'error');}
     }
+    async function loadPagedPublicTable(table,columns){
+      const pageSize=400,rows=[];
+      for(let offset=0;offset<100000;offset+=pageSize){
+        let query=db.from(table).select(columns).order('created_at',{ascending:true}).order('id',{ascending:true}).range(offset,offset+pageSize-1);
+        const result=await query;
+        if(result.error)throw result.error;
+        const page=result.data||[];
+        rows.push(...page);
+        if(page.length<pageSize)return rows;
+      }
+      throw new Error('تجاوز عدد السجلات الحد الوقائي للتحميل؛ أعد المحاولة أو تواصل مع الإدارة.');
+    }
+    let matrixPublicLoadPromise=null;
     async function loadPublicContent(){
       if(!db)return;
-      try{
-        const [files,exams]=await Promise.all([
-          db.from('materials').select('*').order('created_at',{ascending:false}),
-          db.from('exams').select('id,title,subject,question_count,exam_type,html_path,html_url,html_assets,created_at').order('created_at',{ascending:false})
-        ]);
-        if(files.error)throw files.error;if(exams.error)throw exams.error;
-        resources=files.data||[];examBanks=exams.data||[];renderContent();updateCounts();void resumePendingMatrixExam();
-      }catch(error){setCloudStatus(false,'تعذّر تحميل المكتبة');console.error(error);document.getElementById('contentArea').innerHTML='<div class="empty"><strong>تعذّر تحميل المحتوى</strong>تأكد من إعداد قاعدة البيانات وسياسات الوصول في Supabase.</div>';}
+      if(matrixPublicLoadPromise)return matrixPublicLoadPromise;
+      matrixPublicLoadPromise=(async()=>{
+        try{
+          const [files,exams]=await Promise.all([
+            loadPagedPublicTable('materials','*'),
+            loadPagedPublicTable('exams','id,title,subject,question_count,exam_type,html_path,html_url,html_assets,created_at')
+          ]);
+          resources=files.reverse();examBanks=exams.reverse();renderContent();updateCounts();void resumePendingMatrixExam();
+        }catch(error){setCloudStatus(false,'تعذّر تحميل المكتبة');console.error(error);document.getElementById('contentArea').innerHTML='<div class="empty"><strong>تعذّر تحميل المحتوى</strong>تأكد من إعداد قاعدة البيانات وسياسات الوصول في Supabase.';}
+        finally{matrixPublicLoadPromise=null;}
+      })();
+      return matrixPublicLoadPromise;
     }
     let matrixProgressTimer=null;
     function startMatrixNavigation(){
