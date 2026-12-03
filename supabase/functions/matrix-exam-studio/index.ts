@@ -467,6 +467,104 @@ Deno.serve(async (req: Request) => {
       return json({ connected: true, provider: Deno.env.get("GEMINI_API_KEY") ? "gemini" : "openai", model: Deno.env.get("MATRIX_GEMINI_MODEL") || "gemini-3.8-flash", checked_at: new Date().toISOString() });
     }
 
+    if (action === "fetch-url") {
+      const requestedUrl = safeText(body?.url, 2048);
+      if (!requestedUrl) return json({ error: "الصق رابط الصفحة أولًا." }, 400);
+      const validatePublicUrl = (value: string): URL => {
+        let parsed: URL;
+        try { parsed = new URL(value); } catch { throw new Error("الرابط غير صالح."); }
+        const host = parsed.hostname.toLowerCase().replace(/^\[|\]$/g, "");
+        if (!["http:", "https:"].includes(parsed.protocol) || parsed.username || parsed.password) {
+          throw new Error("استخدم رابط صفحة HTTP أو HTTPS عام دون بيانات دخول داخل الرابط.");
+        }
+        if (parsed.port && !["80", "443"].includes(parsed.port)) throw new Error("هذا الرابط يستخدم منفذًا غير مدعوم.");
+        if (!host || host === "localhost" || host.endsWith(".localhost") || host.endsWith(".local") || host.endsWith(".internal") ||
+            host === "metadata.google.internal" || /^(?:127\.|10\.|192\.168\.|169\.254\.|0\.)/.test(host) ||
+            /^172\.(?:1[6-9]|2\d|3[01])\./.test(host) || /^[0-9.]+$/.test(host) || host.includes(":")) {
+          throw new Error("لا يمكن قراءة روابط الشبكات الداخلية أو عناوين الخوادم الخاصة.");
+        }
+        parsed.hash = "";
+        return parsed;
+      };
+      let current = validatePublicUrl(requestedUrl);
+      let response: Response | null = null;
+      for (let redirects = 0; redirects <= 3; redirects++) {
+        response = await fetch(current.toString(), {
+          method: "GET", redirect: "manual",
+          headers: { "User-Agent": "MATRIX-Exam-Importer/1.0", "Accept": "text/html,application/xhtml+xml,application/pdf,application/json,text/plain,*/*;q=0.8" },
+          signal: AbortSignal.timeout(18000),
+        });
+        if ([301, 302, 303, 307, 308].includes(response.status)) {
+          const location = response.headers.get("location");
+          if (!location) throw new Error("الرابط أعاد تحويلًا غير مكتمل.");
+          if (redirects === 3) throw new Error("الرابط أعاد تحويلات كثيرة؛ استخدم الرابط النهائي مباشرة.");
+          current = validatePublicUrl(new URL(location, current).toString());
+          continue;
+        }
+        break;
+      }
+      if (!response || !response.ok) throw new Error("تعذر قراءة الصفحة من الرابط. قد تحتاج إلى تسجيل دخول أو تمنع الموقع القراءة الخارجية.");
+      const contentType = (response.headers.get("content-type") || "").toLowerCase();
+      const contentLength = Number(response.headers.get("content-length") || 0);
+      const maxBytes = 4 * 1024 * 1024;
+      if (contentLength > maxBytes) throw new Error("الملف المرتبط أكبر من 4 ميجابايت عبر الرابط. نزّله ثم ارفعه مباشرة إلى MATRIX.");
+      if (!response.body) throw new Error("الرابط لم يُرجع محتوى قابلًا للقراءة.");
+      const reader = response.body.getReader();
+      const pieces: Uint8Array[] = [];
+      let total = 0;
+      while (true) {
+        const part = await reader.read();
+        if (part.done) break;
+        total += part.value.byteLength;
+        if (total > maxBytes) {
+          await reader.cancel();
+          throw new Error("حجم المحتوى المرتبط أكبر من الحد الآمن. نزّله ثم ارفعه مباشرة إلى MATRIX.");
+        }
+        pieces.push(part.value);
+      }
+      const bytes = new Uint8Array(total);
+      let offset = 0;
+      for (const piece of pieces) { bytes.set(piece, offset); offset += piece.byteLength; }
+      const filename = decodeURIComponent(current.pathname.split("/").pop() || "matrix-linked-source").slice(0, 180);
+      const isPdf = contentType.includes("pdf") || bytes[0] === 0x25 && bytes[1] === 0x50 && bytes[2] === 0x44 && bytes[3] === 0x46;
+      const isHtml = contentType.includes("html") || /^\s*<(?:!doctype\s+html|html|head|body)\b/i.test(new TextDecoder().decode(bytes.slice(0, 500)));
+      if (isPdf || (!isHtml && !contentType.startsWith("text/") && !contentType.includes("json") && !contentType.includes("javascript") && !/\.(?:txt|md|csv|json|js|mjs|ts|html?|xml)$/i.test(filename))) {
+        let binary = "";
+        for (let at = 0; at < bytes.length; at += 0x8000) binary += String.fromCharCode(...bytes.subarray(at, Math.min(at + 0x8000, bytes.length)));
+        return json({ url: current.toString(), file_name: filename || (isPdf ? "linked.pdf" : "linked-file.bin"), mime_type: isPdf ? "application/pdf" : (contentType.split(";")[0] || "application/octet-stream"), base64: btoa(binary), byte_size: bytes.length });
+      }
+      let content = new TextDecoder("utf-8", { fatal: false }).decode(bytes);
+      if (isHtml) {
+        const scriptUrls: string[] = [];
+        const scriptPattern = /<script\b[^>]*\bsrc\s*=\s*(["'])([^"']+)\1[^>]*>\s*<\/script\s*>/gi;
+        let scriptMatch: RegExpExecArray | null;
+        while ((scriptMatch = scriptPattern.exec(content)) !== null && scriptUrls.length < 8) {
+          try {
+            const asset = new URL(scriptMatch[2], current);
+            if (asset.origin === current.origin && /\.(?:m?js)(?:[?#]|$)/i.test(asset.href)) scriptUrls.push(asset.toString());
+          } catch { /* ignore malformed or cross-origin script references */ }
+        }
+        const assetParts: string[] = [];
+        let totalAssetBytes = 0;
+        for (const assetUrl of [...new Set(scriptUrls)]) {
+          try {
+            const assetResponse = await fetch(assetUrl, { redirect: "error", headers: { "User-Agent": "MATRIX-Exam-Importer/1.0" }, signal: AbortSignal.timeout(9000) });
+            if (!assetResponse.ok) continue;
+            const assetType = (assetResponse.headers.get("content-type") || "").toLowerCase();
+            if (assetType && !assetType.includes("javascript") && !assetType.includes("ecmascript") && !assetType.includes("text/plain")) continue;
+            const assetText = await assetResponse.text();
+            const assetBytes = new TextEncoder().encode(assetText).byteLength;
+            if (!assetText.trim() || assetBytes > 600000 || totalAssetBytes + assetBytes > 1600000) continue;
+            totalAssetBytes += assetBytes;
+            assetParts.push("\n\n/* MATRIX linked script: " + assetUrl + " */\n" + assetText);
+          } catch { /* linked scripts are optional; the original HTML remains available */ }
+        }
+        if (assetParts.length) content += assetParts.join("\n");
+      }
+      if (!content.trim()) throw new Error("الصفحة لا تحتوي على نص أو كود يمكن قراءته.");
+      return json({ url: current.toString(), file_name: filename || "linked-page.html", mime_type: isHtml ? "text/html" : (contentType.split(";")[0] || "text/plain"), content: content.slice(0, 2200000), byte_size: total });
+    }
+
     if (action === "create-source") {
       const title = safeText(body?.title, 240);
       const subject = safeText(body?.subject, 180);
