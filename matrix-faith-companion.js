@@ -506,6 +506,7 @@ function enterQuranFullscreen(){
  const reader=byId('mfcQuranReader');if(!reader||quranFullscreenActive)return;
  quranFullscreenActive=true;quranBackPresses=0;quranFullscreenReturnScrollTop=shell?shell.scrollTop:0;
  quranBatchStart=Math.max(1,Number(state.progress.currentPage)||1);const batchSize=Math.max(0,Math.floor(Number(state.settings.quranBatchSize)||0));quranBatchEnd=batchSize?Math.min(604,quranBatchStart+batchSize-1):604;
+ if(batchSize){const pages=byId('mfcQuranPages');if(pages)pages.querySelectorAll('.mfc-quran-page').forEach(card=>{if(Number(card.dataset.page)>quranBatchEnd)card.remove();});quranWebtoonNextPage=Math.min(quranWebtoonNextPage,quranBatchEnd+1);}
  const exitBubble=byId('mfcQuranExitBubble');if(exitBubble)exitBubble.hidden=false;updateQuranBatchControls();
  if(shell){shell.classList.add('mfc-quran-fullscreen-fallback');const exit=shell.querySelector('.mfc-fullscreen-exit');if(exit)exit.hidden=true;}
  document.body.classList.add('mfc-quran-reading-fullscreen');
