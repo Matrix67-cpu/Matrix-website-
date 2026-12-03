@@ -37,7 +37,7 @@ Deno.serve(async(req:Request)=>{
    return json({summary:{attempts:attempts.length,students:uniqueStudents,average_percentage:average,correct_answers:totalCorrect,total_questions:totalQuestions,visitors:visitors.length,total_visits:totalVisits,active_visitors_7d:activeVisitors,new_visitors_7d:newVisitors},exams,recent,materials:materialMetrics,limited:attempts.length===5000||visitors.length===5000||materialMetrics.length===1000});
   }
   if(action==="history"){
-   if(!user||verifiedRole!=="student")return json({error:"سجّل الدخول بحساب الطالب لعرض سجل محاولاتك."},401);
+   if(!user||!["student","admin"].includes(verifiedRole||""))return json({error:"سجّل الدخول بحساب MATRIX لعرض سجل محاولاتك."},401);
    const {data,error}=await service.from("exam_attempts")
     .select("id,exam_id,attempt_type,correct_count,total_questions,percentage,duration_seconds,submitted_at,ai_feedback,exams(title,subject,show_results_immediately)")
     .eq("user_id",user.id).order("submitted_at",{ascending:false}).limit(100);
@@ -66,7 +66,7 @@ Deno.serve(async(req:Request)=>{
   if(!exam||exam.published!==true||exam.exam_type!=="json"||!Array.isArray(exam.questions)||!exam.questions.length||exam.questions.length>500)
    return json({error:"الامتحان غير متاح أو لا يحتوي على أسئلة منشورة."},404);
   const fullQuestionCount=exam.questions.length;
-  const isStudent=Boolean(user&&verifiedRole==="student");
+  const isStudent=Boolean(user&&["student","admin"].includes(verifiedRole||""));
   if(!isStudent)return json({error:"سجّل الدخول بحساب الطالب لبدء الامتحان وحفظ نتيجتك."},401);
 
   const countFullAttempts=async()=>{
