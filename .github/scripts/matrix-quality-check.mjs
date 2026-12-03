@@ -90,7 +90,7 @@ const required = [
 ];
 const files = Object.fromEntries(required.map((path) => [path, read(path)]));
 
-for (const path of ["config.js", "sw.js", "sw-v121.js", "sw-v112.js", "sw-v113.js", "sw-v114.js", "sw-v116.js", "matrix-app.js", "matrix-faith-companion.js", "matrix-exam-studio.js", "matrix-exam-studio-v21.js"]) {
+for (const path of ["config.js", "sw.js", "sw-v121.js", "sw-v112.js", "sw-v113.js", "sw-v114.js", "sw-v116.js", "sw-v127.js", "matrix-app.js", "matrix-faith-companion.js", "matrix-exam-studio.js", "matrix-exam-studio-v21.js"]) {
   if (files[path]) syntaxCheck(files[path], path);
 }
 
