@@ -705,6 +705,27 @@ requireText(
   indexHtml.includes("auto_submit:autoSubmit===true"),
   "Student HTML attachments must be sanitized as readable text and exam auto-submit must be wired to the server",
 );
+const examRunnerUi = indexHtml;
+requireText(
+  examRunnerUi.includes("let matrixIslandSequence=0") &&
+  examRunnerUi.includes("if(islandSequence!==matrixIslandSequence)return") &&
+  examRunnerUi.includes("let matrixExamHintSequence=0") &&
+  examRunnerUi.includes("feedbackSequence===matrixExamFeedbackSequence"),
+  "Dynamic Island notifications must be independently sequenced and stale AI hints must not overwrite newer exam feedback",
+);
+requireText(
+  examRunnerUi.includes("matrixQuestionDeadline=Date.now()+60000") &&
+  examRunnerUi.includes("seconds<=15&&!matrixQuestionWarned") &&
+  examRunnerUi.includes("setTimeout(()=>advanceAfterMatrixQuestion(token),3000)") &&
+  examRunnerUi.includes("examDisplayMode!=='single'"),
+  "Single-question mode must enforce its isolated 60-second clock, 15-second warning and three-second transition without applying it to whole-exam mode",
+);
+requireText(
+  examAutoSubmitApi.includes('if(action==="answer-feedback"||action==="answer-timeout"||action==="hint")') &&
+  examAutoSubmitApi.includes('if(action==="answer-timeout")') &&
+  examAutoSubmitApi.includes("answeredCount,review,saved:true"),
+  "Question timeout feedback must be routed, and unanswered timeouts must remain null so the authoritative final score counts them as incorrect",
+);
 
 if (errors.length) {
   console.error(`MATRIX pre-deploy checks failed (${errors.length} issue(s), ${checks} checks):`);
