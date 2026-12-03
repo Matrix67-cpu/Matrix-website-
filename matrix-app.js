@@ -713,17 +713,15 @@
       if(!db||!Array.isArray(exams)||!exams.length)return;
       const ids=exams.map(x=>x.id).filter(Boolean);if(!ids.length)return;
       try{
-        const [reactions,comments,shares]=await Promise.all([
-          db.from('matrix_exam_post_reactions').select('exam_id,user_id,reaction').in('exam_id',ids),
-          db.from('matrix_exam_post_comments').select('exam_id,id').in('exam_id',ids),
-          db.from('matrix_exam_post_shares').select('exam_id,user_id').in('exam_id',ids)
+        const [stats,ownReactions]=await Promise.all([
+          db.from('matrix_exam_post_stats').select('exam_id,likes,loves,claps,fires,comments,shares').in('exam_id',ids),
+          currentUser?db.from('matrix_exam_post_reactions').select('exam_id,reaction').in('exam_id',ids).eq('user_id',currentUser.id):Promise.resolve({data:[],error:null})
         ]);
-        if(reactions.error)throw reactions.error;if(comments.error)throw comments.error;if(shares.error)throw shares.error;
+        if(stats.error)throw stats.error;if(ownReactions.error)throw ownReactions.error;
         const next=new Map();
         ids.forEach(id=>next.set(id,{likes:0,loves:0,claps:0,fires:0,comments:0,shares:0,myReaction:null}));
-        (reactions.data||[]).forEach(row=>{const s=next.get(row.exam_id);if(!s)return;if(row.reaction==='like')s.likes++;else if(row.reaction==='love')s.loves++;else if(row.reaction==='clap')s.claps++;else if(row.reaction==='fire')s.fires++;if(currentUser?.id===row.user_id)s.myReaction=row.reaction;});
-        (comments.data||[]).forEach(row=>{const s=next.get(row.exam_id);if(s)s.comments++;});
-        (shares.data||[]).forEach(row=>{const s=next.get(row.exam_id);if(s)s.shares++;});
+        (stats.data||[]).forEach(row=>{const s=next.get(row.exam_id);if(s)Object.assign(s,{likes:Number(row.likes||0),loves:Number(row.loves||0),claps:Number(row.claps||0),fires:Number(row.fires||0),comments:Number(row.comments||0),shares:Number(row.shares||0)});});
+        (ownReactions.data||[]).forEach(row=>{const s=next.get(row.exam_id);if(s)s.myReaction=row.reaction;});
         matrixExamSocialStats=next;
         ids.forEach(id=>{
           const s=next.get(id),card=document.querySelector('[data-exam-post="'+id+'"]');if(!card)return;
@@ -753,9 +751,9 @@
       const panel=document.getElementById('matrixExamComments-'+examId);if(!panel||!db)return;
       panel.innerHTML='<div class="matrix-exam-comments-loading">جارٍ تحميل التعليقات...</div>';
       try{
-        const {data,error}=await db.from('matrix_exam_post_comments').select('id,user_id,body,created_at').eq('exam_id',examId).order('created_at',{ascending:true}).limit(100);
+        const {data,error}=await db.from('matrix_exam_post_comments').select('id,body,created_at').eq('exam_id',examId).order('created_at',{ascending:true}).limit(100);
         if(error)throw error;
-        const list=(data||[]).map(row=>'<article class="matrix-exam-comment"><strong>طالب MATRIX · '+safeText(String(row.user_id).slice(-4))+'</strong><p>'+safeText(row.body)+'</p><time>'+new Date(row.created_at).toLocaleString('ar-EG')+'</time></article>').join('');
+        const list=(data||[]).map(row=>'<article class="matrix-exam-comment"><strong>طالب MATRIX</strong><p>'+safeText(row.body)+'</p><time>'+new Date(row.created_at).toLocaleString('ar-EG')+'</time></article>').join('');
         panel.innerHTML='<div class="matrix-exam-comment-list">'+(list||'<p class="matrix-exam-comments-empty">لسه مفيش تعليقات. ابدأ النقاش.</p>')+'</div>'+
           (currentUser?'<div class="matrix-exam-comment-form"><textarea maxlength="1200" rows="2" placeholder="اكتب تعليقك..." id="matrixExamCommentInput-'+examId+'"></textarea><button class="btn btn-red btn-small" type="button" onclick="sendMatrixExamComment(\''+examId+'\')">إرسال التعليق</button></div>':'<button class="btn btn-ghost btn-small" type="button" onclick="openStudentAuth()">سجّل الدخول للتعليق</button>');
       }catch(error){panel.innerHTML='<p class="matrix-exam-comments-empty">تعذر تحميل التعليقات. '+safeText(error.message||'')+'</p>';}
