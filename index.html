@@ -1102,6 +1102,83 @@ body.light-theme .matrix-journey-home-card{background:linear-gradient(118deg,rgb
     @media(max-width:390px){.matrix-clock-card{gap:8px!important}.matrix-clock-face{width:60px!important;height:60px!important;flex-basis:60px!important}.matrix-clock-info strong{font-size:.86rem!important}}
 
 </style>
+
+<style id="matrix-mobile-drawer-repair-v2">
+/* Repair the mobile drawer header: keep MATRIX intact on one line. */
+body>.site-menu-list .site-menu-close{
+  display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;
+  align-items:center!important;justify-content:space-between!important;
+  gap:12px!important;min-width:0!important;white-space:nowrap!important;
+  overflow:visible!important;line-height:1.25!important;
+}
+body>.site-menu-list .site-menu-close>span:first-child{
+  display:block!important;flex:0 1 auto!important;min-width:0!important;max-width:none!important;
+  white-space:nowrap!important;overflow:visible!important;overflow-wrap:normal!important;
+  word-break:keep-all!important;direction:rtl!important;unicode-bidi:plaintext!important;
+  letter-spacing:normal!important;
+}
+body>.site-menu-list .site-menu-close>span:last-child{
+  display:grid!important;place-items:center!important;flex:0 0 38px!important;
+  width:38px!important;height:38px!important;white-space:nowrap!important;
+}
+body>.site-menu-list{touch-action:pan-y!important;will-change:transform!important}
+body>.site-menu-list button,
+body>.site-menu-list a,
+body>.site-menu-list .menu-submenu>summary{
+  flex-wrap:nowrap!important;overflow-wrap:normal!important;word-break:normal!important;
+  transition:background-color .2s ease,border-color .2s ease,transform .18s ease,box-shadow .2s ease!important;
+  -webkit-tap-highlight-color:transparent;
+}
+body>.site-menu-list button:active,
+body>.site-menu-list a:active,
+body>.site-menu-list .menu-submenu>summary:active{
+  transform:scale(.985)!important;background:rgba(229,9,20,.12)!important;
+}
+body>.site-menu-backdrop{transition:opacity .28s ease,visibility .28s ease!important}
+.matrix-clock-card{
+  display:grid!important;grid-template-columns:68px minmax(0,1fr)!important;
+  align-items:center!important;gap:12px!important;width:100%!important;
+  min-width:0!important;max-width:100%!important;padding:11px!important;
+  border-radius:18px!important;overflow:hidden!important;
+}
+.matrix-clock-face{width:68px!important;height:68px!important;flex:0 0 68px!important}
+.matrix-clock-info{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:4px!important;min-width:0!important}
+.matrix-clock-info strong{font-size:clamp(.9rem,4vw,1.12rem)!important;letter-spacing:.02em!important;white-space:nowrap!important}
+.matrix-clock-info span{font-size:.76rem!important;white-space:normal!important;overflow-wrap:normal!important;word-break:normal!important;line-height:1.45!important}
+.matrix-clock-info small{font-size:.65rem!important;letter-spacing:.04em!important;white-space:normal!important;overflow-wrap:anywhere!important}
+.clock-second{transition:transform .22s linear!important}
+@media(max-width:390px){
+  .matrix-clock-card{grid-template-columns:60px minmax(0,1fr)!important;gap:9px!important;padding:9px!important}
+  .matrix-clock-face{width:60px!important;height:60px!important;flex-basis:60px!important}
+  .matrix-clock-info strong{font-size:.88rem!important}
+  .matrix-clock-info span{font-size:.7rem!important}
+}
+/* Keep the agreed soft red Countdown visual language consistent across home cards. */
+.home-grid>.home-card:not(.future-card){
+  background:radial-gradient(ellipse at 12% 18%,rgba(229,9,20,.16),transparent 48%),linear-gradient(115deg,#241015,#151216 72%)!important;
+  border-color:rgba(119,35,45,.88)!important;
+  box-shadow:0 12px 30px rgba(0,0,0,.28),inset 0 1px rgba(255,255,255,.07)!important;
+}
+.home-grid>.home-card:not(.future-card) .home-icon{
+  background:linear-gradient(145deg,#3a1118,#211015)!important;
+  border-color:rgba(229,9,20,.38)!important;color:#ff737d!important;
+}
+.home-grid>.home-card:not(.future-card):hover{
+  transform:translateY(-4px)!important;border-color:rgba(255,90,101,.72)!important;
+  box-shadow:0 18px 36px rgba(0,0,0,.38),0 0 22px rgba(229,9,20,.09)!important;
+}
+.home-grid>.home-card:not(.future-card):active{transform:translateY(-1px) scale(.992)!important}
+body.light-theme .home-grid>.home-card:not(.future-card){
+  background:linear-gradient(115deg,#fff0f1,#fff 78%)!important;
+  border-color:#efc6ca!important;box-shadow:0 10px 25px rgba(55,20,24,.08)!important;
+}
+@media(prefers-reduced-motion:reduce){
+  body>.site-menu-list,body>.site-menu-backdrop,
+  body>.site-menu-list button,body>.site-menu-list a,
+  .home-grid>.home-card{transition:none!important;animation:none!important}
+}
+</style>
+
 </head>
 <body>
   <div class="matrix-splash" id="matrixSplash" aria-label="MATRIX" role="status"><div class="matrix-splash-inner"><span class="matrix-app-aura" aria-hidden="true"></span><span class="matrix-energy-ring" aria-hidden="true"></span><svg class="matrix-lightning-mark" viewBox="0 0 260 230" role="img" aria-label="MATRIX"><path class="matrix-lightning-path" d="M25 190 L25 48 L78 132 L130 28 L182 132 L235 48 L235 190"/><path class="matrix-lightning-core" d="M25 190 L25 48 L78 132 L130 28 L182 132 L235 48 L235 190"/><path class="matrix-lightning-streak" d="M5 145 Q75 110 130 94 T255 52"/></svg><div class="matrix-splash-word" aria-label="MATRIX"><span style="--letter-index:0">M</span><span style="--letter-index:1">A</span><span style="--letter-index:2">T</span><span style="--letter-index:3">R</span><span style="--letter-index:4">I</span><span style="--letter-index:5">X</span></div><div class="matrix-splash-line"></div></div></div>
