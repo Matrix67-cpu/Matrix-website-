@@ -193,7 +193,7 @@ requireText(
 );
 
 // Keep the public support flow honest and aligned with the verified manual InstaPay path.
-const supportAmountInput = indexHtml.match(/<input[^>]*id="matrixSupportCustomAmount"[^>]*>/)?.[0] ?? "";
+const supportAmountInput = appSource.match(/<input[^>]*id="matrixSupportCustomAmount"[^>]*>/)?.[0] ?? "";
 requireText(
   appSource.includes("const amounts=[[30,'0.55'],[35,'0.64'],[50,'0.92'],[100,'1.84'],[200,'3.68'],[500,'9.19'],[1000,'18.38']]") &&
   supportAmountInput.includes('min="30"') &&
@@ -265,8 +265,8 @@ requireText(
   visitorEventFunction.includes("matrix_track_site_visit") &&
   visitorRestrictionMigration.includes("revoke execute on function public.matrix_track_site_visit(uuid) from public, anon, authenticated") &&
   visitorRestrictionMigration.includes("grant execute on function public.matrix_track_site_visit(uuid) to service_role") &&
-  files["index.html"].includes("matrix-site-visits") &&
-  !files["index.html"].includes("rpc('matrix_track_site_visit'"),
+  appSource.includes("matrix-site-visits") &&
+  !appSource.includes("rpc('matrix_track_site_visit'"),
   "Visitor tracking must be mediated by an Edge Function and the SECURITY DEFINER RPC must be service-only",
 );
 const materialEventFunction = files["supabase/functions/matrix-material-events/index.ts"];
@@ -283,11 +283,11 @@ requireText(
   materialEventFunction.includes(".upsert(") &&
   materialEventFunction.includes("onConflict:") &&
   materialMetricsMigration.includes("revoke all on function public.matrix_material_metric_after_insert() from public, anon, authenticated") &&
-  files["index.html"].includes("matrix-material-events") &&
-  files["index.html"].includes("matrixSortOrder") &&
-  files["index.html"].includes("endOtherMatrixSessions") &&
+  appSource.includes("matrix-material-events") &&
+  appSource.includes("matrixSortOrder") &&
+  appSource.includes("endOtherMatrixSessions") &&
   examFunction.includes("matrix_material_metrics") &&
-  files["index.html"].includes("أكثر الملفات مشاهدة وتحميلًا"),
+  appSource.includes("أكثر الملفات مشاهدة وتحميلًا"),
   "Material analytics must use server-side counters, keep metric tables private, and expose aggregates only in the admin dashboard",
 );
 const examProtectionMigration = files["supabase/migrations/20261202015140_matrix_protect_exam_answer_keys.sql"];
@@ -326,11 +326,11 @@ for (const fragment of [
   requireText(memberMigration.includes(fragment), `Member directory migration is missing required security/presence element: ${fragment}`);
 }
 requireText(
-  files["index.html"].includes("matrixMembersMenuButton") &&
-  files["index.html"].includes("matrixMembersOverlay") &&
-  files["index.html"].includes("matrix-admin-members") &&
-  files["index.html"].includes("matrix-site-visits") &&
-  files["index.html"].includes("openMatrixGuardian"),
+  appSource.includes("matrixMembersMenuButton") &&
+  appSource.includes("matrixMembersOverlay") &&
+  appSource.includes("matrix-admin-members") &&
+  appSource.includes("matrix-site-visits") &&
+  appSource.includes("openMatrixGuardian"),
   "Member directory, visitor tracking, and Guardian UI must remain wired into MATRIX",
 );
 requireText(
@@ -344,28 +344,28 @@ requireText(
   Boolean(presenceErrorBlock) &&
   !/auth\.signOut\s*\(/.test(presenceErrorBlock?.[1] || "") &&
   (presenceErrorBlock?.[1] || "").includes("ستظل جلسة الدخول محفوظة") &&
-  files["index.html"].includes("isAdmin=data.role==='admin'&&matrixPresenceVerified"),
+  appSource.includes("isAdmin=data.role==='admin'&&matrixPresenceVerified"),
   "A temporary presence-check failure must preserve the authenticated session while keeping admin access closed",
 );
 requireText(
-  files["index.html"].includes("const matrixAuthRestoreTasks=new Map()") &&
-  files["index.html"].includes("if(existing)return existing") &&
-  files["index.html"].includes("if(!db||!currentUser||!currentRole)return;") &&
-  files["index.html"].includes("matrixPresenceTimer=setInterval(matrixPresencePing,25000)") &&
-  files["index.html"].includes("presence.banned||presence.force_logout||presence.profile_missing"),
+  appSource.includes("const matrixAuthRestoreTasks=new Map()") &&
+  appSource.includes("if(existing)return existing") &&
+  appSource.includes("if(!db||!currentUser||!currentRole)return;") &&
+  appSource.includes("matrixPresenceTimer=setInterval(matrixPresencePing,25000)") &&
+  appSource.includes("presence.banned||presence.force_logout||presence.profile_missing"),
   "Session restoration must be deduplicated, heartbeat must not race initialization, and explicit security revocations must still sign out",
 );
 
 requireText(
-  files["index.html"].includes("hour12:true") &&
-  files["index.html"].includes("function goHome()") &&
-  files["index.html"].includes("window.addEventListener('popstate'"),
+  appSource.includes("hour12:true") &&
+  appSource.includes("function goHome()") &&
+  appSource.includes("window.addEventListener('popstate'"),
   "12-hour clock and browser-back navigation must remain implemented",
 );
 requireText(
-  files["index.html"].includes("tel:01000194770") &&
-  files["index.html"].includes("01069550974") &&
-  files["index.html"].includes("Dragon"),
+  appSource.includes("tel:01000194770") &&
+  appSource.includes("01069550974") &&
+  appSource.includes("Dragon"),
   "MATRIX contact and suggestion actions must retain their separate owner and WhatsApp details",
 );
 
@@ -381,7 +381,7 @@ for (const header of [
 }
 
 const sw = files["sw.js"];
-requireText(files["index.html"].includes("matrixUpdatePending = false") && files["index.html"].includes("matrix:exam-overlay-closed") && files["index.html"].includes("matrixExamIsOpen()"), "PWA updates must defer reload while an exam is active");
+requireText(appSource.includes("matrixUpdatePending = false") && appSource.includes("matrix:exam-overlay-closed") && appSource.includes("matrixExamIsOpen()"), "PWA updates must defer reload while an exam is active");
 requireText(files["matrix-app.js"].includes("matrix:exam-overlay-closed") && files["matrix-app.js"].includes("'use strict';") && files["matrix-app.js"].length > 200000, "The extracted main app runtime must exist and expose the exam-close lifecycle event");
 requireText(files["matrix-modern.css"].includes("MATRIX platform-wide accessibility") && files["matrix-modern.css"].includes("prefers-contrast:more") && files["matrix-modern.css"].includes("prefers-reduced-motion:reduce") && files["matrix-modern.css"].includes(":focus-visible"), "Global accessibility and mobile safeguards are required");
 requireText(
@@ -456,10 +456,10 @@ requireText(
   examAnalyticsFunction.includes('.limit(5000)') &&
   examAnalyticsFunction.includes('matrix_site_visitors') &&
   examAnalyticsFunction.includes('active_visitors_7d') &&
-  files["index.html"].includes('id="admin-examstats"') &&
-  files["index.html"].includes("loadAdminExamStats()") &&
-  files["index.html"].includes("showAdminView('examstats',this)") === false &&
-  files["index.html"].includes('showAdminView(&quot;examstats&quot;,this)'),
+  appSource.includes('id="admin-examstats"') &&
+  appSource.includes("loadAdminExamStats()") &&
+  appSource.includes("showAdminView('examstats',this)") === false &&
+  appSource.includes('showAdminView(&quot;examstats&quot;,this)'),
   "Exam analytics must be exposed only to verified admins and bounded to a safe recent-attempt window",
 );
 
@@ -493,11 +493,11 @@ requireText(
   "Student favorites must be authenticated-only and protected by owner-scoped RLS policies",
 );
 requireText(
-  files["index.html"].includes('id="matrixStudentHub"') &&
-  files["index.html"].includes("loadMatrixStudentDashboard(true)") &&
-  files["index.html"].includes("matrix_student_favorites") &&
-  files["index.html"].includes("toggleMatrixFavorite") &&
-  files["index.html"].includes("matrixGlobalShortcuts"),
+  appSource.includes('id="matrixStudentHub"') &&
+  appSource.includes("loadMatrixStudentDashboard(true)") &&
+  appSource.includes("matrix_student_favorites") &&
+  appSource.includes("toggleMatrixFavorite") &&
+  appSource.includes("matrixGlobalShortcuts"),
   "MATRIX must connect the student dashboard, account-synced favorites, and keyboard search shortcut",
 );
 
