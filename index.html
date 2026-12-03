@@ -1810,9 +1810,9 @@ https://...
     function startMatrixClock(){
       const hour=document.getElementById('matrixClockHour'),minute=document.getElementById('matrixClockMinute'),second=document.getElementById('matrixClockSecond');
       if(!hour||!minute||!second)return;
-      let zone=String(siteSettings.timeZone||'Africa/Cairo').trim()||'Africa/Cairo';
-      const displayCity=String(siteSettings.timeCity||'Cairo · Egypt').trim()||'Cairo · Egypt';
       const tick=()=>{
+        const zone=String(siteSettings.timeZone||'Africa/Cairo').trim()||'Africa/Cairo';
+        const displayCity=String(siteSettings.timeCity||'Cairo · Egypt').trim()||'Cairo · Egypt';
         const now=new Date();let parts;
         try{parts=new Intl.DateTimeFormat('en-GB',{timeZone:zone,hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'}).formatToParts(now);}
         catch(_){parts=new Intl.DateTimeFormat('en-GB',{hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'}).formatToParts(now);}
