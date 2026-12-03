@@ -707,11 +707,12 @@ requireText(
 );
 const examRunnerUi = indexHtml;
 requireText(
-  examRunnerUi.includes("let matrixIslandSequence=0") &&
-  examRunnerUi.includes("if(islandSequence!==matrixIslandSequence)return") &&
+  examRunnerUi.includes("let matrixDynamicIslandSequence=0") &&
+  examRunnerUi.includes("root.replaceChildren()") &&
+  examRunnerUi.includes("window.MATRIXNotify(message,type,{kind,title,duration:autoHideMs,pin:false,channel:'exam'") &&
   examRunnerUi.includes("let matrixExamHintSequence=0") &&
   examRunnerUi.includes("feedbackSequence===matrixExamFeedbackSequence"),
-  "Dynamic Island notifications must be independently sequenced and stale AI hints must not overwrite newer exam feedback",
+  "App and exam notifications must share one sequenced Dynamic Island host, and stale AI hints must not overwrite newer exam feedback",
 );
 requireText(
   examRunnerUi.includes("matrixQuestionDeadline=Date.now()+60000") &&
