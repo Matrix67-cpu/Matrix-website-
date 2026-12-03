@@ -1013,7 +1013,8 @@ Deno.serve(async (req: Request) => {
         }
         const chapterName = safeText(item.chapter || item.section || item.chapter_title, 240);
         const chapter = chapters.find((candidate: Record<string, unknown>) =>
-          normalize(candidate.title) === normalize(chapterName) || normalize(candidate.key) === normalize(chapterName));
+          normalize(candidate.title) === normalize(chapterName) || normalize(candidate.key) === normalize(chapterName))
+          || (chapters.length === 1 ? chapters[0] : null);
         if (!chapter) { skipped++; continue; }
         const excerpt = question;
         const sourceChunk = (chunks || []).find((row: Record<string, unknown>) =>
