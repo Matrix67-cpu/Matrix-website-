@@ -9,7 +9,7 @@ const defaults={
  prayerCache:null
 };
 let activeStore=resolveStoreKey(),state=loadState(activeStore),shell=null,currentView='overview',currentTask=null,prayerTimes=null,prayerMeta=null,prayerHijri=null,reminderTimer=null,lastReminderAt=Date.now(),lastPrayerAlerts={};
-let quranFullscreenActive=false,quranFullscreenHistory=false,quranBackPresses=0,quranLastTapAt=0,quranGestureStart=null;
+let quranFullscreenActive=false,quranFullscreenHistory=false,quranBackPresses=0,quranLastTapAt=0,quranLastTapPage=null,quranGestureStart=null;
 const prayers=[['Fajr','الفجر'],['Dhuhr','الظهر'],['Asr','العصر'],['Maghrib','المغرب'],['Isha','العشاء']];
 const sources={
  tirmidhi:'https://sunnah.com/tirmidhi:3469',
@@ -413,14 +413,14 @@ function updateQuranReadingModeButtons(){
 async function loadQuranPage(page,turnDirection){
  const target=Math.max(1,Math.min(604,Math.floor(Number(page)||1))),rid=++quranRequestId;
  state.progress.currentPage=target;saveState();renderStats();byId('mfcPageInput').value=String(target);byId('mfcPageLabel').textContent='صفحة '+arabicDigits(target)+' من ٦٠٤';byId('mfcSurahLabel').textContent='جارٍ التحميل…';
- const pages=byId('mfcQuranPages'),pageCard=byId('mfcQuranPage'),holder=byId('mfcQuranVerses');
+ const pages=byId('mfcQuranPages'),pageCard=byId('mfcQuranPage'),holder=byId('mfcQuranVerses'),turnSnapshot=turnDirection&&pageCard?pageCard.cloneNode(true):null;
  if(pages&&pageCard){Array.from(pages.children).forEach(child=>{if(child!==pageCard)child.remove();});pages.scrollTop=0;}
  holder.dataset.loaded='0';holder.replaceChildren();const loading=document.createElement('div');loading.className='mfc-loading';loading.textContent='جارٍ تحميل الصفحة…';holder.appendChild(loading);
  try{
   const response=await fetch('https://api.alquran.cloud/v1/page/'+target+'/quran-uthmani',{headers:{Accept:'application/json'},cache:'default'});
   if(!response.ok)throw Error('تعذر تحميل صفحة المصحف.');const json=await response.json();
   if(json.code!==200||!json.data||!Array.isArray(json.data.ayahs)||!json.data.ayahs.length)throw Error('بيانات الصفحة غير مكتملة.');
-  if(rid!==quranRequestId)return;renderQuranAyahs(holder,json.data.ayahs);if(turnDirection)animateQuranPageTurn(pageCard,turnDirection==='next');
+  if(rid!==quranRequestId)return;renderQuranAyahs(holder,json.data.ayahs);if(turnDirection)animateQuranPageTurn(pageCard,turnDirection==='next',turnSnapshot);
   const first=json.data.ayahs[0],names=[...new Set(json.data.ayahs.map(x=>x.surah&&x.surah.name).filter(Boolean))],juz=Number(first.juz)||1;
   byId('mfcSurahLabel').textContent=names.join(' · ')||'القرآن الكريم';byId('mfcSurahLabel').dataset.surahNumber=String(first.surah&&first.surah.number||'');
   byId('mfcPageOrnament').textContent=arabicDigits(target);byId('mfcQuranPageFooter').textContent=arabicDigits(target);byId('mfcQuranJuz').textContent='الجزء '+arabicDigits(juz);
@@ -479,19 +479,38 @@ function leaveQuranFullscreen(){
  if(!quranFullscreenActive)return;quranFullscreenActive=false;quranBackPresses=0;quranFullscreenHistory=false;
  if(shell)shell.classList.remove('mfc-quran-fullscreen-fallback');document.body.classList.remove('mfc-quran-reading-fullscreen');
 }
-function animateQuranPageTurn(page,forward){
- if(!page)return;const name=forward?'mfc-page-turn-next':'mfc-page-turn-prev';page.classList.remove('mfc-page-turn-next','mfc-page-turn-prev');void page.offsetWidth;page.classList.add(name);page.addEventListener('animationend',()=>page.classList.remove(name),{once:true});
+function animateQuranPageTurn(page,forward,snapshot){
+ if(!page||!snapshot)return;
+ snapshot.classList.add('mfc-quran-turn-sheet');snapshot.classList.toggle('mfc-quran-turn-backward',!forward);snapshot.setAttribute('aria-hidden','true');snapshot.removeAttribute('id');snapshot.removeAttribute('data-page');snapshot.style.pointerEvents='none';
+ page.appendChild(snapshot);
+ snapshot.addEventListener('animationend',()=>snapshot.remove(),{once:true});
+ window.setTimeout(()=>{if(snapshot.isConnected)snapshot.remove();},900);
 }
-function onQuranPointerDown(event){const page=event.target.closest('.mfc-quran-page');if(page)quranGestureStart={x:event.clientX,y:event.clientY,time:Date.now(),page};}
+function onQuranPointerDown(event){
+ const page=event.target.closest('.mfc-quran-page');
+ if(page)quranGestureStart={x:event.clientX,y:event.clientY,time:Date.now(),page,pointerId:event.pointerId};
+}
 function onQuranPointerUp(event){
- if(!quranGestureStart)return;const start=quranGestureStart;quranGestureStart=null;
+ if(!quranGestureStart)return;
+ const start=quranGestureStart;quranGestureStart=null;
+ if(start.pointerId!==undefined&&event.pointerId!==start.pointerId)return;
+ const endPage=event.target.closest('.mfc-quran-page');
+ if(!endPage||endPage!==start.page)return;
  const dx=event.clientX-start.x,dy=event.clientY-start.y,elapsed=Date.now()-start.time;
- if(state.settings.quranReadingMode!=='webtoon'&&Math.abs(dx)>68&&Math.abs(dy)<85&&elapsed<900){
+ if(state.settings.quranReadingMode!=='webtoon'&&Math.abs(dx)>62&&Math.abs(dy)<90&&elapsed<1100){
+  quranLastTapAt=0;quranLastTapPage=null;
   const page=Number(state.progress.currentPage)||1;
-  if(dx>0&&page<604)loadQuranPage(page+1,'next');else if(dx<0&&page>1)loadQuranPage(page-1,'prev');return;
+  if(dx>0&&page>1)loadQuranPage(page-1,'prev');
+  else if(dx<0&&page<604)loadQuranPage(page+1,'next');
+  return;
  }
- if(Math.abs(dx)>15||Math.abs(dy)>15)return;const now=Date.now();
- if(quranLastTapAt&&now-quranLastTapAt<360&&!quranFullscreenActive){quranLastTapAt=0;enterQuranFullscreen();}else quranLastTapAt=now;
+ if(Math.abs(dx)>18||Math.abs(dy)>18)return;
+ if(state.settings.quranReadingMode==='webtoon')return;
+ const now=Date.now(),pageKey=start.page.dataset.page||String(state.progress.currentPage||1);
+ if(quranFullscreenActive){quranLastTapAt=0;quranLastTapPage=null;return;}
+ if(quranLastTapAt&&quranLastTapPage===pageKey&&now-quranLastTapAt<480){
+  quranLastTapAt=0;quranLastTapPage=null;event.preventDefault();event.stopPropagation();enterQuranFullscreen();
+ }else{quranLastTapAt=now;quranLastTapPage=pageKey;}
 }
 
 function checkReminders(){
@@ -518,7 +537,7 @@ function init(){
  addMenuEntry();
  const examOverlay=byId('examOverlay');if(examOverlay&&'MutationObserver'in window){const examObserver=new MutationObserver(()=>{if(examOverlay.classList.contains('show'))document.querySelectorAll('.matrix-dynamic-island[data-channel="faith"]').forEach(toast=>toast.remove());});examObserver.observe(examOverlay,{attributes:true,attributeFilter:['class']});}
  document.addEventListener('keydown',event=>{if(event.key==='Escape'&&shell&&shell.classList.contains('is-open')&&!quranFullscreenActive)closeFaith();});
- const quranPages=byId('mfcQuranPages');if(quranPages){quranPages.addEventListener('pointerdown',onQuranPointerDown,{passive:true});quranPages.addEventListener('pointerup',onQuranPointerUp,{passive:true});quranPages.addEventListener('pointercancel',()=>{quranGestureStart=null;});quranPages.addEventListener('scroll',updateQuranWebtoonPosition,{passive:true});quranPages.addEventListener('dblclick',event=>{if(event.target.closest('.mfc-quran-page')&&!quranFullscreenActive)enterQuranFullscreen();});}
+ const quranPages=byId('mfcQuranPages');if(quranPages){quranPages.addEventListener('pointerdown',onQuranPointerDown,{passive:true});quranPages.addEventListener('pointerup',onQuranPointerUp,{passive:false});quranPages.addEventListener('pointercancel',()=>{quranGestureStart=null;quranLastTapAt=0;quranLastTapPage=null;});quranPages.addEventListener('scroll',updateQuranWebtoonPosition,{passive:true});quranPages.addEventListener('dblclick',event=>{if(state.settings.quranReadingMode!=='webtoon'&&event.target.closest('.mfc-quran-page')&&!quranFullscreenActive){event.preventDefault();enterQuranFullscreen();}});}
  window.addEventListener('popstate',()=>{if(!quranFullscreenActive)return;quranBackPresses++;if(quranBackPresses<2){history.pushState({matrixQuranFullscreen:true},'','#matrix-quran-fullscreen');return;}leaveQuranFullscreen();});
  updateQuranReadingModeButtons();
  if('serviceWorker'in navigator)navigator.serviceWorker.addEventListener('message',event=>{if(event.data&&event.data.type==='MATRIX_FAITH_OPEN')openFaith('overview');});
