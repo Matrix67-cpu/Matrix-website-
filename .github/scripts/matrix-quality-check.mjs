@@ -43,6 +43,7 @@ const required = [
   "matrix-faith-companion.css",
   "sw-v112.js",
   "sw-v113.js",
+  "sw-v114.js",
   "matrix-exam-studio.js",
   "matrix-exam-studio-v21.js",
   "supabase/functions/matrix-exam-studio/index.ts",
@@ -79,7 +80,7 @@ const required = [
 ];
 const files = Object.fromEntries(required.map((path) => [path, read(path)]));
 
-for (const path of ["config.js", "sw.js", "sw-v112.js", "sw-v113.js", "matrix-app.js", "matrix-faith-companion.js", "matrix-exam-studio.js", "matrix-exam-studio-v21.js"]) {
+for (const path of ["config.js", "sw.js", "sw-v112.js", "sw-v113.js", "sw-v114.js", "matrix-app.js", "matrix-faith-companion.js", "matrix-exam-studio.js", "matrix-exam-studio-v21.js"]) {
   if (files[path]) syntaxCheck(files[path], path);
 }
 
@@ -423,10 +424,10 @@ requireText(
 );
 
 requireText(
-  sw.includes("matrix-app-shell-v113") &&
-  indexHtml.includes("navigator.serviceWorker.register('./sw-v113.js', { scope: './', updateViaCache: 'none' })") &&
+  sw.includes("matrix-app-shell-v114") &&
+  indexHtml.includes("navigator.serviceWorker.register('./sw-v114.js', { scope: './', updateViaCache: 'none' })") &&
   indexHtml.includes("registration.update().catch") &&
-  existsSync(resolve(root, "sw-v113.js")),
+  existsSync(resolve(root, "sw-v114.js")),
   "PWA must register a uniquely versioned service-worker URL, force a fresh update check, and advance the app-shell cache",
 );
 const shellMatch = sw.match(/const\s+APP_SHELL\s*=\s*(\[[\s\S]*?\]);/);
@@ -468,7 +469,7 @@ const pwaPage = files["index.html"];
 for (const [condition, message] of [
   [pwaPage.includes("window.addEventListener('beforeinstallprompt'") && pwaPage.includes("event.preventDefault()"), "MATRIX must capture the browser's native install prompt"],
   [pwaPage.includes("window.addEventListener('appinstalled'"), "MATRIX must detect successful app installation"],
-  [(pwaPage.includes("navigator.serviceWorker.register('./sw.js'") || pwaPage.includes("navigator.serviceWorker.register('./sw-v113.js'")) && pwaPage.includes("registration.update()"), "MATRIX must register its service worker and check for published updates"],
+  [(pwaPage.includes("navigator.serviceWorker.register('./sw.js'") || pwaPage.includes("navigator.serviceWorker.register('./sw-v114.js'")) && pwaPage.includes("registration.update()"), "MATRIX must register its service worker and check for published updates"],
   [pwaPage.includes("registration.addEventListener('updatefound'") && pwaPage.includes("navigator.serviceWorker.addEventListener('controllerchange'"), "MATRIX must handle service-worker updates without leaving the installed app stale"],
 ]) requireText(condition, message);
 requireText(
@@ -827,7 +828,9 @@ requireText(faithModule.includes("resolveStoreKey") && faithModule.includes("mat
 requireText(faithModule.includes("esa.gov.eg/praytimes.aspx") && faithModule.includes("sunnah.com/bukhari:5017") && faithModule.includes("sunnah.com/bukhari:6324"), "Prayer verification and sleep/wake adhkar must link to their named sources");
 requireText(files["_headers"].includes("geolocation=(self)"), "Browser geolocation must be enabled only for MATRIX itself so opt-in prayer location can work");
 requireText(sw.includes("./matrix-faith-companion.js") && sw.includes("./matrix-faith-companion.css") && sw.includes("notificationclick"), "Versioned service worker must precache the isolated faith module and open it from a clicked system notification");
-requireText(files["sw-v113.js"] === sw, "Versioned PWA service worker must match the maintained service-worker source");
+requireText(files["sw-v114.js"] === sw, "Versioned PWA service worker must match the maintained service-worker source");
+requireText(files["matrix-faith-companion.js"].includes("quranDuaRefs") && files["matrix-faith-companion.js"].includes("mfcDuaSearch") && files["matrix-faith-companion.js"].includes("duaFavorites"), "Faith Companion must include the searchable, favorite-enabled Quran and Sunnah dua library");
+requireText(files["matrix-faith-companion.js"].includes("setInterval(updatePrayerCountdown,1000)") && files["matrix-faith-companion.js"].includes("visibilitychange"), "Faith Companion prayer countdown must update live and refresh when the page returns to foreground");
 
 if (errors.length) {
   console.error(`MATRIX pre-deploy checks failed (${errors.length} issue(s), ${checks} checks):`);
