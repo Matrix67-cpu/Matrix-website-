@@ -68,6 +68,13 @@ Deno.serve(async(req:Request)=>{
   const fullQuestionCount=exam.questions.length;
   const isStudent=Boolean(user&&["student","admin"].includes(verifiedRole||""));
   if(!isStudent)return json({error:"سجّل الدخول بحساب الطالب لبدء الامتحان وحفظ نتيجتك."},401);
+  const availableChapters=[...new Set((exam.questions as Array<Record<string,unknown>>).map((q)=>String(q.chapter||"").trim()).filter(Boolean))];
+  if(action==="chapters"){
+   const chapters=availableChapters.map((title)=>({key:title,title,count:(exam.questions as Array<Record<string,unknown>>).filter((q)=>String(q.chapter||"").trim()===title).length}));
+   return json({chapters,total:fullQuestionCount});
+  }
+  const chapterKey=typeof body?.chapter==="string"?body.chapter.trim():"";
+  if(chapterKey&&!availableChapters.includes(chapterKey))return json({error:"الفصل المطلوب غير موجود في هذا الامتحان."},404);
 
   const countFullAttempts=async()=>{
    const {count,error}=await service.from("exam_attempts").select("id",{count:"exact",head:true})
@@ -75,10 +82,10 @@ Deno.serve(async(req:Request)=>{
    if(error)throw error;
    return count||0;
   };
-  const createSession=async(attemptType:"full"|"wrong_retry",questionIndices:number[],sourceAttemptId:string|null=null)=>{
+  const createSession=async(attemptType:"full"|"wrong_retry",questionIndices:number[],sourceAttemptId:string|null=null,chapterKey:string="")=>{
    const now=new Date(),nowIso=now.toISOString();
    const {data:old,error:oldError}=await service.from("exam_attempt_sessions").select("*")
-    .eq("exam_id",id).eq("user_id",user!.id).eq("attempt_type",attemptType).eq("status","active")
+    .eq("exam_id",id).eq("user_id",user!.id).eq("attempt_type",attemptType).eq("chapter_key",chapterKey).eq("status","active")
     .order("created_at",{ascending:false}).limit(1).maybeSingle();
    if(oldError)throw oldError;
    if(old){
@@ -93,13 +100,13 @@ Deno.serve(async(req:Request)=>{
    const expiresAt=Number.isInteger(duration)&&duration>0
     ?new Date(now.getTime()+duration*60000+5000).toISOString():null;
    const {data:created,error:createError}=await service.from("exam_attempt_sessions").insert({
-    exam_id:id,user_id:user!.id,attempt_type:attemptType,source_attempt_id:sourceAttemptId,
+    exam_id:id,user_id:user!.id,attempt_type:attemptType,chapter_key:chapterKey,source_attempt_id:sourceAttemptId,
     question_indices:questionIndices,started_at:nowIso,expires_at:expiresAt,status:"active"
    }).select("*").single();
    if(createError){
     if(createError.code==="23505"){
      const {data:concurrent,error:concurrentError}=await service.from("exam_attempt_sessions").select("*")
-      .eq("exam_id",id).eq("user_id",user!.id).eq("attempt_type",attemptType).eq("status","active")
+      .eq("exam_id",id).eq("user_id",user!.id).eq("attempt_type",attemptType).eq("chapter_key",chapterKey).eq("status","active")
       .order("created_at",{ascending:false}).limit(1).maybeSingle();
      if(concurrentError)throw concurrentError;
      if(concurrent)return concurrent;
@@ -120,7 +127,7 @@ Deno.serve(async(req:Request)=>{
      show_explanations:exam.show_explanations!==false,
      show_results_immediately:exam.show_results_immediately!==false,
      allow_wrong_retry:exam.allow_wrong_retry!==false},
-    attempt_id:session.id,attempt_type:session.attempt_type,
+    attempt_id:session.id,attempt_type:session.attempt_type,chapter_key:String(session.chapter_key||""),chapter_label:String(session.chapter_key||""),
     started_at:session.started_at,expires_at:session.expires_at,
     questions
    });
@@ -180,7 +187,7 @@ Deno.serve(async(req:Request)=>{
   if(action==="get"){
    const count=await countFullAttempts(),max=Number(exam.max_attempts);
    const {data:active,error:activeError}=await service.from("exam_attempt_sessions").select("*")
-    .eq("exam_id",id).eq("user_id",user!.id).eq("attempt_type","full").eq("status","active")
+    .eq("exam_id",id).eq("user_id",user!.id).eq("attempt_type","full").eq("chapter_key",chapterKey).eq("status","active")
     .order("created_at",{ascending:false}).limit(1).maybeSingle();
    if(activeError)throw activeError;
    const activeIsUsable=Boolean(active&&(!active.expires_at||new Date(active.expires_at).getTime()>Date.now()));
@@ -197,8 +204,9 @@ Deno.serve(async(req:Request)=>{
    }
    if(Number.isInteger(max)&&max>0&&count>=max)
     return json({error:"وصلت إلى الحد الأقصى لمحاولات هذا الامتحان.",attempts_used:count,max_attempts:max},403);
-   const indices=Array.from({length:fullQuestionCount},(_,index)=>index);
-   const session=await createSession("full",indices);
+   const indices=Array.from({length:fullQuestionCount},(_,index)=>index).filter((index)=>!chapterKey||String((exam.questions[index] as Record<string,unknown>).chapter||"").trim()===chapterKey);
+   if(!indices.length)return json({error:"لا توجد أسئلة متاحة في هذا الفصل."},404);
+   const session=await createSession("full",indices,null,chapterKey);
    return makeSessionResponse(session,indices);
   }
 
@@ -221,7 +229,8 @@ Deno.serve(async(req:Request)=>{
      previousAnswers[position]!==q.answerIndex;
    });
    if(!wrongIndices.length)return json({error:"ممتاز! لا توجد إجابات خاطئة لإعادتها."},409);
-   const session=await createSession("wrong_retry",wrongIndices,previous.id);
+   const retryChapterKey=typeof body?.chapter_key==="string"?body.chapter_key.trim():"";
+   const session=await createSession("wrong_retry",wrongIndices,previous.id,retryChapterKey);
    return makeSessionResponse(session,wrongIndices);
   }
 
