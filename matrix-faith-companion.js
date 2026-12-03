@@ -153,11 +153,11 @@ function openFaith(view){
  buildShell();ensureDailyProgress();
  shell.classList.add('is-open');document.body.style.overflow='hidden';
  showView(view||'overview');
- if(state.settings.dailyTasks){currentTask=randomTask();renderTask();}
+ if(state.settings.dailyTasks&&!currentTask){currentTask=randomTask();renderTask();}
  loadPrayerTimes(false);
  if(state.progress.currentPage&&!byId('mfcQuranVerses').dataset.loaded)loadQuranPage(state.progress.currentPage);
 }
-function closeFaith(){if(!shell)return;shell.classList.remove('is-open');document.body.style.overflow='';}
+function closeFaith(){if(!shell)return;shell.classList.remove('is-open');document.body.style.overflow='';currentTask=null;}
 function returnToMatrixHome(){closeFaith();const logo=document.querySelector('header .brand');if(logo)logo.click();else window.scrollTo({top:0,behavior:'smooth'});}
 function showView(view){
  if(!shell)return;
