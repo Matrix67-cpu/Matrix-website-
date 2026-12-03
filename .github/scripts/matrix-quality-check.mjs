@@ -381,6 +381,16 @@ for (const header of [
 
 const sw = files["sw.js"];
 requireText(
+  files["index.html"].includes("matrixUpdatePending = false") &&
+  files["index.html"].includes("matrix:exam-overlay-closed") &&
+  files["index.html"].includes("matrixExamIsOpen()"),
+  "PWA updates must defer page reload while an exam is open and resume safely after the exam overlay closes",
+);
+requireText(
+  files["matrix-app.js"].includes("matrix:exam-overlay-closed"),
+  "The app shell must emit an exam-close lifecycle event for deferred PWA updates",
+);
+requireText(
   files["matrix-app.js"].includes("'use strict';") && files["matrix-app.js"].length > 200000,
   "The extracted MATRIX application runtime must be present and non-empty",
 );
