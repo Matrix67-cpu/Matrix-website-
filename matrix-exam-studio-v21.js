@@ -245,19 +245,25 @@ async function start(kind){
  if(state.busy)return false;
  busy(true);progress(2,"جارٍ تجهيز المصدر...");
  try{
-  var title=$("mxAiTitle").value.trim(),subject=$("mxAiSubject").value.trim(),text="",file=null,url="",structuredQuestions=[];
-  if(kind==="text")text=$("mxAiText").value;
+  var title=$("mxAiTitle").value.trim(),subject=$("mxAiSubject").value.trim(),text="",file=null,url="",structuredQuestions=[],rawSource="";
+  if(kind==="text"){
+   rawSource=$("mxAiText").value;
+   text=rawSource;
+   if(/^\s*(?:<!doctype\s+html|<html\b|<head\b|<body\b)/i.test(rawSource))text=extractMatrixHtmlLearningText(rawSource);
+   structuredQuestions=extractMatrixStructuredExamQuestions(rawSource);
+  }
   if(kind==="file"){
    file=$("mxAiFile").files[0];
    if(!file)throw new Error("اختر ملفًا أولًا.");
    if(file.size>52428800)throw new Error("حجم الملف أكبر من 50 ميجابايت.");
-   text=await extract(file);
    var ext=file.name.toLowerCase().split(".").pop();
+   if(ext==="html"||ext==="htm"||ext==="json")rawSource=await file.text();
+   text=await extract(file);
+   if(["json","html","htm"].includes(ext))structuredQuestions=extractMatrixStructuredExamQuestions(rawSource||text);
    if(ext==="json"){
     try{
      var parsed=JSON.parse(text);
-     if(parsed&&Array.isArray(parsed.questions)){
-      structuredQuestions=parsed.questions;
+     if(parsed&&typeof parsed==="object"){
       if(!title&&parsed.title)title=String(parsed.title).slice(0,240);
       if(!subject&&parsed.subject)subject=String(parsed.subject).slice(0,180);
      }
@@ -268,25 +274,55 @@ async function start(kind){
    if(subject)$("mxAiSubject").value=subject;
   }
   if(kind==="url"){
-   url=$("mxAiUrl").value.trim();var parsedUrl=new URL(url);
-   if(!/^https?:$/.test(parsedUrl.protocol))throw new Error("الرابط غير صالح.");
-   var response=await fetch(url);if(!response.ok)throw new Error("تعذر قراءة الرابط؛ جرّب ملفًا أو الصق النص.");
-   var ct=response.headers.get("content-type")||"";
-   if(ct.indexOf("pdf")>=0){var blob=await response.blob();file=new File([blob],url.split("/").pop()||"linked.pdf",{type:"application/pdf"});text=await extract(file);}
-   else{var html=await response.text();text=extractMatrixHtmlLearningText(html);}
+   url=$("mxAiUrl").value.trim();
+   if(!url)throw new Error("الصق رابط الصفحة أو الملف أولًا.");
+   var fetched=await api("fetch-url",{url:url});
+   url=fetched.url||url;
+   var fetchedName=String(fetched.file_name||"linked-page.html");
+   if(fetched.base64){
+    var binary=atob(fetched.base64),bytes=new Uint8Array(binary.length);
+    for(var bi=0;bi<binary.length;bi++)bytes[bi]=binary.charCodeAt(bi);
+    file=new File([bytes],fetchedName,{type:fetched.mime_type||"application/octet-stream"});
+    text=await extract(file);
+    var fetchedExt=fetchedName.toLowerCase().split(".").pop();
+    if(fetchedExt==="json")structuredQuestions=extractMatrixStructuredExamQuestions(text);
+   }else{
+    rawSource=String(fetched.content||"");
+    if(!rawSource.trim())throw new Error("الرابط لم يُرجع محتوى قابلًا للقراءة.");
+    if(/html/i.test(String(fetched.mime_type||""))||/^\s*(?:<!doctype\s+html|<html\b)/i.test(rawSource)){
+     text=extractMatrixHtmlLearningText(rawSource);
+     structuredQuestions=extractMatrixStructuredExamQuestions(rawSource);
+     try{var pageDoc=new DOMParser().parseFromString(rawSource,"text/html");if(!title)title=String(pageDoc.title||"").trim();}catch(_){}
+    }else{
+     text=rawSource;
+     if(/json/i.test(String(fetched.mime_type||"")))structuredQuestions=extractMatrixStructuredExamQuestions(rawSource);
+    }
+    if(!title)title=fetchedName.replace(/\.[^.]+$/,"").slice(0,240);
+   }
+   if(!title)title="صفحة امتحان مستوردة";
+   $("mxAiTitle").value=title;
   }
-  if(!title||!subject)throw new Error("اكتب اسم المصدر والمادة أولًا. إذا كان الملف JSON يمكن للنظام اقتراحهما من بياناته تلقائيًا.");
+  if(!title)title="مصدر دراسي جديد";
+  if(!subject)subject="غير محددة — راجع المادة قبل النشر";
+  $("mxAiTitle").value=title;
+  $("mxAiSubject").value=subject;
+  if(!text||!String(typeof text==="string"?text:"").trim()&&!(text&&text.__matrixPdf))throw new Error("لم يتم استخراج نص من المصدر. لم ننشئ مسودة فارغة.");
+  if(kind==="file"||kind==="url"){
+   var sourceExt=(file&&file.name||"").toLowerCase().split(".").pop();
+   if(["json","html","htm"].includes(sourceExt)&&!structuredQuestions.length)structuredQuestions=extractMatrixStructuredExamQuestions(rawSource||String(text));
+  }
   await createSource(title,subject,kind,text,file,url);
   if(structuredQuestions.length&&state.draft&&state.draft.id){
-   if(confirm("اكتشف MATRIX "+structuredQuestions.length+" سؤالًا منظمًا داخل الملف. هل تريد استيراد الأسئلة الموجودة أولًا بدل إعادة توليدها؟")){
+   var structuredImport=confirm("اكتشف MATRIX "+structuredQuestions.length+" سؤالًا له اختيارات وإجابة موجودة داخل الملف. هل تريد استيراد الأسئلة الأصلية كما هي؟");
+   if(structuredImport){
     var imported=await api("import-structured-questions",{draft_id:state.draft.id,questions:structuredQuestions});
     await openDraft(state.draft.id);
-    note("mxAiMainMsg","تم استيراد "+Number(imported.imported||0)+" سؤالًا من الملف، وتجاوز "+Number(imported.skipped||0)+" عنصر غير مطابق. الأسئلة تحتاج مراجعتك واعتمادك. "+(imported.imported?"استخدم توليد جميع الفصول لاستكمال أي نقص إلى 60 سؤالًا لكل فصل.":""),imported.imported?"success":"error");
+    note("mxAiMainMsg","تم استيراد "+Number(imported.imported||0)+" سؤالًا أصليًا من المصدر، وتجاوز "+Number(imported.skipped||0)+" سؤالًا لا يطابق الفصول أو مفتاح الإجابة. راجع الأسئلة قبل النشر.",imported.imported?"success":"error");
    }else{
-    note("mxAiMainMsg","تم حفظ الملف وتحليله دون استيراد الأسئلة الموجودة. يمكنك توليد أسئلة جديدة من جميع الفصول عند الحاجة.","success");
+    note("mxAiMainMsg","تم حفظ المصدر وتحليله. لم نستورد الأسئلة آليًا؛ يمكنك مراجعة التحليل وتوليد ما تحتاجه من النص الأصلي.", "success");
    }
   }else{
-   note("mxAiMainMsg","تم إنشاء المصدر وتحليله بنجاح. راجع الفصول ثم ولّد الأسئلة واعتمدها قبل النشر.","success");
+   note("mxAiMainMsg","تم حفظ المصدر وتحليله. راجع تقرير الاستخراج والفصول والأسئلة قبل الاعتماد والنشر.", "success");
   }
   if(kind==="text")$("mxAiText").value="";
   if(kind==="file")$("mxAiFile").value="";
@@ -294,7 +330,7 @@ async function start(kind){
   return true;
  }catch(e){
   try{await refresh();}catch(_){}
-  note("mxAiMainMsg",e.message||"حدث خطأ. المصدر الأصلي محفوظ ويمكن استكماله من قائمة المصادر.","error");
+  note("mxAiMainMsg",e.message||"حدث خطأ. احتفظنا بالمصدر إن كان قد تم حفظه؛ يمكنك استكمال التحليل من قائمة المصادر.","error");
   return false;
  }finally{busy(false);}
 }
