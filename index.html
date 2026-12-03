@@ -2311,10 +2311,13 @@ https://...
         // Returning from a child overlay to the exam's own history entry must keep the exam open.
         if(event.state?.matrixOverlay===topOverlay.id)return;
         if(topOverlay.id==='examOverlay'&&activeExam&&examAttemptId&&!examSubmitted){
-          const leave=confirm('هل أنت متأكد أنك تريد مغادرة الامتحان؟ سيتم إلغاء المحاولة الحالية ومسح تقدمك ووقتك، وستبدأ من السؤال الأول عند الدخول مرة أخرى.');
-          if(!leave){history.pushState({matrixOverlay:'examOverlay',matrixView:matrixCurrentView},'',window.location.href);return;}
+          saveMatrixExamProgress();
+          const leaveMessage=examExpiresAt
+            ?'تم حفظ تقدمك. يمكنك العودة واستكمال الامتحان من حيث توقفت، لكن عدّاد الوقت سيستمر أثناء خروجك. هل تريد الخروج؟'
+            :'تقدمك محفوظ تلقائيًا. يمكنك العودة واستكمال الامتحان من حيث توقفت. هل تريد الخروج الآن؟';
+          if(!confirm(leaveMessage)){history.pushState({matrixOverlay:'examOverlay',matrixView:matrixCurrentView},'',window.location.href);return;}
           matrixHistoryHandlingPop=true;topOverlay.classList.remove('show');history.replaceState({matrixView:matrixCurrentView},'',window.location.href);matrixHistoryHandlingPop=false;
-          void abandonExamAttempt();return;
+          return;
         }
         matrixHistoryHandlingPop=true;
         topOverlay.classList.remove('show');

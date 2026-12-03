@@ -707,6 +707,13 @@ requireText(
 );
 const examRunnerUi = indexHtml;
 requireText(
+  indexHtml.includes("if(topOverlay.id==='examOverlay'&&activeExam&&examAttemptId&&!examSubmitted){\n          saveMatrixExamProgress();") &&
+  indexHtml.includes("عدّاد الوقت سيستمر أثناء خروجك") &&
+  !indexHtml.includes("void abandonExamAttempt();return;"),
+  "Mobile/browser back navigation must save and preserve an active exam attempt rather than abandoning and deleting its progress",
+);
+
+requireText(
   examRunnerUi.includes("let matrixDynamicIslandSequence=0") &&
   examRunnerUi.includes("root.replaceChildren()") &&
   examRunnerUi.includes("window.MATRIXNotify(message,type,{kind:type,title,duration:autoHideMs,pin:false,channel:'exam'") &&
