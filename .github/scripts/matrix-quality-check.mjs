@@ -657,7 +657,7 @@ requireText(
   studioUiRecovery.includes(String.raw`match(/^(?:[A-Za-z_$][A-Za-z0-9_$-]*|\d+)/)`),
   "HTML exam importer must parse numeric chapter keys in source question banks instead of silently reporting zero structured questions",
 );
-const structuredParserBlock = studioUiRecovery.match(/function extractMatrixStructuredExamQuestions\\(source\\)\\{[\\s\\S]*?\\n\\}\\n(?=async function extract\\(file\\))/);
+const structuredParserBlock = studioUiRecovery.match(/function extractMatrixStructuredExamQuestions\(source\)\{[\s\S]*?\n\}\n(?=async function extract\(file\))/);
 let numericChapterQuestionCount = 0;
 if (structuredParserBlock) {
   numericChapterQuestionCount = vm.runInNewContext(
