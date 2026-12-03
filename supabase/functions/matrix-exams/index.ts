@@ -179,12 +179,23 @@ Deno.serve(async(req:Request)=>{
 
   if(action==="get"){
    const count=await countFullAttempts(),max=Number(exam.max_attempts);
-   const {data:active,error:activeError}=await service.from("exam_attempt_sessions").select("id,expires_at")
+   const {data:active,error:activeError}=await service.from("exam_attempt_sessions").select("*")
     .eq("exam_id",id).eq("user_id",user!.id).eq("attempt_type","full").eq("status","active")
     .order("created_at",{ascending:false}).limit(1).maybeSingle();
    if(activeError)throw activeError;
    const activeIsUsable=Boolean(active&&(!active.expires_at||new Date(active.expires_at).getTime()>Date.now()));
-   if(Number.isInteger(max)&&max>0&&count>=max&&!activeIsUsable)
+   if(active&&!activeIsUsable){
+    const {error:expireError}=await service.from("exam_attempt_sessions").update({status:"expired"}).eq("id",active.id).eq("status","active");
+    if(expireError)throw expireError;
+   }
+   if(activeIsUsable){
+    const savedIndices=Array.isArray(active.question_indices)?active.question_indices.map(Number):[];
+    const indicesAreValid=savedIndices.length>0&&savedIndices.every((index:number)=>Number.isInteger(index)&&index>=0&&index<fullQuestionCount);
+    if(indicesAreValid)return makeSessionResponse(active,savedIndices);
+    const {error:cancelError}=await service.from("exam_attempt_sessions").update({status:"cancelled"}).eq("id",active.id).eq("status","active");
+    if(cancelError)throw cancelError;
+   }
+   if(Number.isInteger(max)&&max>0&&count>=max)
     return json({error:"وصلت إلى الحد الأقصى لمحاولات هذا الامتحان.",attempts_used:count,max_attempts:max},403);
    const indices=Array.from({length:fullQuestionCount},(_,index)=>index);
    const session=await createSession("full",indices);
