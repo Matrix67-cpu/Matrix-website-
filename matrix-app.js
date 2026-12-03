@@ -756,8 +756,8 @@
         if(comments.error)throw comments.error;
         const rows=comments.data||[],ids=rows.map(row=>row.id);
         const [reactions,ownReactions]=ids.length?await Promise.all([
-          db.from('matrix_exam_post_comment_reaction_stats').select('comment_id,reaction,reaction_count').in('comment_id',ids),
-          currentUser?db.rpc('matrix_my_exam_comment_reactions',{p_comment_ids:ids}):Promise.resolve({data:[],error:null})
+          db.from('matrix_exam_post_comment_reaction_counts').select('comment_id,reaction,reaction_count').in('comment_id',ids),
+          currentUser?db.from('matrix_exam_post_comment_reactions').select('comment_id,reaction').eq('user_id',currentUser.id).in('comment_id',ids):Promise.resolve({data:[],error:null})
         ]):[{data:[],error:null},{data:[],error:null}];
         if(reactions.error)throw reactions.error;if(ownReactions.error)throw ownReactions.error;
         const counts=new Map(),mine=new Map();
