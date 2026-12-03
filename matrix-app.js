@@ -772,7 +772,7 @@
         const render=(row,depth=0)=>{
           const c=counts.get(row.id)||{like:0,love:0,clap:0,fire:0},my=mine.get(row.id);
           const reactionsHtml=[['like','👍'],['love','❤️'],['clap','👏'],['fire','🔥']].map(([key,emoji])=>'<button type="button" class="matrix-comment-react '+(my===key?'active':'')+'" onclick="setMatrixExamCommentReaction(\''+row.id+'\',\''+examId+'\',\''+key+'\')">'+emoji+' <span>'+Number(c[key]||0)+'</span></button>').join('');
-          const adminBadge=(row.author_is_admin?'<span class="matrix-comment-admin-badge">الأدمن · MATRIX</span>':'<span class="matrix-comment-student-badge">طالب MATRIX</span>')+(row.moderation_status==='pending'?'<span class="matrix-comment-moderation-badge pending">قيد مراجعة MATRIX AI</span>':row.moderation_status==='warning'?'<span class="matrix-comment-moderation-badge warning">تنبيه آلي</span>':'');
+          const adminBadge=(row.author_is_admin?'<span class="matrix-comment-admin-badge">الأدمن · MATRIX</span>':'<span class="matrix-comment-student-badge">طالب MATRIX</span>')+(canManage&&row.moderation_status==='pending'?'<span class="matrix-comment-moderation-badge pending">فحص أمان</span>':row.moderation_status==='warning'?'<span class="matrix-comment-moderation-badge warning">تنبيه آلي</span>':'');
           const selected=matrixExamSelectedComments.get(examId)||new Set();
           const selectControl=canManage?'<label class="matrix-comment-select"><input type="checkbox" '+(selected.has(row.id)?'checked':'')+' onchange="toggleMatrixExamCommentSelection(\''+examId+'\',\''+row.id+'\',this.checked)" aria-label="تحديد التعليق"><span></span></label>':'';
           const tools='<div class="matrix-comment-tools"><button type="button" onclick="replyMatrixExamComment(\''+examId+'\',\''+row.id+'\')">رد</button></div>';
@@ -904,6 +904,12 @@
         await loadMatrixExamComments(examId);
       }catch(error){alert('تعذر تسجيل تفاعل التعليق: '+(error.message||''));}
     }
+    async function watchMatrixExamAiReply(examId,commentId,attempt=0){
+      if(attempt>=16||!matrixExamCommentsOpen.has(examId))return;
+      try{const {data,error}=await db.from('matrix_exam_post_comment_ai_replies').select('id').eq('comment_id',commentId).maybeSingle();if(error)throw error;if(data){await loadMatrixExamComments(examId);return;}}
+      catch(error){console.warn('MATRIX AI reply refresh:',error);}
+      setTimeout(()=>watchMatrixExamAiReply(examId,commentId,attempt+1),1100);
+    }
     async function sendMatrixExamComment(examId){
       if(!currentUser){openStudentAuth();return;}
       const input=document.getElementById('matrixExamCommentInput-'+examId),body=String(input?.value||'').trim();
@@ -913,24 +919,12 @@
         const {data:created,error}=await db.from('matrix_exam_post_comments').insert({exam_id:examId,user_id:currentUser.id,body,parent_id}).select('id').single();
         if(error)throw error;
         input.value='';matrixExamReplyTargets.delete(examId);
-        showMatrixToast('جارٍ فحص التعليق قبل نشره...');
-        let moderation={status:'pending',message:'التعليق محفوظ وينتظر مراجعة الإدارة.'};
-        try{
-          const result=await db.functions.invoke('matrix-exam-comment-moderation',{body:{comment_id:created.id}});
-          if(result.error)throw result.error;
-          moderation=result.data||moderation;
-        }catch(moderationError){console.warn('MATRIX comment moderation pending:',moderationError);showMatrixToast('تم حفظ التعليق وهو مخفي لحين مراجعة الإدارة.');}
-        if(moderation.status==='warning'){
-          showMatrixToast(moderation.message||'تنبيه: سيتم حذف التعليق المخالف خلال 3 ثوانٍ.',3200);
-          setTimeout(()=>loadMatrixExamComments(examId),3400);
-        }else if(moderation.status==='pending'){
-          showMatrixToast(moderation.message||'التعليق قيد مراجعة الإدارة قبل ظهوره.');
-        }else if(moderation.status==='approved'){
-          showMatrixToast(moderation.ai_reply?'تم النشر وMATRIX AI رد عليك في الخاص.':'تمت مراجعة التعليق ونشره.');
-        }
+        showMatrixToast('تم إرسال تعليقك. MATRIX AI هيكمل معاك الرد هنا.');
         await loadMatrixExamComments(examId);
         await loadMatrixExamSocial(examBanks.filter(x=>document.querySelector('[data-exam-post="'+x.id+'"]')));
-      }catch(error){alert('تعذر نشر التعليق: '+(error.message||'حاول مرة أخرى.'));}
+        db.functions.invoke('matrix-exam-comment-moderation',{body:{comment_id:created.id}}).then(result=>{if(result.error)throw result.error;if(result.data?.status==='warning')showMatrixToast('تم إخفاء التعليق لمخالفته قواعد النقاش.');}).catch(error=>console.warn('MATRIX background moderation:',error));
+        watchMatrixExamAiReply(examId,created.id);
+      }catch(error){alert('تعذر إرسال التعليق: '+(error.message||'حاول مرة أخرى.'));}
     }
     async function shareMatrixExam(examId){
       const exam=examBanks.find(x=>x.id===examId);if(!exam)return;
