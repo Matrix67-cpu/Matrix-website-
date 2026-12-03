@@ -43,6 +43,7 @@ const required = [
   "matrix-faith-companion.js",
   "matrix-faith-companion.css",
   "matrix-faith-premium.css",
+  "matrix-home-premium.css",
   "sw-v112.js",
   "sw-v113.js",
   "sw-v114.js",
@@ -52,6 +53,7 @@ const required = [
   "sw-v120.js",
   "sw-v121.js",
   "sw-v126.js",
+  "sw-v127.js",
   "matrix-exam-studio.js",
   "matrix-exam-studio-v21.js",
   "supabase/functions/matrix-exam-studio/index.ts",
@@ -434,8 +436,8 @@ requireText(
 );
 
 requireText(
-  sw.includes("matrix-app-shell-v126") &&
-  indexHtml.includes("navigator.serviceWorker.register('./sw-v126.js', { scope: './', updateViaCache: 'none' })") &&
+  sw.includes("matrix-app-shell-v127") &&
+  indexHtml.includes("navigator.serviceWorker.register('./sw-v127.js', { scope: './', updateViaCache: 'none' })") &&
   indexHtml.includes("registration.update().catch") &&
   existsSync(resolve(root, "sw-v118.js")),
   "PWA must register a uniquely versioned service-worker URL, force a fresh update check, and advance the app-shell cache",
@@ -479,7 +481,7 @@ const pwaPage = files["index.html"];
 for (const [condition, message] of [
   [pwaPage.includes("window.addEventListener('beforeinstallprompt'") && pwaPage.includes("event.preventDefault()"), "MATRIX must capture the browser's native install prompt"],
   [pwaPage.includes("window.addEventListener('appinstalled'"), "MATRIX must detect successful app installation"],
-  [(pwaPage.includes("navigator.serviceWorker.register('./sw.js'") || pwaPage.includes("navigator.serviceWorker.register('./sw-v126.js'")) && pwaPage.includes("registration.update()"), "MATRIX must register its service worker and check for published updates"],
+  [(pwaPage.includes("navigator.serviceWorker.register('./sw.js'") || pwaPage.includes("navigator.serviceWorker.register('./sw-v127.js'")) && pwaPage.includes("registration.update()"), "MATRIX must register its service worker and check for published updates"],
   [pwaPage.includes("registration.addEventListener('updatefound'") && pwaPage.includes("navigator.serviceWorker.addEventListener('controllerchange'"), "MATRIX must handle service-worker updates without leaving the installed app stale"],
 ]) requireText(condition, message);
 requireText(
@@ -827,7 +829,7 @@ requireText(
 const faithModule = files["matrix-faith-companion.js"];
 const faithStyles = files["matrix-faith-companion.css"];
 const faithBuildShell = faithModule.slice(faithModule.indexOf("function buildShell()"), faithModule.indexOf("function addMenuEntry()"));
-requireText(indexHtml.includes('<link rel="stylesheet" href="./matrix-faith-companion.css">') && indexHtml.includes('<link rel="stylesheet" href="./matrix-faith-premium.css">') && indexHtml.includes('<script src="./matrix-faith-companion.js" defer></script>'), "Faith companion must load as isolated versioned assets from the existing MATRIX page");
+requireText(indexHtml.includes('<link rel="stylesheet" href="./matrix-faith-companion.css">') && indexHtml.includes('<link rel="stylesheet" href="./matrix-faith-premium.css">') && indexHtml.includes('<link rel="stylesheet" href="./matrix-home-premium.css">') && indexHtml.includes('<script src="./matrix-faith-companion.js" defer></script>'), "Faith companion must load as isolated versioned assets from the existing MATRIX page");
 requireText(faithModule.includes("site-menu-list") && faithModule.includes("mfc-menu-row") && !faithModule.includes("home-card") && !faithModule.includes("home-grid"), "Faith companion must be launched from the side menu only and must not add a home-screen card");
 requireText(faithModule.includes("api.aladhan.com/v1/timings") && faithModule.includes("method=5") && faithModule.includes("fetchQuranApi('/page/'") && faithModule.includes("alquran.api.islamic.network/v1") && faithModule.includes("604"), "Faith companion must use live location/date-based prayer timings and the ordered 604-page Quran reader");
 requireText(faithModule.includes("اقرأ المصحف بالتمرير الرأسي المتصل") && faithModule.includes("IntersectionObserver") && faithModule.includes("quranFullscreenActive?byId('mfcQuranReader'):shell") && !faithModule.includes("quran-mode") && !faithModule.includes("اختر طريقة القراءة") && !faithModule.includes("updateQuranReadingModeButtons") && faithModule.includes("loadMoreQuranPages"), "Quran reader must be permanently vertical Webtoon with observer-driven lazy loading and no reading-mode selector");
@@ -846,8 +848,8 @@ requireText(!faithStyles.includes(".mfc-quran-turn-sheet") && faithStyles.includ
 requireText(faithModule.includes("resolveStoreKey") && faithModule.includes("matrix-supabase-auth-v1") && faithModule.includes("prayerLocationKey") && faithModule.includes("activeExam"), "Faith progress must be account-scoped, prayer cache must be location-scoped, and reminders must not interrupt active exams");
 requireText(faithModule.includes("esa.gov.eg/praytimes.aspx") && faithModule.includes("sunnah.com/bukhari:5017") && faithModule.includes("sunnah.com/bukhari:6324"), "Prayer verification and sleep/wake adhkar must link to their named sources");
 requireText(files["_headers"].includes("geolocation=(self)"), "Browser geolocation must be enabled only for MATRIX itself so opt-in prayer location can work");
-requireText(sw.includes("./matrix-faith-companion.js") && sw.includes("./matrix-faith-companion.css") && sw.includes("notificationclick"), "Versioned service worker must precache the isolated faith module and open it from a clicked system notification");
-requireText(files["sw-v126.js"] === sw, "Versioned PWA service worker must match the maintained service-worker source");
+requireText(sw.includes("./matrix-faith-companion.js") && sw.includes("./matrix-faith-companion.css") && sw.includes("./matrix-home-premium.css") && sw.includes("notificationclick"), "Versioned service worker must precache the isolated faith module and open it from a clicked system notification");
+requireText(files["sw-v127.js"] === sw, "Versioned PWA service worker must match the maintained service-worker source");
 requireText(files["matrix-faith-companion.js"].includes("quranGoal.parentElement!==quranPanel") && files["matrix-faith-companion.css"].includes('[data-panel="quran"] #mfcQuranPages{display:none!important}') && files["matrix-faith-companion.js"].includes("mfcQuranBatchSize") && files["matrix-faith-companion.js"].includes("advanceQuranBatch") && files["matrix-faith-companion.js"].includes("quranExitBubble") && files["matrix-faith-companion.js"].includes("},true);"), "Quran pages must stay hidden in the regular panel while page-goal settings remain available and the fullscreen reader reveals them");
 requireText(files["matrix-faith-companion.js"].includes("fetchQuranApi") && files["matrix-faith-companion.js"].includes("cachedQuranPage") && files["matrix-faith-companion.js"].includes("restoreActiveTask") && files["matrix-faith-companion.js"].includes("mfcQuranReadPageBubble") && files["matrix-faith-companion.js"].includes("pagehide") && files["matrix-faith-companion.js"].includes("اكتب رقم صفحة صحيحًا من 1 إلى 604") && files["matrix-faith-companion.js"].includes("mfcQuranStartReading") && files["matrix-faith-companion.js"].includes("enterQuranFullscreen();") && !files["matrix-faith-companion.js"].includes("if(state.progress.currentPage&&!byId('mfcQuranVerses').dataset.loaded)loadQuranPage(state.progress.currentPage);") && files["matrix-faith-companion.js"].includes("quranDuaRefs") && files["matrix-faith-companion.js"].includes("mfcDuaSearch") && files["matrix-faith-companion.js"].includes("duaFavorites"), "Faith Companion must include the searchable, favorite-enabled Quran and Sunnah dua library");
 requireText(files["matrix-faith-companion.js"].includes("setInterval(updatePrayerCountdown,1000)") && files["matrix-faith-companion.js"].includes("visibilitychange"), "Faith Companion prayer countdown must update live and refresh when the page returns to foreground");
