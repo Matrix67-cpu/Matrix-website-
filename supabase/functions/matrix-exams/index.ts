@@ -126,6 +126,16 @@ Deno.serve(async(req:Request)=>{
    });
   };
 
+  if(action==="abandon"){
+   if(!user||verifiedRole!=="student")return json({error:"يمكن للطالب إلغاء محاولته النشطة فقط."},403);
+   const attemptId=typeof body?.attempt_id==="string"?body.attempt_id:"";
+   if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(attemptId))return json({error:"معرّف محاولة الامتحان غير صالح."},400);
+   const {data:cancelled,error:cancelError}=await service.from("exam_attempt_sessions").update({status:"cancelled"})
+    .eq("id",attemptId).eq("exam_id",id).eq("user_id",user.id).eq("status","active").select("id").maybeSingle();
+   if(cancelError)throw cancelError;
+   return json({abandoned:Boolean(cancelled)});
+  }
+
   if(action==="get"){
    const count=await countFullAttempts(),max=Number(exam.max_attempts);
    const {data:active,error:activeError}=await service.from("exam_attempt_sessions").select("id,expires_at")
