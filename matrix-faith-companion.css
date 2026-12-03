@@ -288,3 +288,11 @@ body.mfc-quran-reading-fullscreen{overflow:hidden!important}
 
 /* Keep faith reminders clear of the fixed companion navigation on small screens. */
 .matrix-dynamic-island[data-channel="faith"]{bottom:calc(76px + env(safe-area-inset-bottom,0px))!important;max-height:min(42vh,260px);overflow-y:auto;overscroll-behavior:contain}
+
+/* Keep Faith Companion notifications clear of MATRIX's fixed bottom navigation. */
+.matrix-dynamic-island[data-channel="faith"]{
+  bottom:calc(76px + env(safe-area-inset-bottom,0px))!important;
+  max-height:min(42vh,260px);
+  overflow-y:auto;
+  overscroll-behavior:contain;
+}
