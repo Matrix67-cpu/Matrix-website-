@@ -18,7 +18,7 @@ async function classifyComment(text: string) {
 
   const primaryModel = Deno.env.get("MATRIX_CHAT_MODEL") || Deno.env.get("MATRIX_GEMINI_MODEL") || "gemini-3.8-flash";
   const fallbackModels = (Deno.env.get("MATRIX_GEMINI_FALLBACK_MODELS") || "gemini-3.5-flash-lite,gemini-3.6-flash").split(",").map((value) => value.trim()).filter(Boolean);
-  const models = [...new Set([primaryModel, ...fallbackModels, "gemini-3.6-flash"])].slice(0, 3);
+  const models = [...new Set([primaryModel, ...fallbackModels, "gemini-3.6-flash"])].slice(0, 2);
   const prompt = `أنت نظام مراجعة تعليقات لمنصة تعليمية مصرية اسمها MATRIX. افحص التعليق التالي فقط.
 صنّف إلى allow أو review أو remove.
 allow: نقاش طبيعي، اختلاف رأي، نقد محترم، مزاح غير مؤذٍ، كلام عام، لهجة مصرية أو ألفاظ دارجة غير موجهة للإهانة.
@@ -37,7 +37,7 @@ remove: إهانة شخصية واضحة وموجهة، تهديد، تحرش، 
         {
           method: "POST",
           headers: { "x-goog-api-key": apiKey, "Content-Type": "application/json" },
-          signal: AbortSignal.timeout(18000),
+          signal: AbortSignal.timeout(5000),
           body: JSON.stringify({
             contents: [{ role: "user", parts: [{ text: prompt }] }],
             generationConfig: { temperature: 0.1, maxOutputTokens: 180, responseMimeType: "application/json" },
@@ -100,7 +100,7 @@ async function createPrivateStudentReply(serviceDb: any, comment: any): Promise<
       const response = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent", {
         method: "POST",
         headers: { "x-goog-api-key": apiKey, "Content-Type": "application/json" },
-        signal: AbortSignal.timeout(6500),
+        signal: AbortSignal.timeout(5000),
         body: JSON.stringify({
           contents: [{ role: "user", parts: [{ text: prompt }] }],
           generationConfig: { maxOutputTokens: 120, temperature: 0.78, topP: 0.9 },
@@ -131,97 +131,62 @@ async function createPrivateStudentReply(serviceDb: any, comment: any): Promise<
   return null;
 }
 
-Deno.serve(async (req: Request) => {
-  if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
-  if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
-
+async function processCommentInBackground(serviceDb: any, comment: any, admin: boolean) {
+  const commentId = String(comment.id);
   try {
-    const token = (req.headers.get("Authorization") || "").match(/^Bearer\s+(.+)$/i)?.[1];
-    if (!token) return json({ error: "سجّل الدخول أولًا." }, 401);
-
-    const url = Deno.env.get("SUPABASE_URL");
-    const publishableKey = Deno.env.get("SUPABASE_ANON_KEY") || Deno.env.get("SUPABASE_PUBLISHABLE_KEY");
-    const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-    if (!url || !publishableKey || !serviceKey) return json({ error: "خدمة المراجعة غير مهيأة على الخادم." }, 503);
-
-    const userDb = createClient(url, publishableKey, {
-      global: { headers: { Authorization: "Bearer " + token } },
-      auth: { autoRefreshToken: false, persistSession: false },
-    });
-    const { data: authData, error: authError } = await userDb.auth.getUser(token);
-    const user = authData?.user;
-    if (authError || !user) return json({ error: "انتهت جلسة الدخول." }, 401);
-
-    const { data: profile, error: profileError } = await userDb.from("profiles").select("role").eq("id", user.id).maybeSingle();
-    if (profileError) throw profileError;
-    if (!profile || !["student", "admin"].includes(profile.role)) return json({ error: "الحساب غير مصرح له." }, 403);
-
-    const payload = await req.json().catch(() => ({}));
-    const commentId = typeof payload.comment_id === "string" ? payload.comment_id : "";
-    if (!/^[0-9a-f-]{36}$/i.test(commentId)) return json({ error: "معرّف التعليق غير صالح." }, 400);
-
-    const admin = profile.role === "admin";
-    const serviceDb = createClient(url, serviceKey, { auth: { autoRefreshToken: false, persistSession: false } });
-    const { data: comment, error: commentError } = await serviceDb
-      .from("matrix_exam_post_comments")
-      .select("id,user_id,body,moderation_status,parent_id")
-      .eq("id", commentId)
-      .maybeSingle();
-    if (commentError) throw commentError;
-    if (!comment) return json({ error: "التعليق غير موجود." }, 404);
-    if (!admin && comment.user_id !== user.id) return json({ error: "لا يمكنك مراجعة تعليق شخص آخر." }, 403);
-    if (comment.moderation_status === "approved") {
-      const privateReply = admin ? null : await createPrivateStudentReply(serviceDb, comment);
-      return json({ status: "approved", message: "تم نشر التعليق.", ai_reply: privateReply?.body || null });
+    if (comment.moderation_status === 'approved') { if (admin) await createPrivateStudentReply(serviceDb, comment); return; }
+    const moderationTask = classifyComment(String(comment.body || ''));
+    const replyTask = admin ? Promise.resolve(null) : createPrivateStudentReply(serviceDb, comment);
+    const results = await Promise.allSettled([moderationTask, replyTask]);
+    let status: 'approved' | 'pending' | 'warning' = 'pending';
+    let reason = 'تعذر إكمال المراجعة الآلية', confidence = 0, model = 'unavailable';
+    if (results[0].status === 'fulfilled') {
+      const result = results[0].value; reason=result.reason; confidence=result.confidence; model=result.model;
+      if(result.decision==='allow'&&result.confidence>=0.72)status='approved';
+      else if(result.decision==='remove'&&result.confidence>=0.92)status='warning';
     }
+    const {error:updateError}=await serviceDb.from('matrix_exam_post_comments').update({moderation_status:status,moderated_at:new Date().toISOString()}).eq('id',commentId);
+    if(updateError)throw updateError;
+    await serviceDb.from('matrix_exam_comment_moderation_log').insert({comment_id:commentId,decision:status,reason,confidence,model});
+    if(status!=='approved')await serviceDb.from('matrix_exam_post_comment_ai_replies').delete().eq('comment_id',commentId);
+    if(status==='warning'){await new Promise(resolve=>setTimeout(resolve,3000));await serviceDb.from('matrix_exam_post_comments').delete().eq('id',commentId).eq('moderation_status','warning');}
+    if(results[1].status==='rejected')console.warn('MATRIX private reply task failed:',results[1].reason instanceof Error?results[1].reason.message:'provider_error');
+  } catch(error) { console.error('MATRIX background comment processing:',error instanceof Error?error.message:'unknown_error'); }
+}
 
-    let result;
-    try {
-      result = await classifyComment(String(comment.body || ""));
-    } catch (error) {
-      console.warn("MATRIX comment moderation unavailable:", error instanceof Error ? error.message : "provider_error");
-      await serviceDb.from("matrix_exam_post_comments").update({ moderation_status: "pending" }).eq("id", commentId);
-      return json({ status: "pending", message: "تعليقك محفوظ وينتظر مراجعة إدارة MATRIX." });
-    }
-
-    let status: "approved" | "pending" | "warning";
-    if (result.decision === "allow" && result.confidence >= 0.72) status = "approved";
-    else if (result.decision === "remove" && result.confidence >= 0.92) status = "warning";
-    else status = "pending";
-
-    const { error: updateError } = await serviceDb.from("matrix_exam_post_comments")
-      .update({ moderation_status: status, moderated_at: new Date().toISOString() })
-      .eq("id", commentId);
-    if (updateError) throw updateError;
-
-    await serviceDb.from("matrix_exam_comment_moderation_log").insert({
-      comment_id: commentId,
-      decision: status,
-      reason: result.reason,
-      confidence: result.confidence,
-      model: result.model,
-    });
-
-    if (status === "warning") {
-      const removal = (async () => {
-        await new Promise((resolve) => setTimeout(resolve, 3000));
-        await serviceDb.from("matrix_exam_post_comments").delete().eq("id", commentId).eq("moderation_status", "warning");
-      })();
-      const runtime = (globalThis as any).EdgeRuntime;
-      if (runtime?.waitUntil) runtime.waitUntil(removal);
-      else await removal;
-      return json({ status: "warning", grace_seconds: 3, message: "تنبيه: التعليق يخالف قواعد النقاش. سيتم حذفه خلال 3 ثوانٍ." });
-    }
-    if (status === "pending") return json({ status: "pending", message: "التعليق قيد مراجعة إدارة MATRIX قبل ظهوره للطلاب." });
-    const privateReply = admin ? null : await createPrivateStudentReply(serviceDb, comment);
-    return json({
-      status: "approved",
-      message: "تمت مراجعة التعليق ونشره.",
-      ai_reply: privateReply?.body || null,
-      ai_reply_private: Boolean(privateReply),
-    });
-  } catch (error) {
-    console.error("matrix-exam-comment-moderation:", error instanceof Error ? error.message : "unknown_error");
-    return json({ error: "تعذر فحص التعليق حاليًا. سيظل مخفيًا لحين مراجعة الإدارة." }, 500);
+Deno.serve(async (req: Request) => {
+  if(req.method==='OPTIONS')return new Response('ok',{headers:corsHeaders});
+  if(req.method!=='POST')return json({error:'Method not allowed'},405);
+  try {
+    const token=(req.headers.get('Authorization')||'').replace(/^Bearer\\s+/i,'').trim();
+    if(!token)return json({error:'سجّل الدخول أولًا.'},401);
+    const url=Deno.env.get('SUPABASE_URL');
+    const publishableKey=Deno.env.get('SUPABASE_ANON_KEY')||Deno.env.get('SUPABASE_PUBLISHABLE_KEY');
+    const serviceKey=Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
+    if(!url||!publishableKey||!serviceKey)return json({error:'خدمة المراجعة غير مهيأة على الخادم.'},503);
+    const userDb=createClient(url,publishableKey,{global:{headers:{Authorization:'Bearer '+token}},auth:{autoRefreshToken:false,persistSession:false}});
+    const {data:authData,error:authError}=await userDb.auth.getUser(token);
+    const user=authData?.user;
+    if(authError||!user)return json({error:'انتهت جلسة الدخول.'},401);
+    const {data:profile,error:profileError}=await userDb.from('profiles').select('role').eq('id',user.id).maybeSingle();
+    if(profileError)throw profileError;
+    if(!profile||!['student','admin'].includes(profile.role))return json({error:'الحساب غير مصرح له.'},403);
+    const payload=await req.json().catch(()=>({}));
+    const commentId=typeof payload.comment_id==='string'?payload.comment_id:'';
+    if(!/^[0-9a-f-]{36}$/i.test(commentId))return json({error:'معرّف التعليق غير صالح.'},400);
+    const admin=profile.role==='admin';
+    const serviceDb=createClient(url,serviceKey,{auth:{autoRefreshToken:false,persistSession:false}});
+    const {data:comment,error:commentError}=await serviceDb.from('matrix_exam_post_comments').select('id,user_id,body,moderation_status,parent_id').eq('id',commentId).maybeSingle();
+    if(commentError)throw commentError;
+    if(!comment)return json({error:'التعليق غير موجود.'},404);
+    if(!admin&&comment.user_id!==user.id)return json({error:'لا يمكنك مراجعة تعليق شخص آخر.'},403);
+    const task=processCommentInBackground(serviceDb,comment,admin);
+    const runtime=(globalThis as any).EdgeRuntime;
+    if(runtime?.waitUntil)runtime.waitUntil(task);
+    else task.catch(error=>console.error('MATRIX background task:',error));
+    return json({status:'processing',message:'تم استلام التعليق، ويجري تجهيز رد MATRIX AI.'},202);
+  } catch(error) {
+    console.error('matrix-exam-comment-moderation:',error instanceof Error?error.message:'unknown_error');
+    return json({error:'تعذر بدء معالجة التعليق حاليًا.'},500);
   }
 });
