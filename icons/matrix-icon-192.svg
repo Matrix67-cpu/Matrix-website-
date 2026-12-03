@@ -1,13 +1,18 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="0 0 192 192">
-<defs>
- <linearGradient id="m" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ff727a"/><stop offset=".42" stop-color="#ff2638"/><stop offset="1" stop-color="#a90016"/></linearGradient>
- <radialGradient id="bg"><stop stop-color="#241017"/><stop offset="1" stop-color="#07080c"/></radialGradient>
- <filter id="glow" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
-</defs>
-<rect width="192" height="192" rx="42" fill="url(#bg)"/>
-<circle cx="96" cy="96" r="67" fill="none" stroke="#ff2638" stroke-width="2.5" opacity=".45" stroke-dasharray="86 18 24 18" transform="rotate(-24 96 96)"/>
-<path d="M35 133 49 55h23l24 43 24-43h23l14 78h-25l-7-45-21 39H89L68 88l-8 45Z" fill="url(#m)" stroke="#ff7b83" stroke-width="1.5" stroke-linejoin="round" filter="url(#glow)"/>
-<path d="m112 27-17 35h15l-8 23 29-39h-17l10-19Z" fill="#fff" opacity=".95" filter="url(#glow)"/>
-<path d="m29 76 10-4m112 49 12 5M67 28l4 10m60 119 5 9" stroke="#ff5260" stroke-width="3" stroke-linecap="round"/>
-<circle cx="151" cy="48" r="3" fill="#fff"/><circle cx="39" cy="145" r="2.5" fill="#ff6470"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="192" height="192">
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#1c1c1e"/><stop offset="100%" stop-color="#0a0a0c"/></linearGradient>
+    <linearGradient id="redLight" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#ff3b4e"/><stop offset="50%" stop-color="#d90429"/><stop offset="100%" stop-color="#8d0801"/></linearGradient>
+    <linearGradient id="redDark" x1="0%" y1="100%" x2="100%" y2="0%"><stop offset="0%" stop-color="#4a0007"/><stop offset="100%" stop-color="#9b0014"/></linearGradient>
+    <linearGradient id="redMid" x1="0%" y1="0%" x2="0%" y2="100%"><stop offset="0%" stop-color="#e50914"/><stop offset="100%" stop-color="#6b000b"/></linearGradient>
+    <filter id="glowShadow" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="18" stdDeviation="20" flood-color="#000000" flood-opacity="0.9"/><feDropShadow dx="0" dy="8" stdDeviation="15" flood-color="#e50914" flood-opacity="0.35"/></filter>
+  </defs>
+  <rect x="32" y="32" width="448" height="448" rx="105" fill="url(#bgGrad)" stroke="#2c2c2e" stroke-width="3"/>
+  <g filter="url(#glowShadow)">
+    <polygon points="120,380 120,140 165,165 165,355" fill="url(#redDark)"/><polygon points="120,140 165,120 165,165" fill="url(#redLight)"/><polygon points="120,380 165,355 150,395" fill="#3a0005"/>
+    <polygon points="165,120 256,225 256,285 165,165" fill="url(#redLight)"/><polygon points="165,165 256,285 256,335 165,220" fill="url(#redDark)"/>
+    <polygon points="347,120 256,225 256,285 347,165" fill="url(#redMid)"/><polygon points="347,165 256,285 256,335 347,220" fill="#590009"/>
+    <polygon points="392,380 392,140 347,165 347,355" fill="url(#redLight)"/><polygon points="392,140 347,120 347,165" fill="#ff5c6c"/><polygon points="392,380 347,355 362,395" fill="url(#redDark)"/>
+    <polyline points="120,140 165,120 256,225 347,120 392,140" fill="none" stroke="#ff7582" stroke-width="2" stroke-linejoin="round"/>
+    <polyline points="165,165 256,285 347,165" fill="none" stroke="#ff2a3c" stroke-width="1.5" stroke-linejoin="round"/>
+  </g>
 </svg>
