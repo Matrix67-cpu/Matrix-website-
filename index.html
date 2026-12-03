@@ -1830,7 +1830,7 @@ https://...
     let studentAccountsCache = [];
     let studentStatusFilter = 'all';
     let resources = [], examBanks = [], activeCategory = 'summaries', activeSubject = 'الكل', matrixSortOrder='newest';
-    let activeExam = null, examAnswers = [], examIndex = 0, examSubmitted = false, activeExamResult = null, examStartedAt = 0, examAttemptId = null, examAttemptType = 'full', examExpiresAt = null, examAllowWrongRetry = false, examTimerInterval = null, examAbandonPromise = null, examDisplayMode='single', pendingExamProgress=null;
+    let activeExam = null, examAnswers = [], examIndex = 0, examSubmitted = false, activeExamResult = null, examStartedAt = 0, examAttemptId = null, examAttemptType = 'full', examExpiresAt = null, examAllowWrongRetry = false, examTimerInterval = null, examAbandonPromise = null, examDisplayMode='single', pendingExamProgress=null, matrixExamFeedbackSequence=0;
     let editingCollectionId = null;
     let siteSettings={phone:'01069550974',owner:'محمد سامي أنور إسماعيل',ownerPhone:'01000194770',groups:[],countdownExams:[]};
     let editingCountdownId=null, countdownTimer=null, matrixToastTimer=null;
@@ -3629,6 +3629,7 @@ function chooseMatrixBaronFullSheetAnswer(questionIndex,optionIndex){
  const question=activeExam.questions[questionIndex];
  if(!question||!Array.isArray(question.options)||!Number.isInteger(optionIndex)||optionIndex<0||optionIndex>=question.options.length)return;
  examAnswers[questionIndex]=optionIndex;
+ void requestMatrixExamAnswerFeedback(questionIndex,optionIndex);
  const card=document.querySelector('[data-matrix-baron-question="'+questionIndex+'"]');
  if(card)card.querySelectorAll('[data-matrix-baron-choice]').forEach(function(button){
   const selected=Number(button.getAttribute('data-matrix-baron-choice'))===optionIndex;
@@ -3690,9 +3691,50 @@ async function restartMatrixExamProgress(){
  }catch(error){if(box)box.innerHTML='<div class="empty"><strong>تعذر بدء محاولة جديدة</strong>'+safeText(error.message||'حاول مرة أخرى.')+'<div class="exam-controls"><button class="btn btn-ghost" onclick="renderMatrixExamResumeChoice(pendingExamProgress)">العودة</button></div></div>';}
  saveMatrixExamProgress();
 }
+function showMatrixExamFeedbackToast(kind,title,message){
+ let root=document.getElementById('matrixExamFeedbackToast');
+ if(!root){
+  root=document.createElement('div');root.id='matrixExamFeedbackToast';root.setAttribute('role','status');root.setAttribute('aria-live','polite');
+  root.style.cssText='position:fixed;z-index:10050;top:calc(12px + env(safe-area-inset-top));left:12px;right:12px;max-width:620px;margin:0 auto;padding:14px 48px 14px 14px;border:1px solid #5b3439;border-radius:15px;background:#17171d;color:#fff;box-shadow:0 16px 45px #0009;transform:translateY(-18px);opacity:0;transition:transform .22s ease,opacity .22s ease;direction:rtl;text-align:right';
+  document.body.appendChild(root);
+ }
+ const colors=kind==='correct'?['#17452b','#36a866']:kind==='wrong'?['#43191e','#d34a56']:['#242333','#7e76c7'];
+ root.style.background=colors[0];root.style.borderColor=colors[1];root.innerHTML='';
+ const heading=document.createElement('strong');heading.textContent=title;heading.style.cssText='display:block;font-size:1rem;margin-bottom:4px';
+ const detail=document.createElement('div');detail.textContent=message||'';detail.style.cssText='font-size:.88rem;line-height:1.8;white-space:pre-wrap';
+ const close=document.createElement('button');close.type='button';close.textContent='×';close.setAttribute('aria-label','إغلاق الإشعار');close.style.cssText='position:absolute;left:10px;top:8px;border:0;background:transparent;color:#fff;font-size:1.5rem;cursor:pointer';close.onclick=()=>{root.style.opacity='0';root.style.transform='translateY(-18px)';};
+ root.append(heading,detail,close);root.style.opacity='1';root.style.transform='translateY(0)';
+ if(root._hideTimer)clearTimeout(root._hideTimer);
+ root._hideTimer=setTimeout(()=>{root.style.opacity='0';root.style.transform='translateY(-18px)';},60000);
+}
+async function requestMatrixExamAnswerFeedback(questionIndex,optionIndex){
+ if(!activeExam||!examAttemptId||!db)return;
+ const sequence=++matrixExamFeedbackSequence;
+ showMatrixExamFeedbackToast('hint','جارٍ التحقق من إجابتك','لحظة واحدة...');
+ try{
+  const {data,error}=await db.functions.invoke('matrix-exams',{body:{action:'answer-feedback',exam_id:activeExam.id,attempt_id:examAttemptId,question_index:questionIndex,answer_index:optionIndex}});
+  if(error)throw error;if(sequence!==matrixExamFeedbackSequence)return;
+  if(!data||typeof data.is_correct!=='boolean')throw new Error(data?.error||'تعذر تصحيح الإجابة الآن.');
+  if(data.is_correct){
+   showMatrixExamFeedbackToast('correct','إجابة صحيحة','أحسنت! إجابتك صحيحة.'+(data.explanation?'\n\nالتوضيح: '+data.explanation:''));
+  }else{
+   showMatrixExamFeedbackToast('wrong','إجابة خاطئة','ولا يهمك، لسه بتتعلم.\nالإجابة الصحيحة: '+(data.correct_answer||'راجع الشرح')+(data.explanation?'\n\nالتوضيح: '+data.explanation:''));
+  }
+ }catch(error){if(sequence===matrixExamFeedbackSequence)showMatrixExamFeedbackToast('wrong','تعذر التحقق الآن',error.message||'حاول مرة أخرى بعد لحظات.');}
+}
+async function requestMatrixExamHint(){
+ if(!activeExam||!examAttemptId||!db)return;
+ const questionIndex=examDisplayMode==='all'?examIndex:examIndex;
+ showMatrixExamFeedbackToast('hint','جارٍ تجهيز التلميح','MATRIX AI بيجهز لك مساعدة من غير ما يكشف الإجابة...');
+ try{
+  const {data,error}=await db.functions.invoke('matrix-exams',{body:{action:'hint',exam_id:activeExam.id,attempt_id:examAttemptId,question_index:questionIndex}});
+  if(error)throw error;if(!data?.hint)throw new Error(data?.error||'لم يصل التلميح.');
+  showMatrixExamFeedbackToast('hint','تلميح ذكي من MATRIX',data.hint);
+ }catch(error){showMatrixExamFeedbackToast('hint','تعذر تحميل التلميح',error.message||'حاول مرة أخرى.');}
+}
 function chooseAnswer(optionIndex){
  if(examSubmitted||!activeExam||!Number.isInteger(optionIndex)||optionIndex<0||optionIndex>=(activeExam.questions?.[examIndex]?.options||[]).length)return;
- examAnswers[examIndex]=optionIndex;saveMatrixExamProgress();renderExamQuestion();
+ examAnswers[examIndex]=optionIndex;saveMatrixExamProgress();renderExamQuestion();void requestMatrixExamAnswerFeedback(examIndex,optionIndex);
 }
 function moveQuestion(step){
  if(examSubmitted||!activeExam)return;
@@ -3715,7 +3757,7 @@ function chooseExamAnswerAt(questionIndex,optionIndex){
   label.classList.toggle('selected',selected);if(input)input.checked=selected;
  });
  const count=document.getElementById('matrixExamAllAnswered');if(count)count.textContent=String(examAnswers.filter(value=>value!==null).length);
- saveMatrixExamProgress();
+ saveMatrixExamProgress();void requestMatrixExamAnswerFeedback(questionIndex,optionIndex);
 }
 function renderExamAllQuestions(){
  const box=document.getElementById('examRunner'),questions=activeExam.questions||[],total=questions.length,answered=examAnswers.filter(value=>value!==null).length;
@@ -3763,7 +3805,7 @@ function renderExamQuestion(){
  const opts=question.options.map((o,i)=>'<label class="option '+(examAnswers[examIndex]===i?'selected':'')+'"><input type="radio" name="answer" value="'+i+'" '+(examAnswers[examIndex]===i?'checked':'')+' onchange="chooseAnswer('+i+')"><span>'+safeText(o)+'</span></label>').join('');
  const declaredType=String(question.type||question.questionType||'').toLowerCase(),isTrueFalse=['true_false','true-false','tf','صح أو خطأ','صح وخطأ'].includes(declaredType)||((question.options||[]).length===2&&['صح','غلط'].every(v=>(question.options||[]).some(o=>String(o).trim()===v)));
  const typeLabel=isTrueFalse?'صح أو خطأ':(declaredType==='mcq'||declaredType==='multiple_choice'||declaredType==='اختيار من متعدد'?'اختيار من متعدد':'');
- box.innerHTML='<div class="admin-top"><p>'+safeText(activeExam.subject)+' • '+(examIndex+1)+' من '+total+'</p><p id="examTimeRemaining">الوقت المتبقي</p><p>تمت الإجابة عن '+answered+' سؤال</p></div><div class="progress"><span style="width:'+percent+'%"></span></div><div class="q-card">'+(typeLabel?'<span class="question-type">'+typeLabel+'</span>':'')+'<h3>'+(examIndex+1)+'. '+safeText(question.question)+'</h3>'+opts+'</div><div class="exam-controls"><button class="btn btn-ghost" type="button" onclick="openMatrixAssistantForActiveExamQuestion()">✦ تلميح ذكي من MATRIX AI</button><button class="btn btn-ghost" type="button" onclick="setExamDisplayMode(\'all\')">عرض كل الأسئلة</button><button class="btn btn-ghost" onclick="moveQuestion(-1)" '+(examIndex===0?'disabled':'')+'>السابق</button>'+(examIndex===total-1?'<button class="btn btn-red" onclick="submitExam()">تسليم الامتحان</button>':'<button class="btn btn-red" onclick="moveQuestion(1)">السؤال التالي</button>')+'</div>';
+ box.innerHTML='<div class="admin-top"><p>'+safeText(activeExam.subject)+' • '+(examIndex+1)+' من '+total+'</p><p id="examTimeRemaining">الوقت المتبقي</p><p>تمت الإجابة عن '+answered+' سؤال</p></div><div class="progress"><span style="width:'+percent+'%"></span></div><div class="q-card">'+(typeLabel?'<span class="question-type">'+typeLabel+'</span>':'')+'<h3>'+(examIndex+1)+'. '+safeText(question.question)+'</h3>'+opts+'</div><div class="exam-controls"><button class="btn btn-ghost" type="button" onclick="requestMatrixExamHint()">✦ تلميح ذكي من MATRIX AI</button><button class="btn btn-ghost" type="button" onclick="setExamDisplayMode(\'all\')">عرض كل الأسئلة</button><button class="btn btn-ghost" onclick="moveQuestion(-1)" '+(examIndex===0?'disabled':'')+'>السابق</button>'+(examIndex===total-1?'<button class="btn btn-red" onclick="submitExam()">تسليم الامتحان</button>':'<button class="btn btn-red" onclick="moveQuestion(1)">السؤال التالي</button>')+'</div>';
  updateMatrixExamTimer();
 }
 function renderMatrixExamAIFeedback(feedback){
