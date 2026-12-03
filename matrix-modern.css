@@ -301,3 +301,27 @@ body.light-theme .mx-ai-btn{color:#20232a}
 .matrix-pinned-item button{position:absolute;right:9px;top:7px;border:0;background:transparent;color:#fff;font-size:1.1rem;cursor:pointer}
 @media(max-width:640px){.matrix-dynamic-island{border-radius:17px;padding:10px 11px}.matrix-pinned-notifications{top:max(68px,calc(env(safe-area-inset-top) + 60px))}.home-view .home-card{min-height:160px}}
 @media(prefers-reduced-motion:reduce){.home-view .home-card .home-icon,.matrix-clock-face,.matrix-clock-card,.home-view .home-card .home-icon:after{animation:none!important;transition:none!important}.matrix-dynamic-island{transition:none!important}}
+
+/* Bring the MATRIX drawer iconography into the same red animated system */
+.site-menu-list>button:not(.theme-toggle):not(.menu-login-button)>span:first-child,
+.site-menu-list .matrix-journey-menu-icon,.site-menu-list .matrix-guardian-menu-link>span:first-child,
+.site-menu-list #installMatrixButton>span:first-child,.menu-login-icon{
+ display:inline-flex;align-items:center;justify-content:center;flex:0 0 38px;width:38px;height:38px;
+ border:1px solid rgba(255,105,115,.32);border-radius:13px;
+ background:linear-gradient(145deg,rgba(229,9,20,.22),rgba(229,9,20,.045));
+ color:#ff858d;box-shadow:inset 0 1px rgba(255,255,255,.1),0 6px 16px rgba(229,9,20,.08);
+ transition:transform .25s,box-shadow .25s,border-color .25s
+}
+.site-menu-list>button:not(.theme-toggle):not(.menu-login-button):hover>span:first-child,
+.site-menu-list .matrix-journey-menu-link:hover .matrix-journey-menu-icon,
+.site-menu-list .matrix-guardian-menu-link:hover>span:first-child,
+.site-menu-list #installMatrixButton:hover>span:first-child,
+.menu-login-button:hover .menu-login-icon{transform:translateY(-2px) scale(1.05);box-shadow:0 0 18px rgba(229,9,20,.2)}
+.site-menu-list .matrix-journey-menu-icon svg,.menu-login-icon svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+body[dir="rtl"] main .matrix-home-hero-copy,body[dir="rtl"] main .home-card,
+body[dir="rtl"] main .section-intro,body[dir="rtl"] main .content-title,
+body[dir="rtl"] main .matrix-student-hub-head,body[dir="rtl"] main .matrix-student-hub-content,
+body[dir="rtl"] #examRunner .q-card,body[dir="rtl"] #examRunner .matrix-baron-question,
+body[dir="rtl"] #examRunner .result,body[dir="rtl"] #examRunner .review-item{text-align:center}
+body[dir="rtl"] #examRunner .q-card h3,body[dir="rtl"] #examRunner .review-item>strong{direction:rtl;text-align:center}
+@media(prefers-reduced-motion:reduce){.site-menu-list>button>span:first-child,.menu-login-icon{transition:none!important}}
