@@ -351,21 +351,26 @@ body.mfc-quran-reading-fullscreen{overflow:hidden!important}
 .mfc-shell.mfc-quran-fullscreen-fallback [data-panel="quran"] #mfcQuranPages{display:block!important}
 
 
-/* Faith Companion header: full-bleed width with natural content height. */
+/* Faith Companion header: true viewport-wide surface with softly rounded corners. */
 .mfc-shell .mfc-container>.mfc-header{
   box-sizing:border-box;
+  position:sticky;
+  top:0;
   width:100vw;
   max-width:none;
   margin-inline:calc(50% - 50vw);
   padding-inline:clamp(16px,calc((100vw - 980px)/2),40px)!important;
-  border-radius:0 0 22px 22px;
+  border-radius:22px;
+  overflow:clip;
 }
 .mfc-shell .mfc-container>.mfc-header .mfc-brand,
 .mfc-shell .mfc-container>.mfc-header .mfc-home-brand{min-width:0}
 .mfc-shell .mfc-container>.mfc-header .mfc-brand{flex:1 1 auto}
 @media(max-width:640px){
   .mfc-shell .mfc-container>.mfc-header{
+    width:100vw;
+    margin-inline:calc(50% - 50vw);
     padding-inline:16px!important;
-    border-radius:0 0 18px 18px;
+    border-radius:18px;
   }
 }
