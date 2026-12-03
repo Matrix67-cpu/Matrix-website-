@@ -2940,8 +2940,11 @@ https://...
       const overlay=document.getElementById(id);if(!overlay)return;
       const wasOpen=overlay.classList.contains('show');
       if(id==='examOverlay'&&wasOpen&&activeExam&&examAttemptId&&!examSubmitted){
-        if(!examExpiresAt){saveMatrixExamProgress();if(!confirm('تقدمك محفوظ تلقائيًا. هل تريد الخروج الآن والعودة لاحقًا لاستكمال الامتحان؟'))return;}
-        else{if(!confirm('هل أنت متأكد أنك تريد مغادرة الامتحان المحدد بوقت؟ سيتم إلغاء المحاولة الحالية.'))return;void abandonExamAttempt();}
+        saveMatrixExamProgress();
+        const leaveMessage=examExpiresAt
+          ?'تم حفظ تقدمك. يمكنك العودة واستكمال الامتحان من حيث توقفت، لكن عدّاد الوقت سيستمر أثناء خروجك. هل تريد الخروج؟'
+          :'تقدمك محفوظ تلقائيًا. يمكنك العودة واستكمال الامتحان من حيث توقفت. هل تريد الخروج الآن؟';
+        if(!confirm(leaveMessage))return;
       }
       overlay.classList.remove('show');
       if(wasOpen&&!matrixHistoryHandlingPop&&history.state?.matrixOverlay===id){
