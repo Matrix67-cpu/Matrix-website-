@@ -3582,7 +3582,7 @@ https://...
      }
      async function startExam(id){
        if(examAbandonPromise&&!(await examAbandonPromise))return;
-       if(!currentUser||currentRole!=='student'||!matrixPresenceVerified){openStudentAuth();return;}
+       if(!currentUser||!['student','admin'].includes(currentRole)||!matrixPresenceVerified){openStudentAuth();return;}
        const exam=examBanks.find(x=>x.id===id);if(!exam||!db)return;
        stopMatrixExamTimer();activeExam={...exam,questions:[]};examAnswers=[];examIndex=0;examDisplayMode='single';examSubmitted=false;activeExamResult=null;
        examAttemptId=null;examAttemptType='full';examExpiresAt=null;examAllowWrongRetry=false;examStartedAt=Date.now();
@@ -3808,14 +3808,14 @@ async function submitExam(autoSubmit=false){
     else{activeExamResult.feedback_loading=false;renderExamQuestion();}
    }catch(_){activeExamResult.feedback_loading=false;renderExamQuestion();}
   }
-  if(data.saved&&currentRole==='student'&&matrixPresenceVerified)void loadMatrixStudentDashboard(true);
+  if(data.saved&&['student','admin'].includes(currentRole)&&matrixPresenceVerified){if(currentRole==='student')void loadMatrixStudentDashboard(true);else void loadExamHistory();}
  }catch(error){
   activeExamResult=null;examSubmitted=false;
   box.innerHTML='<div class="empty"><strong>تعذر تسليم الامتحان</strong>'+safeText(error.message||'حاول مرة أخرى.')+'<div class="exam-controls"><button class="btn btn-red" onclick="renderExamQuestion()">العودة للأسئلة</button></div></div>';
  }
 }
 async function loadExamHistory(){
- if(!currentUser||!db){alert('سجّل الدخول أولًا لحفظ ومراجعة نتائجك.');return;}
+ if(!currentUser||!db||!['student','admin'].includes(currentRole)){alert('سجّل الدخول بحساب MATRIX لعرض سجل محاولاتك.');return;}
  showMatrixOverlay('examOverlay');const box=document.getElementById('examRunner');box.innerHTML='<div class="empty"><strong>جارٍ تحميل سجل المحاولات</strong></div>';
  try{
   const {data,error}=await db.functions.invoke('matrix-exams',{body:{action:'history'}});if(error)throw error;const rows=Array.isArray(data?.attempts)?data.attempts:[];
