@@ -278,6 +278,14 @@ async function generateAIReply(db:any,threadId:string,message:string,storedMessa
  console.warn("MATRIX chat AI fallback models exhausted:",lastFailure);
  return {reply:null,materials,failure:lastFailure,provider:null};
 }
+function fitSupportMessageBody(value:unknown):string{
+ const text=String(value??"").trim();
+ const characters=Array.from(text);
+ if(characters.length<=6000)return text;
+ const suffix="\n\n[تم اختصار الرد ليتوافق مع حد الرسائل في MATRIX.]";
+ return characters.slice(0,6000-Array.from(suffix).length).join("").trimEnd()+suffix;
+}
+
 Deno.serve(async(req:Request)=>{
  if(req.method==="OPTIONS")return new Response("ok",{headers:corsHeaders});if(req.method!=="POST")return json({error:"Method not allowed"},405);
  try{
@@ -309,8 +317,9 @@ const payload=await req.json().catch(()=>({}));const action=typeof payload.actio
   const documentText=typeof payload.document_text==="string"?payload.document_text:"";
   if(documentText.length>60000)return json({error:"الملف النصي طويل جدًا للمحادثة الواحدة. قسّمه إلى أجزاء أصغر أو استخدم استوديو الامتحانات."},413);
   if(!message&&(attachment||documentText))message="ممكن تشرحلي المرفق ده، وتستخرج أهم النقاط وتدي أمثلة واضحة؟";
-  if(!message||message.length>6000)return json({error:"اكتب رسالة من حرف واحد إلى 6000 حرف، أو أرفق ملفًا."},400);
-  const storedMessage=message+(attachmentName?"\n[مرفق: "+attachmentName+"]":"");
+  const attachmentSuffix=attachmentName?"\n[مرفق: "+attachmentName+"]":"";
+  const storedMessage=message+attachmentSuffix;
+  if(!message||Array.from(storedMessage).length>6000)return json({error:"اكتب رسالة من حرف واحد إلى 6000 حرف شاملة اسم المرفق."},400);
   const {data:restriction,error:restrictionError}=await db.from("matrix_chat_restrictions").select("banned_until,reason").eq("user_id",user.id).maybeSingle();if(restrictionError)throw restrictionError;
   if(restriction?.banned_until&&new Date(restriction.banned_until).getTime()>Date.now())return json({error:"تم إيقاف المحادثة مؤقتًا حتى "+new Date(restriction.banned_until).toLocaleString("ar-EG")+(restriction.reason?" — السبب: "+restriction.reason:"")},429);
   const since=new Date(Date.now()-60000).toISOString();
@@ -330,7 +339,7 @@ const payload=await req.json().catch(()=>({}));const action=typeof payload.actio
    const abusiveUntil=await registerAbusiveViolation(db,user.id);
    if(abusiveUntil)return json({error:"تم إيقاف المحادثة مؤقتًا حتى "+new Date(abusiveUntil).toLocaleString("ar-EG")+" بسبب تكرار الإساءة الشخصية. يمكنك استخدام المنصة وبقية أقسامها، وسيُفتح المساعد تلقائيًا عند انتهاء المدة."},429);
    const warning="أنا هنا عشان أساعدك، وعايزين نخلي كلامنا محترم من غير إهانات أو تهديدات. نقدر نكمل في أي موضوع أو سؤال، بما فيه السياسة والدين والنقاشات العامة، طالما الحوار مش إساءة شخصية.";
-   const {error:warningError}=await db.from("matrix_support_messages").insert({thread_id:thread.id,sender_id:user.id,sender_role:"assistant",body:warning});
+   const {error:warningError}=await db.from("matrix_support_messages").insert({thread_id:thread.id,sender_id:user.id,sender_role:"assistant",body:fitSupportMessageBody(warning)});
    if(warningError)throw warningError;
    return json({reply:warning,thread_id:thread.id,ticket_created:false,conversation_created:createdNewThread,automated:true,review_required:false,moderation_warning:true});
   }
@@ -351,8 +360,9 @@ const payload=await req.json().catch(()=>({}));const action=typeof payload.actio
     }).join("\n");
     if(refs)automatedReply+="\n\n**مصادر وملفات مرتبطة من MATRIX:**\n"+refs;
    }
-   const {error:assistantMessageError}=await db.from("matrix_support_messages").insert({thread_id:thread.id,sender_id:user.id,sender_role:"assistant",body:automatedReply});if(assistantMessageError)throw assistantMessageError;
-   return json({reply:automatedReply,thread_id:thread.id,ticket_created:false,conversation_created:createdNewThread,automated:true,review_required:false,ai_used:!reply&&!!aiReply,ai_provider:!reply&&aiReply?aiProvider:null,ai_unavailable:!reply&&!aiReply,ai_failure:aiFailure,knowledge_matches:matchedMaterials.length});
+   const safeAutomatedReply=fitSupportMessageBody(automatedReply);
+   const {error:assistantMessageError}=await db.from("matrix_support_messages").insert({thread_id:thread.id,sender_id:user.id,sender_role:"assistant",body:safeAutomatedReply});if(assistantMessageError)throw assistantMessageError;
+   return json({reply:safeAutomatedReply,thread_id:thread.id,ticket_created:false,conversation_created:createdNewThread,automated:true,review_required:false,ai_used:!reply&&!!aiReply,ai_provider:!reply&&aiReply?aiProvider:null,ai_unavailable:!reply&&!aiReply,ai_failure:aiFailure,knowledge_matches:matchedMaterials.length});
   }
   if(thread.status==="conversation"){const {error:handoffError}=await db.from("matrix_support_threads").update({status:"pending"}).eq("id",thread.id).eq("user_id",user.id);if(handoffError)throw handoffError;}
   const handoffReply="وصلت رسالتك للإدارة في صندوق المراجعة. 🌟\n\nتم حفظ رسالتك في نفس المحادثة، وتقدر تتابع الرد من سجل المحادثات.";
