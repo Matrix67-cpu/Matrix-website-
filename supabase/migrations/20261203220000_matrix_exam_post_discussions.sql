@@ -19,8 +19,9 @@ create policy "Members create own comment reactions" on public.matrix_exam_post_
   for insert to authenticated with check (auth.uid()=user_id);
 drop policy if exists "Members read comment reactions" on public.matrix_exam_post_comment_reactions;
 drop policy if exists "Members read own comment reactions" on public.matrix_exam_post_comment_reactions;
-create policy "Members read own comment reactions" on public.matrix_exam_post_comment_reactions
-  for select to authenticated using (auth.uid()=user_id);
+drop policy if exists "Public read comment reaction values" on public.matrix_exam_post_comment_reactions;
+create policy "Public read comment reaction values" on public.matrix_exam_post_comment_reactions
+  for select to anon,authenticated using (true);
 drop policy if exists "Members remove own comment reactions" on public.matrix_exam_post_comment_reactions;
 create policy "Members remove own comment reactions" on public.matrix_exam_post_comment_reactions
   for delete to authenticated using (auth.uid()=user_id or private.is_matrix_admin());
@@ -30,14 +31,25 @@ create policy "Members update own comment reactions" on public.matrix_exam_post_
 
 revoke select on public.matrix_exam_post_comment_reactions from anon,authenticated;
 grant select (comment_id,reaction) on public.matrix_exam_post_comment_reactions to anon,authenticated;
-grant select (user_id) on public.matrix_exam_post_comment_reactions to authenticated;
+revoke select (user_id) on public.matrix_exam_post_comment_reactions from authenticated;
 grant insert,update,delete on public.matrix_exam_post_comment_reactions to authenticated;
-create or replace view public.matrix_exam_post_comment_reaction_stats as
+create or replace view public.matrix_exam_post_comment_reaction_stats with (security_invoker=true) as
 select comment_id,reaction,count(*)::integer as reaction_count
 from public.matrix_exam_post_comment_reactions
 group by comment_id,reaction;
 revoke all on public.matrix_exam_post_comment_reaction_stats from public;
 grant select on public.matrix_exam_post_comment_reaction_stats to anon,authenticated;
+create or replace function public.matrix_my_exam_comment_reactions(p_comment_ids uuid[])
+returns table(comment_id uuid,reaction text)
+language sql stable security definer
+set search_path=public,pg_temp
+as $
+  select r.comment_id,r.reaction from public.matrix_exam_post_comment_reactions r
+  where auth.uid() is not null and r.user_id=auth.uid()
+    and r.comment_id=any(coalesce(p_comment_ids,'{}'::uuid[]));
+$;
+revoke all on function public.matrix_my_exam_comment_reactions(uuid[]) from public;
+grant execute on function public.matrix_my_exam_comment_reactions(uuid[]) to authenticated;
 grant select (parent_id,author_is_admin) on public.matrix_exam_post_comments to anon,authenticated;
 
 drop policy if exists "Admins remove any exam post comments" on public.matrix_exam_post_comments;
