@@ -37,6 +37,7 @@ function syntaxCheck(source, filename) {
 
 const required = [
   "index.html",
+  "matrix-app.js",
   "matrix-modern.css",
   "matrix-exam-studio.js",
   "matrix-exam-studio-v21.js",
@@ -71,7 +72,7 @@ const required = [
 ];
 const files = Object.fromEntries(required.map((path) => [path, read(path)]));
 
-for (const path of ["config.js", "sw.js", "matrix-exam-studio.js", "matrix-exam-studio-v21.js"]) {
+for (const path of ["config.js", "sw.js", "matrix-app.js", "matrix-exam-studio.js", "matrix-exam-studio-v21.js"]) {
   if (files[path]) syntaxCheck(files[path], path);
 }
 
@@ -79,6 +80,7 @@ for (const path of ["index.html"]) {
   const html = files[path];
   if (!html) continue;
   requireText(/<!doctype html>/i.test(html), `${path} is missing its HTML doctype`);
+  requireText(html.includes('<script src="./matrix-app.js"></script>'), "The main application must load as a standalone runtime asset");
   requireText(/<html\b[^>]*lang=/i.test(html), `${path} is missing a document language`);
 
   // Inspect document markup only; generated HTML strings inside scripts may reuse IDs safely.
@@ -378,11 +380,14 @@ for (const header of [
 }
 
 const sw = files["sw.js"];
+requireText(files["index.html"].includes("matrixUpdatePending = false") && files["index.html"].includes("matrix:exam-overlay-closed") && files["index.html"].includes("matrixExamIsOpen()"), "PWA updates must defer reload while an exam is active");
+requireText(files["matrix-app.js"].includes("matrix:exam-overlay-closed") && files["matrix-app.js"].includes("'use strict';") && files["matrix-app.js"].length > 200000, "The extracted main app runtime must exist and expose the exam-close lifecycle event");
+requireText(files["matrix-modern.css"].includes("MATRIX platform-wide accessibility") && files["matrix-modern.css"].includes("prefers-contrast:more") && files["matrix-modern.css"].includes("prefers-reduced-motion:reduce") && files["matrix-modern.css"].includes(":focus-visible"), "Global accessibility and mobile safeguards are required");
 requireText(
   /const CACHE_NAME = ["']matrix-app-shell-v\d+["']/.test(sw),
   "Service worker cache version must be explicit and versioned",
 );
-for (const requiredAsset of ["./index.html", "./config.js"]) {
+for (const requiredAsset of ["./index.html", "./matrix-app.js", "./config.js"]) {
   requireText(sw.includes(requiredAsset), `Service worker app shell is missing ${requiredAsset}`);
 }
 requireText(
