@@ -338,3 +338,116 @@ body{overflow-x:clip}
 @media(prefers-contrast:more){:where(.resource,.exam-card,.collection-card,.content-panel,.category-card,.dialog){border-width:2px!important}:where(.hint,.meta,.muted,.content-title p){color:CanvasText!important}}
 @media(prefers-reduced-motion:reduce){html:focus-within{scroll-behavior:auto!important}*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
 @media(max-width:650px){.overlay{padding:max(10px,env(safe-area-inset-top)) 10px max(10px,env(safe-area-inset-bottom))}.dialog{max-height:calc(100dvh - 20px);overscroll-behavior:contain}.matrix-toast-stage{top:max(10px,env(safe-area-inset-top))}.matrix-pinned-notifications{bottom:max(12px,env(safe-area-inset-bottom))}:where(.resource-actions,.exam-actions,.collection-actions)>.btn{min-height:42px}}
+
+
+/* MATRIX agency-grade refinement — layered on the existing UI without changing app structure. */
+:root{
+  --matrix-surface-elevated:color-mix(in srgb,var(--panel,#141419) 90%,white 3%);
+  --matrix-border-soft:color-mix(in srgb,var(--line,#303038) 82%,white 9%);
+  --matrix-red-glow:0 12px 34px rgba(229,9,20,.12);
+  --matrix-shadow-soft:0 16px 42px rgba(0,0,0,.18);
+  --matrix-motion:cubic-bezier(.2,.72,.24,1);
+}
+html{scroll-padding-block:18px}
+body{ text-rendering:optimizeLegibility; -webkit-font-smoothing:antialiased; }
+:where(.home-card,.quick-card,.admin-stat,.resource,.exam-card,.collection-card,.content-panel,.dialog,.matrix-ai-card){
+  border-color:var(--matrix-border-soft);
+}
+:where(.home-card,.quick-card,.admin-stat,.resource,.exam-card,.collection-card,.btn,.filter,.admin-tab,.matrix-icon-button){
+  transition:
+    transform .22s var(--matrix-motion),
+    border-color .22s var(--matrix-motion),
+    box-shadow .22s var(--matrix-motion),
+    background-color .22s var(--matrix-motion);
+}
+.home-card{
+  background:
+    radial-gradient(ellipse at 100% 0%,rgba(229,9,20,.105),transparent 48%),
+    linear-gradient(145deg,color-mix(in srgb,var(--panel2,#1a1a20) 90%,white 3%),var(--panel,#111114));
+}
+.home-card .home-icon{
+  border:1px solid rgba(255,91,101,.26);
+  background:linear-gradient(145deg,rgba(229,9,20,.22),rgba(229,9,20,.055));
+}
+.home-card:focus-visible,.quick-card:focus-visible,.category-card:focus-visible{
+  outline:3px solid #ff737b!important;
+  outline-offset:4px!important;
+}
+:where(.resource,.exam-card,.collection-card){
+  box-shadow:0 8px 22px rgba(0,0,0,.10),inset 0 1px rgba(255,255,255,.025);
+}
+:where(.resource,.exam-card,.collection-card):hover{
+  transform:translateY(-3px);
+  border-color:color-mix(in srgb,var(--red,#e50914) 52%,white 8%);
+  box-shadow:0 16px 32px rgba(0,0,0,.18),var(--matrix-red-glow);
+}
+.content-panel{
+  box-shadow:var(--matrix-shadow-soft),inset 0 1px rgba(255,255,255,.035);
+}
+.site-menu-list{
+  border-radius:22px!important;
+  padding:10px!important;
+  gap:7px!important;
+  overscroll-behavior:contain;
+  -webkit-overflow-scrolling:touch;
+}
+.site-menu-list>button,.site-menu-list .menu-group-link,.site-menu-list .menu-submenu{
+  min-height:44px;
+  border-radius:12px!important;
+}
+.site-menu-list>button:active,.site-menu-list .menu-group-link:active{
+  transform:scale(.985);
+}
+:where(.btn,.filter,.admin-tab,.theme-toggle,.site-menu-list button){
+  touch-action:manipulation;
+}
+.btn{min-height:42px}
+.btn-red{box-shadow:0 8px 22px rgba(229,9,20,.22)}
+.btn-red:hover{box-shadow:0 12px 28px rgba(229,9,20,.3)}
+:where(input,select,textarea,.search,.field,.area){
+  border-radius:12px;
+}
+:where(input,select,textarea,.search,.field,.area):focus-visible{
+  outline:2px solid color-mix(in srgb,var(--red,#e50914) 72%,white 28%);
+  outline-offset:2px;
+}
+.dialog{
+  box-shadow:0 28px 80px rgba(0,0,0,.42),inset 0 1px rgba(255,255,255,.055);
+}
+.section-view.show{will-change:opacity,transform}
+.matrix-navigation-progress{pointer-events:none}
+body.light-theme .home-card{
+  background:
+    radial-gradient(ellipse at 100% 0%,rgba(229,9,20,.055),transparent 50%),
+    linear-gradient(145deg,#fff,#f7f7fa);
+}
+body.light-theme :where(.resource,.exam-card,.collection-card){
+  background:linear-gradient(145deg,#fff,#faf9fb);
+  border-color:#e2e3e8;
+  box-shadow:0 8px 22px rgba(35,35,45,.055);
+}
+body.light-theme .content-panel{
+  border-color:#e1e2e7;
+  box-shadow:0 14px 34px rgba(35,35,45,.07);
+}
+body.light-theme .site-menu-list{
+  box-shadow:0 24px 65px rgba(35,35,45,.18),inset 0 1px #fff!important;
+}
+@media(max-width:760px){
+  .home-card{min-height:158px}
+  .content-panel{padding:clamp(13px,3.5vw,19px)}
+  .dialog{border-radius:19px}
+  :where(.resource-actions,.exam-actions,.collection-actions){gap:8px}
+  :where(.resource-actions,.exam-actions,.collection-actions)>.btn{min-height:44px}
+}
+@media(hover:none){
+  :where(.home-card,.quick-card,.admin-stat,.resource,.exam-card,.collection-card):hover{
+    transform:none;
+  }
+}
+@media(prefers-reduced-motion:reduce){
+  .section-view.show{will-change:auto}
+  :where(.home-card,.quick-card,.admin-stat,.resource,.exam-card,.collection-card,.btn,.filter,.admin-tab,.matrix-icon-button){
+    transition:none!important;
+  }
+}
