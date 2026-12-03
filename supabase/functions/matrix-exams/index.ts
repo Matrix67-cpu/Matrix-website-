@@ -140,6 +140,11 @@ Deno.serve(async(req:Request)=>{
    const originalIndex=indices[questionPosition];
    const q=exam.questions[originalIndex] as Record<string,any>;
    if(!q||!Array.isArray(q.options))return json({error:"تعذر قراءة السؤال."},404);
+   if(action==="answer-timeout"){
+    const correct=Number(q.answerIndex);
+    if(!Number.isInteger(correct)||correct<0||correct>=q.options.length)return json({error:"تعذر قراءة مفتاح الإجابة لهذا السؤال."},422);
+    return json({is_correct:false,timed_out:true,correct_answer:String(q.options[correct]||""),explanation:String(q.explanation||q.rationale||""),question:String(q.question||"")});
+   }
    if(action==="answer-feedback"){
     const selected=Number(body?.answer_index),correct=Number(q.answerIndex);
     if(!Number.isInteger(selected)||selected<0||selected>=q.options.length||!Number.isInteger(correct)||correct<0||correct>=q.options.length)return json({error:"تعذر التحقق من الإجابة لهذا السؤال."},422);
