@@ -447,7 +447,7 @@ Deno.serve(async (req: Request) => {
         max_chunk_chars: 100000,
         max_chunks_per_request: 20,
         supported_source_types: ["text", "file", "url"],
-        supported_file_types: [".txt", ".md", ".rtf", ".html", ".htm", ".pdf", ".docx", ".pptx", ".xlsx", ".xls", ".csv", ".json", ".zip"],
+        supported_file_types: [".txt", ".md", ".rtf", ".html", ".htm", ".pdf", ".docx", ".pptx", ".xlsx", ".xls", ".csv", ".json", ".zip", ".js", ".mjs", ".cjs", ".ts", ".tsx", ".jsx", ".vue", ".svelte", ".xml", ".jpg", ".jpeg", ".png", ".webp"],
         max_file_bytes: 52428800,
       });
     }
@@ -677,6 +677,19 @@ Deno.serve(async (req: Request) => {
       const { error } = await service.from("matrix_exam_sources").update({ report, updated_at: new Date().toISOString() }).eq("id", sourceId);
       if (error) throw error;
       return json({ saved: true, unreadable_pages: unreadablePages.length });
+    }
+
+    if (action === "ocr-image") {
+      const imageDataUrl = typeof body?.image_data_url === "string" ? body.image_data_url : "";
+      if (imageDataUrl.length > 2000000 || !/^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(imageDataUrl)) {
+        return json({ error: "الصورة غير صالحة أو تتجاوز الحد الآمن. استخدم صورة JPG أو PNG أو WEBP أصغر." }, 400);
+      }
+      const result = await askVision(imageDataUrl, 1);
+      return json({
+        text: safeText(result.text, 100000),
+        confidence: Math.max(0, Math.min(1, Number(result.confidence) || 0)),
+        notes: safeText(result.notes, 1000),
+      });
     }
 
     if (action === "ocr-page") {
