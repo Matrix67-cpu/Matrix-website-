@@ -735,9 +735,9 @@
       if(!currentUser){openStudentAuth();return;}
       if(!['like','love','clap','fire'].includes(reaction)||!db)return;
       try{
-        const {data:existing,error:readError}=await db.from('matrix_exam_post_reactions').select('id,reaction').eq('exam_id',examId).eq('user_id',currentUser.id).maybeSingle();
+        const {data:existing,error:readError}=await db.from('matrix_exam_post_reactions').select('reaction').eq('exam_id',examId).eq('user_id',currentUser.id).maybeSingle();
         if(readError)throw readError;
-        if(existing?.reaction===reaction){const {error}=await db.from('matrix_exam_post_reactions').delete().eq('id',existing.id);if(error)throw error;}
+        if(existing?.reaction===reaction){const {error}=await db.from('matrix_exam_post_reactions').delete().eq('exam_id',examId).eq('user_id',currentUser.id);if(error)throw error;}
         else{const {error}=await db.from('matrix_exam_post_reactions').upsert({exam_id:examId,user_id:currentUser.id,reaction},{onConflict:'exam_id,user_id'});if(error)throw error;}
         await loadMatrixExamSocial(examBanks.filter(x=>document.querySelector('[data-exam-post="'+x.id+'"]')));
       }catch(error){alert('تعذر تسجيل التفاعل: '+(error.message||'حاول مرة أخرى.'));}
