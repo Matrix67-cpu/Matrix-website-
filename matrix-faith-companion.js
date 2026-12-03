@@ -126,7 +126,7 @@ function buildShell(){
  shell.addEventListener('click',handleClick);
  renderDuas();renderAdhkar();renderSettings();renderStats();renderTask();
  byId('mfcPageInput').value=String(state.progress.currentPage||1);
- byId('mfcDailyPages').value=String(state.settings.dailyPages||2);
+ const savedDailyPages=Number(state.settings.dailyPages||2);byId('mfcDailyPages').value=[2,5,10,20].includes(savedDailyPages)?String(savedDailyPages):'custom';
  byId('mfcCustomPages').value=String(state.settings.dailyPages||2);
  byId('mfcCity').value=state.settings.city||'Cairo';
  byId('mfcCountry').value=state.settings.country||'Egypt';
