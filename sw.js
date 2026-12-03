@@ -1,9 +1,9 @@
-const CACHE_NAME = 'matrix-app-shell-v108';
-const APP_SHELL = ['./', './index.html', './matrix-app.js', './manifest.webmanifest', './config.js', './matrix-exam-studio-v21.js', './matrix-modern.css', './icons/icon-512-maskable.svg', './icons/matrix-icon-192.svg'];
+const CACHE_NAME = 'matrix-app-shell-v112';
+const APP_SHELL = ['./', './index.html', './matrix-app.js', './manifest.webmanifest', './config.js', './matrix-exam-studio-v21.js', './matrix-modern.css', './matrix-faith-companion.js', './matrix-faith-companion.css', './icons/icon-512-maskable.svg', './icons/matrix-icon-192.svg'];
 const APP_SHELL_PATHS = new Set(APP_SHELL.map((asset) => new URL(asset, self.location.href).pathname));
 
 self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(APP_SHELL)));
+  event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(APP_SHELL.map((asset) => new Request(new URL(asset, self.location.href), { cache: 'reload' })))));
   self.skipWaiting();
 });
 
@@ -20,6 +20,21 @@ function matrixReconnectPage() {
   </style></head><body><main class="card"><div class="brand">MAT<span>R</span>IX</div><svg class="loop" viewBox="0 0 120 70" aria-hidden="true"><path d="M60 35C44 10 18 8 12 25C4 48 34 66 60 35C86 4 116 22 108 45C100 66 76 60 60 35Z"/><path d="M60 35C44 10 18 8 12 25C4 48 34 66 60 35C86 4 116 22 108 45C100 66 76 60 60 35Z"/></svg><div class="title">MATRIX IS RECONNECTING</div><p class="copy">We’re refreshing your experience. This page will return to MATRIX automatically.</p><div class="dots" aria-hidden="true"><i></i><i></i><i></i></div></main><script>const retry=()=>location.reload();window.addEventListener('online',retry,{once:true});setTimeout(retry,4500);</script></body></html>`;
   return new Response(html, { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' } });
 }
+
+
+self.addEventListener('notificationclick', (event) => {
+  const target = new URL((event.notification.data && event.notification.data.url) || './?faith=1', self.location.href);
+  event.notification.close();
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clients) => {
+      const existing = clients.find((client) => new URL(client.url).origin === self.location.origin);
+      if (existing) {
+        return existing.focus().then(() => existing.postMessage({ type: 'MATRIX_FAITH_OPEN' }));
+      }
+      return self.clients.openWindow(target.href);
+    })
+  );
+});
 
 self.addEventListener('fetch', (event) => {
   const request = event.request;
