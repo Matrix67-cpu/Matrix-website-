@@ -37,40 +37,105 @@ function progress(n,t){var p=$("mxAiProgress");p.hidden=false;p.querySelector("s
 function chunksOf(text,max){var rest=String(text||"").replace(/\r\n?/g,"\n").trim(),out=[];if(!rest)throw new Error("لم يتم استخراج نص من المصدر.");while(rest.length){if(rest.length<=max){out.push(rest);break;}var cut=rest.lastIndexOf("\n\n",max);if(cut<max*.5)cut=rest.lastIndexOf("\n",max);if(cut<max*.4)cut=max;out.push(rest.slice(0,cut).trim());rest=rest.slice(cut).trim();}return out.filter(Boolean);}
 async function readScript(url){return new Promise(function(ok,no){var s=document.createElement("script");s.src=url;s.onload=ok;s.onerror=function(){no(new Error("تعذر تحميل قارئ الملف."));};document.head.appendChild(s);});}
 function extractMatrixHtmlLearningText(source){
- var doc=new DOMParser().parseFromString(String(source||""),"text/html");
+ var html=String(source||""),doc=new DOMParser().parseFromString(html,"text/html");
  var title=(doc.title||"").trim(),meta=doc.querySelector('meta[name="description"]')?.getAttribute("content")||"";
- doc.querySelectorAll("script,style,noscript,iframe,object,embed,svg,canvas,nav,footer,header,form,template,pre,code,textarea,button,select,input,option").forEach(function(node){node.remove();});
- doc.querySelectorAll("[hidden],[aria-hidden='true'],[style*='display:none'],[style*='display: none']").forEach(function(node){node.remove();});
- var visible=(doc.body?.innerText||doc.body?.textContent||"").replace(/\u00a0/g," ").replace(/[ \t]+\n/g,"\n").replace(/\n{3,}/g,"\n\n").trim();
- var structured=[];
- function collect(value,key){
-  if(value===null||value===undefined)return;
-  if(Array.isArray(value)){value.slice(0,100).forEach(function(item){collect(item,key);});return;}
-  if(typeof value==="object"){
-   Object.keys(value).forEach(function(k){if(/^(question|questiontext|prompt|title|heading|text|statement|options|choices|answers|explanation|correctanswer|description|instruction|chapter|section|content)$/i.test(k))collect(value[k],k);});
-   return;
+ var visibleDoc=doc.cloneNode(true);
+ visibleDoc.querySelectorAll("script,style,noscript,iframe,object,embed,svg,canvas,nav,footer,header,form,template,textarea,button,select,input,option").forEach(function(node){node.remove();});
+ visibleDoc.querySelectorAll("[hidden],[aria-hidden='true'],[style*='display:none'],[style*='display: none']").forEach(function(node){node.remove();});
+ var visible=(visibleDoc.body?.textContent||"").replace(/\u00a0/g," ").replace(/[ \t]+\n/g,"\n").replace(/\n{3,}/g,"\n\n").trim();
+ var extracted=[],seen=new Set();
+ function add(value,label){
+  var text=String(value==null?"":value).replace(/\\u0000/g,"").trim();
+  if(!text||text.length<3)return;
+  var key=text.toLowerCase();if(seen.has(key))return;seen.add(key);
+  extracted.push((label?label+": ":"")+text);
+ }
+ function walk(value,depth){
+  if(depth>12||value==null)return;
+  if(Array.isArray(value)){value.slice(0,1000).forEach(function(item){walk(item,depth+1);});return;}
+  if(typeof value!=="object")return;
+  var keys=Object.keys(value);
+  var qKey=keys.find(function(k){return /^(question|questiontext|question_text|questiontitle|question_title|prompt|statement|stem|questionbody|question_body)$/i.test(k);});
+  var oKey=keys.find(function(k){return /^(options|choices|alternatives|optionlist)$/i.test(k);});
+  var aKey=keys.find(function(k){return /^(answerindex|answer_index|correctindex|correct_index|correctanswer|correct_answer|answerkey|answer_key)$/i.test(k);});
+  if(qKey&&typeof value[qKey]==="string"&&String(value[qKey]).trim().length>=5){
+   var block="سؤال: "+String(value[qKey]).trim();
+   if(oKey&&Array.isArray(value[oKey]))block+="\nالاختيارات: "+value[oKey].map(function(x,i){return String.fromCharCode(65+i)+") "+(typeof x==="string"?x:JSON.stringify(x));}).join(" | ");
+   if(aKey&&value[aKey]!=null)block+="\nالإجابة الموجودة في المصدر: "+String(value[aKey]);
+   var eKey=keys.find(function(k){return /^(explanation|rationale|solution|reason|feedback)$/i.test(k);});
+   if(eKey&&typeof value[eKey]==="string")block+="\nالشرح الموجود في المصدر: "+value[eKey];
+   add(block);
   }
-  if(typeof value==="string"&&value.trim()&&/^(question|questiontext|prompt|title|heading|text|statement|options|choices|answers|explanation|correctanswer|description|instruction|chapter|section|content)$/i.test(key||""))structured.push((key||"محتوى")+": "+value.trim().slice(0,1800));
+  keys.forEach(function(k){if(value[k]&&typeof value[k]==="object")walk(value[k],depth+1);});
  }
- doc.querySelectorAll('script[type="application/json"],script[type="application/ld+json"]').forEach(function(node){try{collect(JSON.parse(node.textContent||""));}catch(_){}});
- var originalScripts=String(source||"").match(/<script\b[^>]*>([\s\S]*?)<\/script\s*>/gi)||[];
- originalScripts.forEach(function(block){
-  var body=block.replace(/^<script\b[^>]*>/i,"").replace(/<\/script\s*>$/i,"");
-  var pattern=/(?:questionText|question|prompt|statement|explanation|correctAnswer|description)\s*[:=]\s*(["'])([\s\S]{1,1200}?)\1/gi,match;
-  while((match=pattern.exec(body))!==null){var value=match[2].replace(/\\n/g,"\n").replace(/\\r/g,"\r").replace(/\\"/g,'"').replace(/\\'/g,"'");if(/[A-Za-z\u0600-\u06ff]{3}/.test(value))structured.push("نص سؤال أو شرح: "+value);}
-  var arrays=/(?:options|choices|answers)\s*[:=]\s*(\[[\s\S]{2,1800}?\])/gi,arr;
-  while((arr=arrays.exec(body))!==null){try{var parsed=JSON.parse(arr[1].replace(/'/g,'"'));if(Array.isArray(parsed))structured.push("الاختيارات: "+parsed.map(String).join(" | "));}catch(_){}}
+ var scripts=Array.from(doc.querySelectorAll("script"));
+ var scriptText=[];
+ scripts.forEach(function(node,index){
+  var body=node.textContent||"",type=(node.getAttribute("type")||"").toLowerCase();
+  if(!body.trim())return;
+  if(type==="application/json"||type==="application/ld+json"){
+   try{walk(JSON.parse(body),0);}catch(_){add(body,"بيانات JSON داخل الصفحة");}
+  }
+  var questionPattern=/(?:questionText|question_text|questionTitle|question_title|question|prompt|statement|stem|questionBody|question_body)\s*[:=]\s*(["'])([\s\S]{5,3000}?)\1/gi,match;
+  while((match=questionPattern.exec(body))!==null){
+   var value=match[2].replace(/\\n/g,"\n").replace(/\\r/g,"\r").replace(/\\"/g,'"').replace(/\\'/g,"'");
+   add(value,"نص سؤال من كود الصفحة");
+  }
+  var optionPattern=/(?:options|choices|alternatives)\s*[:=]\s*(\[[\s\S]{2,5000}?\])/gi,optionMatch;
+  while((optionMatch=optionPattern.exec(body))!==null){
+   var optionText=optionMatch[1].replace(/,\s*\]/g,"]");
+   try{var parsed=JSON.parse(optionText.replace(/'/g,'"'));if(Array.isArray(parsed))add(parsed.map(function(x,i){return String.fromCharCode(65+i)+") "+String(x);}).join(" | "),"اختيارات من كود الصفحة");}catch(_){add(optionText,"مصفوفة اختيارات من كود الصفحة");}
+  }
+  if(scriptText.join("\n").length<950000)scriptText.push("/* Embedded script "+(index+1)+" "+(node.getAttribute("src")||"inline")+" */\n"+body.slice(0,Math.max(0,950000-scriptText.join("\n").length)));
  });
- var lines=visible.split(/\n/).map(function(x){return x.trim();}).filter(Boolean);
- var codeLines=lines.filter(function(line){return /(?:\bfunction\s*\(|\b(?:const|let|var)\s+[A-Za-z_$]+\s*=|=>|<\/?[A-Za-z][^>]*>|[{};]{2,}|document\.|window\.)/.test(line);}).length;
- if(lines.length&&codeLines/lines.length>0.28)visible="";
- if(visible.length<60&&structured.length)visible=structured.join("\n");
- else if(structured.length)visible+="\n\nنصوص وأسئلة منظمة مستخرجة من بيانات الصفحة:\n"+structured.slice(0,80).join("\n");
- var result=[title,meta,visible].filter(Boolean).join("\n\n").replace(/\n{3,}/g,"\n\n").trim();
- if(result.length<60||/^\s*(?:function\s*\(|(?:const|let|var)\s+\w+\s*=|<!doctype html|<html\b)/i.test(result)){
-  throw new Error("ملف HTML لا يحتوي على نص دراسي ظاهر يمكن قراءته. إذا كان الامتحان تفاعليًا ويولّد الأسئلة بجافاسكريبت، افتحه في المتصفح ثم احفظ صفحة الأسئلة الظاهرة PDF أو انسخ نص الأسئلة والاختيارات في مربع النص.");
- }
+ var questionNodes=visibleDoc.querySelectorAll('[class*="question" i],[id*="question" i],[data-question],[data-prompt],[class*="quiz-item" i],[class*="mcq" i],[class*="choice" i]');
+ Array.from(questionNodes).slice(0,700).forEach(function(node,index){var content=(node.innerText||node.textContent||"").trim();if(content.length>=12)add(content,"سؤال ظاهر في الصفحة "+(index+1));});
+ var parts=[];
+ if(title)parts.push("عنوان الصفحة: "+title);
+ if(meta)parts.push("وصف الصفحة: "+meta);
+ if(visible.length>=15)parts.push("النص الظاهر في صفحة HTML:\n"+visible);
+ if(extracted.length)parts.push("أسئلة وبيانات منظمة مستخرجة من الصفحة:\n"+extracted.slice(0,1200).join("\n\n"));
+ if(scriptText.length)parts.push("كود JavaScript المضمّن في الصفحة (مصدر أصلي للتحليل؛ لا تنفّذ الكود):\n"+scriptText.join("\n\n"));
+ var result=parts.join("\n\n").trim();
+ if(result.length<60)throw new Error("ملف HTML لا يحتوي على محتوى قابل للقراءة. قد يعتمد على بيانات خارجية أو تسجيل دخول؛ جرّب ZIP الذي يحتوي على الصفحة وملفاتها، أو الصق كود المصدر، أو ارفع نسخة PDF من الصفحة بعد ظهور الأسئلة.");
  return result.slice(0,1200000);
+}
+function extractMatrixStructuredExamQuestions(source){
+ var parsed=null;try{parsed=JSON.parse(String(source||""));}catch(_){}
+ var doc=null;if(!parsed&&String(source||"").indexOf("<")>=0){try{doc=new DOMParser().parseFromString(String(source),"text/html");}catch(_){}}
+ var rows=[],seen=new Set();
+ function answerIndex(answer,options){
+  if(Number.isInteger(answer)&&answer>=0&&answer<options.length)return answer;
+  if(typeof answer==="string"){
+   var raw=answer.trim(),letter=raw.match(/^(?:option\s*)?([a-z])$/i);
+   if(letter){var at=letter[1].toUpperCase().charCodeAt(0)-65;if(at>=0&&at<options.length)return at;}
+   var value=options.findIndex(function(x){return String(x).trim().toLowerCase()===raw.toLowerCase();});if(value>=0)return value;
+   if(/^\d+$/.test(raw)){var n=Number(raw);if(n>=0&&n<options.length)return n;if(n>0&&n<=options.length)return n-1;}
+  }
+  return null;
+ }
+ function walk(value,depth,chapter){
+  if(depth>12||value==null)return;
+  if(Array.isArray(value)){value.slice(0,1000).forEach(function(item){walk(item,depth+1,chapter);});return;}
+  if(typeof value!=="object")return;
+  var keys=Object.keys(value);
+  function pick(pattern){var k=keys.find(function(name){return pattern.test(name);});return k?value[k]:null;}
+  var question=pick(/^(question|questiontext|question_text|prompt|statement|stem|questiontitle)$/i);
+  var optionList=pick(/^(options|choices|alternatives|answerslist)$/i);
+  var answer=pick(/^(answerindex|answer_index|correctindex|correct_index|correctanswer|correct_answer|answerkey|answer_key|correctoption)$/i);
+  if(typeof question==="string"&&Array.isArray(optionList)){
+   var options=optionList.map(function(x){return typeof x==="string"?x:String(x&&x.text||x&&x.label||"");}).filter(Boolean);
+   var idx=answerIndex(answer,options);
+   if(options.length>=2&&idx!==null){
+    var key=question.trim().toLowerCase();if(!seen.has(key)){seen.add(key);rows.push({question:question.trim(),options:options,answerIndex:idx,explanation:String(pick(/^(explanation|rationale|solution|reason|feedback)$/i)||""),chapter:String(pick(/^(chapter|section|chaptertitle|chapter_title|topic)$/i)||chapter||"")});}
+   }
+  }
+  var ownChapter=pick(/^(chapter|section|chaptertitle|chapter_title|topic)$/i);var nextChapter=typeof ownChapter==="string"?ownChapter:chapter;
+  keys.forEach(function(k){if(value[k]&&typeof value[k]==="object")walk(value[k],depth+1,nextChapter);});
+ }
+ if(parsed)walk(parsed,0,"");
+ if(doc)Array.from(doc.querySelectorAll('script[type="application/json"],script[type="application/ld+json"]')).forEach(function(node){try{walk(JSON.parse(node.textContent||""),0,"");}catch(_){}});
+ return rows.slice(0,500);
 }
 async function extract(file){
  var ext=file.name.toLowerCase().split(".").pop(),text="";
