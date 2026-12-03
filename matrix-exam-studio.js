@@ -88,7 +88,7 @@ function extractMatrixHtmlLearningText(source){
   }
   if(scriptText.join("\n").length<950000)scriptText.push("/* Embedded script "+(index+1)+" "+(node.getAttribute("src")||"inline")+" */\n"+body.slice(0,Math.max(0,950000-scriptText.join("\n").length)));
  });
- var questionNodes=visibleDoc.querySelectorAll('[class*="question" i],[id*="question" i],[data-question],[data-prompt],[class*="quiz-item" i],[class*="mcq" i],[class*="choice" i]');
+ var questionNodes=doc.querySelectorAll('[class*="question" i],[id*="question" i],[data-question],[data-prompt],[class*="quiz-item" i],[class*="mcq" i],[class*="choice" i]');
  Array.from(questionNodes).slice(0,700).forEach(function(node,index){var content=(node.innerText||node.textContent||"").trim();if(content.length>=12)add(content,"سؤال ظاهر في الصفحة "+(index+1));});
  var parts=[];
  if(title)parts.push("عنوان الصفحة: "+title);
