@@ -732,6 +732,18 @@ requireText(
   "Student HTML attachments must be sanitized as readable text and exam auto-submit must be wired to the server",
 );
 const examRunnerUi = appSource;
+
+requireText(
+  appSource.includes("const MATRIX_PENDING_EXAM_KEY='matrix-pending-exam-v1'") &&
+  appSource.includes("function rememberPendingMatrixExam(id)") &&
+  appSource.includes("async function resumePendingMatrixExam()") &&
+  appSource.includes("rememberPendingMatrixExam(id);openStudentAuth();return;") &&
+  appSource.includes("void resumePendingMatrixExam();") &&
+  appSource.includes("if(id==='studentAuthOverlay'&&wasOpen&&readPendingMatrixExam())clearPendingMatrixExam();") &&
+  appSource.includes("بعد التحقق من حسابك سيفتح الامتحان الذي اخترته تلقائيًا") &&
+  indexHtml.includes('id="studentAuthHint"'),
+  "A guest who selects an exam must resume that exact exam after verified sign-in, while dismissing sign-in must clear the pending launch",
+);
 requireText(
   appSource.includes("async function confirmActiveExamExit()") &&
   appSource.includes("عند دخولك مرة أخرى ستبدأ من السؤال الأول") &&
