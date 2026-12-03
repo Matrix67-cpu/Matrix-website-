@@ -709,7 +709,7 @@ const examRunnerUi = indexHtml;
 requireText(
   indexHtml.includes("if(topOverlay.id==='examOverlay'&&activeExam&&examAttemptId&&!examSubmitted){\\n          saveMatrixExamProgress();") &&
   indexHtml.includes("عدّاد الوقت سيستمر أثناء خروجك") &&
-  !/if\\(topOverlay\\.id===['"]examOverlay['"][\\s\\S]{0,900}?void abandonExamAttempt\\(\\)/.test(indexHtml),
+  !indexHtml.includes("void abandonExamAttempt();return;"),
   "Mobile/browser back navigation must save and preserve an active exam attempt rather than abandoning and deleting its progress",
 );
 
