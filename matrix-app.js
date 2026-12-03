@@ -893,7 +893,7 @@
           moderation=result.data||moderation;
         }catch(moderationError){console.warn('MATRIX comment moderation pending:',moderationError);showMatrixToast('تم حفظ التعليق وهو مخفي لحين مراجعة الإدارة.');}
         if(moderation.status==='warning'){
-          showMatrixToast(moderation.message||'تنبيه: سيتم حذف التعليق المخالف خلال 3 ثوانٍ.');
+          showMatrixToast(moderation.message||'تنبيه: سيتم حذف التعليق المخالف خلال 3 ثوانٍ.',3200);
           setTimeout(()=>loadMatrixExamComments(examId),3400);
         }else if(moderation.status==='pending'){
           showMatrixToast(moderation.message||'التعليق قيد مراجعة الإدارة قبل ظهوره.');
@@ -944,7 +944,7 @@
     }
     function getResourceCount(id,kind='views'){try{const all=JSON.parse(localStorage.getItem('matrix-resource-counts-v2')||'{}');return Number(all[id]?.[kind]||0)}catch{return 0}}
     function trackResourceView(id,kind='views'){try{const all=JSON.parse(localStorage.getItem('matrix-resource-counts-v2')||'{}');const row=all[id]&&typeof all[id]==='object'?all[id]:{};row[kind]=(Number(row[kind])||0)+1;all[id]=row;localStorage.setItem('matrix-resource-counts-v2',JSON.stringify(all));}catch{}if(db&&['views','downloads'].includes(kind)){let visitor='';try{visitor=localStorage.getItem('matrix-visitor-id')||'';if(!/^[0-9a-f-]{36}$/i.test(visitor)){visitor=window.crypto?.randomUUID?.()||'';if(visitor)localStorage.setItem('matrix-visitor-id',visitor);}}catch{}if(visitor)db.functions.invoke('matrix-material-events',{body:{material_id:id,metric:kind,visitor_id:visitor}}).then(({error})=>{if(error)console.warn('تعذر تسجيل إحصائية الملف:',error);}).catch(error=>console.warn('تعذر تسجيل إحصائية الملف:',error));}}
-    function showMatrixToast(message='تم الحفظ بنجاح ✓'){const el=document.getElementById('matrixToast');if(!el)return;el.textContent=message;el.classList.add('show');clearTimeout(matrixToastTimer);matrixToastTimer=setTimeout(()=>el.classList.remove('show'),2600);}
+    function showMatrixToast(message='تم الحفظ بنجاح ✓',duration=2600){const el=document.getElementById('matrixToast');if(!el)return;el.textContent=message;el.classList.add('show');clearTimeout(matrixToastTimer);matrixToastTimer=setTimeout(()=>el.classList.remove('show'),Math.max(1200,Number(duration)||2600));}
     function openQuickAdd(category){if(!ensureAdmin())return;document.getElementById('fileCategory').value=category;showMatrixOverlay('adminOverlay');showAdminView('files',document.querySelector('#adminOverlay .admin-tab'));document.getElementById('fileTitle').focus();}
     function openMatrixEdit(kind,id){if(!ensureAdmin())return;const item=kind==='file'?resources.find(x=>x.id===id):examBanks.find(x=>x.id===id);if(!item)return;document.getElementById('matrixEditId').value=id;document.getElementById('matrixEditKind').value=kind;document.getElementById('matrixEditTitleField').value=item.title||'';document.getElementById('matrixEditSubject').value=item.subject||'';renderCategoryOptions();document.getElementById('matrixEditCategory').value=item.category||'summaries';document.getElementById('matrixEditCategory').disabled=kind!=='file';document.getElementById('matrixEditDescription').value=item.description||'';document.getElementById('matrixEditUrl').value=item.external_url||item.file_url||item.html_url||'';showMatrixOverlay('matrixEditOverlay');}
     function closeMatrixEdit(){closeOverlay('matrixEditOverlay');}
