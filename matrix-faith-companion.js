@@ -419,6 +419,7 @@ function syncQuranFullscreenState(){
  if(nativeActive){quranFullscreenActive=true;if(shell)shell.classList.remove('mfc-quran-fullscreen-fallback');}
  else if(quranFullscreenActive&&!reader?.classList.contains('mfc-quran-reader-fullscreen')){
   quranFullscreenActive=false;if(shell)shell.classList.remove('mfc-quran-fullscreen-fallback');
+  if(quranFullscreenHistory){quranFullscreenHistory=false;history.back();}
  }
  updateQuranFullscreenButton();
 }
