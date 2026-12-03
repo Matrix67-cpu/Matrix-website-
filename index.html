@@ -3676,7 +3676,9 @@ function renderMatrixExamResumeChoice(saved){
 }
 function resumeMatrixExamProgress(){
  if(!pendingExamProgress||!activeExam)return;
- examAnswers=pendingExamProgress.answers.slice();examIndex=pendingExamProgress.index;examDisplayMode=pendingExamProgress.displayMode;matrixQuestionResumeDeadline=examDisplayMode==='single'?pendingExamProgress.questionDeadline:0;pendingExamProgress=null;
+ examAnswers=pendingExamProgress.answers.slice();examIndex=pendingExamProgress.index;examDisplayMode=pendingExamProgress.displayMode;
+ if(examDisplayMode==='single'&&examAnswers[examIndex]!==null){const firstUnanswered=examAnswers.findIndex(value=>value===null);if(firstUnanswered>=0)examIndex=firstUnanswered;else{pendingExamProgress=null;matrixQuestionResumeDeadline=0;void submitExam(true);return;}}
+ matrixQuestionResumeDeadline=examDisplayMode==='single'?pendingExamProgress.questionDeadline:0;pendingExamProgress=null;
  renderExamQuestion();startMatrixExamTimer();saveMatrixExamProgress();
 }
 async function restartMatrixExamProgress(){
