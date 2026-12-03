@@ -89,7 +89,7 @@ Deno.serve(async (req: Request) => {
     const commentId = typeof payload.comment_id === "string" ? payload.comment_id : "";
     if (!/^[0-9a-f-]{36}$/i.test(commentId)) return json({ error: "معرّف التعليق غير صالح." }, 400);
 
-    const admin = profile.role === "admin" || user.id === "6174e3fa-1772-4942-8118-bdf87df28e65";
+    const admin = profile.role === "admin";
     const serviceDb = createClient(url, serviceKey, { auth: { autoRefreshToken: false, persistSession: false } });
     const { data: comment, error: commentError } = await serviceDb
       .from("matrix_exam_post_comments")
