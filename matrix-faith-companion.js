@@ -152,9 +152,7 @@ function buildShell(){
  byId('mfcJuzSelect').addEventListener('change',()=>jumpToJuz(Number(byId('mfcJuzSelect').value)));
  byId('mfcQuranSearch').addEventListener('keydown',event=>{if(event.key==='Enter'){event.preventDefault();searchQuran();}});
  loadQuranIndex();renderQuranBookmarks();applyQuranPreferences();
- let quranTouchStart=null;const quranPage=byId('mfcQuranPage');
- quranPage.addEventListener('touchstart',event=>{const t=event.changedTouches&&event.changedTouches[0];if(t)quranTouchStart={x:t.clientX,y:t.clientY};},{passive:true});
- quranPage.addEventListener('touchend',event=>{const t=event.changedTouches&&event.changedTouches[0];if(!t||!quranTouchStart)return;const dx=t.clientX-quranTouchStart.x,dy=t.clientY-quranTouchStart.y;quranTouchStart=null;if(Math.abs(dx)>55&&Math.abs(dx)>Math.abs(dy)*1.25)loadQuranPage((state.progress.currentPage||1)+(dx<0?1:-1));},{passive:true});
+ const quranPages=byId('mfcQuranPages');if(quranPages){quranPages.addEventListener('pointerdown',onQuranPointerDown,{passive:true});quranPages.addEventListener('pointerup',onQuranPointerUp,{passive:false});quranPages.addEventListener('pointercancel',()=>{quranGestureStart=null;quranLastTapAt=0;quranLastTapPage=null;});quranPages.addEventListener('scroll',updateQuranWebtoonPosition,{passive:true});quranPages.addEventListener('dblclick',event=>{if(event.target.closest('.mfc-quran-page')&&!quranFullscreenActive){event.preventDefault();enterQuranFullscreen();}});}
  byId('mfcDailyPages').addEventListener('change',()=>{const v=byId('mfcDailyPages').value;if(v!=='custom'){state.settings.dailyPages=Number(v);saveState();}});
  byId('mfcCustomPages').addEventListener('change',()=>{const v=Math.max(1,Math.min(604,Number(byId('mfcCustomPages').value)||2));state.settings.dailyPages=v;saveState();});
 }
@@ -551,7 +549,7 @@ function init(){
  addMenuEntry();
  const examOverlay=byId('examOverlay');if(examOverlay&&'MutationObserver'in window){const examObserver=new MutationObserver(()=>{if(examOverlay.classList.contains('show'))document.querySelectorAll('.matrix-dynamic-island[data-channel="faith"]').forEach(toast=>toast.remove());});examObserver.observe(examOverlay,{attributes:true,attributeFilter:['class']});}
  document.addEventListener('keydown',event=>{if(event.key==='Escape'&&shell&&shell.classList.contains('is-open')&&!quranFullscreenActive)closeFaith();});
- const quranPages=byId('mfcQuranPages');if(quranPages){quranPages.addEventListener('pointerdown',onQuranPointerDown,{passive:true});quranPages.addEventListener('pointerup',onQuranPointerUp,{passive:false});quranPages.addEventListener('pointercancel',()=>{quranGestureStart=null;quranLastTapAt=0;quranLastTapPage=null;});quranPages.addEventListener('scroll',updateQuranWebtoonPosition,{passive:true});quranPages.addEventListener('dblclick',event=>{if(state.settings.quranReadingMode!=='webtoon'&&event.target.closest('.mfc-quran-page')&&!quranFullscreenActive){event.preventDefault();enterQuranFullscreen();}});}
+
  window.addEventListener('popstate',()=>{if(!quranFullscreenActive)return;quranBackPresses++;if(quranBackPresses<2){history.pushState({matrixQuranFullscreen:true},'','#matrix-quran-fullscreen');return;}leaveQuranFullscreen();});
  updateQuranReadingModeButtons();
  if('serviceWorker'in navigator)navigator.serviceWorker.addEventListener('message',event=>{if(event.data&&event.data.type==='MATRIX_FAITH_OPEN')openFaith('overview');});
