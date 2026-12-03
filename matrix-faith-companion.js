@@ -79,9 +79,10 @@ function byId(id){return document.getElementById(id);}
 function escapeHtml(value){return String(value).replace(/[&<>"']/g,function(ch){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch];});}
 function periodNow(){const h=new Date().getHours();return h>=4&&h<11?'morning':h>=15&&h<19?'evening':h>=22||h<4?'night':'day';}
 function periodLabel(){const p=periodNow();return p==='morning'?'الصباح':p==='evening'?'المساء':p==='night'?'الليل':'خلال اليوم';}
-function randomTask(){
+function randomTask(allowedViews){
  const p=periodNow();
  let pool=taskPool.slice();
+ if(Array.isArray(allowedViews)&&allowedViews.length)pool=pool.filter(t=>allowedViews.includes(t.view));
  if(p==='morning')pool=pool.filter(t=>t.id!=='task-quran5'&&t.id!=='task-sleep');
  else pool=pool.filter(t=>t.id!=='task-wake');
  if(p==='night')pool=pool.filter(t=>t.id!=='task-subhan');
@@ -368,10 +369,9 @@ function handleClick(event){
 function checkReminders(){
  const exam=byId('examOverlay');if(exam&&exam.classList.contains('show'))return;
  const now=Date.now();
- if((state.settings.adhkarReminders||state.settings.quranReminders)&&state.settings.dailyTasks&&now-lastReminderAt>=Number(state.settings.interval||30)*60000){
-  lastReminderAt=now;const task=randomTask();
-  if(task.view==='quran'&&!state.settings.quranReminders)return;
-  if(task.view==='adhkar'&&!state.settings.adhkarReminders)return;
+ const reminderViews=[];if(state.settings.adhkarReminders)reminderViews.push('adhkar');if(state.settings.quranReminders)reminderViews.push('quran');
+ if(reminderViews.length&&now-lastReminderAt>=Number(state.settings.interval||30)*60000){
+  lastReminderAt=now;const task=randomTask(reminderViews);if(!task)return;
   currentTask=task;renderTask();notify(task.text,'hint','تذكير لطيف من رفيق الإيمان','hint',task.view);
  }
  if(state.settings.prayerNotifications&&prayerTimes){
