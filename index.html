@@ -1879,7 +1879,7 @@ if ('serviceWorker' in navigator) {
   const hideMatrixUpdateNotice = () => matrixUpdateNotice()?.classList.remove('show');
   const matrixExamIsOpen = () => {
     const overlay = document.getElementById('examOverlay');
-    return Boolean(overlay?.classList.contains('show') && typeof examSubmitted !== 'undefined' && !examSubmitted);
+    return Boolean(overlay?.classList.contains('show'));
   };
   const applyMatrixUpdateWhenSafe = () => {
     if (!matrixUpdatePending || matrixReloadingForUpdate || matrixExamIsOpen()) return;
