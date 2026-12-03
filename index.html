@@ -2591,9 +2591,9 @@ https://...
       const hub=document.getElementById('matrixStudentHub'),content=document.getElementById('matrixStudentHubContent');
       if(!hub||!content)return;if(!canUseMatrixStudentWorkspace()){hub.hidden=true;return;}
       const owner=currentUser.id;
-      if(!force&&matrixStudentDashboardOwner===owner&&content.dataset.loaded==='true'){hub.hidden=false;return;}
+      if(!force&&matrixStudentDashboardOwner===owner&&content.dataset.loaded==='true')return;
       if(matrixStudentDashboardLoading)return matrixStudentDashboardLoading;
-      hub.hidden=false;content.dataset.loaded='false';
+      content.dataset.loaded='false';
       content.innerHTML='<div class="matrix-hub-loading"><span class="matrix-hub-spinner" aria-hidden="true"></span> جارٍ تحميل نتائجك ومحفوظاتك...</div>';
       const task=(async()=>{
         const {data,error}=await db.functions.invoke('matrix-exams',{body:{action:'history'}});if(error)throw error;
