@@ -74,8 +74,14 @@ function extractMatrixHtmlLearningText(source){
 }
 async function extract(file){
  var ext=file.name.toLowerCase().split(".").pop(),text="";
- if(["txt","md","rtf","html","htm"].includes(ext)){text=await file.text();if(ext==="html"||ext==="htm")text=extractMatrixHtmlLearningText(text);if(ext==="rtf")text=text.replace(/\\'[0-9a-f]{2}/gi," ").replace(/\\[a-z]+-?\d* ?/gi," ").replace(/[{}]/g," ");return text;}
+ if(["txt","md","rtf","html","htm","csv","json"].includes(ext)){text=await file.text();if(ext==="html"||ext==="htm")text=extractMatrixHtmlLearningText(text);if(ext==="rtf")text=text.replace(/\\'[0-9a-f]{2}/gi," ").replace(/\\[a-z]+-?\d* ?/gi," ").replace(/[{}]/g," ");return text;}
  if(ext==="docx"){await readScript("https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.8.0/mammoth.browser.min.js");var r=await window.mammoth.extractRawText({arrayBuffer:await file.arrayBuffer()});return r.value||"";}
+ if(ext==="xlsx"||ext==="xls"){
+  await readScript("https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js");
+  if(!window.XLSX)throw new Error("تعذر تحميل قارئ Excel.");
+  var workbook=window.XLSX.read(await file.arrayBuffer(),{type:"array",cellDates:false});
+  return workbook.SheetNames.map(function(name){return "ورقة: "+name+"\n"+window.XLSX.utils.sheet_to_csv(workbook.Sheets[name]);}).join("\n\n");
+ }
  if(ext==="pptx"){if(!window.JSZip)throw new Error("قارئ PowerPoint غير متاح.");var z=await JSZip.loadAsync(file),names=Object.keys(z.files).filter(function(n){return /^ppt\/slides\/slide\d+\.xml$/.test(n);}).sort(function(a,b){return Number(a.match(/slide(\d+)/)[1])-Number(b.match(/slide(\d+)/)[1]);});var pages=[];for(var n of names){var xml=await z.file(n).async("text"),doc=new DOMParser().parseFromString(xml,"application/xml");pages.push(Array.from(doc.getElementsByTagName("a:t")).map(function(x){return x.textContent;}).join(" "));}return pages.join("\n\n");}
  if(ext==="pdf"){var pdfjs=await import("https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.10.38/pdf.min.mjs");pdfjs.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.10.38/pdf.worker.min.mjs";var pdf=await pdfjs.getDocument({data:await file.arrayBuffer()}).promise;var pages=[];for(var i=1;i<=pdf.numPages;i++){var pg=await pdf.getPage(i),tc=await pg.getTextContent(),line=tc.items.map(function(x){return x.str||"";}).join(" ");pages.push(line.trim()?line:"");}return {__matrixPdf:true,pdf:pdf,pages:pages};}
  throw new Error("الأنواع المدعومة: PDF وDOCX وPPTX وTXT وMD وRTF وHTML.");
@@ -125,14 +131,57 @@ async function createSource(title,subject,type,text,file,url){
  await refresh();await openDraft(draft.id);progress(100,"اكتمل التحليل. راجع الفصول والأسئلة قبل النشر.");
 }
 async function start(kind){
- if(state.busy)return false;busy(true);progress(2,"جارٍ تجهيز المصدر...");
- try{var title=$("mxAiTitle").value.trim(),subject=$("mxAiSubject").value.trim(),text="",file=null,url="";if(!title||!subject)throw new Error("اكتب اسم المصدر والمادة أولًا.");
- if(kind==="text")text=$("mxAiText").value;
- if(kind==="file"){file=$("mxAiFile").files[0];if(!file)throw new Error("اختر ملفًا أولًا.");if(file.size>52428800)throw new Error("حجم الملف أكبر من 50 ميجابايت.");text=await extract(file);}
- if(kind==="url"){url=$("mxAiUrl").value.trim();var parsed=new URL(url);if(!/^https?:$/.test(parsed.protocol))throw new Error("الرابط غير صالح.");var response=await fetch(url);if(!response.ok)throw new Error("تعذر قراءة الرابط؛ جرّب ملفًا أو الصق النص.");var ct=response.headers.get("content-type")||"";if(ct.indexOf("pdf")>=0){var blob=await response.blob();file=new File([blob],url.split("/").pop()||"linked.pdf",{type:"application/pdf"});text=await extract(file);}else{var html=await response.text();text=extractMatrixHtmlLearningText(html);}}
- await createSource(title,subject,kind,text,file,url);if(kind==="text")$("mxAiText").value="";if(kind==="file")$("mxAiFile").value="";if(kind==="url")$("mxAiUrl").value="";
- note("mxAiMainMsg","تم إنشاء المصدر وتحليله بنجاح.","success");return true;
- }catch(e){try{await refresh();}catch(_){}note("mxAiMainMsg",e.message||"حدث خطأ. المصدر الأصلي محفوظ ويمكن استكماله من قائمة المصادر.","error");return false;}finally{busy(false);}
+ if(state.busy)return false;
+ busy(true);progress(2,"جارٍ تجهيز المصدر...");
+ try{
+  var title=$("mxAiTitle").value.trim(),subject=$("mxAiSubject").value.trim(),text="",file=null,url="",structuredQuestions=[];
+  if(kind==="text")text=$("mxAiText").value;
+  if(kind==="file"){
+   file=$("mxAiFile").files[0];
+   if(!file)throw new Error("اختر ملفًا أولًا.");
+   if(file.size>52428800)throw new Error("حجم الملف أكبر من 50 ميجابايت.");
+   text=await extract(file);
+   var ext=file.name.toLowerCase().split(".").pop();
+   if(ext==="json"){
+    try{
+     var parsed=JSON.parse(text);
+     if(parsed&&Array.isArray(parsed.questions)){
+      structuredQuestions=parsed.questions;
+      if(!title&&parsed.title)title=String(parsed.title).slice(0,240);
+      if(!subject&&parsed.subject)subject=String(parsed.subject).slice(0,180);
+     }
+    }catch(_){}
+   }
+   if(!title)title=file.name.replace(/\.[^.]+$/,"").slice(0,240);
+   $("mxAiTitle").value=title;
+   if(subject)$("mxAiSubject").value=subject;
+  }
+  if(kind==="url"){
+   url=$("mxAiUrl").value.trim();var parsedUrl=new URL(url);
+   if(!/^https?:$/.test(parsedUrl.protocol))throw new Error("الرابط غير صالح.");
+   var response=await fetch(url);if(!response.ok)throw new Error("تعذر قراءة الرابط؛ جرّب ملفًا أو الصق النص.");
+   var ct=response.headers.get("content-type")||"";
+   if(ct.indexOf("pdf")>=0){var blob=await response.blob();file=new File([blob],url.split("/").pop()||"linked.pdf",{type:"application/pdf"});text=await extract(file);}
+   else{var html=await response.text();text=extractMatrixHtmlLearningText(html);}
+  }
+  if(!title||!subject)throw new Error("اكتب اسم المصدر والمادة أولًا. إذا كان الملف JSON يمكن للنظام اقتراحهما من بياناته تلقائيًا.");
+  await createSource(title,subject,kind,text,file,url);
+  if(structuredQuestions.length&&state.draft&&state.draft.id){
+   var imported=await api("import-structured-questions",{draft_id:state.draft.id,questions:structuredQuestions});
+   await openDraft(state.draft.id);
+   note("mxAiMainMsg","تم استيراد "+Number(imported.imported||0)+" سؤالًا من الملف، وتجاوز "+Number(imported.skipped||0)+" عنصر غير مطابق. الأسئلة تحتاج مراجعتك واعتمادك. "+(imported.imported?"استخدم توليد جميع الفصول لاستكمال أي نقص إلى 60 سؤالًا لكل فصل.":""),imported.imported?"success":"error");
+  }else{
+   note("mxAiMainMsg","تم إنشاء المصدر وتحليله بنجاح. راجع الفصول ثم ولّد الأسئلة واعتمدها قبل النشر.","success");
+  }
+  if(kind==="text")$("mxAiText").value="";
+  if(kind==="file")$("mxAiFile").value="";
+  if(kind==="url")$("mxAiUrl").value="";
+  return true;
+ }catch(e){
+  try{await refresh();}catch(_){}
+  note("mxAiMainMsg",e.message||"حدث خطأ. المصدر الأصلي محفوظ ويمكن استكماله من قائمة المصادر.","error");
+  return false;
+ }finally{busy(false);}
 }
 function renderPublishedMaterials(){
  var box=$("mxAiPublishedMaterials");if(!box)return;
