@@ -419,10 +419,11 @@ requireText(
 );
 
 requireText(
-  sw.includes("matrix-app-shell-v107") &&
-  indexHtml.includes("updateViaCache: 'none'") &&
-  indexHtml.includes("registration.update().catch"),
-  "PWA must force a fresh service-worker update check and advance the app-shell cache version",
+  sw.includes("matrix-app-shell-v108") &&
+  indexHtml.includes("navigator.serviceWorker.register('./sw-v108.js', { scope: './', updateViaCache: 'none' })") &&
+  indexHtml.includes("registration.update().catch") &&
+  existsSync(resolve(root, "sw-v108.js")),
+  "PWA must register a uniquely versioned service-worker URL, force a fresh update check, and advance the app-shell cache",
 );
 const shellMatch = sw.match(/const\s+APP_SHELL\s*=\s*(\[[\s\S]*?\]);/);
 if (!shellMatch) {
