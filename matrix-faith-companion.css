@@ -236,12 +236,9 @@ body.light-theme .mfc-live-island{background:rgba(24,24,29,.94);border-color:rgb
 
 
 /* Quran reading modes and touch-first page interaction. */
-.mfc-quran-reading-modes{display:flex;align-items:center;flex-wrap:wrap;gap:7px;padding:10px 12px;border:1px solid var(--line,#333);border-radius:14px;background:var(--panel,#151519)}
-.mfc-quran-reading-modes>span{font-size:.75rem;font-weight:800;color:var(--muted);margin-inline-end:4px}
-.mfc-quran-reading-modes [aria-pressed=true]{border-color:var(--red);background:color-mix(in srgb,var(--red) 12%,var(--panel));color:var(--red)}
-.mfc-quran-pages{display:grid;gap:14px;min-width:0}
-.mfc-quran-pages.is-webtoon{max-height:min(72vh,860px);overflow-y:auto;overscroll-behavior:contain;scroll-behavior:smooth;padding:4px 4px 18px;-webkit-overflow-scrolling:touch;scrollbar-gutter:stable}
-.mfc-quran-webtoon-page{scroll-margin:12px}
+ .mfc-quran-pages{display:block;min-width:0;max-height:none;overflow:visible}
+.mfc-quran-pages.is-webtoon{display:block;max-height:none;overflow:visible;overscroll-behavior:auto;scroll-behavior:auto;padding:4px 4px 18px}
+.mfc-quran-webtoon-page{scroll-margin:12px;content-visibility:auto;contain-intrinsic-size:560px;margin-bottom:14px}
 .mfc-quran-page{user-select:none;-webkit-user-select:none}
 body.mfc-quran-reading-fullscreen{overflow:hidden!important}
 .mfc-shell.mfc-quran-fullscreen-fallback .mfc-container>.mfc-header,
@@ -261,8 +258,7 @@ body.mfc-quran-reading-fullscreen{overflow:hidden!important}
 .mfc-shell.mfc-quran-fullscreen-fallback #mfcQuranReader .mfc-quran-page{min-height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom));height:auto;margin:0;border:0;border-radius:0;padding:clamp(18px,4vh,42px) clamp(14px,5vw,38px);box-shadow:none;display:flex;flex-direction:column;justify-content:center}
 .mfc-shell.mfc-quran-fullscreen-fallback #mfcQuranReader .mfc-quran-page .mfc-quran-verses{font-size:calc(1.28rem * var(--mfc-quran-scale,1.15));line-height:2.55}
 .mfc-shell.mfc-quran-fullscreen-fallback #mfcQuranReader .mfc-quran-page-footer{margin-top:auto;padding-top:12px}
-@media(max-width:640px){.mfc-quran-reading-modes{gap:6px}.mfc-quran-reading-modes>span{width:100%}.mfc-quran-pages.is-webtoon{max-height:68vh}.mfc-shell.mfc-quran-fullscreen-fallback #mfcQuranReader .mfc-quran-page .mfc-quran-verses{font-size:calc(1.18rem * var(--mfc-quran-scale,1.15));line-height:2.45}}
-@media(prefers-reduced-motion:reduce){.mfc-quran-pages.is-webtoon{scroll-behavior:auto}}
+@media(max-width:640px){.mfc-shell.mfc-quran-fullscreen-fallback #mfcQuranReader .mfc-quran-page .mfc-quran-verses{font-size:calc(1.18rem * var(--mfc-quran-scale,1.15));line-height:2.45}}
 
 .mfc-quran-hero h2,.mfc-quran-page-head>span:first-child{font-family:'Amiri','Noto Naskh Arabic','Traditional Arabic',serif;font-weight:800;letter-spacing:0;font-size:1.15em}
 .mfc-quran-hero h2{font-size:clamp(1.55rem,4vw,2rem);line-height:1.6}
