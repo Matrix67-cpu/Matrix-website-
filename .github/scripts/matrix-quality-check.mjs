@@ -49,7 +49,7 @@ const required = [
   "sw-v119.js",
   "sw-v120.js",
   "sw-v121.js",
-  "sw-v122.js",
+  "sw-v123.js",
   "matrix-exam-studio.js",
   "matrix-exam-studio-v21.js",
   "supabase/functions/matrix-exam-studio/index.ts",
@@ -847,7 +847,7 @@ requireText(files["_headers"].includes("geolocation=(self)"), "Browser geolocati
 requireText(sw.includes("./matrix-faith-companion.js") && sw.includes("./matrix-faith-companion.css") && sw.includes("notificationclick"), "Versioned service worker must precache the isolated faith module and open it from a clicked system notification");
 requireText(files["sw-v122.js"] === sw, "Versioned PWA service worker must match the maintained service-worker source");
 requireText(files["matrix-faith-companion.js"].includes("quranGoal.parentElement!==quranPanel") && files["matrix-faith-companion.css"].includes('[data-panel="quran"] #mfcQuranPages{display:none!important}') && files["matrix-faith-companion.js"].includes("mfcQuranBatchSize") && files["matrix-faith-companion.js"].includes("advanceQuranBatch") && files["matrix-faith-companion.js"].includes("quranExitBubble") && files["matrix-faith-companion.js"].includes("},true);"), "Quran pages must stay hidden in the regular panel while page-goal settings remain available and the fullscreen reader reveals them");
-requireText(files["matrix-faith-companion.js"].includes("quranDuaRefs") && files["matrix-faith-companion.js"].includes("mfcDuaSearch") && files["matrix-faith-companion.js"].includes("duaFavorites"), "Faith Companion must include the searchable, favorite-enabled Quran and Sunnah dua library");
+requireText(files["matrix-faith-companion.js"].includes("mfcQuranStartReading") && files["matrix-faith-companion.js"].includes("enterQuranFullscreen();") && !files["matrix-faith-companion.js"].includes("if(state.progress.currentPage&&!byId('mfcQuranVerses').dataset.loaded)loadQuranPage(state.progress.currentPage);") && files["matrix-faith-companion.js"].includes("quranDuaRefs") && files["matrix-faith-companion.js"].includes("mfcDuaSearch") && files["matrix-faith-companion.js"].includes("duaFavorites"), "Faith Companion must include the searchable, favorite-enabled Quran and Sunnah dua library");
 requireText(files["matrix-faith-companion.js"].includes("setInterval(updatePrayerCountdown,1000)") && files["matrix-faith-companion.js"].includes("visibilitychange"), "Faith Companion prayer countdown must update live and refresh when the page returns to foreground");
 
 if (errors.length) {

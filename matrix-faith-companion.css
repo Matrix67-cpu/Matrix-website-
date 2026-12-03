@@ -344,3 +344,8 @@ body.mfc-quran-reading-fullscreen{overflow:hidden!important}
 .mfc-quran-exit-bubble:active,.mfc-quran-next-bubble:active{transform:scale(.94)}
 .mfc-quran-exit-bubble[hidden],.mfc-quran-next-bubble[hidden]{display:none!important}
 @media(max-width:640px){.mfc-shell:not(.mfc-quran-fullscreen-fallback) [data-panel="quran"]>.mfc-quran-daily-goal{grid-template-columns:1fr}}
+
+/* Keep Quran text and page markup absent from the normal Quran control screen. */
+.mfc-shell:not(.mfc-quran-fullscreen-fallback) [data-panel="quran"] #mfcQuranPages{display:none!important}
+.mfc-quran-start-reading{grid-column:1/-1;width:100%;min-height:46px}
+.mfc-shell.mfc-quran-fullscreen-fallback [data-panel="quran"] #mfcQuranPages{display:block!important}
