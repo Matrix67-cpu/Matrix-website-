@@ -1221,7 +1221,7 @@ body.light-theme .matrix-journey-home-card{background:linear-gradient(118deg,rgb
       </section>
       <div class="home-grid">
         <div id="matrixHomeCategories" class="home-category-grid"></div>
-        <button class="home-card matrix-journey-home-card" id="matrixJourneyHomeCard" type="button" onclick="openMatrixJourney()"><span class="home-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 19.5V4.8A1.8 1.8 0 0 1 5.8 3H20v17H5.8A1.8 1.8 0 0 0 4 21"/><path d="M8 7h8M8 11h5M8 15h4"/><path d="m14.5 17 2.3 2.3L21 15"/></svg></span><span><h2>رحلتك الدراسية</h2><p>درجاتك ومحاولاتك وملفاتك المحفوظة في لوحة واحدة</p></span><span class="matrix-journey-card-tag">MY JOURNEY</span></button>
+        
         <button class="home-card countdown-home" onclick="openSection('countdown')"><span class="home-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2M8 2h8M8 22h8"/></svg></span><span><h2>THE COUNTDOWN</h2><p>جدول امتحاناتك والعداد التنازلي لكل مادة</p></span></button>
         <button class="home-card" id="matrixControlCard" hidden onclick="openMatrixControlCenter()"><span class="home-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="5" rx="2"/><rect x="13" y="10" width="8" height="11" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/></svg></span><span><h2>مركز التحكم</h2><p>إدارة الطلاب والمحتوى وإعدادات المنصة</p></span></button>
       </div>
@@ -1441,7 +1441,7 @@ https://...
     let studentAccountsCache = [];
     let studentStatusFilter = 'all';
     let resources = [], examBanks = [], activeCategory = 'summaries', activeSubject = 'الكل', matrixSortOrder='newest';
-    let activeExam = null, examAnswers = [], examIndex = 0, examSubmitted = false, activeExamResult = null, examStartedAt = 0, examAttemptId = null, examAttemptType = 'full', examExpiresAt = null, examAllowWrongRetry = false, examTimerInterval = null;
+    let activeExam = null, examAnswers = [], examIndex = 0, examSubmitted = false, activeExamResult = null, examStartedAt = 0, examAttemptId = null, examAttemptType = 'full', examExpiresAt = null, examAllowWrongRetry = false, examTimerInterval = null, examAbandonPromise = null;
     let editingCollectionId = null;
     let siteSettings={phone:'01069550974',owner:'محمد سامي أنور إسماعيل',ownerPhone:'01000194770',groups:[],countdownExams:[]};
     let editingCountdownId=null, countdownTimer=null, matrixToastTimer=null;
@@ -1562,7 +1562,29 @@ https://...
     }
 
     function categoryLabel(category){return CATEGORY_NAMES[category]||'ملفات';}
-    function showMessage(id,message,type='success'){const el=document.getElementById(id);el.className=type==='error'?'error-msg':'success-msg';el.textContent=message;}
+    function matrixToastStage(){
+      let root=document.getElementById('matrixDynamicIsland');
+      if(!root){root=document.createElement('div');root.id='matrixDynamicIsland';root.className='matrix-toast-stage';root.setAttribute('aria-live','polite');root.setAttribute('aria-atomic','false');document.body.appendChild(root);}
+      let pinned=document.getElementById('matrixPinnedNotifications');
+      if(!pinned){pinned=document.createElement('div');pinned.id='matrixPinnedNotifications';pinned.className='matrix-pinned-notifications';pinned.setAttribute('aria-live','polite');document.body.appendChild(pinned);}
+      return root;
+    }
+    window.MATRIXNotify=function(message,type='success'){
+      const text=String(message||'').trim();if(!text)return;
+      const root=matrixToastStage(),kind=type==='error'?'error':'success',toast=document.createElement('div');
+      toast.className='matrix-dynamic-island '+kind;
+      const icon=document.createElement('span');icon.className='matrix-dynamic-island-icon';icon.textContent=kind==='error'?'!':'✓';icon.setAttribute('aria-hidden','true');
+      const copy=document.createElement('div');copy.className='matrix-dynamic-island-copy';
+      const title=document.createElement('strong');title.textContent=kind==='error'?'تنبيه من MATRIX':'تم بنجاح';
+      const detail=document.createElement('span');detail.textContent=text;copy.append(title,detail);
+      const pin=document.createElement('button');pin.type='button';pin.className='matrix-toast-pin';pin.textContent='تثبيت';
+      pin.addEventListener('click',()=>{const item=document.createElement('div');item.className='matrix-pinned-item '+kind;item.textContent=text;const close=document.createElement('button');close.type='button';close.textContent='×';close.setAttribute('aria-label','إغلاق التنبيه المثبت');close.addEventListener('click',()=>item.remove());item.appendChild(close);document.getElementById('matrixPinnedNotifications').appendChild(item);toast.remove();});
+      const close=document.createElement('button');close.type='button';close.className='matrix-toast-close';close.textContent='×';close.setAttribute('aria-label','إغلاق التنبيه');close.addEventListener('click',()=>toast.remove());
+      toast.append(icon,copy,pin,close);root.appendChild(toast);
+      requestAnimationFrame(()=>toast.classList.add('is-visible'));
+      window.setTimeout(()=>{toast.classList.remove('is-visible');window.setTimeout(()=>toast.remove(),260);},kind==='error'?6500:4200);
+    };
+    function showMessage(id,message,type='success'){const el=document.getElementById(id);if(!el)return;el.className=type==='error'?'error-msg':'success-msg';el.textContent=message;if(window.MATRIXNotify)window.MATRIXNotify(message,type);}
     function clearMessage(id){const el=document.getElementById(id);el.className='';el.textContent='';}
 
     function applyTheme(theme){const light=theme==='light';document.body.classList.toggle('light-theme',light);const label=document.getElementById('themeStateLabel');if(label)label.textContent=light?'فاتح':'داكن';try{localStorage.setItem('matrix-theme',light?'light':'dark');}catch(e){}}
@@ -1647,7 +1669,27 @@ https://...
       if(groupBox){const groups=(siteSettings.groups||[]).filter(g=>g.name&&/^https:\/\//i.test(g.url||''));groupBox.innerHTML=groups.map(g=>'<a class="menu-group-link" href="'+safeText(g.url)+'" target="_blank" rel="noopener noreferrer"><span aria-hidden="true">◉ </span>'+safeText(g.name)+'</a>').join('')||'<span class="menu-empty">لا توجد جروبات مضافة حاليًا</span>';}
       renderWhatsappPhoneEditor();renderWhatsappGroupEditor();
     }
-    function startMatrixClock(){const hour=document.getElementById('matrixClockHour'),minute=document.getElementById('matrixClockMinute'),second=document.getElementById('matrixClockSecond');if(!hour||!minute||!second)return;const tick=()=>{const zone=siteSettings.timeZone||'Africa/Cairo';let parts;try{parts=new Intl.DateTimeFormat('en-GB',{timeZone:zone,hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'}).formatToParts(new Date());}catch(_){parts=new Intl.DateTimeFormat('en-GB',{timeZone:'Africa/Cairo',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'}).formatToParts(new Date());}const get=k=>Number(parts.find(p=>p.type===k)?.value||0);const h=get('hour'),m=get('minute'),s=get('second');hour.style.transform='translateX(-50%) rotate('+(h%12*30+m*.5)+'deg)';minute.style.transform='translateX(-50%) rotate('+(m*6+s*.1)+'deg)';second.style.transform='translateX(-50%) rotate('+(s*6)+'deg)';document.getElementById('matrixClockTime').textContent=new Intl.DateTimeFormat('en-US',{timeZone:zone,hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:true}).format(new Date());document.getElementById('matrixClockDate').textContent=new Intl.DateTimeFormat('en-GB',{timeZone:zone,weekday:'short',day:'2-digit',month:'short',year:'numeric'}).format(new Date());document.getElementById('matrixClockCity').textContent=siteSettings.timeCity||'Cairo · Egypt';};tick();setInterval(tick,1000);}
+    function startMatrixClock(){
+      const hour=document.getElementById('matrixClockHour'),minute=document.getElementById('matrixClockMinute'),second=document.getElementById('matrixClockSecond');
+      if(!hour||!minute||!second)return;
+      let zone='UTC';try{zone=Intl.DateTimeFormat().resolvedOptions().timeZone||siteSettings.timeZone||'Africa/Cairo';}catch(_){zone=siteSettings.timeZone||'Africa/Cairo';}
+      const zoneCity=String(zone).split('/').pop().replace(/_/g,' ');
+      const tick=()=>{
+        const now=new Date();let parts;
+        try{parts=new Intl.DateTimeFormat('en-GB',{timeZone:zone,hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'}).formatToParts(now);}
+        catch(_){parts=new Intl.DateTimeFormat('en-GB',{hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'}).formatToParts(now);}
+        const get=k=>Number(parts.find(p=>p.type===k)?.value||0),h=get('hour'),m=get('minute'),sec=get('second');
+        hour.style.transform='translateX(-50%) rotate('+(h%12*30+m*.5)+'deg)';
+        minute.style.transform='translateX(-50%) rotate('+(m*6+sec*.1)+'deg)';
+        second.style.transform='translateX(-50%) rotate('+(sec*6)+'deg)';
+        const time=document.getElementById('matrixClockTime'),date=document.getElementById('matrixClockDate'),city=document.getElementById('matrixClockCity');
+        if(time)time.textContent=new Intl.DateTimeFormat('en-US',{timeZone:zone,hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:true}).format(now);
+        if(date)date.textContent=new Intl.DateTimeFormat('en-GB',{timeZone:zone,weekday:'short',day:'2-digit',month:'short',year:'numeric'}).format(now);
+        if(city)city.textContent=zoneCity+' · '+zone;
+        const card=document.querySelector('.matrix-clock-card');if(card)card.dataset.localTimeZone=zone;
+      };
+      tick();if(window.matrixClockInterval)clearInterval(window.matrixClockInterval);window.matrixClockInterval=setInterval(tick,1000);
+    }
     function initDetachedMatrixMenu(){
       const menu=document.querySelector('.site-menu');
       if(!menu||menu.dataset.portalReady==='1')return;
@@ -1779,11 +1821,13 @@ https://...
       bar.classList.add('is-done');bar.querySelector('span').style.width='100%';
       setTimeout(()=>{bar.classList.remove('is-active','is-done');bar.querySelector('span').style.width='0';},220);
     }
+    function matrixGreeting(){const hour=new Date().getHours();return hour>=5&&hour<12?'صباح الخير':hour>=12&&hour<17?'نهارك سعيد':hour>=17&&hour<22?'مساء الخير':'ليلة هادئة';}
     function updateMatrixWelcome(){
       const title=document.getElementById('matrixWelcomeTitle'),subtitle=document.getElementById('matrixWelcomeSubtitle');if(!title||!subtitle)return;
-      if(isPrimaryAdminUser()&&isAdmin&&currentRole==='admin'){title.textContent='Welcome back ❤️ M.R: Mohamed Sami Anwar';subtitle.textContent='';return;}
-      if(currentUser){const meta=currentUser.user_metadata||{};const raw=meta.full_name||meta.name||meta.display_name||currentUser.email?.split('@')[0]||'طالب MATRIX';const first=String(raw).trim().split(/\s+/)[0];title.textContent='Welcome back, '+first+' 👋';subtitle.textContent='سعداء بوجودك في MATRIX. اختار القسم وابدأ مذاكرتك.';return;}
-      title.textContent='أهلاً بك في MATRIX';subtitle.textContent='اختار القسم اللي محتاجه وابدأ رحلتك الدراسية';
+      const greeting=matrixGreeting();
+      if(isPrimaryAdminUser()&&isAdmin&&currentRole==='admin'){title.textContent=greeting+'، محمد سامي';subtitle.textContent='أهلاً بعودتك إلى مركز تعلّم MATRIX. كل شيء جاهز لخطوتك القادمة.';return;}
+      if(currentUser){const meta=currentUser.user_metadata||{};const raw=meta.full_name||meta.name||meta.display_name||currentUser.email?.split('@')[0]||'طالب MATRIX';const first=String(raw).trim().split(/\s+/)[0];title.textContent=greeting+'، '+first+' 👋';subtitle.textContent='سعداء بوجودك في MATRIX. اختار القسم وابدأ مذاكرتك.';return;}
+      title.textContent=greeting+' في MATRIX';subtitle.textContent='اختار القسم اللي محتاجه وابدأ رحلتك الدراسية';
     }
 
     let matrixCurrentView='home';
@@ -1818,8 +1862,17 @@ https://...
       }
       const overlays=[...document.querySelectorAll('.overlay.show')];
       if(overlays.length){
+        const topOverlay=overlays[overlays.length-1];
+        // Returning from a child overlay to the exam's own history entry must keep the exam open.
+        if(event.state?.matrixOverlay===topOverlay.id)return;
+        if(topOverlay.id==='examOverlay'&&activeExam&&examAttemptId&&!examSubmitted){
+          const leave=confirm('هل أنت متأكد أنك تريد مغادرة الامتحان؟ سيتم إلغاء المحاولة الحالية ومسح تقدمك ووقتك، وستبدأ من السؤال الأول عند الدخول مرة أخرى.');
+          if(!leave){history.pushState({matrixOverlay:'examOverlay',matrixView:matrixCurrentView},'',window.location.href);return;}
+          matrixHistoryHandlingPop=true;topOverlay.classList.remove('show');history.replaceState({matrixView:matrixCurrentView},'',window.location.href);matrixHistoryHandlingPop=false;
+          void abandonExamAttempt();return;
+        }
         matrixHistoryHandlingPop=true;
-        overlays[overlays.length-1].classList.remove('show');
+        topOverlay.classList.remove('show');
         matrixHistoryHandlingPop=false;
         return;
       }
@@ -2447,11 +2500,35 @@ https://...
     }
     function closeOverlay(id,skipHistory=false){
       const overlay=document.getElementById(id);if(!overlay)return;
-      const wasOpen=overlay.classList.contains('show');overlay.classList.remove('show');
+      const wasOpen=overlay.classList.contains('show');
+      if(id==='examOverlay'&&wasOpen&&activeExam&&examAttemptId&&!examSubmitted){
+        if(!confirm('هل أنت متأكد أنك تريد مغادرة الامتحان؟ سيتم إلغاء المحاولة الحالية ومسح تقدمك ووقتك، وستبدأ من السؤال الأول عند الدخول مرة أخرى.'))return;
+        void abandonExamAttempt();
+      }
+      overlay.classList.remove('show');
       if(wasOpen&&!matrixHistoryHandlingPop&&history.state?.matrixOverlay===id){
         if(skipHistory)history.replaceState({matrixView:matrixCurrentView},'',window.location.href);
         else history.back();
       }
+    }
+    async function abandonExamAttempt(){
+      if(examAbandonPromise)return examAbandonPromise;
+      const attemptId=examAttemptId,examId=activeExam&&activeExam.id;
+      if(!attemptId||!examId)return Promise.resolve(true);
+      stopMatrixExamTimer();
+      examAbandonPromise=(async()=>{
+        try{
+          const {data,error}=await db.functions.invoke('matrix-exams',{body:{action:'abandon',exam_id:examId,attempt_id:attemptId}});
+          if(error)throw error;
+          if(window.MATRIXNotify)window.MATRIXNotify(data?.abandoned===false?'تم إغلاق الجلسة السابقة بالفعل؛ يمكنك البدء من جديد.':'تم إلغاء المحاولة. عند العودة ستبدأ من البداية.','success');
+          examAttemptId=null;examAnswers=[];examIndex=0;examSubmitted=false;activeExamResult=null;activeExam=null;examExpiresAt=null;examStartedAt=0;
+          return true;
+        }catch(error){
+          if(window.MATRIXNotify)window.MATRIXNotify('تعذر تأكيد إلغاء الجلسة: '+(error.message||'تحقق من الاتصال')+'. أعد المحاولة بعد استقرار الاتصال.','error');
+          return false;
+        }
+      })().finally(()=>{examAbandonPromise=null;});
+      return examAbandonPromise;
     }
     async function loginAdmin(){
       clearMessage('loginMessage');
@@ -2465,7 +2542,7 @@ https://...
         if(error){showMessage('loginMessage','تعذر تسجيل الدخول: '+error.message,'error');return;}
         currentUser=data.user;
         const ok=await verifyAdmin(true);
-        if(ok){closeOverlay('loginOverlay',true);showMatrixOverlay('adminOverlay');}
+        if(ok){closeOverlay('loginOverlay',true);goHome();updateMatrixWelcome();if(window.MATRIXNotify)window.MATRIXNotify('تم تسجيل دخول الإدارة. يمكنك فتح مركز التحكم من القائمة عند الحاجة.','success');}
       }catch(error){
         console.error('تعذر إكمال تسجيل دخول الإدارة:',error);
         try{await db.auth.signOut();}catch(signOutError){console.warn('تعذر إنهاء جلسة الدخول غير المكتملة:',signOutError);}
@@ -2551,7 +2628,7 @@ https://...
       const question=activeExam?.questions?.[examIndex];if(!question)return;
       const selected=Number.isInteger(examAnswers[examIndex])?question.options?.[examAnswers[examIndex]]:'لم أختر إجابة بعد';
       const options=Array.isArray(question.options)?question.options.map((value,i)=>(i+1)+'. '+value).join('\n'):'';
-      openMatrixAssistant('أنا بحل امتحان على MATRIX وعايز أفهم السؤال من غير ما تكشف الإجابة الصحيحة مباشرة. المادة: '+(activeExam.subject||'')+'؛ السؤال: '+question.question+'؛ الاختيارات:\n'+options+'\nإجابتي الحالية: '+selected+'. وجّهني للفكرة وطريقة التفكير المناسبة.');
+      openMatrixAssistant('أحتاج تلميحًا ذكيًا واحدًا لهذا السؤال أثناء الامتحان. لا تكشف الإجابة الصحيحة ولا تذكر رقم الاختيار الصحيح ولا تستبعد الخيارات نيابة عني. لا تحل السؤال بالكامل. أعطني فكرة قصيرة أو سؤالًا إرشاديًا يساعدني أسترجع المعلومة بنفسي، ثم انتظر محاولتي. المادة: '+(activeExam.subject||'')+'؛ السؤال: '+question.question+'؛ الاختيارات:\n'+options+'\nإجابتي الحالية: '+selected+'. إذا لم تكفِ المعلومات، اطلب مني التفكير في القاعدة أو المفهوم المرتبط فقط.');
     }
     async function loadStudentAssistantThreads(silent=false){
       if(!currentUser||currentRole!=='student'||!db)return;
@@ -3059,7 +3136,7 @@ https://...
        const node=document.getElementById('examTimeRemaining');if(!node)return;
        if(!examExpiresAt){node.textContent='بدون حد زمني';return;}
        const remain=Math.max(0,examExpiresAt-Date.now()),seconds=Math.floor(remain/1000);
-       node.textContent='الوقت المتبقي '+Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0');
+       const hours=Math.floor(seconds/3600),minutes=Math.floor(seconds%3600/60),remainingSeconds=seconds%60;node.textContent='الوقت المتبقي '+String(hours).padStart(2,'0')+':'+String(minutes).padStart(2,'0')+':'+String(remainingSeconds).padStart(2,'0');
        if(remain<=0&&!examSubmitted){stopMatrixExamTimer();void submitExam(true);}
      }
      function startMatrixExamTimer(){
@@ -3067,6 +3144,7 @@ https://...
        if(examExpiresAt&&!examSubmitted)examTimerInterval=setInterval(updateMatrixExamTimer,1000);
      }
      async function startExam(id){
+       if(examAbandonPromise&&!(await examAbandonPromise))return;
        if(!currentUser||currentRole!=='student'||!matrixPresenceVerified){openStudentAuth();return;}
        const exam=examBanks.find(x=>x.id===id);if(!exam||!db)return;
        stopMatrixExamTimer();activeExam={...exam,questions:[]};examAnswers=[];examIndex=0;examSubmitted=false;activeExamResult=null;
@@ -3154,7 +3232,7 @@ function renderExamQuestion(){
  const opts=question.options.map((o,i)=>'<label class="option '+(examAnswers[examIndex]===i?'selected':'')+'"><input type="radio" name="answer" value="'+i+'" '+(examAnswers[examIndex]===i?'checked':'')+' onchange="chooseAnswer('+i+')"><span>'+safeText(o)+'</span></label>').join('');
  const declaredType=String(question.type||question.questionType||'').toLowerCase(),isTrueFalse=['true_false','true-false','tf','صح أو خطأ','صح وخطأ'].includes(declaredType)||((question.options||[]).length===2&&['صح','غلط'].every(v=>(question.options||[]).some(o=>String(o).trim()===v)));
  const typeLabel=isTrueFalse?'صح أو خطأ':(declaredType==='mcq'||declaredType==='multiple_choice'||declaredType==='اختيار من متعدد'?'اختيار من متعدد':'');
- box.innerHTML='<div class="admin-top"><p>'+safeText(activeExam.subject)+' • '+(examIndex+1)+' من '+total+'</p><p id="examTimeRemaining">الوقت المتبقي</p><p>تمت الإجابة عن '+answered+' سؤال</p></div><div class="progress"><span style="width:'+percent+'%"></span></div><div class="q-card">'+(typeLabel?'<span class="question-type">'+typeLabel+'</span>':'')+'<h3>'+(examIndex+1)+'. '+safeText(question.question)+'</h3>'+opts+'</div><div class="exam-controls"><button class="btn btn-ghost" type="button" onclick="openMatrixAssistantForActiveExamQuestion()">اسأل AI عن السؤال</button><button class="btn btn-ghost" onclick="moveQuestion(-1)" '+(examIndex===0?'disabled':'')+'>السابق</button>'+(examIndex===total-1?'<button class="btn btn-red" onclick="submitExam()">تسليم الامتحان</button>':'<button class="btn btn-red" onclick="moveQuestion(1)">السؤال التالي</button>')+'</div>';
+ box.innerHTML='<div class="admin-top"><p>'+safeText(activeExam.subject)+' • '+(examIndex+1)+' من '+total+'</p><p id="examTimeRemaining">الوقت المتبقي</p><p>تمت الإجابة عن '+answered+' سؤال</p></div><div class="progress"><span style="width:'+percent+'%"></span></div><div class="q-card">'+(typeLabel?'<span class="question-type">'+typeLabel+'</span>':'')+'<h3>'+(examIndex+1)+'. '+safeText(question.question)+'</h3>'+opts+'</div><div class="exam-controls"><button class="btn btn-ghost" type="button" onclick="openMatrixAssistantForActiveExamQuestion()">✦ تلميح ذكي من MATRIX AI</button><button class="btn btn-ghost" onclick="moveQuestion(-1)" '+(examIndex===0?'disabled':'')+'>السابق</button>'+(examIndex===total-1?'<button class="btn btn-red" onclick="submitExam()">تسليم الامتحان</button>':'<button class="btn btn-red" onclick="moveQuestion(1)">السؤال التالي</button>')+'</div>';
  updateMatrixExamTimer();
 }
 function renderMatrixExamAIFeedback(feedback){
