@@ -978,6 +978,68 @@ Deno.serve(async (req: Request) => {
       return json({ created: true, question_id: created.id });
     }
 
+    if (action === "import-structured-questions") {
+      const draftId = safeText(body?.draft_id, 64);
+      const imported = Array.isArray(body?.questions) ? body.questions.slice(0, 500) : [];
+      if (!draftId || !imported.length) return json({ error: "لم يتم العثور على أسئلة منظمة صالحة للاستيراد." }, 400);
+      const { data: draft, error: draftError } = await service.from("matrix_exam_drafts")
+        .select("id,source_id,status,chapters").eq("id", draftId).maybeSingle();
+      if (draftError) throw draftError;
+      if (!draft || draft.status === "published") return json({ error: "المسودة غير موجودة أو منشورة بالفعل." }, 409);
+      const chapters = Array.isArray(draft.chapters) ? draft.chapters.map(asObject) : [];
+      if (!chapters.length) return json({ error: "حلّل المصدر واكتشف فصوله أولًا، ثم أعد استيراد الأسئلة." }, 409);
+      const { data: chunks, error: chunksError } = await service.from("matrix_exam_source_chunks")
+        .select("content,source_location").eq("source_id", draft.source_id).eq("status", "processed");
+      if (chunksError) throw chunksError;
+      const { data: existing, error: existingError } = await service.from("matrix_exam_draft_questions")
+        .select("question").eq("draft_id", draftId);
+      if (existingError) throw existingError;
+      const normalize = (value: unknown) => safeText(value, 3000).normalize("NFKC").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+      const seen = new Set((existing || []).map((row: Record<string, unknown>) => normalize(row.question)));
+      const rows: Array<Record<string, unknown>> = [];
+      let skipped = 0;
+      for (const raw of imported) {
+        const item = asObject(raw);
+        const question = safeText(item.question || item.questionText || item.prompt, 3000);
+        const options = Array.isArray(item.options) ? item.options.map((value: unknown) => safeText(value, 1000)).filter(Boolean) : [];
+        const answer = Number(item.answerIndex ?? item.answer_index);
+        const truth = item.question_type === "true_false" || item.type === "true_false" ||
+          (options.length === 2 && options[0] === "صح" && options[1] === "غلط");
+        const questionType = truth ? "true_false" : "multiple_choice";
+        const validOptions = truth ? options.length === 2 && options[0] === "صح" && options[1] === "غلط" : options.length >= 3;
+        const normalized = normalize(question);
+        if (!question || !normalized || !validOptions || !Number.isInteger(answer) || answer < 0 || answer >= options.length || seen.has(normalized)) {
+          skipped++; continue;
+        }
+        const chapterName = safeText(item.chapter || item.section || item.chapter_title, 240);
+        const chapter = chapters.find((candidate: Record<string, unknown>) =>
+          normalize(candidate.title) === normalize(chapterName) || normalize(candidate.key) === normalize(chapterName));
+        if (!chapter) { skipped++; continue; }
+        const excerpt = question;
+        const sourceChunk = (chunks || []).find((row: Record<string, unknown>) =>
+          typeof row.content === "string" && (row.content as string).includes(excerpt));
+        if (!sourceChunk) { skipped++; continue; }
+        seen.add(normalized);
+        rows.push({
+          draft_id: draftId, source_id: draft.source_id, chapter_key: String(chapter.key),
+          chapter_title: safeText(chapter.title, 240) || String(chapter.key), sort_order: 200000 + rows.length,
+          question, options, answer_index: answer, explanation: safeText(item.explanation, 3000),
+          learning_objective: safeText(item.learning_objective || item.topic, 500),
+          cognitive_level: "unknown", question_type: questionType, origin: "imported",
+          source_location: asObject(sourceChunk.source_location), source_excerpt: excerpt,
+          review_status: "needs_review", quality_flags: [],
+        });
+      }
+      if (rows.length) {
+        const { error: insertError } = await service.from("matrix_exam_draft_questions").insert(rows);
+        if (insertError) throw insertError;
+        await service.from("matrix_exam_drafts").update({ status: "needs_review", updated_at: new Date().toISOString() }).eq("id", draftId);
+      }
+      return json({ imported: rows.length, skipped, review_required: rows.length, message: rows.length
+        ? "تم استيراد الأسئلة كما وردت في الملف. يلزم مراجعتها واعتمادها، ويمكن توليد أسئلة مكملة للفصول الناقصة."
+        : "لم توجد أسئلة تطابق المصدر والفصول المكتشفة؛ استخدم التوليد الذكي من المصدر بعد مراجعة الفصول." });
+    }
+
     if (action === "delete-question") {
       const questionId = safeText(body?.question_id, 64);
       if (!questionId) return json({ error: "معرّف السؤال مطلوب." }, 400);
