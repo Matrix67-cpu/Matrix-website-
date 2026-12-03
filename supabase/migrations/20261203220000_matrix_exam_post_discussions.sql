@@ -1,0 +1,54 @@
+-- MATRIX exam-post discussion: replies, comment reactions, admin moderation and admin author badge.
+alter table public.matrix_exam_post_comments
+  add column if not exists parent_id uuid references public.matrix_exam_post_comments(id) on delete cascade;
+alter table public.matrix_exam_post_comments
+  add column if not exists author_is_admin boolean not null default false;
+
+create table if not exists public.matrix_exam_post_comment_reactions (
+  id uuid primary key default gen_random_uuid(),
+  comment_id uuid not null references public.matrix_exam_post_comments(id) on delete cascade,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  reaction text not null check (reaction in ('like','love','clap','fire')),
+  created_at timestamptz not null default now(),
+  unique(comment_id,user_id)
+);
+alter table public.matrix_exam_post_comment_reactions enable row level security;
+
+drop policy if exists "Members create own comment reactions" on public.matrix_exam_post_comment_reactions;
+create policy "Members create own comment reactions" on public.matrix_exam_post_comment_reactions
+  for insert to authenticated with check (auth.uid()=user_id);
+drop policy if exists "Members read comment reactions" on public.matrix_exam_post_comment_reactions;
+create policy "Members read comment reactions" on public.matrix_exam_post_comment_reactions
+  for select to anon,authenticated using (true);
+drop policy if exists "Members remove own comment reactions" on public.matrix_exam_post_comment_reactions;
+create policy "Members remove own comment reactions" on public.matrix_exam_post_comment_reactions
+  for delete to authenticated using (auth.uid()=user_id or private.is_matrix_admin());
+drop policy if exists "Members update own comment reactions" on public.matrix_exam_post_comment_reactions;
+create policy "Members update own comment reactions" on public.matrix_exam_post_comment_reactions
+  for update to authenticated using (auth.uid()=user_id) with check (auth.uid()=user_id);
+
+grant select (id,comment_id,reaction,created_at) on public.matrix_exam_post_comment_reactions to anon,authenticated;
+grant select (user_id) on public.matrix_exam_post_comment_reactions to authenticated;
+grant insert,update,delete on public.matrix_exam_post_comment_reactions to authenticated;
+
+drop policy if exists "Admins remove any exam post comments" on public.matrix_exam_post_comments;
+create policy "Admins remove any exam post comments" on public.matrix_exam_post_comments
+  for delete to authenticated using (private.is_matrix_admin());
+
+create or replace function private.matrix_tag_exam_comment_author()
+returns trigger language plpgsql security definer set search_path=public,private,pg_temp as $$
+begin
+  new.author_is_admin := private.is_matrix_admin();
+  if new.parent_id is not null and not exists (
+    select 1 from public.matrix_exam_post_comments parent
+    where parent.id=new.parent_id and parent.exam_id=new.exam_id
+  ) then
+    raise exception 'Reply must belong to the same exam discussion';
+  end if;
+  return new;
+end;
+$$;
+drop trigger if exists matrix_exam_comment_author_tag on public.matrix_exam_post_comments;
+create trigger matrix_exam_comment_author_tag
+  before insert on public.matrix_exam_post_comments
+  for each row execute function private.matrix_tag_exam_comment_author();
