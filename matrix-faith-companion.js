@@ -285,7 +285,7 @@ function getNextPrayer(){
 }
 function renderPrayer(){
  if(!byId('mfcPrayerGrid'))return;
- if(!prayerTimes){byId('mfcPrayerGrid').innerHTML='<div class="mfc-loading">جارٍ جلب المواقيت أو تحديد المدينة.</div>';return;}
+ if(!prayerTimes){byId('mfcPrayerGrid').innerHTML='<div class="mfc-loading">جارٍ جلب المواقيت أو تحديد المدينة.</div>';byId('mfcNextPrayer').textContent='جارٍ تحديد المواقيت';byId('mfcNextCountdown').textContent='';if(byId('mfcHijriDate'))byId('mfcHijriDate').textContent='';return;}
  const next=getNextPrayer(),rows=prayerRows();
  byId('mfcPrayerGrid').replaceChildren();
  rows.forEach(row=>{const box=document.createElement('div');box.className='mfc-prayer-time'+(next&&row.key===next.key?' is-next':'');const strong=document.createElement('strong');strong.textContent=row.name;const time=document.createElement('span');time.textContent=row.time;box.append(strong,time);byId('mfcPrayerGrid').appendChild(box);});
@@ -294,7 +294,7 @@ function renderPrayer(){
  if(byId('mfcHijriDate'))byId('mfcHijriDate').textContent=prayerHijri?'التاريخ الهجري: '+(prayerHijri.day||'')+' '+(prayerHijri.month&&prayerHijri.month.ar||'')+' '+(prayerHijri.year||'')+' هـ':'';
  const source=byId('mfcPrayerSource');source.replaceChildren(document.createTextNode('المصدر: '));const link=document.createElement('a');link.href='https://aladhan.com/prayer-times-api';link.target='_blank';link.rel='noopener noreferrer';link.textContent='AlAdhan Prayer Times API';source.append(link,document.createTextNode(' · '+(prayerMeta&&prayerMeta.timezone||'التوقيت المحلي')+' · طريقة الحساب المصرية (5).'));
 }
-function renderPrayerError(message){if(byId('mfcPrayerGrid'))byId('mfcPrayerGrid').innerHTML='<div class="mfc-empty">'+escapeHtml(message)+'<br>يمكنك إدخال المدينة يدويًا أو المحاولة لاحقًا.</div>';}
+function renderPrayerError(message){if(byId('mfcPrayerGrid'))byId('mfcPrayerGrid').innerHTML='<div class="mfc-empty">'+escapeHtml(message)+'<br>يمكنك إدخال المدينة يدويًا أو المحاولة لاحقًا.</div>';if(byId('mfcNextPrayer'))byId('mfcNextPrayer').textContent='غير متاح حاليًا';if(byId('mfcNextCountdown'))byId('mfcNextCountdown').textContent='';if(byId('mfcHijriDate'))byId('mfcHijriDate').textContent='';}
 function renderPrayerSummary(){
  const box=byId('mfcPrayerSummary');if(!box)return;
  const next=getNextPrayer();
@@ -307,14 +307,14 @@ function useDeviceLocation(){
  if(!navigator.geolocation){notify('تحديد الموقع غير مدعوم في هذا المتصفح. أدخل مدينتك يدويًا.','error');return;}
  notify('بانتظار إذن الموقع من جهازك…','hint');
  navigator.geolocation.getCurrentPosition(position=>{
-  state.settings.latitude=Number(position.coords.latitude.toFixed(5));state.settings.longitude=Number(position.coords.longitude.toFixed(5));state.settings.locationMode='coords';prayerMeta=null;prayerHijri=null;prayerTimes=null;saveState();loadPrayerTimes(true);
+  state.settings.latitude=Number(position.coords.latitude.toFixed(5));state.settings.longitude=Number(position.coords.longitude.toFixed(5));state.settings.locationMode='coords';prayerMeta=null;prayerHijri=null;prayerTimes=null;saveState();renderPrayer();renderPrayerSummary();loadPrayerTimes(true);
   notify('تم تحديد موقعك وتحديث مواقيت الصلاة.','success','تم تحديد الموقع','success','prayer');
  },error=>{notify('لم نتمكن من استخدام موقعك. يمكنك اختيار المدينة يدويًا.','error');console.warn(error);},{enableHighAccuracy:false,timeout:12000,maximumAge:3600000});
 }
 function saveCity(){
  const city=byId('mfcCity').value.trim(),country=byId('mfcCountry').value.trim();
  if(!city||!country){notify('اكتب المدينة والدولة أولًا.','error');return;}
- state.settings.city=city;state.settings.country=country;state.settings.locationMode='manual';state.settings.school=Number(byId('mfcSchool').value)||0;prayerMeta=null;prayerHijri=null;prayerTimes=null;saveState();loadPrayerTimes(true);
+ state.settings.city=city;state.settings.country=country;state.settings.locationMode='manual';state.settings.school=Number(byId('mfcSchool').value)||0;prayerMeta=null;prayerHijri=null;prayerTimes=null;saveState();renderPrayer();renderPrayerSummary();loadPrayerTimes(true);
 }
 async function loadQuranPage(page){
  const target=Math.max(1,Math.min(604,Math.floor(Number(page)||1)));state.progress.currentPage=target;saveState();renderStats();
