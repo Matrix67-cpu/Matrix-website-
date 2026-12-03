@@ -101,40 +101,114 @@ function extractMatrixHtmlLearningText(source){
  return result.slice(0,1200000);
 }
 function extractMatrixStructuredExamQuestions(source){
- var parsed=null;try{parsed=JSON.parse(String(source||""));}catch(_){}
- var doc=null;if(!parsed&&String(source||"").indexOf("<")>=0){try{doc=new DOMParser().parseFromString(String(source),"text/html");}catch(_){}}
+ var input=String(source||""),parsed=null;try{parsed=JSON.parse(input);}catch(_){}
+ var doc=null;if(!parsed&&input.indexOf("<")>=0){try{doc=new DOMParser().parseFromString(input,"text/html");}catch(_){}}
  var rows=[],seen=new Set();
- function answerIndex(answer,options){
-  if(Number.isInteger(answer)&&answer>=0&&answer<options.length)return answer;
+ function answerIndex(answer,options,key){
+  if(Number.isInteger(answer))return /(?:index)$/i.test(key||"")&&answer>=0&&answer<options.length?answer:null;
   if(typeof answer==="string"){
    var raw=answer.trim(),letter=raw.match(/^(?:option\s*)?([a-z])$/i);
    if(letter){var at=letter[1].toUpperCase().charCodeAt(0)-65;if(at>=0&&at<options.length)return at;}
    var value=options.findIndex(function(x){return String(x).trim().toLowerCase()===raw.toLowerCase();});if(value>=0)return value;
-   if(/^\d+$/.test(raw)){var n=Number(raw);if(n>=0&&n<options.length)return n;if(n>0&&n<=options.length)return n-1;}
   }
   return null;
  }
  function walk(value,depth,chapter){
-  if(depth>12||value==null)return;
-  if(Array.isArray(value)){value.slice(0,1000).forEach(function(item){walk(item,depth+1,chapter);});return;}
+  if(depth>14||value==null)return;
+  if(Array.isArray(value)){value.slice(0,1500).forEach(function(item){walk(item,depth+1,chapter);});return;}
   if(typeof value!=="object")return;
   var keys=Object.keys(value);
-  function pick(pattern){var k=keys.find(function(name){return pattern.test(name);});return k?value[k]:null;}
-  var question=pick(/^(question|questiontext|question_text|prompt|statement|stem|questiontitle)$/i);
-  var optionList=pick(/^(options|choices|alternatives|answerslist)$/i);
-  var answer=pick(/^(answerindex|answer_index|correctindex|correct_index|correctanswer|correct_answer|answerkey|answer_key|correctoption)$/i);
-  if(typeof question==="string"&&Array.isArray(optionList)){
-   var options=optionList.map(function(x){return typeof x==="string"?x:String(x&&x.text||x&&x.label||"");}).filter(Boolean);
-   var idx=answerIndex(answer,options);
+  function keyFor(pattern){return keys.find(function(name){return pattern.test(name);})||"";}
+  function pick(pattern){var k=keyFor(pattern);return k?value[k]:null;}
+  var questionKey=keyFor(/^(question|questiontext|question_text|prompt|statement|stem|questiontitle|question_title|q)$/i);
+  var optionKey=keyFor(/^(options|choices|alternatives|answerslist|optionlist)$/i);
+  var answerKey=keyFor(/^(answerindex|answer_index|correctindex|correct_index|correctanswer|correct_answer|answerkey|answer_key|correctoption|answer)$/i);
+  var question=questionKey?value[questionKey]:null,optionList=optionKey?value[optionKey]:null,answer=answerKey?value[answerKey]:null;
+  var type=String(pick(/^(questiontype|question_type|type)$/i)||"").toLowerCase();
+  if(typeof question==="string"&&question.trim().length>=5){
+   var options=Array.isArray(optionList)?optionList.map(function(x){return typeof x==="string"?x:String(x&&x.text||x&&x.label||"");}).filter(Boolean):[];
+   if(options.length===0&&/(true.?false|boolean|صح.?غلط)/i.test(type))options=["صح","غلط"];
+   var idx=answerIndex(answer,options,answerKey);
    if(options.length>=2&&idx!==null){
-    var key=question.trim().toLowerCase();if(!seen.has(key)){seen.add(key);rows.push({question:question.trim(),options:options,answerIndex:idx,explanation:String(pick(/^(explanation|rationale|solution|reason|feedback)$/i)||""),chapter:String(pick(/^(chapter|section|chaptertitle|chapter_title|topic)$/i)||chapter||"")});}
+    var normalized=question.trim().toLowerCase();
+    if(!seen.has(normalized)){
+     seen.add(normalized);
+     rows.push({question:question.trim(),options:options,answerIndex:idx,question_type:options.length===2&&/^(صح|غلط|true|false)$/i.test(options[0])?"true_false":"multiple_choice",explanation:String(pick(/^(explanation|rationale|solution|reason|feedback)$/i)||""),chapter:String(pick(/^(chapter|section|chaptertitle|chapter_title|topic)$/i)||chapter||"")});
+    }
    }
   }
-  var ownChapter=pick(/^(chapter|section|chaptertitle|chapter_title|topic)$/i);var nextChapter=typeof ownChapter==="string"?ownChapter:chapter;
+  var ownChapter=pick(/^(chapter|section|chaptertitle|chapter_title|topic)$/i),nextChapter=typeof ownChapter==="string"?ownChapter:chapter;
   keys.forEach(function(k){if(value[k]&&typeof value[k]==="object")walk(value[k],depth+1,nextChapter);});
  }
+ function parseLiteral(text,startAt){
+  var i=startAt,steps=0;
+  function skip(){
+   while(i<text.length){
+    if(/\s/.test(text[i])){i++;continue;}
+    if(text.slice(i,i+2)==="//"){var nl=text.indexOf("\n",i+2);i=nl<0?text.length:nl+1;continue;}
+    if(text.slice(i,i+2)==="/*"){var ce=text.indexOf("*/",i+2);i=ce<0?text.length:ce+2;continue;}
+    break;
+   }
+  }
+  function stringValue(){
+   var quote=text[i++],out="";
+   while(i<text.length){
+    var ch=text[i++];
+    if(ch===quote)return out;
+    if(ch==="\\"){
+     var e=text[i++];if(e==="n")out+="\n";else if(e==="r")out+="\r";else if(e==="t")out+="\t";else if(e==="b")out+="\b";else if(e==="f")out+="\f";
+     else if(e==="u"){var h=text.slice(i,i+4);if(/^[0-9a-f]{4}$/i.test(h)){out+=String.fromCharCode(parseInt(h,16));i+=4;}else out+="u";}
+     else if(e==="x"){var hx=text.slice(i,i+2);if(/^[0-9a-f]{2}$/i.test(hx)){out+=String.fromCharCode(parseInt(hx,16));i+=2;}else out+="x";}
+     else if(e!==undefined)out+=e;
+    }else out+=ch;
+   }
+   throw new Error("Unclosed string");
+  }
+  function value(depth){
+   if(depth>24||++steps>40000)throw new Error("Literal limit");
+   skip();var ch=text[i];
+   if(ch==="{" ){
+    i++;var obj={};skip();
+    while(i<text.length&&text[i]!=="}"){
+     var key;
+     if(text[i]==="'"||text[i]==='"')key=stringValue();
+     else{var m=text.slice(i).match(/^[A-Za-z_$][A-Za-z0-9_$-]*/);if(!m)throw new Error("Invalid key");key=m[0];i+=key.length;}
+     skip();if(text[i++]!==":")throw new Error("Missing colon");
+     obj[key]=value(depth+1);skip();
+     if(text[i]===","){i++;skip();continue;}
+     if(text[i]!=="}")throw new Error("Invalid object");
+    }
+    if(text[i++]!=="}")throw new Error("Unclosed object");return obj;
+   }
+   if(ch==="["){
+    i++;var arr=[];skip();
+    while(i<text.length&&text[i]!=="]"){
+     arr.push(value(depth+1));skip();
+     if(text[i]===","){i++;skip();continue;}
+     if(text[i]!=="]")throw new Error("Invalid array");
+    }
+    if(text[i++]!=="]")throw new Error("Unclosed array");return arr;
+   }
+   if(ch==="'"||ch==='"')return stringValue();
+   var number=text.slice(i).match(/^-?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?/);
+   if(number){i+=number[0].length;return Number(number[0]);}
+   var word=text.slice(i).match(/^[A-Za-z_$][A-Za-z0-9_$]*/);
+   if(word){i+=word[0].length;if(word[0]==="true")return true;if(word[0]==="false")return false;if(word[0]==="null"||word[0]==="undefined")return null;throw new Error("Unsupported identifier");}
+   throw new Error("Unsupported value");
+  }
+  return value(0);
+ }
  if(parsed)walk(parsed,0,"");
+ var scripts=doc?Array.from(doc.querySelectorAll("script")):[];
  if(doc)Array.from(doc.querySelectorAll('script[type="application/json"],script[type="application/ld+json"]')).forEach(function(node){try{walk(JSON.parse(node.textContent||""),0,"");}catch(_){}});
+ var scriptSources=scripts.map(function(node){return node.textContent||"";});if(!doc&&input.trim())scriptSources.push(input);
+ scriptSources.forEach(function(code){
+  var assignment=/(?:\b(?:const|let|var)\s+)?(?:window\.)?([A-Za-z_$][A-Za-z0-9_$]*)\s*=\s*([\[{])/g,match,count=0;
+  while((match=assignment.exec(code))!==null&&count++<120){
+   if(!/(question|quiz|exam|test|assessment|bank|data|items|payload|state|result|list|questions)/i.test(match[1]))continue;
+   try{var parsedLiteral=parseLiteral(code,match.index+match[0].lastIndexOf(match[2]));walk(parsedLiteral,0,"");}catch(_){}
+  }
+ });
  return rows.slice(0,500);
 }
 async function extract(file){
