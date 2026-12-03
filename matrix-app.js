@@ -777,7 +777,7 @@
           const selectControl=canManage?'<label class="matrix-comment-select"><input type="checkbox" '+(selected.has(row.id)?'checked':'')+' onchange="toggleMatrixExamCommentSelection(\''+examId+'\',\''+row.id+'\',this.checked)" aria-label="تحديد التعليق"><span></span></label>':'';
           const tools='<div class="matrix-comment-tools"><button type="button" onclick="replyMatrixExamComment(\''+examId+'\',\''+row.id+'\')">رد</button></div>';
           const replies=(children.get(row.id)||[]).map(child=>render(child,depth+1)).join('');
-          const privateReply=aiReplies.get(row.id);
+          const privateReply=row.moderation_status==='approved'?aiReplies.get(row.id):null;
           const aiBubble=privateReply?'<aside class="matrix-private-ai-reply"><div class="matrix-private-ai-head"><span class="matrix-private-ai-mark">M</span><strong>MATRIX AI</strong><small>'+(canManage?'رد خاص بصاحب التعليق':'رد خاص ليك')+'</small><time>'+new Date(privateReply.created_at).toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit'})+'</time></div><p>'+safeText(privateReply.body)+'</p></aside>':'';
           return '<article class="matrix-exam-comment '+(row.author_is_admin?'is-admin':'')+(selected.has(row.id)?' is-selected':'')+'" data-comment-id="'+row.id+'" style="--comment-depth:'+Math.min(depth,3)+'" onpointerdown="matrixStartCommentPress(event,\''+examId+'\',\''+row.id+'\')" onpointerup="matrixCancelCommentPress(event)" onpointerleave="matrixCancelCommentPress(event)" onpointercancel="matrixCancelCommentPress(event)" onpointermove="matrixMoveCommentPress(event)" oncontextmenu="event.preventDefault();event.stopPropagation();matrixCancelCommentPress();matrixExamCommentContextMenu(\''+examId+'\',\''+row.id+'\');return false">'+selectControl+'<header>'+adminBadge+'<time>'+new Date(row.created_at).toLocaleString('ar-EG')+'</time></header><p>'+safeText(row.body)+'</p><div class="matrix-comment-footer"><div class="matrix-comment-reactions">'+reactionsHtml+'</div>'+tools+'</div>'+aiBubble+replies+'</article>';
         };
@@ -905,10 +905,19 @@
       }catch(error){alert('تعذر تسجيل تفاعل التعليق: '+(error.message||''));}
     }
     async function watchMatrixExamAiReply(examId,commentId,attempt=0){
-      if(attempt>=16||!matrixExamCommentsOpen.has(examId))return;
-      try{const {data,error}=await db.from('matrix_exam_post_comment_ai_replies').select('id').eq('comment_id',commentId).maybeSingle();if(error)throw error;if(data){await loadMatrixExamComments(examId);return;}}
-      catch(error){console.warn('MATRIX AI reply refresh:',error);}
-      setTimeout(()=>watchMatrixExamAiReply(examId,commentId,attempt+1),1100);
+      if(attempt>=28||!matrixExamCommentsOpen.has(examId))return;
+      try{
+        const {data:comment,error:commentError}=await db.from('matrix_exam_post_comments').select('moderation_status').eq('id',commentId).maybeSingle();
+        if(commentError)throw commentError;
+        if(!comment)return;
+        if(comment.moderation_status==='approved'){
+          const {data,error}=await db.from('matrix_exam_post_comment_ai_replies').select('id').eq('comment_id',commentId).maybeSingle();
+          if(error)throw error;
+          if(data){await loadMatrixExamComments(examId);return;}
+        }
+        if(comment.moderation_status==='warning'||comment.moderation_status==='rejected')return;
+      }catch(error){console.warn('MATRIX AI reply refresh:',error);}
+      setTimeout(()=>watchMatrixExamAiReply(examId,commentId,attempt+1),1000);
     }
     async function sendMatrixExamComment(examId){
       if(!currentUser){openStudentAuth();return;}
