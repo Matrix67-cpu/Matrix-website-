@@ -23,7 +23,7 @@ function install(){
  '<section class="mx-ai-card mx-ai-owner-chat"><div class="mx-ai-actions" style="justify-content:space-between"><h4>مساعد المالك الذكي</h4><button class="mx-ai-btn" type="button" onclick="matrixAiOwnerReset()">محادثة جديدة</button></div><p class="mx-ai-muted">اسأل عن ملفات MATRIX والامتحانات والمسودات، واطلب أفكارًا وخططًا وتحسينات. النشر والحذف والحظر وتغيير الصلاحيات يحتاج موافقتك الصريحة.</p><div id="mxAiOwnerMessages" class="mx-ai-owner-messages" aria-live="polite"></div><form class="mx-ai-owner-form" onsubmit="event.preventDefault();matrixAiOwnerSend()"><textarea id="mxAiOwnerInput" class="mx-ai-field mx-ai-area" rows="2" maxlength="3000" placeholder="اتكلم مع مساعدك عن الموقع أو المحتوى أو الطلاب..."></textarea><button id="mxAiOwnerSend" class="mx-ai-btn primary" type="submit">إرسال للمساعد</button></form><div id="mxAiOwnerMsg" aria-live="polite"></div></section>'+
  '<section class="mx-ai-card"><div class="mx-ai-actions" style="justify-content:space-between"><h4>ملفات MATRIX المنشورة</h4><div class="mx-ai-actions"><button class="mx-ai-btn" onclick="matrixAiRefreshPublished()">تحديث الملفات</button><button class="mx-ai-btn primary" onclick="matrixAiImportAllPublishedMaterials()">تحليل كل ملفات المكتبة</button></div></div><p class="mx-ai-muted">اختر أي ملف منشور بالفعل لتحليله في استوديو الامتحانات. الملف الأصلي يظل محفوظًا كما هو، ويُنشأ مصدر منفصل للتحليل.</p><div id="mxAiPublishedMaterials" class="mx-ai-muted">جارٍ تحميل ملفات المنصة...</div></section>'+
  '<div class="mx-ai-grid"><section class="mx-ai-card"><h4>1. الصق النص أو كود الصفحة</h4><label class="field-label">اسم المصدر / الكتاب</label><input id="mxAiTitle" class="mx-ai-field" maxlength="240" placeholder="مثال: كتاب مهارات خدمة الجماعة"><label class="field-label">المادة الدراسية</label><input id="mxAiSubject" class="mx-ai-field" maxlength="180" placeholder="اسم المادة"><label class="field-label">الصق النص أو HTML أو JavaScript أو كود الامتحان كاملًا</label><textarea id="mxAiText" class="mx-ai-field mx-ai-area" placeholder="الصق هنا نص الأسئلة أو كود HTML / JavaScript / JSON كما هو..."></textarea><div class="mx-ai-muted">لن ننفّذ الكود. سنفحص بنيته ونستخرج الأسئلة والاختيارات ومفتاح الإجابة الموجود فقط، ثم نطلب مراجعتك.</div><button class="mx-ai-btn primary" onclick="matrixAiStartText()">تحليل النص وإنشاء مسودة</button></section>'+
- '<section class="mx-ai-card"><h4>أو ارفع ملفًا / أضف رابطًا</h4><label class="field-label">ارفع أي ملف دراسي أو ملف كود</label><input id="mxAiFile" class="mx-ai-field" type="file" accept=".pdf,.docx,.pptx,.xlsx,.xls,.csv,.txt,.md,.rtf,.html,.htm,.json,.zip,.js,.mjs,.cjs,.ts,.tsx,.jsx,.vue,.svelte,.xml"><div class="mx-ai-muted">حتى 50 ميجابايت. يدعم PDF وملفات Office وHTML وZIP وJSON وCSV وTXT وملفات JavaScript وTypeScript وملفات الصفحات.</div><button class="mx-ai-btn" onclick="matrixAiStartFile()">رفع الملف وتحليله</button><label class="field-label" style="margin-top:14px">رابط صفحة الامتحان أو الملف</label><input id="mxAiUrl" class="mx-ai-field" type="url" placeholder="الصق رابط صفحة الويب أو رابط PDF / HTML / ملف مباشر"><div class="mx-ai-muted">يقرأ MATRIX الرابط من الخادم لتجاوز قيود CORS، ويحاول جمع ملفات JavaScript المرتبطة من نفس الموقع. الروابط التي تتطلب تسجيل دخول أو تمنع الوصول الخارجي تحتاج تنزيل الملف أو لصق الكود.</div><button class="mx-ai-btn" onclick="matrixAiStartUrl()">قراءة الرابط وتحويله لامتحان</button></section></div>'+
+ '<section class="mx-ai-card"><h4>أو ارفع ملفًا / أضف رابطًا</h4><label class="field-label">ارفع ملفًا أو صورة أو ملف كود</label><input id="mxAiFile" class="mx-ai-field" type="file" accept=".pdf,.docx,.pptx,.xlsx,.xls,.csv,.txt,.md,.rtf,.html,.htm,.json,.zip,.js,.mjs,.cjs,.ts,.tsx,.jsx,.vue,.svelte,.xml,.jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"><div class="mx-ai-muted">حتى 50 ميجابايت. يدعم PDF وملفات Office وHTML وZIP وJSON وCSV وTXT وصور JPG وPNG وWEBP وملفات JavaScript وTypeScript.</div><button class="mx-ai-btn" onclick="matrixAiStartFile()">رفع الملف وتحليله</button><label class="field-label" style="margin-top:14px">رابط صفحة الامتحان أو الملف</label><input id="mxAiUrl" class="mx-ai-field" type="url" placeholder="الصق رابط صفحة الويب أو رابط PDF / HTML / ملف مباشر"><div class="mx-ai-muted">يقرأ MATRIX الرابط من الخادم لتجاوز قيود CORS، ويحاول جمع ملفات JavaScript المرتبطة من نفس الموقع. الروابط التي تتطلب تسجيل دخول أو تمنع الوصول الخارجي تحتاج تنزيل الملف أو لصق الكود.</div><button class="mx-ai-btn" onclick="matrixAiStartUrl()">قراءة الرابط وتحويله لامتحان</button></section></div>'+
  '<section class="mx-ai-card"><div class="mx-ai-bulk-toolbar"><label><input id="mxAiSelectAllDrafts" type="checkbox" onchange="matrixAiToggleDraftSelection(this.checked)"> تحديد كل مسودات الامتحانات</label><div class="mx-ai-actions"><button class="mx-ai-btn" type="button" onclick="matrixAiDeleteSelectedDrafts()">حذف المحدد</button><button class="mx-ai-btn danger" type="button" onclick="matrixAiDeleteAllDrafts()">حذف جميع المسودات</button></div></div><div class="mx-ai-actions" style="justify-content:space-between"><h4>2. المصادر والمسودات</h4><button class="mx-ai-btn" onclick="matrixAiRefresh()">تحديث القائمة</button></div><div id="mxAiSources" class="mx-ai-muted">جارٍ تحميل المصادر...</div></section>'+
  '<section class="mx-ai-card"><div class="mx-ai-bulk-toolbar"><label><input id="mxAiSelectAllPosts" type="checkbox" onchange="matrixAiTogglePostSelection(this.checked)"> تحديد كل مسودات المنشورات</label><div class="mx-ai-actions"><button class="mx-ai-btn" type="button" onclick="matrixAiDeleteSelectedPosts()">حذف المحدد</button></div></div><div class="mx-ai-actions" style="justify-content:space-between"><h4>3. منشور تعليمي مقترح بالذكاء الاصطناعي</h4><span class="mx-ai-muted">مسودة للمعاينة — لا تُنشر قبل موافقتك</span></div><div id="mxAiPostDraftList" class="mx-ai-muted">جارٍ تحميل مسودات المنشورات...</div><section id="mxAiPostPanel" hidden class="mx-ai-post-preview"><input id="mxAiPostDraftId" type="hidden"><div class="mx-ai-grid"><div><label class="field-label">عنوان المنشور</label><input id="mxAiPostTitle" class="mx-ai-field" maxlength="240"></div><div><label class="field-label">المادة</label><input id="mxAiPostSubject" class="mx-ai-field" maxlength="180"></div></div><label class="field-label">القسم الذي سيظهر فيه</label><select id="mxAiPostCategory" class="mx-ai-field"><option value="summaries">المذاكرة والشرح</option><option value="solutions">حل الشيتات</option><option value="library">الملفات الدراسية</option><option value="exams">ملفات الامتحانات</option></select><label class="field-label">وصف مختصر</label><textarea id="mxAiPostDescription" class="mx-ai-field mx-ai-area" style="min-height:90px"></textarea><label class="field-label">المنشور التعليمي الكامل</label><textarea id="mxAiPostText" class="mx-ai-field mx-ai-area" style="min-height:220px"></textarea><div id="mxAiPostPoints" class="mx-ai-post-points"></div><div class="mx-ai-actions"><button class="mx-ai-btn primary" onclick="matrixAiPublishPost()">موافقة ونشر للطلاب</button><button class="mx-ai-btn" onclick="matrixAiRejectPost()">رفض المسودة</button><button class="mx-ai-btn" onclick="matrixAiClosePost()">إغلاق المعاينة</button></div><div id="mxAiPostMsg" aria-live="polite"></div></section></section>'+
  '<section class="mx-ai-card" id="mxAiDraftPanel" hidden><div class="mx-ai-actions" style="justify-content:space-between"><div><h4 id="mxAiDraftTitle">مراجعة المسودة</h4><div id="mxAiDraftMeta" class="mx-ai-muted"></div></div><button class="mx-ai-btn" onclick="matrixAiCloseDraft()">إغلاق</button></div><div id="mxAiChapterTools"></div><div class="mx-ai-actions"><button class="mx-ai-btn primary" type="button" onclick="matrixAiGenerateAllChapters()">توليد 60 سؤالًا لكل الفصول</button><button class="mx-ai-btn" type="button" onclick="matrixAiApproveValidQuestions()">اعتماد الأسئلة المطابقة للمصدر</button></div><div id="mxAiQuestions"></div><div class="mx-ai-publish"><h4>إعدادات نشر الامتحان</h4><div class="mx-ai-grid"><div><label class="field-label">مدة الامتحان</label><select id="mxAiDuration" class="mx-ai-field"><option value="">بدون حد زمني</option><option value="60">ساعة واحدة</option><option value="120">ساعتان</option><option value="180">3 ساعات</option><option value="240">4 ساعات</option></select></div><div><label class="field-label">عدد المحاولات (اختياري)</label><input id="mxAiAttempts" class="mx-ai-field" type="number" min="1" max="100" placeholder="غير محدود"></div></div><div class="mx-ai-settings"><label><input id="mxAiOfficial" type="checkbox"> رسمي</label><label><input id="mxAiShowAnswers" type="checkbox" checked> إظهار الإجابات</label><label><input id="mxAiShowExplanations" type="checkbox" checked> إظهار الشرح</label><label><input id="mxAiShowResults" type="checkbox" checked> إظهار النتيجة فور التسليم</label><label><input id="mxAiRetry" type="checkbox" checked> إعادة الخاطئة</label></div><button class="mx-ai-btn primary" onclick="matrixAiPublish()">اعتماد ونشر الامتحان للطلاب</button><div id="mxAiPublishMsg"></div></div></section>'+
@@ -78,7 +78,7 @@ function extractMatrixHtmlLearningText(source){
   }
   var questionPattern=/(?:questionText|question_text|questionTitle|question_title|question|prompt|statement|stem|questionBody|question_body)\s*[:=]\s*(["'])([\s\S]{5,3000}?)\1/gi,match;
   while((match=questionPattern.exec(body))!==null){
-   var value=match[2].replace(/\\n/g,"\n").replace(/\\r/g,"\r").replace(/\\"/g,'"').replace(/\\'/g,"'");
+   var value=match[2].replace(/\\u([0-9a-f]{4})/gi,function(_,hex){return String.fromCharCode(parseInt(hex,16));}).replace(/\\x([0-9a-f]{2})/gi,function(_,hex){return String.fromCharCode(parseInt(hex,16));}).replace(/\\n/g,"\n").replace(/\\r/g,"\r").replace(/\\"/g,'"').replace(/\\'/g,"'").replace(/\\\\/g,"\\");
    add(value,"نص سؤال من كود الصفحة");
   }
   var optionPattern=/(?:options|choices|alternatives)\s*[:=]\s*(\[[\s\S]{2,5000}?\])/gi,optionMatch;
@@ -101,44 +101,133 @@ function extractMatrixHtmlLearningText(source){
  return result.slice(0,1200000);
 }
 function extractMatrixStructuredExamQuestions(source){
- var parsed=null;try{parsed=JSON.parse(String(source||""));}catch(_){}
- var doc=null;if(!parsed&&String(source||"").indexOf("<")>=0){try{doc=new DOMParser().parseFromString(String(source),"text/html");}catch(_){}}
+ var input=String(source||""),parsed=null;try{parsed=JSON.parse(input);}catch(_){}
+ var doc=null;if(!parsed&&input.indexOf("<")>=0){try{doc=new DOMParser().parseFromString(input,"text/html");}catch(_){}}
  var rows=[],seen=new Set();
- function answerIndex(answer,options){
-  if(Number.isInteger(answer)&&answer>=0&&answer<options.length)return answer;
+ function answerIndex(answer,options,key){
+  if(Number.isInteger(answer))return /(?:index)$/i.test(key||"")&&answer>=0&&answer<options.length?answer:null;
   if(typeof answer==="string"){
    var raw=answer.trim(),letter=raw.match(/^(?:option\s*)?([a-z])$/i);
    if(letter){var at=letter[1].toUpperCase().charCodeAt(0)-65;if(at>=0&&at<options.length)return at;}
    var value=options.findIndex(function(x){return String(x).trim().toLowerCase()===raw.toLowerCase();});if(value>=0)return value;
-   if(/^\d+$/.test(raw)){var n=Number(raw);if(n>=0&&n<options.length)return n;if(n>0&&n<=options.length)return n-1;}
   }
   return null;
  }
  function walk(value,depth,chapter){
-  if(depth>12||value==null)return;
-  if(Array.isArray(value)){value.slice(0,1000).forEach(function(item){walk(item,depth+1,chapter);});return;}
+  if(depth>14||value==null)return;
+  if(Array.isArray(value)){value.slice(0,1500).forEach(function(item){walk(item,depth+1,chapter);});return;}
   if(typeof value!=="object")return;
   var keys=Object.keys(value);
-  function pick(pattern){var k=keys.find(function(name){return pattern.test(name);});return k?value[k]:null;}
-  var question=pick(/^(question|questiontext|question_text|prompt|statement|stem|questiontitle)$/i);
-  var optionList=pick(/^(options|choices|alternatives|answerslist)$/i);
-  var answer=pick(/^(answerindex|answer_index|correctindex|correct_index|correctanswer|correct_answer|answerkey|answer_key|correctoption)$/i);
-  if(typeof question==="string"&&Array.isArray(optionList)){
-   var options=optionList.map(function(x){return typeof x==="string"?x:String(x&&x.text||x&&x.label||"");}).filter(Boolean);
-   var idx=answerIndex(answer,options);
+  function keyFor(pattern){return keys.find(function(name){return pattern.test(name);})||"";}
+  function pick(pattern){var k=keyFor(pattern);return k?value[k]:null;}
+  var questionKey=keyFor(/^(question|questiontext|question_text|prompt|statement|stem|questiontitle|question_title|q)$/i);
+  var optionKey=keyFor(/^(options|choices|alternatives|answerslist|optionlist)$/i);
+  var answerKey=keyFor(/^(answerindex|answer_index|correctindex|correct_index|correctanswer|correct_answer|answerkey|answer_key|correctoption|answer)$/i);
+  var question=questionKey?value[questionKey]:null,optionList=optionKey?value[optionKey]:null,answer=answerKey?value[answerKey]:null;
+  var type=String(pick(/^(questiontype|question_type|type)$/i)||"").toLowerCase();
+  if(typeof question==="string"&&question.trim().length>=5){
+   var options=Array.isArray(optionList)?optionList.map(function(x){return typeof x==="string"?x:String(x&&x.text||x&&x.label||"");}).filter(Boolean):[];
+   if(options.length===0&&/(true.?false|boolean|صح.?غلط)/i.test(type))options=["صح","غلط"];
+   var idx=answerIndex(answer,options,answerKey);
    if(options.length>=2&&idx!==null){
-    var key=question.trim().toLowerCase();if(!seen.has(key)){seen.add(key);rows.push({question:question.trim(),options:options,answerIndex:idx,explanation:String(pick(/^(explanation|rationale|solution|reason|feedback)$/i)||""),chapter:String(pick(/^(chapter|section|chaptertitle|chapter_title|topic)$/i)||chapter||"")});}
+    var normalized=question.trim().toLowerCase();
+    if(!seen.has(normalized)){
+     seen.add(normalized);
+     rows.push({question:question.trim(),options:options,answerIndex:idx,question_type:options.length===2&&/^(صح|غلط|true|false)$/i.test(options[0])?"true_false":"multiple_choice",explanation:String(pick(/^(explanation|rationale|solution|reason|feedback)$/i)||""),chapter:String(pick(/^(chapter|section|chaptertitle|chapter_title|topic)$/i)||chapter||"")});
+    }
    }
   }
-  var ownChapter=pick(/^(chapter|section|chaptertitle|chapter_title|topic)$/i);var nextChapter=typeof ownChapter==="string"?ownChapter:chapter;
+  var ownChapter=pick(/^(chapter|section|chaptertitle|chapter_title|topic)$/i),nextChapter=typeof ownChapter==="string"?ownChapter:chapter;
   keys.forEach(function(k){if(value[k]&&typeof value[k]==="object")walk(value[k],depth+1,nextChapter);});
  }
+ function parseLiteral(text,startAt){
+  var i=startAt,steps=0;
+  function skip(){
+   while(i<text.length){
+    if(/\s/.test(text[i])){i++;continue;}
+    if(text.slice(i,i+2)==="//"){var nl=text.indexOf("\n",i+2);i=nl<0?text.length:nl+1;continue;}
+    if(text.slice(i,i+2)==="/*"){var ce=text.indexOf("*/",i+2);i=ce<0?text.length:ce+2;continue;}
+    break;
+   }
+  }
+  function stringValue(){
+   var quote=text[i++],out="";
+   while(i<text.length){
+    var ch=text[i++];
+    if(ch===quote)return out;
+    if(ch==="\\"){
+     var e=text[i++];if(e==="n")out+="\n";else if(e==="r")out+="\r";else if(e==="t")out+="\t";else if(e==="b")out+="\b";else if(e==="f")out+="\f";
+     else if(e==="u"){var h=text.slice(i,i+4);if(/^[0-9a-f]{4}$/i.test(h)){out+=String.fromCharCode(parseInt(h,16));i+=4;}else out+="u";}
+     else if(e==="x"){var hx=text.slice(i,i+2);if(/^[0-9a-f]{2}$/i.test(hx)){out+=String.fromCharCode(parseInt(hx,16));i+=2;}else out+="x";}
+     else if(e!==undefined)out+=e;
+    }else out+=ch;
+   }
+   throw new Error("Unclosed string");
+  }
+  function value(depth){
+   if(depth>24||++steps>40000)throw new Error("Literal limit");
+   skip();var ch=text[i];
+   if(ch==="{" ){
+    i++;var obj={};skip();
+    while(i<text.length&&text[i]!=="}"){
+     var key;
+     if(text[i]==="'"||text[i]==='"')key=stringValue();
+     else{var m=text.slice(i).match(/^[A-Za-z_$][A-Za-z0-9_$-]*/);if(!m)throw new Error("Invalid key");key=m[0];i+=key.length;}
+     skip();if(text[i++]!==":")throw new Error("Missing colon");
+     obj[key]=value(depth+1);skip();
+     if(text[i]===","){i++;skip();continue;}
+     if(text[i]!=="}")throw new Error("Invalid object");
+    }
+    if(text[i++]!=="}")throw new Error("Unclosed object");return obj;
+   }
+   if(ch==="["){
+    i++;var arr=[];skip();
+    while(i<text.length&&text[i]!=="]"){
+     arr.push(value(depth+1));skip();
+     if(text[i]===","){i++;skip();continue;}
+     if(text[i]!=="]")throw new Error("Invalid array");
+    }
+    if(text[i++]!=="]")throw new Error("Unclosed array");return arr;
+   }
+   if(ch==="'"||ch==='"')return stringValue();
+   var number=text.slice(i).match(/^-?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?/);
+   if(number){i+=number[0].length;return Number(number[0]);}
+   var word=text.slice(i).match(/^[A-Za-z_$][A-Za-z0-9_$]*/);
+   if(word){i+=word[0].length;if(word[0]==="true")return true;if(word[0]==="false")return false;if(word[0]==="null"||word[0]==="undefined")return null;throw new Error("Unsupported identifier");}
+   throw new Error("Unsupported value");
+  }
+  return value(0);
+ }
  if(parsed)walk(parsed,0,"");
+ var scripts=doc?Array.from(doc.querySelectorAll("script")):[];
  if(doc)Array.from(doc.querySelectorAll('script[type="application/json"],script[type="application/ld+json"]')).forEach(function(node){try{walk(JSON.parse(node.textContent||""),0,"");}catch(_){}});
+ var scriptSources=scripts.map(function(node){return node.textContent||"";});if(input.trim())scriptSources.push(input);
+ scriptSources.forEach(function(code){
+  var assignment=/(?:\b(?:const|let|var)\s+)?(?:window\.)?([A-Za-z_$][A-Za-z0-9_$]*)\s*=\s*([\[{])/g,match,count=0;
+  while((match=assignment.exec(code))!==null&&count++<120){
+   if(!/(question|quiz|exam|test|assessment|bank|data|items|payload|state|result|list|questions)/i.test(match[1]))continue;
+   try{var parsedLiteral=parseLiteral(code,match.index+match[0].lastIndexOf(match[2]));walk(parsedLiteral,0,"");}catch(_){}
+  }
+ });
  return rows.slice(0,500);
 }
 async function extract(file){
  var ext=String(file.name||"").toLowerCase().split(".").pop(),text="";
+ if(["jpg","jpeg","png","webp"].includes(ext)||String(file.type||"").startsWith("image/")){
+  if(typeof createImageBitmap!=="function")throw new Error("متصفحك لا يدعم قراءة الصورة مباشرة. احفظها JPG أو PDF ثم أعد رفعها.");
+  var bitmap=await createImageBitmap(file),maxSide=1800,scale=Math.min(1,maxSide/Math.max(bitmap.width,bitmap.height));
+  var canvas=document.createElement("canvas");canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale));
+  try{
+   var context=canvas.getContext("2d");if(!context)throw new Error("تعذر تجهيز الصورة للقراءة.");
+   context.drawImage(bitmap,0,0,canvas.width,canvas.height);
+   var imageData=canvas.toDataURL("image/jpeg",0.78);
+   if(imageData.length>1900000)imageData=canvas.toDataURL("image/jpeg",0.58);
+   if(imageData.length>2000000)throw new Error("الصورة كبيرة أو عالية التفاصيل. قصّها إلى أجزاء أصغر ثم أعد رفعها.");
+   var vision=await api("ocr-image",{image_data_url:imageData});
+   if(!vision.text||!String(vision.text).trim())throw new Error("لم نستطع قراءة نص واضح من الصورة. جرّب صورة أوضح أو ارفعها بصيغة PDF.");
+   return "نص مستخرج بالقراءة البصرية من الصورة الأصلية:\n"+String(vision.text).trim()+(vision.notes?"\nملاحظات جودة الصورة: "+vision.notes:"");
+  }finally{bitmap.close();canvas.width=0;canvas.height=0;}
+ }
  if(["txt","md","rtf","html","htm","csv","json","js","mjs","cjs","ts","tsx","jsx","vue","svelte","xml"].includes(ext)){
   text=await file.text();
   if(ext==="html"||ext==="htm")text=extractMatrixHtmlLearningText(text);
@@ -259,7 +348,7 @@ async function start(kind){
    var ext=file.name.toLowerCase().split(".").pop();
    if(ext==="html"||ext==="htm"||ext==="json")rawSource=await file.text();
    text=await extract(file);
-   if(["json","html","htm"].includes(ext))structuredQuestions=extractMatrixStructuredExamQuestions(rawSource||text);
+   if(["json","html","htm","zip","js","mjs","cjs","ts","tsx","jsx","vue","svelte"].includes(ext))structuredQuestions=extractMatrixStructuredExamQuestions(rawSource||text);
    if(ext==="json"){
     try{
      var parsed=JSON.parse(text);
@@ -279,13 +368,17 @@ async function start(kind){
    var fetched=await api("fetch-url",{url:url});
    url=fetched.url||url;
    var fetchedName=String(fetched.file_name||"linked-page.html");
+   if(!/\.[a-z0-9]{2,8}$/i.test(fetchedName)){
+    var mimeExt={"application/pdf":"pdf","image/jpeg":"jpg","image/png":"png","image/webp":"webp","application/vnd.openxmlformats-officedocument.wordprocessingml.document":"docx","application/vnd.openxmlformats-officedocument.presentationml.presentation":"pptx","application/vnd.openxmlformats-officedocument.spreadsheetml.sheet":"xlsx","application/zip":"zip","application/json":"json","text/html":"html","text/javascript":"js"};
+    fetchedName+="."+(mimeExt[String(fetched.mime_type||"").split(";")[0].toLowerCase()]||"bin");
+   }
    if(fetched.base64){
     var binary=atob(fetched.base64),bytes=new Uint8Array(binary.length);
     for(var bi=0;bi<binary.length;bi++)bytes[bi]=binary.charCodeAt(bi);
     file=new File([bytes],fetchedName,{type:fetched.mime_type||"application/octet-stream"});
     text=await extract(file);
     var fetchedExt=fetchedName.toLowerCase().split(".").pop();
-    if(fetchedExt==="json")structuredQuestions=extractMatrixStructuredExamQuestions(text);
+    if(["json","zip","js","mjs","cjs","ts","tsx","jsx","vue","svelte"].includes(fetchedExt))structuredQuestions=extractMatrixStructuredExamQuestions(text);
    }else{
     rawSource=String(fetched.content||"");
     if(!rawSource.trim())throw new Error("الرابط لم يُرجع محتوى قابلًا للقراءة.");
@@ -295,7 +388,7 @@ async function start(kind){
      try{var pageDoc=new DOMParser().parseFromString(rawSource,"text/html");if(!title)title=String(pageDoc.title||"").trim();}catch(_){}
     }else{
      text=rawSource;
-     if(/json/i.test(String(fetched.mime_type||"")))structuredQuestions=extractMatrixStructuredExamQuestions(rawSource);
+     structuredQuestions=extractMatrixStructuredExamQuestions(rawSource);
     }
     if(!title)title=fetchedName.replace(/\.[^.]+$/,"").slice(0,240);
    }
@@ -309,7 +402,13 @@ async function start(kind){
   if(!text||!String(typeof text==="string"?text:"").trim()&&!(text&&text.__matrixPdf))throw new Error("لم يتم استخراج نص من المصدر. لم ننشئ مسودة فارغة.");
   if(kind==="file"||kind==="url"){
    var sourceExt=(file&&file.name||"").toLowerCase().split(".").pop();
-   if(["json","html","htm"].includes(sourceExt)&&!structuredQuestions.length)structuredQuestions=extractMatrixStructuredExamQuestions(rawSource||String(text));
+   if(["json","html","htm","zip","js","mjs","cjs","ts","tsx","jsx","vue","svelte"].includes(sourceExt)&&!structuredQuestions.length)structuredQuestions=extractMatrixStructuredExamQuestions(rawSource||String(text));
+  }
+  if(structuredQuestions.length&&typeof text==="string"){
+   var structuredEvidence=structuredQuestions.map(function(item,index){
+    return "السؤال الأصلي "+(index+1)+": "+item.question+"\nالاختيارات: "+item.options.map(function(option,i){return String.fromCharCode(65+i)+") "+option;}).join(" | ")+"\nالإجابة المثبتة في بيانات المصدر: "+String(item.answerIndex)+"\n"+(item.explanation?"الشرح الموجود: "+item.explanation+"\n":"")+(item.chapter?"الفصل: "+item.chapter:"");
+   }).join("\n\n");
+   text+="\n\nأسئلة منظمة مستخرجة حرفيًا من بيانات الصفحة/الملف لاستخدامها في التحليل والمراجعة:\n"+structuredEvidence;
   }
   await createSource(title,subject,kind,text,file,url);
   if(structuredQuestions.length&&state.draft&&state.draft.id){
