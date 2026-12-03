@@ -23,6 +23,7 @@
     })();
     let matrixExamSocialStats = new Map();
     let matrixExamCommentsOpen = new Set();
+    let matrixExamReplyTargets = new Map();
     let siteSettings={phone:'01069550974',owner:'محمد سامي أنور إسماعيل',ownerPhone:'01000194770',groups:[],countdownExams:[]};
     let editingCountdownId=null, countdownTimer=null, matrixToastTimer=null;
     let matrixPresenceTimer=null, matrixMembersRefreshTimer=null, matrixMembersCache=[], matrixMemberActionId=null;
@@ -751,13 +752,15 @@
       const panel=document.getElementById('matrixExamComments-'+examId);if(!panel||!db)return;
       panel.innerHTML='<div class="matrix-exam-comments-loading">جارٍ تحميل النقاش...</div>';
       try{
-        const [comments,reactions,ownReactions]=await Promise.all([
-          db.from('matrix_exam_post_comments').select('id,parent_id,body,created_at,author_is_admin').eq('exam_id',examId).order('created_at',{ascending:true}).limit(300),
-          db.from('matrix_exam_post_comment_reactions').select('comment_id,reaction').in('comment_id',(await db.from('matrix_exam_post_comments').select('id').eq('exam_id',examId).limit(300)).data?.map(x=>x.id)||[]),
-          currentUser?db.from('matrix_exam_post_comment_reactions').select('comment_id,reaction').eq('user_id',currentUser.id):Promise.resolve({data:[],error:null})
-        ]);
-        if(comments.error)throw comments.error;if(reactions.error)throw reactions.error;if(ownReactions.error)throw ownReactions.error;
-        const rows=comments.data||[],counts=new Map(),mine=new Map();
+        const comments=await db.from('matrix_exam_post_comments').select('id,parent_id,body,created_at,author_is_admin').eq('exam_id',examId).order('created_at',{ascending:true}).limit(300);
+        if(comments.error)throw comments.error;
+        const rows=comments.data||[],ids=rows.map(row=>row.id);
+        const [reactions,ownReactions]=ids.length?await Promise.all([
+          db.from('matrix_exam_post_comment_reactions').select('comment_id,reaction').in('comment_id',ids),
+          currentUser?db.from('matrix_exam_post_comment_reactions').select('comment_id,reaction').eq('user_id',currentUser.id).in('comment_id',ids):Promise.resolve({data:[],error:null})
+        ]):[{data:[],error:null},{data:[],error:null}];
+        if(reactions.error)throw reactions.error;if(ownReactions.error)throw ownReactions.error;
+        const counts=new Map(),mine=new Map();
         (reactions.data||[]).forEach(r=>{const x=counts.get(r.comment_id)||{like:0,love:0,clap:0,fire:0};x[r.reaction]=(x[r.reaction]||0)+1;counts.set(r.comment_id,x);});
         (ownReactions.data||[]).forEach(r=>mine.set(r.comment_id,r.reaction));
         const children=new Map();rows.forEach(r=>{const key=r.parent_id||'root';if(!children.has(key))children.set(key,[]);children.get(key).push(r);});
@@ -778,7 +781,6 @@
           (currentUser?'<div class="matrix-exam-comment-form">'+(replyTarget?'<div class="matrix-comment-replying">بترد على تعليق <button type="button" onclick="cancelMatrixExamReply(\''+examId+'\')">إلغاء</button></div>':'')+'<textarea maxlength="1200" rows="2" placeholder="'+(replyTarget?'اكتب ردك...':'اكتب تعليقك وابدأ النقاش...')+'" id="matrixExamCommentInput-'+examId+'"></textarea><button class="btn btn-red btn-small" type="button" onclick="sendMatrixExamComment(\''+examId+'\')">'+(replyTarget?'إرسال الرد':'إرسال التعليق')+'</button></div>':'<button class="btn btn-ghost btn-small" type="button" onclick="openStudentAuth()">سجّل الدخول للمشاركة في النقاش</button>');
       }catch(error){panel.innerHTML='<p class="matrix-exam-comments-empty">تعذر تحميل النقاش. '+safeText(error.message||'')+'</p>';}
     }
-    let matrixExamReplyTargets=new Map();
     function replyMatrixExamComment(examId,commentId){matrixExamReplyTargets.set(examId,commentId);loadMatrixExamComments(examId).then(()=>document.getElementById('matrixExamCommentInput-'+examId)?.focus());}
     function cancelMatrixExamReply(examId){matrixExamReplyTargets.delete(examId);loadMatrixExamComments(examId);}
     async function deleteMatrixExamComment(examId,commentId){
