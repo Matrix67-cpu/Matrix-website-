@@ -14,7 +14,7 @@
     let studentAccountsCache = [];
     let studentStatusFilter = 'all';
     let resources = [], examBanks = [], activeCategory = 'summaries', activeSubject = 'الكل', matrixSortOrder='newest';
-    let activeExam = null, examAnswers = [], examIndex = 0, examSubmitted = false, activeExamResult = null, examStartedAt = 0, examAttemptId = null, examAttemptType = 'full', examExpiresAt = null, examAllowWrongRetry = false, examTimerInterval = null, examAbandonPromise = null, examDisplayMode='single', pendingExamProgress=null, matrixExamFeedbackSequence=0, pendingMatrixExamId=null, matrixExamLaunchInProgress=false;
+    let activeExam = null, examAnswers = [], examIndex = 0, examSubmitted = false, activeExamResult = null, examStartedAt = 0, examAttemptId = null, examAttemptType = 'full', examExpiresAt = null, examAllowWrongRetry = false, examTimerInterval = null, examAbandonPromise = null, examDisplayMode='single', pendingExamProgress=null, matrixExamFeedbackSequence=0, pendingMatrixExamId=null, pendingMatrixExamSavedAt=0, matrixExamLaunchInProgress=false;
     let editingCollectionId = null;
     let siteSettings={phone:'01069550974',owner:'محمد سامي أنور إسماعيل',ownerPhone:'01000194770',groups:[],countdownExams:[]};
     let editingCountdownId=null, countdownTimer=null, matrixToastTimer=null;
@@ -1092,7 +1092,7 @@
           document.getElementById('studentAuthForm').style.display='none';document.getElementById('studentSignedInPanel').style.display='block';
           document.getElementById('studentSignedInText').textContent=isAdmin?'تم تسجيل الدخول بحساب الإدارة.':'تم تسجيل الدخول بحساب الطالب بنجاح.';
           showMessage('studentAuthMessage','أهلًا بك في MATRIX!');
-          if(isAdmin){closeOverlay('studentAuthOverlay',true);showMatrixOverlay('adminOverlay');}
+          if(isAdmin&&!matrixExamLaunchInProgress&&!readPendingMatrixExam()&&!document.getElementById('examOverlay')?.classList.contains('show')){closeOverlay('studentAuthOverlay',true);showMatrixOverlay('adminOverlay');}
           
         }
       }catch(error){showMessage('studentAuthMessage',await readMatrixAuthError(error),'error');}
@@ -1803,21 +1803,24 @@
      const MATRIX_PENDING_EXAM_KEY='matrix-pending-exam-v1';
     function rememberPendingMatrixExam(id){
       const value=String(id||'').trim();if(!value)return;
-      pendingMatrixExamId=value;
-      try{sessionStorage.setItem(MATRIX_PENDING_EXAM_KEY,JSON.stringify({id:value,savedAt:Date.now()}));}catch(_){}
+      pendingMatrixExamId=value;pendingMatrixExamSavedAt=Date.now();
+      try{sessionStorage.setItem(MATRIX_PENDING_EXAM_KEY,JSON.stringify({id:value,savedAt:pendingMatrixExamSavedAt}));}catch(_){}
     }
     function readPendingMatrixExam(){
-      if(pendingMatrixExamId)return pendingMatrixExamId;
+      if(pendingMatrixExamId){
+        if(pendingMatrixExamSavedAt&&Date.now()-pendingMatrixExamSavedAt<=30*60*1000)return pendingMatrixExamId;
+        clearPendingMatrixExam();return '';
+      }
       try{
         const raw=sessionStorage.getItem(MATRIX_PENDING_EXAM_KEY);if(!raw)return '';
         const record=JSON.parse(raw),savedAt=Number(record?.savedAt),id=String(record?.id||'').trim();
         if(!id||!Number.isFinite(savedAt)||Date.now()-savedAt>30*60*1000||Date.now()<savedAt){sessionStorage.removeItem(MATRIX_PENDING_EXAM_KEY);return '';}
-        pendingMatrixExamId=id;
+        pendingMatrixExamId=id;pendingMatrixExamSavedAt=savedAt;
       }catch(_){}
       return pendingMatrixExamId||'';
     }
     function clearPendingMatrixExam(){
-      pendingMatrixExamId=null;
+      pendingMatrixExamId=null;pendingMatrixExamSavedAt=0;
       try{sessionStorage.removeItem(MATRIX_PENDING_EXAM_KEY);}catch(_){}
     }
     async function resumePendingMatrixExam(){

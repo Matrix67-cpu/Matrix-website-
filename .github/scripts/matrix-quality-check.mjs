@@ -744,6 +744,13 @@ requireText(
   indexHtml.includes('id="studentAuthHint"'),
   "A guest who selects an exam must resume that exact exam after verified sign-in, while dismissing sign-in must clear the pending launch",
 );
+
+requireText(
+  appSource.includes("pendingMatrixExamSavedAt=0") &&
+  appSource.includes("pendingMatrixExamSavedAt&&Date.now()-pendingMatrixExamSavedAt<=30*60*1000") &&
+  appSource.includes("if(isAdmin&&!matrixExamLaunchInProgress&&!readPendingMatrixExam()&&!document.getElementById('examOverlay')?.classList.contains('show'))"),
+  "Pending exam launches must expire consistently in memory and must not be covered by the admin dashboard after sign-in",
+);
 requireText(
   appSource.includes("async function confirmActiveExamExit()") &&
   appSource.includes("عند دخولك مرة أخرى ستبدأ من السؤال الأول") &&
