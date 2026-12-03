@@ -351,26 +351,36 @@ body.mfc-quran-reading-fullscreen{overflow:hidden!important}
 .mfc-shell.mfc-quran-fullscreen-fallback [data-panel="quran"] #mfcQuranPages{display:block!important}
 
 
-/* Faith Companion header: true viewport-wide surface with softly rounded corners. */
+/* Faith Companion header: edge-to-edge viewport width with soft rounded corners.
+   Keep the content container constrained; only the top header surface breaks out. */
 .mfc-shell .mfc-container>.mfc-header{
-  box-sizing:border-box;
   position:sticky;
   top:0;
-  width:100vw;
-  max-width:none;
-  margin-inline:calc(50% - 50vw);
-  padding-inline:clamp(16px,calc((100vw - 980px)/2),40px)!important;
-  border-radius:22px;
+  z-index:20;
+  box-sizing:border-box;
+  display:flex;
+  width:100vw!important;
+  max-width:none!important;
+  min-width:100vw;
+  left:50%;
+  margin-left:0!important;
+  margin-right:0!important;
+  transform:translateX(-50%);
+  padding:calc(10px + env(safe-area-inset-top,0px)) clamp(16px,calc((100vw - 980px)/2),40px) 12px!important;
+  border:1px solid color-mix(in srgb,var(--text,#fff) 7%,transparent);
+  border-radius:20px!important;
   overflow:clip;
+  background:color-mix(in srgb,var(--bg,#09090b) 96%,transparent);
+  backdrop-filter:blur(22px) saturate(1.25);
+  -webkit-backdrop-filter:blur(22px) saturate(1.25);
 }
 .mfc-shell .mfc-container>.mfc-header .mfc-brand,
 .mfc-shell .mfc-container>.mfc-header .mfc-home-brand{min-width:0}
 .mfc-shell .mfc-container>.mfc-header .mfc-brand{flex:1 1 auto}
 @media(max-width:640px){
   .mfc-shell .mfc-container>.mfc-header{
-    width:100vw;
-    margin-inline:calc(50% - 50vw);
+    min-width:100vw;
     padding-inline:16px!important;
-    border-radius:18px;
+    border-radius:17px!important;
   }
 }
