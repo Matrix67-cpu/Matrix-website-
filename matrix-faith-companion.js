@@ -135,6 +135,7 @@ function addMenuEntry(){
 function updateMenuSwitch(){const toggle=document.querySelector('.mfc-quick-switch');if(!toggle)return;toggle.setAttribute('aria-pressed',state.settings.dailyTasks?'true':'false');toggle.setAttribute('aria-label',state.settings.dailyTasks?'إيقاف المهام اليومية':'تفعيل المهام اليومية');}
 function closeMenuSafely(){const menu=document.querySelector('.site-menu');if(menu&&menu.open){const trigger=menu.querySelector('summary');if(trigger)trigger.click();else{menu.open=false;document.body.classList.remove('matrix-menu-open');}}}
 function openFaith(view){
+ const activeExam=byId('examOverlay');if(activeExam&&activeExam.classList.contains('show')){notify('أكمل امتحانك أولًا، وسنفتح رفيق الإيمان بعده.','hint');return;}
  buildShell();ensureDailyProgress();
  shell.classList.add('is-open');document.body.style.overflow='hidden';
  showView(view||'overview');
@@ -222,6 +223,7 @@ function renderSettings(){
  interval.append(desc,select);list.appendChild(interval);
  const lead=document.createElement('div');lead.className='mfc-switch-row';const leadDesc=document.createElement('div');leadDesc.innerHTML='<strong>التنبيه قبل الصلاة</strong><small>مدة التذكير قبل دخول الوقت.</small>';const leadSelect=document.createElement('select');leadSelect.className='mfc-field';leadSelect.style.width='115px';[0,5,10,15,20].forEach(v=>{const o=document.createElement('option');o.value=String(v);o.textContent=v===0?'عند الدخول':v+' دقائق';leadSelect.appendChild(o);});leadSelect.value=String(state.settings.prayerLead??10);leadSelect.addEventListener('change',()=>{state.settings.prayerLead=Number(leadSelect.value);saveState();});lead.append(leadDesc,leadSelect);list.appendChild(lead);
 }
+function prayerLocationKey(){return (state.settings.locationMode==='coords'?String(state.settings.latitude)+','+String(state.settings.longitude):String(state.settings.city||'Cairo')+'|'+String(state.settings.country||'Egypt'))+'|school:'+String(state.settings.school||0);}
 function dateForZone(timeZone){
  const now=new Date(),parts=new Intl.DateTimeFormat('en-GB',{timeZone:timeZone||Intl.DateTimeFormat().resolvedOptions().timeZone,day:'2-digit',month:'2-digit',year:'numeric'}).formatToParts(now);
  const get=t=>parts.find(p=>p.type===t)?.value||'01';return get('day')+'-'+get('month')+'-'+get('year');
@@ -250,13 +252,13 @@ async function fetchPrayerData(){
  return json.data;
 }
 async function loadPrayerTimes(force){
- if(!force&&state.prayerCache&&state.prayerCache.date===dateForZone(state.prayerCache.timezone)){prayerTimes=state.prayerCache.timings;prayerMeta=state.prayerCache.meta;prayerHijri=state.prayerCache.hijri||null;renderPrayer();return;}
+ if(!force&&state.prayerCache&&state.prayerCache.locationKey===prayerLocationKey()&&state.prayerCache.date===dateForZone(state.prayerCache.timezone)){prayerTimes=state.prayerCache.timings;prayerMeta=state.prayerCache.meta;prayerHijri=state.prayerCache.hijri||null;renderPrayer();renderPrayerSummary();return;}
  try{
   const data=await fetchPrayerData();prayerTimes=data.timings;prayerMeta=data.meta||{};prayerHijri=data.date&&data.date.hijri||null;
-  state.prayerCache={date:dateForZone(prayerMeta.timezone),timings:prayerTimes,meta:prayerMeta,hijri:prayerHijri};saveState();renderPrayer();renderPrayerSummary();
+  state.prayerCache={date:dateForZone(prayerMeta.timezone),locationKey:prayerLocationKey(),timings:prayerTimes,meta:prayerMeta,hijri:prayerHijri};saveState();renderPrayer();renderPrayerSummary();
  }catch(error){
-  if(state.prayerCache&&state.prayerCache.timings){prayerTimes=state.prayerCache.timings;prayerMeta=state.prayerCache.meta;prayerHijri=state.prayerCache.hijri||null;renderPrayer();notify('تعذر تحديث المواقيت الآن؛ نعرض آخر بيانات محفوظة لنفس اليوم إن كانت متاحة.','error');}
-  else{renderPrayerError(error.message);if(currentView==='overview')renderPrayerSummary();}
+  if(state.prayerCache&&state.prayerCache.timings&&state.prayerCache.locationKey===prayerLocationKey()&&state.prayerCache.date===dateForZone(state.prayerCache.timezone)){prayerTimes=state.prayerCache.timings;prayerMeta=state.prayerCache.meta;prayerHijri=state.prayerCache.hijri||null;renderPrayer();renderPrayerSummary();notify('تعذر تحديث المواقيت الآن؛ نعرض آخر بيانات محفوظة لنفس اليوم والموقع.','error');}
+  else{prayerTimes=null;prayerMeta=null;prayerHijri=null;renderPrayerError(error.message);if(currentView==='overview')renderPrayerSummary();}
  }
 }
 function prayerRows(){
