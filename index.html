@@ -3134,7 +3134,7 @@ https://...
        const node=document.getElementById('examTimeRemaining');if(!node)return;
        if(!examExpiresAt){node.textContent='بدون حد زمني';return;}
        const remain=Math.max(0,examExpiresAt-Date.now()),seconds=Math.floor(remain/1000);
-       node.textContent='الوقت المتبقي '+Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0');
+       const hours=Math.floor(seconds/3600),minutes=Math.floor(seconds%3600/60),remainingSeconds=seconds%60;node.textContent='الوقت المتبقي '+String(hours).padStart(2,'0')+':'+String(minutes).padStart(2,'0')+':'+String(remainingSeconds).padStart(2,'0');
        if(remain<=0&&!examSubmitted){stopMatrixExamTimer();void submitExam(true);}
      }
      function startMatrixExamTimer(){
