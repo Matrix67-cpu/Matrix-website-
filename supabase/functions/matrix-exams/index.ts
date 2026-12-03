@@ -126,7 +126,7 @@ Deno.serve(async(req:Request)=>{
    });
   };
 
-  if(action==="answer-feedback"||action==="hint"){
+  if(action==="answer-feedback"||action==="answer-timeout"||action==="hint"){
    if(!user||!["student","admin"].includes(verifiedRole||""))return json({error:"سجّل الدخول لاستخدام التفاعل الفوري."},401);
    const attemptId=typeof body?.attempt_id==="string"?body.attempt_id:"";
    const questionPosition=Number(body?.question_index);
