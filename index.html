@@ -1563,6 +1563,25 @@ body.light-theme .btn-ghost{background:linear-gradient(145deg,#fff,#f2e9ed)!impo
 body.light-theme .resource .desc,body.light-theme .collection-body,body.light-theme .policy-copy{color:#45414a!important}
 @media(prefers-reduced-motion:reduce){.btn,.matrix-icon-button,.home-card,.category-card,.quick-card,.resource,.exam-card,.collection-card{transition:none!important}}
 </style>
+
+<style id="matrix-home-safe-area-prayer-notice">
+/* Reserve the device status/camera area before the home header. */
+html{scroll-padding-top:calc(84px + env(safe-area-inset-top,0px));}
+header{padding-top:calc(18px + env(safe-area-inset-top,0px))!important;}
+/* Prayer and other live notices belong below the content edge, not over the brand. */
+.matrix-toast,
+.matrix-dynamic-island{
+  top:auto!important;
+  bottom:calc(16px + env(safe-area-inset-bottom,0px))!important;
+}
+.matrix-toast{transform:translate3d(-50%,18px,0) scale(.96)!important;}
+.matrix-toast.show{transform:translate3d(-50%,0,0) scale(1)!important;}
+@media(max-width:650px){
+  header{padding-top:calc(22px + env(safe-area-inset-top,0px))!important;}
+  .matrix-toast,.matrix-dynamic-island{max-width:calc(100vw - 24px)!important;}
+}
+@media(prefers-reduced-motion:reduce){.matrix-toast,.matrix-dynamic-island{transition:none!important;}}
+</style>
 </head>
 <body>
   <div class="matrix-splash" id="matrixSplash" aria-label="MATRIX" role="status"><div class="matrix-splash-inner"><span class="matrix-app-aura" aria-hidden="true"></span><span class="matrix-energy-ring" aria-hidden="true"></span><svg class="matrix-lightning-mark" viewBox="0 0 260 230" role="img" aria-label="MATRIX"><path class="matrix-lightning-path" d="M25 190 L25 48 L78 132 L130 28 L182 132 L235 48 L235 190"/><path class="matrix-lightning-core" d="M25 190 L25 48 L78 132 L130 28 L182 132 L235 48 L235 190"/><path class="matrix-lightning-streak" d="M5 145 Q75 110 130 94 T255 52"/></svg><div class="matrix-splash-word" aria-label="MATRIX"><span style="--letter-index:0">M</span><span style="--letter-index:1">A</span><span style="--letter-index:2">T</span><span style="--letter-index:3">R</span><span style="--letter-index:4">I</span><span style="--letter-index:5">X</span></div><div class="matrix-splash-line"></div></div></div>
