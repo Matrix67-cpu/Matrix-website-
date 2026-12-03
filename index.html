@@ -1869,32 +1869,47 @@ window.addEventListener('pageshow', updateMatrixInstallButton);
 </script>
 
 <script>
-// MATRIX PWA: register the app shell and smoothly activate published updates.
+// MATRIX PWA: keep independent modules updated without interrupting an active exam.
 if ('serviceWorker' in navigator) {
   let hadMatrixController = !!navigator.serviceWorker.controller;
   let matrixReloadingForUpdate = false;
+  let matrixUpdatePending = false;
   const matrixUpdateNotice = () => document.getElementById('matrixUpdateNotice');
   const showMatrixUpdateNotice = () => matrixUpdateNotice()?.classList.add('show');
   const hideMatrixUpdateNotice = () => matrixUpdateNotice()?.classList.remove('show');
-  navigator.serviceWorker.addEventListener('controllerchange', function () {
-    if (!hadMatrixController || matrixReloadingForUpdate) return;
+  const matrixExamIsOpen = () => {
+    const overlay = document.getElementById('examOverlay');
+    return Boolean(overlay?.classList.contains('show') && typeof examSubmitted !== 'undefined' && !examSubmitted);
+  };
+  const applyMatrixUpdateWhenSafe = () => {
+    if (!matrixUpdatePending || matrixReloadingForUpdate || matrixExamIsOpen()) return;
     matrixReloadingForUpdate = true;
     showMatrixUpdateNotice();
-    window.location.reload();
+    window.setTimeout(() => window.location.reload(), 420);
+  };
+  navigator.serviceWorker.addEventListener('controllerchange', function () {
+    if (!hadMatrixController || matrixReloadingForUpdate) return;
+    matrixUpdatePending = true;
+    applyMatrixUpdateWhenSafe();
   });
+  window.addEventListener('matrix:exam-overlay-closed', applyMatrixUpdateWhenSafe);
   window.addEventListener('load', function () {
     navigator.serviceWorker.register('./sw.js', { scope: './' }).then(function (registration) {
-      // Show the update screen only when an already-installed app receives a new version.
-      if (hadMatrixController && registration.waiting) showMatrixUpdateNotice();
+      if (hadMatrixController && registration.waiting) {
+        matrixUpdatePending = true;
+        applyMatrixUpdateWhenSafe();
+      }
       registration.addEventListener('updatefound', function () {
         const installing = registration.installing;
         if (!hadMatrixController || !installing) return;
-        showMatrixUpdateNotice();
         installing.addEventListener('statechange', function () {
+          if (installing.state === 'installed') {
+            matrixUpdatePending = true;
+            applyMatrixUpdateWhenSafe();
+          }
           if (installing.state === 'redundant') hideMatrixUpdateNotice();
         });
       });
-      // Ask for the newest worker quietly; no user setup or buttons required.
       registration.update().catch(function () {});
     }).catch(function (error) {
       hideMatrixUpdateNotice();
