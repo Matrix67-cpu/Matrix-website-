@@ -425,7 +425,7 @@
             loadPagedPublicTable('exams','id,title,subject,question_count,exam_type,html_path,html_url,html_assets,created_at')
           ]);
           resources=files.reverse();examBanks=exams.reverse();renderContent();updateCounts();void resumePendingMatrixExam();
-        }catch(error){setCloudStatus(false,'تعذّر تحميل المكتبة');console.error(error);document.getElementById('contentArea').innerHTML='<div class="empty"><strong>تعذّر تحميل المحتوى</strong>تأكد من إعداد قاعدة البيانات وسياسات الوصول في Supabase.';}
+        }catch(error){setCloudStatus(false,'تعذّر تحميل المكتبة');console.error(error);document.getElementById('contentArea').innerHTML='<div class="empty"><strong>تعذّر تحميل المحتوى</strong>تأكد من إعداد قاعدة البيانات وسياسات الوصول في Supabase.</div>';}
         finally{matrixPublicLoadPromise=null;}
       })();
       return matrixPublicLoadPromise;
