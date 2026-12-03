@@ -39,6 +39,9 @@ const required = [
   "index.html",
   "matrix-app.js",
   "matrix-modern.css",
+  "matrix-faith-companion.js",
+  "matrix-faith-companion.css",
+  "sw-v109.js",
   "matrix-exam-studio.js",
   "matrix-exam-studio-v21.js",
   "supabase/functions/matrix-exam-studio/index.ts",
@@ -75,7 +78,7 @@ const required = [
 ];
 const files = Object.fromEntries(required.map((path) => [path, read(path)]));
 
-for (const path of ["config.js", "sw.js", "matrix-app.js", "matrix-exam-studio.js", "matrix-exam-studio-v21.js"]) {
+for (const path of ["config.js", "sw.js", "sw-v109.js", "matrix-app.js", "matrix-faith-companion.js", "matrix-exam-studio.js", "matrix-exam-studio-v21.js"]) {
   if (files[path]) syntaxCheck(files[path], path);
 }
 
@@ -419,10 +422,10 @@ requireText(
 );
 
 requireText(
-  sw.includes("matrix-app-shell-v108") &&
-  indexHtml.includes("navigator.serviceWorker.register('./sw-v108.js', { scope: './', updateViaCache: 'none' })") &&
+  sw.includes("matrix-app-shell-v109") &&
+  indexHtml.includes("navigator.serviceWorker.register('./sw-v109.js', { scope: './', updateViaCache: 'none' })") &&
   indexHtml.includes("registration.update().catch") &&
-  existsSync(resolve(root, "sw-v108.js")),
+  existsSync(resolve(root, "sw-v109.js")),
   "PWA must register a uniquely versioned service-worker URL, force a fresh update check, and advance the app-shell cache",
 );
 const shellMatch = sw.match(/const\s+APP_SHELL\s*=\s*(\[[\s\S]*?\]);/);
@@ -464,7 +467,7 @@ const pwaPage = files["index.html"];
 for (const [condition, message] of [
   [pwaPage.includes("window.addEventListener('beforeinstallprompt'") && pwaPage.includes("event.preventDefault()"), "MATRIX must capture the browser's native install prompt"],
   [pwaPage.includes("window.addEventListener('appinstalled'"), "MATRIX must detect successful app installation"],
-  [(pwaPage.includes("navigator.serviceWorker.register('./sw.js'") || pwaPage.includes("navigator.serviceWorker.register('./sw-v108.js'")) && pwaPage.includes("registration.update()"), "MATRIX must register its service worker and check for published updates"],
+  [(pwaPage.includes("navigator.serviceWorker.register('./sw.js'") || pwaPage.includes("navigator.serviceWorker.register('./sw-v109.js'")) && pwaPage.includes("registration.update()"), "MATRIX must register its service worker and check for published updates"],
   [pwaPage.includes("registration.addEventListener('updatefound'") && pwaPage.includes("navigator.serviceWorker.addEventListener('controllerchange'"), "MATRIX must handle service-worker updates without leaving the installed app stale"],
 ]) requireText(condition, message);
 requireText(
@@ -808,6 +811,17 @@ requireText(
   examAutoSubmitApi.includes("answeredCount,review,saved:true"),
   "Question timeout feedback must be routed, and unanswered timeouts must remain null so the authoritative final score counts them as incorrect",
 );
+
+const faithModule = files["matrix-faith-companion.js"];
+const faithStyles = files["matrix-faith-companion.css"];
+requireText(indexHtml.includes('<link rel="stylesheet" href="./matrix-faith-companion.css">') && indexHtml.includes('<script src="./matrix-faith-companion.js" defer></script>'), "Faith companion must load as isolated versioned assets from the existing MATRIX page");
+requireText(faithModule.includes("site-menu-list") && faithModule.includes("mfc-menu-row") && !faithModule.includes("home-card") && !faithModule.includes("home-grid"), "Faith companion must be launched from the side menu only and must not add a home-screen card");
+requireText(faithModule.includes("api.aladhan.com/v1/timings") && faithModule.includes("method=5") && faithModule.includes("api.alquran.cloud/v1/page/") && faithModule.includes("604"), "Faith companion must use live location/date-based prayer timings and the ordered 604-page Quran reader");
+requireText(faithModule.includes("sunnah.com/tirmidhi:3469") && faithModule.includes("sunnah.com/bukhari:6306") && faithModule.includes("sunnah.com/abudawud:5082") && faithModule.includes("sunnah.com/muslim:597") && faithModule.includes("sunnah.com/tirmidhi:262"), "Fixed adhkar counts and prayer remembrances must retain their named hadith references");
+requireText(faithModule.includes("reset-progress") && faithModule.includes("confirm-reset") && faithModule.includes("Notification.requestPermission") && faithModule.includes("duration:15000"), "Faith companion must confirm progress reset, request notification permission explicitly, and use the 15-second Dynamic Island duration");
+requireText((faithStyles.match(/\\{/g) || []).length === (faithStyles.match(/\\}/g) || []).length, "Faith companion stylesheet must have balanced CSS blocks");
+requireText(sw.includes("./matrix-faith-companion.js") && sw.includes("./matrix-faith-companion.css") && sw.includes("notificationclick"), "Versioned service worker must precache the isolated faith module and open it from a clicked system notification");
+requireText(files["sw-v109.js"] === sw, "Versioned PWA service worker must match the maintained service-worker source");
 
 if (errors.length) {
   console.error(`MATRIX pre-deploy checks failed (${errors.length} issue(s), ${checks} checks):`);
