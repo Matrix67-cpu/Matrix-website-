@@ -69,6 +69,9 @@ const required = [
   "supabase/migrations/20261202021323_matrix_grant_service_role_select_materials.sql",
   "supabase/migrations/20261202022624_matrix_restrict_direct_support_thread_delete_to_owner.sql",
   "supabase/migrations/20261202033449_matrix_student_favorites.sql",
+  "supabase/migrations/20261203064258_matrix_add_missing_fk_indexes.sql",
+  "supabase/migrations/20261203064457_matrix_grant_exam_studio_insert_exams.sql",
+  "supabase/migrations/20261203064514_matrix_expand_support_message_limit_to_6000.sql",
 ];
 const files = Object.fromEntries(required.map((path) => [path, read(path)]));
 
@@ -367,6 +370,22 @@ requireText(
   appSource.includes("01069550974") &&
   appSource.includes("Dragon"),
   "MATRIX contact and suggestion actions must retain their separate owner and WhatsApp details",
+);
+
+const assistantFunction = files["supabase/functions/matrix-assistant/index.ts"];
+const examStudioGrant = files["supabase/migrations/20261203064457_matrix_grant_exam_studio_insert_exams.sql"];
+const supportMessageLimit = files["supabase/migrations/20261203064514_matrix_expand_support_message_limit_to_6000.sql"];
+requireText(
+  assistantFunction.includes("Array.from(storedMessage).length>6000") &&
+  assistantFunction.includes("function fitSupportMessageBody(value:unknown):string") &&
+  assistantFunction.includes("body:safeAutomatedReply") &&
+  assistantFunction.includes("reply:safeAutomatedReply"),
+  "MATRIX assistant messages must fit the database limit before both persistence and response",
+);
+requireText(
+  examStudioGrant.toLowerCase().includes("grant insert on table public.exams to service_role") &&
+  supportMessageLimit.includes("char_length(body) <= 6000"),
+  "Exam publishing service permissions and assistant message-size constraints must match their server workflows",
 );
 
 const headerRules = files["_headers"];
