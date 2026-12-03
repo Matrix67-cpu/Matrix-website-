@@ -103,7 +103,7 @@ function extractMatrixHtmlLearningText(source){
 function extractMatrixStructuredExamQuestions(source){
  var input=String(source||""),parsed=null;try{parsed=JSON.parse(input);}catch(_){}
  var doc=null;if(!parsed&&input.indexOf("<")>=0){try{doc=new DOMParser().parseFromString(input,"text/html");}catch(_){}}
- var rows=[],seen=new Set();
+ var rows=[],seen=new Set(),chapterTitles={};
  function answerIndex(answer,options,key){
   if(Number.isInteger(answer))return /(?:index)$/i.test(key||"")&&answer>=0&&answer<options.length?answer:null;
   if(typeof answer==="string"){
@@ -120,6 +120,8 @@ function extractMatrixStructuredExamQuestions(source){
   var keys=Object.keys(value);
   function keyFor(pattern){return keys.find(function(name){return pattern.test(name);})||"";}
   function pick(pattern){var k=keyFor(pattern);return k?value[k]:null;}
+  var chapterId=pick(/^id$/i),chapterTitle=pick(/^title$/i);
+  if((Number.isInteger(chapterId)||/^\d+$/.test(String(chapterId||"")))&&typeof chapterTitle==="string")chapterTitles[String(chapterId)]=chapterTitle;
   var questionKey=keyFor(/^(question|questiontext|question_text|prompt|statement|stem|questiontitle|question_title|q)$/i);
   var optionKey=keyFor(/^(options|choices|alternatives|answerslist|optionlist)$/i);
   var answerKey=keyFor(/^(answerindex|answer_index|correctindex|correct_index|correctanswer|correct_answer|answerkey|answer_key|correctoption|answer)$/i);
@@ -157,7 +159,7 @@ function extractMatrixStructuredExamQuestions(source){
    addOriginal(value[mcqKey],originalOptions,originalAnswer,"multiple_choice");
   }
   var ownChapter=pick(/^(chapter|section|chaptertitle|chapter_title|topic)$/i),nextChapter=typeof ownChapter==="string"?ownChapter:chapter;
-  keys.forEach(function(k){if(value[k]&&typeof value[k]==="object")walk(value[k],depth+1,/^\d+$/.test(k)?"الفصل "+k:nextChapter);});
+  keys.forEach(function(k){if(value[k]&&typeof value[k]==="object")walk(value[k],depth+1,/^\d+$/.test(k)?(chapterTitles[k]||"الفصل "+k):nextChapter);});
  }
  function parseLiteral(text,startAt){
   var i=startAt,steps=0;
