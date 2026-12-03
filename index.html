@@ -1221,6 +1221,102 @@ body.light-theme .matrix-clock-card{background:linear-gradient(145deg,#fff,#f1ef
 @media(prefers-reduced-motion:reduce){.matrix-clock-card{animation:none!important}}
 </style>
 
+
+<style id="matrix-global-theme-experience-v1">
+:root{--matrix-accent:#e50914;--matrix-accent-deep:#b90610;--matrix-accent-rgb:229,9,20;--matrix-accent-glow:rgba(229,9,20,.24)}
+html{scroll-behavior:smooth;scroll-padding-top:18px}
+body,.site-menu-list,.content-panel,.home-card,.category-card,.resource,.exam-card,.collection-card,.dialog,.admin-stat,.quick-card,.matrix-journey-home-card{
+ transition:background-color .28s ease,border-color .28s ease,color .22s ease,box-shadow .28s ease!important;
+}
+.theme-toggle{
+ display:grid!important;grid-template-columns:minmax(0,1fr) auto auto!important;align-items:center!important;
+ gap:12px!important;min-height:64px!important;padding:11px 13px!important;border:1px solid rgba(var(--matrix-accent-rgb),.26)!important;
+ border-radius:18px!important;background:linear-gradient(135deg,rgba(var(--matrix-accent-rgb),.10),rgba(255,255,255,.035))!important;
+ box-shadow:inset 0 1px rgba(255,255,255,.07),0 8px 24px rgba(0,0,0,.12)!important;
+}
+.theme-toggle-caption{font-size:.92rem!important;font-weight:800!important;white-space:nowrap!important}
+.theme-state{font-size:.8rem!important;font-weight:800!important;color:var(--matrix-accent)!important;min-width:34px!important;text-align:center!important}
+.theme-switch-track{
+ position:relative!important;display:flex!important;align-items:center!important;justify-content:space-between!important;
+ width:78px!important;height:38px!important;padding:0 8px!important;border-radius:30px!important;
+ background:linear-gradient(145deg,#33343b,#191a20)!important;border:1px solid #ffffff30!important;
+ box-shadow:inset 0 2px 6px #0008,0 3px 10px #0003!important;overflow:hidden!important;
+}
+.theme-switch-sun,.theme-switch-moon{z-index:1;font-size:17px!important;line-height:1!important;transition:opacity .25s ease,transform .35s cubic-bezier(.2,.8,.2,1)!important}
+.theme-switch-sun{color:#ffd36b!important;opacity:.55!important}
+.theme-switch-moon{color:#d8e6ff!important;opacity:1!important}
+.theme-switch-thumb{
+ position:absolute!important;top:3px!important;right:3px!important;width:30px!important;height:30px!important;
+ border-radius:50%!important;background:linear-gradient(145deg,#f5f6fa,#b9bbc5)!important;
+ box-shadow:0 2px 8px #0007,inset 0 1px #fff!important;
+ transition:transform .42s cubic-bezier(.22,1,.36,1),background .28s ease,box-shadow .28s ease!important;
+}
+body.light-theme .theme-switch-track{background:linear-gradient(145deg,#d9dce4,#f4f5f8)!important;border-color:#c6c9d2!important}
+body.light-theme .theme-switch-thumb{transform:translateX(-40px)!important;background:linear-gradient(145deg,#fff,#d9dce8)!important;box-shadow:0 2px 9px #0002,inset 0 1px #fff!important}
+body.light-theme .theme-switch-sun{opacity:1!important;transform:rotate(25deg) scale(1.05)!important}
+body.light-theme .theme-switch-moon{opacity:.4!important;transform:rotate(-20deg) scale(.88)!important}
+.accent-picker{
+ position:relative!important;isolation:isolate!important;padding:17px 15px 13px!important;
+ border:1px solid rgba(var(--matrix-accent-rgb),.20)!important;border-radius:21px!important;
+ background:linear-gradient(145deg,rgba(var(--matrix-accent-rgb),.075),rgba(255,255,255,.035) 65%)!important;
+ box-shadow:inset 0 1px rgba(255,255,255,.07),0 12px 28px rgba(0,0,0,.14)!important;
+ overflow:hidden!important;
+}
+.accent-picker:before{content:"";position:absolute;z-index:-1;inset:-45% auto auto -15%;width:180px;height:130px;border-radius:50%;background:var(--matrix-accent-glow);filter:blur(48px);opacity:.38;pointer-events:none}
+.accent-picker>strong{display:block!important;font-size:1.08rem!important;font-weight:900!important;letter-spacing:.01em!important;
+ background:linear-gradient(100deg,var(--matrix-accent),#f2a0a5 65%,#f4d6d8)!important;
+ -webkit-background-clip:text!important;background-clip:text!important;color:transparent!important}
+.accent-swatches{
+ display:flex!important;align-items:center!important;gap:15px!important;max-width:100%!important;
+ overflow-x:auto!important;overflow-y:hidden!important;padding:13px 5px 15px!important;margin:3px -3px 0!important;
+ scroll-snap-type:x mandatory!important;overscroll-behavior-x:contain!important;scrollbar-width:none!important;
+ -webkit-overflow-scrolling:touch!important;
+}
+.accent-swatches::-webkit-scrollbar{display:none!important}
+.accent-swatch{
+ position:relative!important;flex:0 0 42px!important;width:42px!important;height:42px!important;min-height:42px!important;
+ padding:0!important;border:2px solid rgba(255,255,255,.5)!important;border-radius:15px!important;
+ background:var(--swatch)!important;box-shadow:0 5px 14px rgba(0,0,0,.24),inset 0 1px rgba(255,255,255,.32)!important;
+ scroll-snap-align:center!important;transition:transform .32s cubic-bezier(.2,.8,.2,1),border-radius .32s ease,box-shadow .32s ease,filter .25s ease!important;
+}
+.accent-swatch:after{content:"";position:absolute;inset:0;border-radius:inherit;background:linear-gradient(145deg,#ffffff30,transparent 58%);pointer-events:none}
+.accent-swatch.active{
+ transform:translateY(-4px) scale(1.08)!important;border:3px solid #fff!important;border-radius:50%!important;
+ box-shadow:0 0 0 3px var(--swatch),0 0 22px color-mix(in srgb,var(--swatch) 55%,transparent),0 8px 18px #0005!important;
+}
+.accent-swatch.active:before{
+ content:"✓";position:absolute;inset:0;display:grid;place-items:center;color:white;font-size:19px;font-weight:900;
+ text-shadow:0 1px 4px #0008;z-index:2;
+}
+.accent-hint{margin:1px 0 0!important;color:var(--muted)!important;font-size:.72rem!important;line-height:1.6!important}
+body.light-theme .accent-picker{background:linear-gradient(145deg,rgba(var(--matrix-accent-rgb),.075),rgba(255,255,255,.92) 78%)!important;border-color:rgba(var(--matrix-accent-rgb),.22)!important;box-shadow:0 12px 26px rgba(30,30,40,.07)!important}
+body.light-theme .theme-toggle{background:linear-gradient(135deg,rgba(var(--matrix-accent-rgb),.07),#fff)!important;color:#202127!important}
+body.light-theme .accent-swatch{border-color:#ffffffb0!important;box-shadow:0 5px 14px #20212722,inset 0 1px #ffffff70!important}
+body.light-theme .accent-swatch.active{border-color:#fff!important}
+:where(.btn-red,.admin-tab.active,.filter.active,.filter:hover,.option.selected,.progress span,.category-card:hover,.category-card.active,.home-card:hover,.resource:hover,.exam-card:hover,.collection-card:hover,.matrix-icon-button:focus-visible,.field:focus,.area:focus,.search:focus){
+ border-color:var(--matrix-accent)!important;
+}
+:where(.btn-red,.progress span){background-color:var(--matrix-accent)!important}
+:where(.btn-red:hover,.site-menu-list button:hover,.menu-group-link:hover){border-color:var(--matrix-accent)!important}
+:where(.btn-ghost:hover,.filter.active,.option.selected,.admin-tab.active){box-shadow:0 0 0 1px rgba(var(--matrix-accent-rgb),.12),0 7px 20px rgba(var(--matrix-accent-rgb),.08)!important}
+:where(.brand-mark,.brand span:last-child,.empty-icon,.support-number,.policy-copy h3,.footer strong,.contact-owner-link:hover){color:var(--matrix-accent)!important}
+:where(.category-card:before){background:rgba(var(--matrix-accent-rgb),.10)!important}
+:where(.cat-icon,.file-icon,.pill,.question-type){border-color:rgba(var(--matrix-accent-rgb),.32)!important}
+:where(.cat-icon,.file-icon){background:linear-gradient(145deg,rgba(var(--matrix-accent-rgb),.22),rgba(var(--matrix-accent-rgb),.08))!important;color:var(--matrix-accent)!important}
+:where(.pill,.question-type){color:var(--matrix-accent)!important;background:rgba(var(--matrix-accent-rgb),.09)!important}
+:where(.site-menu-list button:hover,.menu-group-link:hover,.menu-submenu summary:hover){background:rgba(var(--matrix-accent-rgb),.10)!important}
+:where(.option input){accent-color:var(--matrix-accent)!important}
+@media(prefers-reduced-motion:reduce){
+ html{scroll-behavior:auto!important}
+ .theme-switch-thumb,.theme-switch-sun,.theme-switch-moon,.accent-swatch,.accent-picker,.theme-toggle{transition:none!important;animation:none!important}
+}
+@media(max-width:390px){
+ .theme-toggle{grid-template-columns:minmax(0,1fr) auto auto!important;gap:8px!important;padding:10px!important}
+ .theme-switch-track{width:70px!important}
+ body.light-theme .theme-switch-thumb{transform:translateX(-32px)!important}
+ .accent-swatches{gap:12px!important}
+}
+</style>
 </head>
 <body>
   <div class="matrix-splash" id="matrixSplash" aria-label="MATRIX" role="status"><div class="matrix-splash-inner"><span class="matrix-app-aura" aria-hidden="true"></span><span class="matrix-energy-ring" aria-hidden="true"></span><svg class="matrix-lightning-mark" viewBox="0 0 260 230" role="img" aria-label="MATRIX"><path class="matrix-lightning-path" d="M25 190 L25 48 L78 132 L130 28 L182 132 L235 48 L235 190"/><path class="matrix-lightning-core" d="M25 190 L25 48 L78 132 L130 28 L182 132 L235 48 L235 190"/><path class="matrix-lightning-streak" d="M5 145 Q75 110 130 94 T255 52"/></svg><div class="matrix-splash-word" aria-label="MATRIX"><span style="--letter-index:0">M</span><span style="--letter-index:1">A</span><span style="--letter-index:2">T</span><span style="--letter-index:3">R</span><span style="--letter-index:4">I</span><span style="--letter-index:5">X</span></div><div class="matrix-splash-line"></div></div></div>
@@ -1252,16 +1348,21 @@ body.light-theme .matrix-clock-card{background:linear-gradient(145deg,#fff,#f1ef
             <button type="button" onclick="openLatestUpdates();closeSiteMenu()"><span>🔔</span> آخر التحديثات</button>
             <button type="button" onclick="openQuickSearch();closeSiteMenu()"><span>⌕</span> البحث في MATRIX</button>
             <details class="menu-submenu"><summary>انضم إلى جروباتنا على الواتساب</summary><div class="menu-submenu-panel"><div class="menu-submenu-inner"><div id="publicWhatsappGroups"><span class="menu-empty">لا توجد جروبات مضافة حاليًا</span></div></div></div></details>
-            <button type="button" class="theme-toggle" onclick="toggleTheme()"><span>الوضع الفاتح / الداكن</span><span class="theme-state" id="themeStateLabel">داكن</span></button>
-            <div class="accent-picker" role="group" aria-label="اختيار لون MATRIX">
+            <button type="button" class="theme-toggle" id="matrixAppearanceToggle" onclick="toggleTheme()" aria-label="تبديل الوضع الفاتح والداكن" aria-pressed="false">
+              <span class="theme-toggle-caption">المظهر</span>
+              <span class="theme-switch-track" aria-hidden="true"><span class="theme-switch-sun">☀</span><span class="theme-switch-moon">☾</span><span class="theme-switch-thumb"></span></span>
+              <span class="theme-state" id="themeStateLabel">داكن</span>
+            </button>
+            <div class="accent-picker" role="group" aria-label="سمات وألوان MATRIX">
               <strong>السمات</strong>
-              <div class="accent-swatches">
-                <button type="button" class="accent-swatch" data-accent="red" style="--swatch:#e50914" aria-label="أحمر" title="أحمر" onclick="setMatrixAccent('red')"></button>
-                <button type="button" class="accent-swatch" data-accent="blue" style="--swatch:#2878ee" aria-label="أزرق" title="أزرق" onclick="setMatrixAccent('blue')"></button>
-                <button type="button" class="accent-swatch" data-accent="violet" style="--swatch:#9857e8" aria-label="بنفسجي" title="بنفسجي" onclick="setMatrixAccent('violet')"></button>
-                <button type="button" class="accent-swatch" data-accent="green" style="--swatch:#159b72" aria-label="أخضر" title="أخضر" onclick="setMatrixAccent('green')"></button>
-                <button type="button" class="accent-swatch" data-accent="gold" style="--swatch:#c79a2b" aria-label="ذهبي" title="ذهبي" onclick="setMatrixAccent('gold')"></button>
+              <div class="accent-swatches" aria-label="اختيار لون الواجهة">
+                <button type="button" class="accent-swatch" data-accent="red" style="--swatch:#e50914" aria-label="السمة الحمراء الأساسية" title="الأحمر الأساسي" aria-pressed="true" onclick="setMatrixAccent('red')"></button>
+                <button type="button" class="accent-swatch" data-accent="blue" style="--swatch:#2878ee" aria-label="السمة الزرقاء" title="الأزرق" aria-pressed="false" onclick="setMatrixAccent('blue')"></button>
+                <button type="button" class="accent-swatch" data-accent="violet" style="--swatch:#9857e8" aria-label="السمة البنفسجية" title="البنفسجي" aria-pressed="false" onclick="setMatrixAccent('violet')"></button>
+                <button type="button" class="accent-swatch" data-accent="green" style="--swatch:#159b72" aria-label="السمة الخضراء" title="الأخضر" aria-pressed="false" onclick="setMatrixAccent('green')"></button>
+                <button type="button" class="accent-swatch" data-accent="gold" style="--swatch:#c79a2b" aria-label="السمة الذهبية" title="الذهبي" aria-pressed="false" onclick="setMatrixAccent('gold')"></button>
               </div>
+              <p class="accent-hint">اختار لونك، وهيتطبق على واجهة MATRIX كلها</p>
             </div>
             <hr class="menu-separator">
             <button type="button" onclick="openInfo('about');closeSiteMenu()">من نحن</button>
@@ -1725,17 +1826,38 @@ https://...
     function showMessage(id,message,type='success'){const el=document.getElementById(id);if(!el)return;el.className=type==='error'?'error-msg':'success-msg';el.textContent=message;if(window.MATRIXNotify)window.MATRIXNotify(message,type);}
     function clearMessage(id){const el=document.getElementById(id);el.className='';el.textContent='';}
 
-    function applyTheme(theme){const light=theme==='light';document.body.classList.toggle('light-theme',light);const label=document.getElementById('themeStateLabel');if(label)label.textContent=light?'فاتح':'داكن';try{localStorage.setItem('matrix-theme',light?'light':'dark');}catch(e){}}
-    function toggleTheme(){const next=document.body.classList.contains('light-theme')?'dark':'light';applyTheme(next);closeSiteMenu();}
-    const MATRIX_ACCENTS={red:['#e50914','#b90610'],blue:['#2878ee','#1754b4'],violet:['#9857e8','#6f35b7'],green:['#159b72','#0b7052'],gold:['#c79a2b','#95701d']};
+    function applyTheme(theme){
+      const light=theme==='light';document.body.classList.toggle('light-theme',light);
+      const label=document.getElementById('themeStateLabel'),toggle=document.getElementById('matrixAppearanceToggle');
+      if(label)label.textContent=light?'فاتح':'داكن';
+      if(toggle){toggle.setAttribute('aria-pressed',light?'true':'false');toggle.setAttribute('aria-label',light?'التبديل إلى الوضع الداكن':'التبديل إلى الوضع الفاتح');}
+      try{localStorage.setItem('matrix-theme',light?'light':'dark');}catch(e){}
+    }
+    function toggleTheme(){const next=document.body.classList.contains('light-theme')?'dark':'light';applyTheme(next);}
+    const MATRIX_ACCENTS={
+      red:{main:'#e50914',deep:'#b90610',rgb:'229,9,20'},
+      blue:{main:'#2878ee',deep:'#1754b4',rgb:'40,120,238'},
+      violet:{main:'#9857e8',deep:'#6f35b7',rgb:'152,87,232'},
+      green:{main:'#159b72',deep:'#0b7052',rgb:'21,155,114'},
+      gold:{main:'#c79a2b',deep:'#95701d',rgb:'199,154,43'}
+    };
     function setMatrixAccent(name){
-      const colors=MATRIX_ACCENTS[name]||MATRIX_ACCENTS.red;
-      document.documentElement.style.setProperty('--red',colors[0]);
-      document.documentElement.style.setProperty('--red2',colors[1]);
-      document.documentElement.style.setProperty('--accent-soft',colors[0]+'24');
-      document.documentElement.dataset.matrixAccent=name in MATRIX_ACCENTS?name:'red';
-      document.querySelectorAll('.accent-swatch').forEach(button=>button.classList.toggle('active',button.dataset.accent===document.documentElement.dataset.matrixAccent));
-      try{localStorage.setItem('matrix-accent',document.documentElement.dataset.matrixAccent);}catch(e){}
+      const key=Object.prototype.hasOwnProperty.call(MATRIX_ACCENTS,name)?name:'red';
+      const colors=MATRIX_ACCENTS[key],root=document.documentElement;
+      root.style.setProperty('--red',colors.main);
+      root.style.setProperty('--red2',colors.deep);
+      root.style.setProperty('--accent-soft',`rgba(${colors.rgb},.14)`);
+      root.style.setProperty('--matrix-accent',colors.main);
+      root.style.setProperty('--matrix-accent-deep',colors.deep);
+      root.style.setProperty('--matrix-accent-rgb',colors.rgb);
+      root.style.setProperty('--matrix-accent-glow',`rgba(${colors.rgb},.24)`);
+      root.dataset.matrixAccent=key;
+      document.querySelectorAll('.accent-swatch').forEach(button=>{
+        const active=button.dataset.accent===key;
+        button.classList.toggle('active',active);
+        button.setAttribute('aria-pressed',active?'true':'false');
+      });
+      try{localStorage.setItem('matrix-accent',key);}catch(e){}
     }
     (function initMatrixAccent(){let name='red';try{name=localStorage.getItem('matrix-accent')||'red';}catch(e){}setMatrixAccent(name);})();
 
