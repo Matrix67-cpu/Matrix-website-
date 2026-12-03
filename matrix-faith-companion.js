@@ -152,7 +152,7 @@ function buildShell(){
  byId('mfcCity').value=state.settings.city||'Cairo';
  byId('mfcCountry').value=state.settings.country||'Egypt';
  byId('mfcSchool').value=String(state.settings.school||0);
- byId('mfcPageInput').addEventListener('change',()=>loadQuranPage(Number(byId('mfcPageInput').value)));
+ byId('mfcPageInput').addEventListener('change',()=>{const value=Number(byId('mfcPageInput').value);if(!Number.isInteger(value)||value<1||value>604){byId('mfcPageInput').value=String(state.progress.currentPage||1);notify('اكتب رقم صفحة صحيحًا من 1 إلى 604. لم يتغير موضع قراءتك.','hint');return;}loadQuranPage(value);});
  byId('mfcSurahSelect').addEventListener('change',()=>jumpToSurah(Number(byId('mfcSurahSelect').value)));
  byId('mfcJuzSelect').addEventListener('change',()=>jumpToJuz(Number(byId('mfcJuzSelect').value)));
  byId('mfcQuranSearch').addEventListener('keydown',event=>{if(event.key==='Enter'){event.preventDefault();searchQuran();}});
