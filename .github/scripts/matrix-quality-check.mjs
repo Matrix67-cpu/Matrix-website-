@@ -715,10 +715,10 @@ requireText(
   "Leaving an active exam through close, browser Back, home or the menu must require confirmation and end only the active attempt while retaining previous results",
 );
 requireText(
-  indexHtml.includes("if(topOverlay.id==='examOverlay'&&activeExam&&examAttemptId&&!examSubmitted){\n          saveMatrixExamProgress();") &&
-  indexHtml.includes("عدّاد الوقت سيستمر أثناء خروجك") &&
-  !indexHtml.includes("void abandonExamAttempt();return;"),
-  "Mobile/browser back navigation must save and preserve an active exam attempt rather than abandoning and deleting its progress",
+  indexHtml.includes("void confirmActiveExamExit().then(exited=>{") &&
+  indexHtml.includes("if(!exited){history.pushState({matrixOverlay:'examOverlay'") &&
+  !indexHtml.includes("عدّاد الوقت سيستمر أثناء خروجك"),
+  "Mobile/browser Back must use the same confirm-exit-and-restart flow as the close button",
 );
 
 requireText(
