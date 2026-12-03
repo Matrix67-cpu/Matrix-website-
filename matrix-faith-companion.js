@@ -394,7 +394,7 @@ function updateQuranWebtoonPosition(){
  const pages=byId('mfcQuranPages');if(!pages||state.settings.quranReadingMode!=='webtoon')return;
  const cards=Array.from(pages.querySelectorAll('.mfc-quran-page'));if(!cards.length)return;
  const marker=pages.scrollTop+Math.min(pages.clientHeight*.38,180);let visible=cards[0];
- for(const card of cards){if(card.offsetTop<=marker)visible=card;else break;}
+ const pagesTop=pages.getBoundingClientRect().top;for(const card of cards){const cardTop=card.getBoundingClientRect().top-pagesTop+pages.scrollTop;if(cardTop<=marker)visible=card;else break;}
  const page=Number(visible.dataset.page)||Number(state.progress.currentPage)||1;
  if(page!==Number(state.progress.currentPage)){state.progress.currentPage=page;saveState();byId('mfcPageInput').value=String(page);byId('mfcPageLabel').textContent='صفحة '+arabicDigits(page)+' من ٦٠٤';byId('mfcSurahLabel').textContent='القرآن الكريم';updateQuranBookmarkButton();}
  if(pages.scrollHeight-pages.scrollTop-pages.clientHeight<520)loadMoreQuranPages(2);
