@@ -819,7 +819,7 @@ requireText(faithModule.includes("site-menu-list") && faithModule.includes("mfc-
 requireText(faithModule.includes("api.aladhan.com/v1/timings") && faithModule.includes("method=5") && faithModule.includes("api.alquran.cloud/v1/page/") && faithModule.includes("604"), "Faith companion must use live location/date-based prayer timings and the ordered 604-page Quran reader");
 requireText(faithModule.includes("sunnah.com/tirmidhi:3469") && faithModule.includes("sunnah.com/bukhari:6306") && faithModule.includes("sunnah.com/abudawud:5082") && faithModule.includes("sunnah.com/muslim:597") && faithModule.includes("sunnah.com/tirmidhi:262"), "Fixed adhkar counts and prayer remembrances must retain their named hadith references");
 requireText(faithModule.includes("reset-progress") && faithModule.includes("confirm-reset") && faithModule.includes("Notification.requestPermission") && faithModule.includes("duration:15000"), "Faith companion must confirm progress reset, request notification permission explicitly, and use the 15-second Dynamic Island duration");
-requireText((faithStyles.match(/\\{/g) || []).length === (faithStyles.match(/\\}/g) || []).length, "Faith companion stylesheet must have balanced CSS blocks");
+requireText((faithStyles.match(/\{/g) || []).length === (faithStyles.match(/\}/g) || []).length, "Faith companion stylesheet must have balanced CSS blocks");
 requireText(sw.includes("./matrix-faith-companion.js") && sw.includes("./matrix-faith-companion.css") && sw.includes("notificationclick"), "Versioned service worker must precache the isolated faith module and open it from a clicked system notification");
 requireText(files["sw-v109.js"] === sw, "Versioned PWA service worker must match the maintained service-worker source");
 
