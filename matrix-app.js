@@ -816,20 +816,32 @@
       const button=document.getElementById('matrixExamComments-'+examId)?.querySelector('.matrix-comments-admin-actions button:nth-child(2)');
       if(button){button.disabled=!selected.size;button.textContent='حذف المحدد '+(selected.size?'('+selected.size+')':'');}
     }
-    function selectAllMatrixExamComments(examId,selectAll){
-      const panel=document.getElementById('matrixExamComments-'+examId);
+    async function selectAllMatrixExamComments(examId,selectAll){
+      if(!(isAdmin||isPrimaryAdminUser()))return;
       const selected=matrixExamSelectedComments.get(examId)||new Set();
       selected.clear();
-      if(selectAll)panel?.querySelectorAll('.matrix-exam-comment[data-comment-id]').forEach(node=>selected.add(node.dataset.commentId));
+      if(selectAll){
+        let offset=0,batch=[];
+        do{
+          const {data,error}=await db.from('matrix_exam_post_comments').select('id').eq('exam_id',examId).order('created_at',{ascending:true}).range(offset,offset+499);
+          if(error){alert('تعذر تحميل قائمة التعليقات: '+(error.message||''));return;}
+          batch=data||[];batch.forEach(row=>selected.add(row.id));offset+=batch.length;
+        }while(batch.length===500);
+      }
       matrixExamSelectedComments.set(examId,selected);
-      loadMatrixExamComments(examId);
+      await loadMatrixExamComments(examId);
     }
     async function deleteSelectedMatrixExamComments(examId){
       if(!(isAdmin||isPrimaryAdminUser()))return;
       const ids=[...(matrixExamSelectedComments.get(examId)||new Set())];if(!ids.length)return;
       if(!confirm('حذف '+ids.length+' تعليق/تعليقات والردود التابعة لها؟'))return;
-      try{const {error}=await db.from('matrix_exam_post_comments').delete().in('id',ids);if(error)throw error;matrixExamSelectedComments.delete(examId);await loadMatrixExamComments(examId);}
-      catch(error){alert('تعذر حذف التعليقات المحددة: '+(error.message||''));}
+      try{
+        for(let i=0;i<ids.length;i+=100){
+          const {error}=await db.from('matrix_exam_post_comments').delete().in('id',ids.slice(i,i+100));
+          if(error)throw error;
+        }
+        matrixExamSelectedComments.delete(examId);await loadMatrixExamComments(examId);
+      }catch(error){alert('تعذر حذف التعليقات المحددة: '+(error.message||''));}
     }
     function matrixExamCommentContextMenu(examId,commentId){
       const article=document.querySelector('.matrix-exam-comment[data-comment-id="'+commentId+'"]');if(!article)return;
