@@ -447,7 +447,7 @@ Deno.serve(async (req: Request) => {
         max_chunk_chars: 100000,
         max_chunks_per_request: 20,
         supported_source_types: ["text", "file", "url"],
-        supported_file_types: [".txt", ".md", ".rtf", ".html", ".htm", ".pdf", ".docx", ".pptx", ".zip"],
+        supported_file_types: [".txt", ".md", ".rtf", ".html", ".htm", ".pdf", ".docx", ".pptx", ".xlsx", ".xls", ".csv", ".json", ".zip"],
         max_file_bytes: 52428800,
       });
     }
@@ -855,7 +855,7 @@ Deno.serve(async (req: Request) => {
       const chapter = (Array.isArray(draft.chapters) ? draft.chapters.map(asObject) : []).find((x: Record<string, unknown>) => x.key === chapterKey);
       const generated = await askModel(
         "أنشئ أسئلة تعليمية جديدة اعتمادًا حصريًا على الأدلة المرفقة. لا تضف معلومة من خارجها. كل سؤال يجب أن يختبر فكرة واضحة، وألا يكرر سؤالًا آخر أو يعيد صياغته سطحيًا. لكل سؤال أرفق source_excerpt حرفيًا من الأدلة، ولا تخترع اقتباسًا. أسئلة الصح والخطأ لها خياران بالترتيب [صح، غلط]. أسئلة الاختيار من متعدد لها 3 أو 4 خيارات وإجابة واحدة صحيحة. صنّف كل سؤال معرفيًا إلى remembering أو understanding أو discrimination أو application أو analysis أو unknown، وحدد هدفًا تعليميًا واضحًا. إذا لم تكف الأدلة لإنتاج العدد المطلوب بجودة جيدة فأعد عددًا أقل بدل اختلاق الأسئلة.",
-        `الفصل: ${safeText(chapter?.title, 240) || chapterKey}\nالمطلوب: ${trueFalseCount} صح/خطأ و${multipleChoiceCount} اختيار متعدد.\nالأدلة:\n${JSON.stringify(evidence)}`,
+        `الفصل: ${safeText(chapter?.title, 240) || chapterKey}\nرقم دفعة التنويع: ${Number.isInteger(body?.generation_batch) ? Math.max(0, Math.min(99, Number(body.generation_batch))) + 1 : 1}. لا تكرر زوايا الدفعات السابقة، واختر أفكارًا مختلفة من نقاط التعلم الموثقة.\nالمطلوب في هذه الدفعة فقط: ${trueFalseCount} صح/خطأ و${multipleChoiceCount} اختيار متعدد. التزم بتوزيع النوعين ولا تستبدل أحدهما بالآخر.\nالأدلة:\n${JSON.stringify(evidence)}`,
         "matrix_generated_questions",
         generationSchema,
       );
@@ -864,19 +864,24 @@ Deno.serve(async (req: Request) => {
       const normalizeQuestion = (value: unknown) => safeText(value, 3000).normalize("NFKC").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
       const seenQuestions = new Set((existingQuestions || []).map((item: Record<string, unknown>) => normalizeQuestion(item.question)));
       let duplicatesSkipped = 0;
+      let acceptedTrueFalse = 0, acceptedMultipleChoice = 0;
       const rows = [];
       for (const [i, item] of (Array.isArray(generated.questions) ? generated.questions : []).entries()) {
         const q = asObject(item), question = safeText(q.question, 3000), options = Array.isArray(q.options) ? q.options.filter((x) => typeof x === "string").map((x) => String(x).slice(0, 1000)) : [];
         const answer = Number(q.answer_index), type = q.question_type === "true_false" ? "true_false" : "multiple_choice";
+        if (type === "true_false" && acceptedTrueFalse >= trueFalseCount) continue;
+        if (type === "multiple_choice" && acceptedMultipleChoice >= multipleChoiceCount) continue;
         const normalizedQuestion = normalizeQuestion(question);
         if (!normalizedQuestion) continue;
-        if (seenQuestions.has(normalizedQuestion)) { duplicatesSkipped++; continue; }
-        seenQuestions.add(normalizedQuestion);
         const excerpt = safeText(q.source_excerpt, 4000);
         const matching = evidence.find((x) => x.source_excerpt === excerpt);
-        const valid = question && options.length >= (type === "true_false" ? 2 : 3) && Number.isInteger(answer) && answer >= 0 && answer < options.length && matching;
-        if (!question || options.length < 2 || !Number.isInteger(answer) || answer < 0 || answer >= options.length) continue;
-        if (type === "true_false" && (options[0] !== "صح" || options[1] !== "غلط")) continue;
+        const validOptions = type === "true_false"
+          ? options.length === 2 && options[0] === "صح" && options[1] === "غلط"
+          : options.length >= 3;
+        const valid = Boolean(question && validOptions && Number.isInteger(answer) && answer >= 0 && answer < options.length && matching);
+        if (!question || !validOptions || !Number.isInteger(answer) || answer < 0 || answer >= options.length) continue;
+        if (seenQuestions.has(normalizedQuestion)) { duplicatesSkipped++; continue; }
+        seenQuestions.add(normalizedQuestion);
         rows.push({
           draft_id: draftId, source_id: draft.source_id, chapter_key: chapterKey,
           chapter_title: chapter?.title || chapterKey, sort_order: 100000 + i,
@@ -888,6 +893,7 @@ Deno.serve(async (req: Request) => {
           source_excerpt: excerpt, review_status: "needs_review",
           quality_flags: valid ? [] : ["source_evidence_needs_review"],
         });
+        if (type === "true_false") acceptedTrueFalse++; else acceptedMultipleChoice++;
       }
       if (rows.length) {
         const { error } = await service.from("matrix_exam_draft_questions").insert(rows);
