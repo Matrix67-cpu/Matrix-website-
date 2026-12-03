@@ -658,17 +658,18 @@ requireText(
   "HTML exam importer must parse numeric chapter keys in source question banks instead of silently reporting zero structured questions",
 );
 const structuredParserBlock = studioUiRecovery.match(/function extractMatrixStructuredExamQuestions\(source\)\{[\s\S]*?\n\}\n(?=async function extract\(file\))/);
-let numericChapterQuestionCount = 0;
+let numericChapterImportTest = { count: 0, chaptersMatch: false };
 if (structuredParserBlock) {
-  numericChapterQuestionCount = vm.runInNewContext(
+  numericChapterImportTest = vm.runInNewContext(
     structuredParserBlock[0] + String.raw`
-extractMatrixStructuredExamQuestions("const CHAPTER_KNOWLEDGE = { 1: [{ tfTrue: 'عبارة صحيحة', tfFalse: 'عبارة خاطئة', mcqQ: 'ما الاختيار الصحيح؟', options: ['أ', 'ب'], ansIdx: 0 }] };")
+const rows = extractMatrixStructuredExamQuestions("const CHAPTERS = [{ id: 1, title: 'الفصل الأول: الأسس العلمية' }]; const CHAPTER_KNOWLEDGE = { 1: [{ tfTrue: 'عبارة صحيحة', tfFalse: 'عبارة خاطئة', mcqQ: 'ما الاختيار الصحيح؟', options: ['أ', 'ب'], ansIdx: 0 }] };");
+({ count: rows.length, chaptersMatch: rows.every((row) => row.chapter === 'الفصل الأول: الأسس العلمية') })
 `,
-  ).length;
+  );
 }
 requireText(
-  numericChapterQuestionCount === 3,
-  "HTML exam importer must extract true/false and multiple-choice source questions from a numeric-keyed chapter bank",
+  numericChapterImportTest.count === 3 && numericChapterImportTest.chaptersMatch,
+  "HTML exam importer must extract source questions from numeric-keyed chapter banks and map them to the original chapter titles",
 );
 requireText(
   versionedStudioUi === studioUiRecovery,
