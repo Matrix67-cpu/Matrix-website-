@@ -138,18 +138,64 @@ function extractMatrixStructuredExamQuestions(source){
  return rows.slice(0,500);
 }
 async function extract(file){
- var ext=file.name.toLowerCase().split(".").pop(),text="";
- if(["txt","md","rtf","html","htm","csv","json"].includes(ext)){text=await file.text();if(ext==="html"||ext==="htm")text=extractMatrixHtmlLearningText(text);if(ext==="rtf")text=text.replace(/\\'[0-9a-f]{2}/gi," ").replace(/\\[a-z]+-?\d* ?/gi," ").replace(/[{}]/g," ");return text;}
- if(ext==="docx"){await readScript("https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.8.0/mammoth.browser.min.js");var r=await window.mammoth.extractRawText({arrayBuffer:await file.arrayBuffer()});return r.value||"";}
+ var ext=String(file.name||"").toLowerCase().split(".").pop(),text="";
+ if(["txt","md","rtf","html","htm","csv","json","js","mjs","cjs","ts","tsx","jsx","vue","svelte","xml"].includes(ext)){
+  text=await file.text();
+  if(ext==="html"||ext==="htm")text=extractMatrixHtmlLearningText(text);
+  if(ext==="rtf")text=text.replace(/\\'[0-9a-f]{2}/gi," ").replace(/\\[a-z]+-?\d* ?/gi," ").replace(/[{}]/g," ");
+  if(["js","mjs","cjs","ts","tsx","jsx","vue","svelte","xml"].includes(ext))text="ملف مصدر برمجي أصلي: "+file.name+"\nلا تنفّذ أي كود؛ استخرج الأسئلة والاختيارات ومفتاح الإجابة الموجود فقط.\n\n"+text;
+  return text;
+ }
+ if(ext==="zip"){
+  if(!window.JSZip)await readScript("https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js");
+  if(!window.JSZip)throw new Error("تعذر تحميل أداة قراءة ZIP. أعد المحاولة أو ارفع ملف HTML منفردًا.");
+  var archive=await window.JSZip.loadAsync(file),entries=Object.keys(archive.files).filter(function(name){return !archive.files[name].dir&&!/(^|\/)__MACOSX\//.test(name)&&!name.split("/").pop().startsWith(".");});
+  if(!entries.length)throw new Error("ملف ZIP فارغ.");
+  var htmlFiles=entries.filter(function(name){return /\.(?:html?|xhtml)$/i.test(name);});
+  var mainHtml=htmlFiles.find(function(name){return /(^|\/)index\.html?$/i.test(name);})||htmlFiles[0]||"";
+  var selected=entries.filter(function(name){return /\.(?:html?|xhtml|m?js|cjs|json|txt|md|css|xml)$/i.test(name);});
+  if(selected.length>45)selected=selected.slice(0,45);
+  var parts=[],total=0;
+  for(var index=0;index<selected.length;index++){
+   var path=selected[index],entry=archive.file(path);if(!entry)continue;
+   var content=await entry.async("string");
+   if(content.length>500000)content=content.slice(0,500000);
+   if(total+content.length>1100000)break;
+   total+=content.length;
+   if(path===mainHtml&&mainHtml)parts.unshift("صفحة HTML الرئيسية من ZIP ("+path+"):\n"+extractMatrixHtmlLearningText(content));
+   else parts.push("ملف مرتبط من ZIP ("+path+"):\n"+content);
+  }
+  if(!parts.length)throw new Error("لم أجد داخل ZIP صفحة HTML أو ملفات نصية/برمجية قابلة للقراءة.");
+  return parts.join("\n\n").slice(0,1200000);
+ }
+ if(ext==="docx"){
+  if(!window.mammoth)await readScript("https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.8.0/mammoth.browser.min.js");
+  if(!window.mammoth)throw new Error("قارئ Word غير متاح حاليًا.");
+  var r=await window.mammoth.extractRawText({arrayBuffer:await file.arrayBuffer()});
+  return String(r.value||"").trim();
+ }
  if(ext==="xlsx"||ext==="xls"){
   await readScript("https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js");
   if(!window.XLSX)throw new Error("تعذر تحميل قارئ Excel.");
   var workbook=window.XLSX.read(await file.arrayBuffer(),{type:"array",cellDates:false});
   return workbook.SheetNames.map(function(name){return "ورقة: "+name+"\n"+window.XLSX.utils.sheet_to_csv(workbook.Sheets[name]);}).join("\n\n");
  }
- if(ext==="pptx"){if(!window.JSZip)throw new Error("قارئ PowerPoint غير متاح.");var z=await JSZip.loadAsync(file),names=Object.keys(z.files).filter(function(n){return /^ppt\/slides\/slide\d+\.xml$/.test(n);}).sort(function(a,b){return Number(a.match(/slide(\d+)/)[1])-Number(b.match(/slide(\d+)/)[1]);});var pages=[];for(var n of names){var xml=await z.file(n).async("text"),doc=new DOMParser().parseFromString(xml,"application/xml");pages.push(Array.from(doc.getElementsByTagName("a:t")).map(function(x){return x.textContent;}).join(" "));}return pages.join("\n\n");}
- if(ext==="pdf"){var pdfjs=await import("https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.10.38/pdf.min.mjs");pdfjs.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.10.38/pdf.worker.min.mjs";var pdf=await pdfjs.getDocument({data:await file.arrayBuffer()}).promise;var pages=[];for(var i=1;i<=pdf.numPages;i++){var pg=await pdf.getPage(i),tc=await pg.getTextContent(),line=tc.items.map(function(x){return x.str||"";}).join(" ");pages.push(line.trim()?line:"");}return {__matrixPdf:true,pdf:pdf,pages:pages};}
- throw new Error("الأنواع المدعومة: PDF وDOCX وPPTX وXLSX وXLS وCSV وJSON وTXT وMD وRTF وHTML.");
+ if(ext==="pptx"){
+  if(!window.JSZip)await readScript("https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js");
+  if(!window.JSZip)throw new Error("قارئ PowerPoint غير متاح.");
+  var ppt=await window.JSZip.loadAsync(file),names=Object.keys(ppt.files).filter(function(n){return /^ppt\/slides\/slide\d+\.xml$/.test(n);}).sort(function(a,b){return Number(a.match(/slide(\d+)/)[1])-Number(b.match(/slide(\d+)/)[1]);});
+  var pages=[];
+  for(var n of names){var xml=await ppt.file(n).async("text"),doc=new DOMParser().parseFromString(xml,"application/xml");pages.push(Array.from(doc.getElementsByTagName("a:t")).map(function(x){return x.textContent;}).join(" "));}
+  return pages.join("\n\n");
+ }
+ if(ext==="pdf"){
+  var pdfjs=await import("https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.10.38/pdf.min.mjs");
+  pdfjs.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.10.38/pdf.worker.min.mjs";
+  var pdf=await pdfjs.getDocument({data:await file.arrayBuffer()}).promise,pages=[];
+  for(var i=1;i<=pdf.numPages;i++){var pg=await pdf.getPage(i),tc=await pg.getTextContent(),line=tc.items.map(function(x){return x.str||"";}).join(" ");pages.push(line.trim()?line:"");}
+  return {__matrixPdf:true,pdf:pdf,pages:pages};
+ }
+ throw new Error("الأنواع المدعومة: PDF وDOCX وPPTX وXLSX وXLS وCSV وJSON وTXT وMD وRTF وHTML وHTM وZIP وملفات الكود JS وTS وJSX وTSX وVue وSvelte وXML.");
 }
 async function resolveSourceText(sourceId,text){
  if(typeof text==="string")return text;
