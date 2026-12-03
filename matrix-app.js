@@ -16,6 +16,8 @@
     let resources = [], examBanks = [], activeCategory = 'summaries', activeSubject = 'الكل', matrixSortOrder='newest';
     let activeExam = null, examAnswers = [], examIndex = 0, examSubmitted = false, activeExamResult = null, examStartedAt = 0, examAttemptId = null, examAttemptType = 'full', examExpiresAt = null, examAllowWrongRetry = false, examTimerInterval = null, examAbandonPromise = null, examDisplayMode='single', pendingExamProgress=null, matrixExamFeedbackSequence=0, pendingMatrixExamId=null, pendingMatrixExamSavedAt=0, matrixExamLaunchInProgress=false;
     let editingCollectionId = null;
+    let matrixExamSocialStats = new Map();
+    let matrixExamCommentsOpen = new Set();
     let siteSettings={phone:'01069550974',owner:'محمد سامي أنور إسماعيل',ownerPhone:'01000194770',groups:[],countdownExams:[]};
     let editingCountdownId=null, countdownTimer=null, matrixToastTimer=null;
     let matrixPresenceTimer=null, matrixMembersRefreshTimer=null, matrixMembersCache=[], matrixMemberActionId=null;
@@ -424,7 +426,10 @@
             loadPagedPublicTable('materials','*'),
             loadPagedPublicTable('exams','id,title,subject,question_count,exam_type,html_path,html_url,html_assets,created_at')
           ]);
-          resources=files.reverse();examBanks=exams.reverse();renderContent();updateCounts();void resumePendingMatrixExam();
+          resources=files.reverse();examBanks=exams.reverse();renderContent();updateCounts();
+          const sharedExamId=new URLSearchParams(location.search).get('exam');
+          if(sharedExamId&&examBanks.some(item=>item.id===sharedExamId)){rememberPendingMatrixExam(sharedExamId);history.replaceState({},document.title,location.pathname+location.hash);if(currentUser&&matrixPresenceVerified)void resumePendingMatrixExam();else if(!currentUser)openStudentAuth();}
+          void resumePendingMatrixExam();
         }catch(error){setCloudStatus(false,'تعذّر تحميل المكتبة');console.error(error);document.getElementById('contentArea').innerHTML='<div class="empty"><strong>تعذّر تحميل المحتوى</strong>تأكد من إعداد قاعدة البيانات وسياسات الوصول في Supabase.</div>';}
         finally{matrixPublicLoadPromise=null;}
       })();
@@ -659,9 +664,9 @@
         const filteredFiles=sortMatrixItems(files.filter(x=>(activeSubject==='الكل'||x.subject===activeSubject)&&matchesMatrixSearch(term,x.title,x.subject,x.description,x.file_name)));
         const filteredBanks=sortMatrixItems(banks.filter(x=>(activeSubject==='الكل'||x.subject===activeSubject)&&matchesMatrixSearch(term,x.title,x.subject,x.description)));
         let html=currentUser&&matrixPresenceVerified?'<div class="exam-history-toolbar"><button class="btn btn-ghost btn-small" type="button" onclick="loadExamHistory()">📊 سجل محاولاتي</button></div>':currentUser?'<div class="exam-history-toolbar"><span>جارٍ التحقق من صلاحية حسابك...</span></div>':'<div class="exam-history-toolbar"><span>سجّل الدخول لحفظ نتائجك ومتابعة محاولاتك.</span></div>';
-        if(filteredBanks.length){html+='<div class="exam-grid">'+filteredBanks.map(exam=>{const isBaron=exam.id==='a21d3dfa-21af-4a00-bde9-a0d11295dd63',isHtml=exam.exam_type==='html',isLink=exam.exam_type==='link',opensExternal=isHtml||isLink;const pill=isBaron?'امتحان البارون الشامل':isLink?'امتحان برابط خارجي':isHtml?'امتحان HTML تفاعلي':'امتحان تفاعلي';const detail=isBaron?'480 سؤال • امتحان كامل داخل MATRIX':opensExternal?'يفتح في تبويب جديد':(Number(exam.question_count)||0)+' سؤال';const aiAction='<button class="btn btn-ghost btn-small" type="button" onclick="openMatrixAssistantForExam(\''+safeText(exam.id)+'\')">اسأل AI</button>';const admin=isAdmin?`<button class="btn btn-ghost btn-small" onclick="openMatrixEdit('exam','${safeText(exam.id)}')">تعديل ✏️</button><button class="matrix-pin" onclick="toggleMatrixPin('${safeText(exam.id)}')">📌</button><button class="btn btn-ghost btn-small" onclick="deleteContent('exam','${safeText(exam.id)}')">حذف</button>`:'';const created=exam.created_at?new Date(exam.created_at).getTime():0;const fresh=created&&Date.now()-created<48*60*60*1000;return `<article class="exam-card"><span class="pill">${pill}</span><h3>${safeText(exam.title)}${fresh?'<span class="matrix-new">جديد</span>':''}</h3><p>${safeText(exam.subject)} • ${detail}</p><div class="exam-actions"><button class="btn btn-red" onclick="${opensExternal?'openHtmlExam':'startExam'}('${safeText(exam.id)}')">${opensExternal?'فتح الامتحان':isBaron?'ابدأ امتحان البارون':'ابدأ الامتحان'}</button>${aiAction}${admin}</div></article>`;}).join('')+'</div>'; }
+        if(filteredBanks.length){html+='<div class="exam-grid">'+filteredBanks.map(exam=>{const isBaron=exam.id==='a21d3dfa-21af-4a00-bde9-a0d11295dd63',isHtml=exam.exam_type==='html',isLink=exam.exam_type==='link',opensExternal=isHtml||isLink;const pill=isBaron?'امتحان البارون الشامل':isLink?'امتحان برابط خارجي':isHtml?'امتحان HTML تفاعلي':'امتحان تفاعلي';const detail=isBaron?'480 سؤال • امتحان كامل داخل MATRIX':opensExternal?'يفتح في تبويب جديد':(Number(exam.question_count)||0)+' سؤال';const aiAction='<button class="btn btn-ghost btn-small" type="button" onclick="openMatrixAssistantForExam(\''+safeText(exam.id)+'\')">اسأل AI</button>';const admin=isAdmin?`<button class="btn btn-ghost btn-small" onclick="openMatrixEdit('exam','${safeText(exam.id)}')">تعديل ✏️</button><button class="matrix-pin" onclick="toggleMatrixPin('${safeText(exam.id)}')">📌</button><button class="btn btn-ghost btn-small" onclick="deleteContent('exam','${safeText(exam.id)}')">حذف</button>`:'';const created=exam.created_at?new Date(exam.created_at).getTime():0;const fresh=created&&Date.now()-created<48*60*60*1000;return renderMatrixExamPost(exam,pill,detail,aiAction,admin,fresh,opensExternal,isBaron);}).join('')+'</div>'; }
         if(filteredFiles.length){if(html)html+='<h3 style="font-size:1rem;margin:22px 0 10px">ملفات الامتحانات</h3>';html+=resourceCards(filteredFiles);}
-        if(!filteredBanks.length&&!filteredFiles.length)html+=emptyHtml('لا توجد امتحانات أو ملفات في هذا القسم بعد','عندما تضيف الإدارة ملفات أو بنوك أسئلة ستظهر هنا.');area.innerHTML=html;
+        if(!filteredBanks.length&&!filteredFiles.length)html+=emptyHtml('لا توجد امتحانات أو ملفات في هذا القسم بعد','عندما تضيف الإدارة ملفات أو بنوك أسئلة ستظهر هنا.');area.innerHTML=html;void loadMatrixExamSocial(filteredBanks);
       }else{
         const items=resources.filter(x=>x.category===activeCategory);renderFilters(items);
         const filtered=sortMatrixItems(items.filter(x=>(activeSubject==='الكل'||x.subject===activeSubject)&&matchesMatrixSearch(term,x.title,x.subject,x.description,x.file_name)));
@@ -675,6 +680,112 @@
       }
       if(isAdmin)area.insertAdjacentHTML('beforeend',`<button class="matrix-admin-add" type="button" onclick="openQuickAdd('${activeCategory}')"><span class="plus">＋</span><strong>إضافة محتوى جديد هنا</strong></button>`);
       updateCounts();
+    }
+
+    function renderMatrixExamPost(exam,pill,detail,aiAction,admin,fresh,opensExternal,isBaron){
+      const id=safeText(exam.id),stats=matrixExamSocialStats.get(id)||{likes:0,loves:0,comments:0,shares:0,myReaction:null};
+      const launch=opensExternal?'openHtmlExam':'startExam';
+      const launchLabel=opensExternal?'فتح الامتحان':isBaron?'ابدأ الامتحان':'ابدأ الامتحان';
+      return `<article class="exam-card matrix-exam-post" data-exam-post="${id}" ondblclick="setMatrixExamReaction('${id}','love')">
+        <div class="matrix-exam-post-top"><span class="pill">${pill}</span>${fresh?'<span class="matrix-new">جديد</span>':''}</div>
+        <h3>${safeText(exam.title)}</h3><p>${safeText(exam.subject)} • ${safeText(detail)}</p>
+        <div class="exam-actions"><button class="btn btn-red" type="button" onclick="${launch}('${id}')">${launchLabel}</button>${aiAction}${admin}</div>
+        <div class="matrix-exam-social" aria-label="التفاعل مع منشور الامتحان">
+          <div class="matrix-exam-reactions">
+            <button type="button" class="matrix-exam-react ${stats.myReaction==='like'?'active':''}" onclick="setMatrixExamReaction('${id}','like')" aria-label="إعجاب">👍 <span data-mx-likes="${id}">${stats.likes}</span></button>
+            <button type="button" class="matrix-exam-react ${stats.myReaction==='love'?'active':''}" onclick="setMatrixExamReaction('${id}','love')" aria-label="أحببته">❤️ <span data-mx-loves="${id}">${stats.loves}</span></button>
+            <button type="button" class="matrix-exam-react ${stats.myReaction==='clap'?'active':''}" onclick="setMatrixExamReaction('${id}','clap')" aria-label="تصفيق">👏</button>
+            <button type="button" class="matrix-exam-react ${stats.myReaction==='fire'?'active':''}" onclick="setMatrixExamReaction('${id}','fire')" aria-label="رائع">🔥</button>
+          </div>
+          <button type="button" class="matrix-exam-social-action" onclick="toggleMatrixExamComments('${id}')">تعليق <span data-mx-comments="${id}">${stats.comments}</span></button>
+          <button type="button" class="matrix-exam-social-action" onclick="shareMatrixExam('${id}')">مشاركة <span data-mx-shares="${id}">${stats.shares}</span></button>
+        </div>
+        <div class="matrix-exam-comments" id="matrixExamComments-${id}" hidden></div>
+        <small class="matrix-exam-doubletap">اضغط مرتين على المنشور لإرسال ❤️</small>
+      </article>`;
+    }
+    async function loadMatrixExamSocial(exams){
+      if(!db||!Array.isArray(exams)||!exams.length)return;
+      const ids=exams.map(x=>x.id).filter(Boolean);if(!ids.length)return;
+      try{
+        const [reactions,comments,shares]=await Promise.all([
+          db.from('matrix_exam_post_reactions').select('exam_id,user_id,reaction').in('exam_id',ids),
+          db.from('matrix_exam_post_comments').select('exam_id,id').in('exam_id',ids),
+          db.from('matrix_exam_post_shares').select('exam_id,user_id').in('exam_id',ids)
+        ]);
+        if(reactions.error)throw reactions.error;if(comments.error)throw comments.error;if(shares.error)throw shares.error;
+        const next=new Map();
+        ids.forEach(id=>next.set(id,{likes:0,loves:0,comments:0,shares:0,myReaction:null}));
+        (reactions.data||[]).forEach(row=>{const s=next.get(row.exam_id);if(!s)return;if(row.reaction==='like')s.likes++;else if(row.reaction==='love')s.loves++;if(currentUser?.id===row.user_id)s.myReaction=row.reaction;});
+        (comments.data||[]).forEach(row=>{const s=next.get(row.exam_id);if(s)s.comments++;});
+        (shares.data||[]).forEach(row=>{const s=next.get(row.exam_id);if(s)s.shares++;});
+        matrixExamSocialStats=next;
+        ids.forEach(id=>{
+          const s=next.get(id),card=document.querySelector('[data-exam-post="'+id+'"]');if(!card)return;
+          const put=(selector,value)=>{const node=card.querySelector(selector);if(node)node.textContent=String(value);};
+          put('[data-mx-likes="'+id+'"]',s.likes);put('[data-mx-loves="'+id+'"]',s.loves);put('[data-mx-comments="'+id+'"]',s.comments);put('[data-mx-shares="'+id+'"]',s.shares);
+          card.querySelectorAll('.matrix-exam-react').forEach(button=>button.classList.toggle('active',button.getAttribute('aria-label')===(s.myReaction==='like'?'إعجاب':s.myReaction==='love'?'أحببته':s.myReaction==='clap'?'تصفيق':s.myReaction==='fire'?'رائع':'')));
+        });
+      }catch(error){console.warn('تعذر تحميل تفاعلات منشورات الامتحانات:',error);}
+    }
+    async function setMatrixExamReaction(examId,reaction){
+      if(!currentUser){openStudentAuth();return;}
+      if(!['like','love','clap','fire'].includes(reaction)||!db)return;
+      try{
+        const {data:existing,error:readError}=await db.from('matrix_exam_post_reactions').select('id,reaction').eq('exam_id',examId).eq('user_id',currentUser.id).maybeSingle();
+        if(readError)throw readError;
+        if(existing?.reaction===reaction){const {error}=await db.from('matrix_exam_post_reactions').delete().eq('id',existing.id);if(error)throw error;}
+        else{const {error}=await db.from('matrix_exam_post_reactions').upsert({exam_id:examId,user_id:currentUser.id,reaction},{onConflict:'exam_id,user_id'});if(error)throw error;}
+        await loadMatrixExamSocial(examBanks.filter(x=>document.querySelector('[data-exam-post="'+x.id+'"]')));
+      }catch(error){alert('تعذر تسجيل التفاعل: '+(error.message||'حاول مرة أخرى.'));}
+    }
+    async function toggleMatrixExamComments(examId){
+      const panel=document.getElementById('matrixExamComments-'+examId);if(!panel)return;
+      if(panel.hidden){panel.hidden=false;matrixExamCommentsOpen.add(examId);await loadMatrixExamComments(examId);}
+      else{panel.hidden=true;matrixExamCommentsOpen.delete(examId);}
+    }
+    async function loadMatrixExamComments(examId){
+      const panel=document.getElementById('matrixExamComments-'+examId);if(!panel||!db)return;
+      panel.innerHTML='<div class="matrix-exam-comments-loading">جارٍ تحميل التعليقات...</div>';
+      try{
+        const {data,error}=await db.from('matrix_exam_post_comments').select('id,user_id,body,created_at').eq('exam_id',examId).order('created_at',{ascending:true}).limit(100);
+        if(error)throw error;
+        const list=(data||[]).map(row=>'<article class="matrix-exam-comment"><strong>طالب MATRIX · '+safeText(String(row.user_id).slice(-4))+'</strong><p>'+safeText(row.body)+'</p><time>'+new Date(row.created_at).toLocaleString('ar-EG')+'</time></article>').join('');
+        panel.innerHTML='<div class="matrix-exam-comment-list">'+(list||'<p class="matrix-exam-comments-empty">لسه مفيش تعليقات. ابدأ النقاش.</p>')+'</div>'+
+          (currentUser?'<div class="matrix-exam-comment-form"><textarea maxlength="1200" rows="2" placeholder="اكتب تعليقك..." id="matrixExamCommentInput-'+examId+'"></textarea><button class="btn btn-red btn-small" type="button" onclick="sendMatrixExamComment(\''+examId+'\')">إرسال التعليق</button></div>':'<button class="btn btn-ghost btn-small" type="button" onclick="openStudentAuth()">سجّل الدخول للتعليق</button>');
+      }catch(error){panel.innerHTML='<p class="matrix-exam-comments-empty">تعذر تحميل التعليقات. '+safeText(error.message||'')+'</p>';}
+    }
+    async function sendMatrixExamComment(examId){
+      if(!currentUser){openStudentAuth();return;}
+      const input=document.getElementById('matrixExamCommentInput-'+examId),body=String(input?.value||'').trim();
+      if(!body)return;if(body.length>1200){alert('التعليق أطول من الحد المسموح.');return;}
+      try{const {error}=await db.from('matrix_exam_post_comments').insert({exam_id:examId,user_id:currentUser.id,body});if(error)throw error;
+        await loadMatrixExamComments(examId);await loadMatrixExamSocial(examBanks.filter(x=>document.querySelector('[data-exam-post="'+x.id+'"]')));
+      }catch(error){alert('تعذر نشر التعليق: '+(error.message||'حاول مرة أخرى.'));}
+    }
+    async function shareMatrixExam(examId){
+      const exam=examBanks.find(x=>x.id===examId);if(!exam)return;
+      const url=new URL(window.location.href);url.search='';url.hash='';url.searchParams.set('exam',examId);
+      const message='امتحان '+(exam.title||'من MATRIX')+' — افتحه مباشرة من هنا: '+url.href;
+      const wa='https://wa.me/?text='+encodeURIComponent(message);
+      window.open(wa,'_blank','noopener,noreferrer');
+      if(currentUser&&db){
+        try{const {error}=await db.from('matrix_exam_post_shares').upsert({exam_id:examId,user_id:currentUser.id},{onConflict:'exam_id,user_id',ignoreDuplicates:true});if(error)throw error;
+          await loadMatrixExamSocial(examBanks.filter(x=>document.querySelector('[data-exam-post="'+x.id+'"]')));
+        }catch(error){console.warn('تعذر تسجيل مشاركة الامتحان:',error);}
+      }
+    }
+    async function openMatrixExamSetup(id){
+      const exam=examBanks.find(x=>x.id===id);if(!exam||!db)return;
+      showMatrixOverlay('examOverlay');const box=document.getElementById('examRunner');
+      box.innerHTML='<div class="empty"><strong>تجهيز خيارات الامتحان</strong>جارٍ تحميل الفصول المتاحة...</div>';
+      try{
+        const {data,error}=await db.functions.invoke('matrix-exams',{body:{action:'chapters',exam_id:id}});
+        if(error)throw error;
+        const chapters=Array.isArray(data?.chapters)?data.chapters:[];
+        const options=chapters.map(ch=>'<option value="'+safeText(ch.key)+'">'+safeText(ch.title)+' — '+Number(ch.count||0)+' سؤال</option>').join('');
+        box.innerHTML='<section class="matrix-exam-setup"><span class="pill">MATRIX SMART EXAMS</span><h3>اختار نطاق الامتحان</h3><p>حل فصلًا واحدًا، أو اختبر نفسك في كل الفصول معًا. أنت صاحب القرار.</p><label for="matrixExamChapterChoice">الفصل</label><select id="matrixExamChapterChoice" class="field"><option value="">كل الفصول ('+Number(data?.total||exam.question_count||0)+' سؤال)</option>'+options+'</select><div class="matrix-exam-mode-grid"><button class="matrix-exam-mode" type="button" onclick="startExam(\''+id+'\',{chapter:document.getElementById(\'matrixExamChapterChoice\').value,mode:\'single\'})"><strong>سؤال بسؤال</strong><span>60 ثانية لكل سؤال، ثم تصحيح فوري وانتقال تلقائي</span></button><button class="matrix-exam-mode" type="button" onclick="startExam(\''+id+'\',{chapter:document.getElementById(\'matrixExamChapterChoice\').value,mode:\'all\'})"><strong>كل الأسئلة معًا</strong><span>حل على راحتك ثم اضغط تسليم لعرض النتيجة</span></button></div></section>';
+      }catch(error){box.innerHTML='<div class="empty"><strong>تعذر تحميل فصول الامتحان</strong>'+safeText(error.message||'حاول مرة أخرى.')+'</div>';}
     }
     function emptyHtml(title,desc){return `<div class="empty"><div class="empty-icon">＋</div><strong>${safeText(title)}</strong>${safeText(desc)}</div>`;}
     function resourceCards(items){
@@ -1853,24 +1964,25 @@
         return true;
       }finally{matrixExamLaunchInProgress=false;}
     }
-    async function startExam(id){
+    async function startExam(id,selection=null){
        if(examAbandonPromise&&!(await examAbandonPromise))return;
        if(!currentUser||!['student','admin'].includes(currentRole)||!matrixPresenceVerified){rememberPendingMatrixExam(id);openStudentAuth();return;}
        const exam=examBanks.find(x=>x.id===id);if(!exam||!db)return;
-       stopMatrixExamTimer();activeExam={...exam,questions:[]};examAnswers=[];examIndex=0;examDisplayMode='single';examSubmitted=false;activeExamResult=null;
+       if(!selection){await openMatrixExamSetup(id);return;}
+       stopMatrixExamTimer();activeExam={...exam,questions:[]};examAnswers=[];examIndex=0;examDisplayMode=selection.mode==='all'?'all':'single';examSubmitted=false;activeExamResult=null;
        examAttemptId=null;examAttemptType='full';examExpiresAt=null;examAllowWrongRetry=false;examStartedAt=Date.now();matrixQuestionResumeDeadline=0;
        showMatrixOverlay('examOverlay');const box=document.getElementById('examRunner');box.innerHTML='<div class="empty"><strong>جارٍ تجهيز الامتحان</strong>يتم إنشاء جلسة آمنة وحساب الوقت والمحاولات...</div>';
        try{
-         const {data,error}=await db.functions.invoke('matrix-exams',{body:{action:'get',exam_id:id}});
+         const {data,error}=await db.functions.invoke('matrix-exams',{body:{action:'get',exam_id:id,chapter:selection.chapter||null}});
          if(error)throw error;
          if(!data?.exam||!Array.isArray(data.questions)||!data.attempt_id)throw new Error(data?.error||'تعذر تحميل جلسة الامتحان.');
-         activeExam={...exam,...data.exam,questions:data.questions};
+         activeExam={...exam,...data.exam,questions:data.questions,chapter_key:data.chapter_key||'',chapter_label:data.chapter_label||''};
          examAttemptId=data.attempt_id;examAttemptType=data.attempt_type||'full';examExpiresAt=data.expires_at?new Date(data.expires_at).getTime():null;
          examAllowWrongRetry=data.exam.allow_wrong_retry===true;
          examAnswers=Array(data.questions.length).fill(null);examIndex=0;examStartedAt=data.started_at?new Date(data.started_at).getTime():Date.now();
          const savedProgress=readMatrixExamProgress();
          if(savedProgress){pendingExamProgress=savedProgress;renderMatrixExamResumeChoice(savedProgress);}
-         else{pendingExamProgress=null;renderExamQuestion();startMatrixExamTimer();}
+         else{pendingExamProgress=null;renderExamQuestion();if(examDisplayMode==='single')startMatrixExamTimer();}
        }catch(error){stopMatrixExamTimer();box.innerHTML='<div class="empty"><strong>تعذر فتح الامتحان</strong>'+safeText(error.message||'حاول مرة أخرى.')+'</div>';}
      }
 const MATRIX_BARON_EXAM_ID='a21d3dfa-21af-4a00-bde9-a0d11295dd63';
@@ -2082,7 +2194,7 @@ async function startMatrixWrongRetry(){
  if(!activeExamResult?.attempt_id||!activeExam?.id||examAttemptType!=='full')return;
  const box=document.getElementById('examRunner');box.innerHTML='<div class="empty"><strong>جارٍ تجهيز إعادة الأخطاء</strong>يتم اختيار الأسئلة التي تحتاج مراجعة فقط...</div>';
  try{
-  const {data,error}=await db.functions.invoke('matrix-exams',{body:{action:'retry-wrong',exam_id:activeExam.id,attempt_id:activeExamResult.attempt_id}});
+  const {data,error}=await db.functions.invoke('matrix-exams',{body:{action:'retry-wrong',exam_id:activeExam.id,attempt_id:activeExamResult.attempt_id,chapter_key:activeExam.chapter_key||''}});
   if(error)throw error;if(!data?.attempt_id||!Array.isArray(data.questions)||!data.questions.length)throw new Error(data?.error||'لا توجد أسئلة متاحة لإعادة المحاولة.');
   activeExam={...activeExam,...data.exam,questions:data.questions};examAttemptId=data.attempt_id;examAttemptType='wrong_retry';
   examExpiresAt=data.expires_at?new Date(data.expires_at).getTime():null;examAnswers=Array(data.questions.length).fill(null);
