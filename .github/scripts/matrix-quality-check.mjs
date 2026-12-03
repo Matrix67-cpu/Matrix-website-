@@ -339,7 +339,7 @@ requireText(
   files["supabase/functions/matrix-assistant/index.ts"].includes('db.rpc("matrix_member_presence")'),
   "Every authenticated backend entry point must reject banned, invalid, or force-logged-out sessions",
 );
-const presenceErrorBlock = files["index.html"].match(/if\s*\(presenceError\)\s*\{([\s\S]*?)\}\s*else if/);
+const presenceErrorBlock = appSource.match(/if\s*\(presenceError\)\s*\{([\s\S]*?)\}\s*else if/);
 requireText(
   Boolean(presenceErrorBlock) &&
   !/auth\.signOut\s*\(/.test(presenceErrorBlock?.[1] || "") &&
