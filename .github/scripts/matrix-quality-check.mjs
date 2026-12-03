@@ -46,6 +46,7 @@ const required = [
   "sw-v114.js",
   "sw-v116.js",
   "sw-v117.js",
+  "sw-v118.js",
   "matrix-exam-studio.js",
   "matrix-exam-studio-v21.js",
   "supabase/functions/matrix-exam-studio/index.ts",
@@ -426,7 +427,7 @@ requireText(
 );
 
 requireText(
-  sw.includes("matrix-app-shell-v117") &&
+  sw.includes("matrix-app-shell-v118") &&
   indexHtml.includes("navigator.serviceWorker.register('./sw-v117.js', { scope: './', updateViaCache: 'none' })") &&
   indexHtml.includes("registration.update().catch") &&
   existsSync(resolve(root, "sw-v117.js")),
@@ -821,18 +822,18 @@ const faithStyles = files["matrix-faith-companion.css"];
 requireText(indexHtml.includes('<link rel="stylesheet" href="./matrix-faith-companion.css">') && indexHtml.includes('<script src="./matrix-faith-companion.js" defer></script>'), "Faith companion must load as isolated versioned assets from the existing MATRIX page");
 requireText(faithModule.includes("site-menu-list") && faithModule.includes("mfc-menu-row") && !faithModule.includes("home-card") && !faithModule.includes("home-grid"), "Faith companion must be launched from the side menu only and must not add a home-screen card");
 requireText(faithModule.includes("api.aladhan.com/v1/timings") && faithModule.includes("method=5") && faithModule.includes("api.alquran.cloud/v1/page/") && faithModule.includes("604"), "Faith companion must use live location/date-based prayer timings and the ordered 604-page Quran reader");
-requireText(faithModule.includes("القرآن الكريم") && faithModule.includes("data-mode=\"webtoon\"") && faithModule.includes("data-mode=\"pages\"") && faithModule.includes("enterQuranFullscreen") && faithModule.includes("quranBackPresses<2") && faithModule.includes("loadMoreQuranPages") && faithModule.includes("animateQuranPageTurn") && faithModule.includes("Webtoon"), "Quran reader must offer Webtoon and page-turn modes, double-tap fullscreen, and two-step phone-back exit");
+requireText(faithModule.includes("القرآن الكريم") && faithModule.includes("data-mode=\"webtoon\"") && faithModule.includes("data-mode=\"pages\"") && faithModule.includes("enterQuranFullscreen") && faithModule.includes("quranBackPresses<2") && faithModule.includes("loadMoreQuranPages") && faithModule.includes("animateQuranPageTurn") && faithModule.includes("Webtoon") && faithModule.includes("quranLastTapPage") && faithModule.includes("mfc-quran-turn-sheet") && faithModule.includes("dx>0&&page>1") && faithModule.includes("dx<0&&page<604"), "Quran reader must offer Webtoon and page-turn modes, double-tap fullscreen, and two-step phone-back exit");
 requireText(!faithModule.includes("data-action=\"quran-fullscreen\"") && faithModule.includes("mfcQuranPages") && faithModule.includes("pointerup"), "Quran fullscreen must be gesture-driven without a visible fullscreen button and preserve touch navigation");
 requireText(faithModule.includes("sunnah.com/tirmidhi:3469") && faithModule.includes("sunnah.com/bukhari:6306") && faithModule.includes("sunnah.com/abudawud:5082") && faithModule.includes("sunnah.com/muslim:597") && faithModule.includes("sunnah.com/tirmidhi:262") && faithModule.includes("sunnah.com/bukhari:5017") && faithModule.includes("sunnah.com/bukhari:6324"), "Fixed adhkar counts and prayer remembrances must retain their named hadith references");
 requireText(faithModule.includes("reset-progress") && faithModule.includes("confirm-reset") && faithModule.includes("returnToMatrixHome") && faithModule.includes("mfc-home-brand") && faithModule.includes("Notification.requestPermission") && faithModule.includes("duration:15000"), "Faith companion must confirm progress reset, request notification permission explicitly, and use the 15-second Dynamic Island duration");
 requireText((faithStyles.match(/\{/g) || []).length === (faithStyles.match(/\}/g) || []).length, "Faith companion stylesheet must have balanced CSS blocks");
 requireText(faithModule.includes("window.MATRIXNotify") && faithModule.includes("channel:'faith'") && faithModule.includes("reminderViews"), "Faith reminders must reuse the shared MATRIX Dynamic Island and respect independently selected reminder categories");
-requireText(faithStyles.includes(".mfc-home-brand") && faithStyles.includes(".site-menu-list .mfc-menu-row") && faithStyles.includes("matrix-dynamic-island[data-channel=\"faith\"]") && faithStyles.includes("mobile safe-area and persistent navigation correction"), "Faith Companion menu switch, MATRIX return logo, and expanded Dynamic Island styles must be present");
+requireText(faithStyles.includes(".mfc-quran-turn-sheet") && faithStyles.includes("@keyframes mfcQuranTurnForward") && faithStyles.includes(".mfc-home-brand") && faithStyles.includes(".site-menu-list .mfc-menu-row") && faithStyles.includes("matrix-dynamic-island[data-channel=\"faith\"]") && faithStyles.includes("mobile safe-area and persistent navigation correction"), "Faith Companion menu switch, MATRIX return logo, and expanded Dynamic Island styles must be present");
 requireText(faithModule.includes("resolveStoreKey") && faithModule.includes("matrix-supabase-auth-v1") && faithModule.includes("prayerLocationKey") && faithModule.includes("activeExam"), "Faith progress must be account-scoped, prayer cache must be location-scoped, and reminders must not interrupt active exams");
 requireText(faithModule.includes("esa.gov.eg/praytimes.aspx") && faithModule.includes("sunnah.com/bukhari:5017") && faithModule.includes("sunnah.com/bukhari:6324"), "Prayer verification and sleep/wake adhkar must link to their named sources");
 requireText(files["_headers"].includes("geolocation=(self)"), "Browser geolocation must be enabled only for MATRIX itself so opt-in prayer location can work");
 requireText(sw.includes("./matrix-faith-companion.js") && sw.includes("./matrix-faith-companion.css") && sw.includes("notificationclick"), "Versioned service worker must precache the isolated faith module and open it from a clicked system notification");
-requireText(files["sw-v117.js"] === sw, "Versioned PWA service worker must match the maintained service-worker source");
+requireText(files["sw-v118.js"] === sw, "Versioned PWA service worker must match the maintained service-worker source");
 requireText(files["matrix-faith-companion.js"].includes("quranDuaRefs") && files["matrix-faith-companion.js"].includes("mfcDuaSearch") && files["matrix-faith-companion.js"].includes("duaFavorites"), "Faith Companion must include the searchable, favorite-enabled Quran and Sunnah dua library");
 requireText(files["matrix-faith-companion.js"].includes("setInterval(updatePrayerCountdown,1000)") && files["matrix-faith-companion.js"].includes("visibilitychange"), "Faith Companion prayer countdown must update live and refresh when the page returns to foreground");
 
