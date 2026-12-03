@@ -1140,6 +1140,7 @@
         if(!confirm(leaveMessage))return;
       }
       overlay.classList.remove('show');
+      if(id==='examOverlay'&&wasOpen)window.dispatchEvent(new Event('matrix:exam-overlay-closed'));
       if(wasOpen&&!matrixHistoryHandlingPop&&history.state?.matrixOverlay===id){
         if(skipHistory)history.replaceState({matrixView:matrixCurrentView},'',window.location.href);
         else history.back();
