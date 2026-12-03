@@ -550,7 +550,7 @@ function init(){
  const examOverlay=byId('examOverlay');if(examOverlay&&'MutationObserver'in window){const examObserver=new MutationObserver(()=>{if(examOverlay.classList.contains('show'))document.querySelectorAll('.matrix-dynamic-island[data-channel="faith"]').forEach(toast=>toast.remove());});examObserver.observe(examOverlay,{attributes:true,attributeFilter:['class']});}
  document.addEventListener('keydown',event=>{if(event.key==='Escape'&&shell&&shell.classList.contains('is-open')&&!quranFullscreenActive)closeFaith();});
 
- window.addEventListener('popstate',()=>{if(!quranFullscreenActive)return;quranBackPresses++;if(quranBackPresses<2){history.pushState({matrixQuranFullscreen:true},'','#matrix-quran-fullscreen');return;}leaveQuranFullscreen();history.pushState({matrixFaithShell:true},'',location.pathname+location.search);});
+ window.addEventListener('popstate',event=>{if(!quranFullscreenActive)return;event.stopImmediatePropagation();leaveQuranFullscreen();history.pushState({matrixFaithShell:true,matrixQuranReturn:true},'',location.pathname+location.search);});
  if('serviceWorker'in navigator)navigator.serviceWorker.addEventListener('message',event=>{if(event.data&&event.data.type==='MATRIX_FAITH_OPEN')openFaith('overview');});
  if(state.settings.prayerNotifications)loadPrayerTimes(false);
  const params=new URLSearchParams(location.search);if(params.get('faith')==='1'){openFaith('overview');params.delete('faith');const next=location.pathname+(params.toString()?'?'+params.toString():'')+location.hash;history.replaceState(history.state,'',next);}
