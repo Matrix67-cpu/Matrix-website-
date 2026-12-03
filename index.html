@@ -2126,9 +2126,13 @@ https://...
       trigger.addEventListener('click',event=>{
         event.preventDefault();
         if(!menu.open){
-          if(history.state?.matrixMenu)history.replaceState({matrixView:matrixCurrentView},'',window.location.href);
-          history.pushState({matrixMenu:true,matrixView:matrixCurrentView},'',window.location.href);
-          menu.dataset.matrixHistory='1';menu.open=true;
+          const openMenu=()=>{
+            if(history.state?.matrixMenu)history.replaceState({matrixView:matrixCurrentView},'',window.location.href);
+            history.pushState({matrixMenu:true,matrixView:matrixCurrentView},'',window.location.href);
+            menu.dataset.matrixHistory='1';menu.open=true;
+          };
+          if(guardExamNavigation(openMenu))return;
+          openMenu();
         }else closeSiteMenu();
       });
       backdrop.addEventListener('click',closeSiteMenu);
@@ -2288,17 +2292,26 @@ https://...
       else if(view!=='home')selectCategory(view);
       window.scrollTo({top:0,behavior:'smooth'});
     }
-    function openSection(section){
-      const allowed=[...getMatrixCategories().filter(item=>item.visible!==false).map(item=>item.key),'countdown'];
-      const view=allowed.includes(section)?section:'home';
+    function navigateMatrixView(view){
       if(history.state?.matrixMenu)history.replaceState({matrixView:view},'',window.location.href);
       else if(view!==matrixCurrentView)history.pushState({matrixView:view},'',window.location.href);
       renderMatrixView(view);
     }
+    function guardExamNavigation(callback){
+      const overlay=document.getElementById('examOverlay');
+      if(!overlay?.classList.contains('show')||!activeExam||!examAttemptId||examSubmitted)return false;
+      void closeOverlay('examOverlay',true).then(closed=>{if(closed)callback();});
+      return true;
+    }
+    function openSection(section){
+      const allowed=[...getMatrixCategories().filter(item=>item.visible!==false).map(item=>item.key),'countdown'];
+      const view=allowed.includes(section)?section:'home';
+      if(guardExamNavigation(()=>navigateMatrixView(view)))return;
+      navigateMatrixView(view);
+    }
     function goHome(){
-      if(history.state?.matrixMenu)history.replaceState({matrixView:'home'},'',window.location.href);
-      else if(matrixCurrentView!=='home')history.pushState({matrixView:'home'},'',window.location.href);
-      renderMatrixView('home');
+      if(guardExamNavigation(()=>navigateMatrixView('home')))return;
+      navigateMatrixView('home');
     }
     window.addEventListener('popstate',event=>{
       const menu=document.querySelector('.site-menu');
@@ -2311,12 +2324,10 @@ https://...
         // Returning from a child overlay to the exam's own history entry must keep the exam open.
         if(event.state?.matrixOverlay===topOverlay.id)return;
         if(topOverlay.id==='examOverlay'&&activeExam&&examAttemptId&&!examSubmitted){
-          saveMatrixExamProgress();
-          const leaveMessage=examExpiresAt
-            ?'تم حفظ تقدمك. يمكنك العودة واستكمال الامتحان من حيث توقفت، لكن عدّاد الوقت سيستمر أثناء خروجك. هل تريد الخروج؟'
-            :'تقدمك محفوظ تلقائيًا. يمكنك العودة واستكمال الامتحان من حيث توقفت. هل تريد الخروج الآن؟';
-          if(!confirm(leaveMessage)){history.pushState({matrixOverlay:'examOverlay',matrixView:matrixCurrentView},'',window.location.href);return;}
-          matrixHistoryHandlingPop=true;topOverlay.classList.remove('show');history.replaceState({matrixView:matrixCurrentView},'',window.location.href);matrixHistoryHandlingPop=false;
+          void confirmActiveExamExit().then(exited=>{
+            if(!exited){history.pushState({matrixOverlay:'examOverlay',matrixView:matrixCurrentView},'',window.location.href);return;}
+            matrixHistoryHandlingPop=true;topOverlay.classList.remove('show');history.replaceState({matrixView:matrixCurrentView},'',window.location.href);matrixHistoryHandlingPop=false;
+          });
           return;
         }
         matrixHistoryHandlingPop=true;
@@ -2946,32 +2957,39 @@ https://...
       history.pushState({matrixOverlay:id,matrixView:matrixCurrentView},'',window.location.href);
       overlay.classList.add('show');
     }
-    function closeOverlay(id,skipHistory=false){
-      const overlay=document.getElementById(id);if(!overlay)return;
+    async function confirmActiveExamExit(){
+      if(!activeExam||!examAttemptId||examSubmitted)return true;
+      const progressKey=matrixExamProgressKey();
+      const message=examExpiresAt
+        ?'هل أنت متأكد أنك تريد الخروج من الامتحان؟ سيتم إنهاء المحاولة الحالية، وعند دخولك مرة أخرى ستبدأ من السؤال الأول. سيستمر الاحتفاظ بنتائجك وإنجازاتك السابقة.'
+        :'هل أنت متأكد أنك تريد الخروج من الامتحان؟ سيتم إنهاء المحاولة الحالية، وعند دخولك مرة أخرى ستبدأ من السؤال الأول. ستظل نتائجك وإنجازاتك السابقة محفوظة.';
+      if(!confirm(message))return false;
+      const abandoned=await abandonExamAttempt();
+      if(!abandoned)return false;
+      if(progressKey){try{localStorage.removeItem(progressKey);}catch(error){console.warn('تعذر مسح تقدم المحاولة المنتهية:',error);}}
+      return true;
+    }
+    async function closeOverlay(id,skipHistory=false){
+      const overlay=document.getElementById(id);if(!overlay)return false;
       const wasOpen=overlay.classList.contains('show');
-      if(id==='examOverlay'&&wasOpen&&activeExam&&examAttemptId&&!examSubmitted){
-        saveMatrixExamProgress();
-        const leaveMessage=examExpiresAt
-          ?'تم حفظ تقدمك. يمكنك العودة واستكمال الامتحان من حيث توقفت، لكن عدّاد الوقت سيستمر أثناء خروجك. هل تريد الخروج؟'
-          :'تقدمك محفوظ تلقائيًا. يمكنك العودة واستكمال الامتحان من حيث توقفت. هل تريد الخروج الآن؟';
-        if(!confirm(leaveMessage))return;
-      }
+      if(id==='examOverlay'&&wasOpen&&!await confirmActiveExamExit())return false;
       overlay.classList.remove('show');
       if(wasOpen&&!matrixHistoryHandlingPop&&history.state?.matrixOverlay===id){
         if(skipHistory)history.replaceState({matrixView:matrixCurrentView},'',window.location.href);
         else history.back();
       }
+      return true;
     }
     async function abandonExamAttempt(){
       if(examAbandonPromise)return examAbandonPromise;
       const attemptId=examAttemptId,examId=activeExam&&activeExam.id;
       if(!attemptId||!examId)return Promise.resolve(true);
-      stopMatrixExamTimer();
       examAbandonPromise=(async()=>{
         try{
           const {data,error}=await db.functions.invoke('matrix-exams',{body:{action:'abandon',exam_id:examId,attempt_id:attemptId}});
           if(error)throw error;
-          if(window.MATRIXNotify)window.MATRIXNotify(data?.abandoned===false?'تم إغلاق الجلسة السابقة بالفعل؛ يمكنك البدء من جديد.':'تم إلغاء المحاولة. عند العودة ستبدأ من البداية.','success');
+          stopMatrixExamTimer();
+          if(window.MATRIXNotify)window.MATRIXNotify(data?.abandoned===false?'تم إغلاق الجلسة السابقة بالفعل؛ يمكنك البدء من جديد.':'انتهت المحاولة الحالية. يمكنك بدء الامتحان من السؤال الأول في أي وقت.','success');
           examAttemptId=null;examAnswers=[];examIndex=0;examSubmitted=false;activeExamResult=null;activeExam=null;examExpiresAt=null;examStartedAt=0;
           return true;
         }catch(error){
