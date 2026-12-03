@@ -323,3 +323,11 @@ body.mfc-quran-reading-fullscreen{overflow:hidden!important}
 .mfc-shell.mfc-quran-fullscreen-fallback #mfcQuranReader .mfc-ayah-number{background:#e7d8b9!important;border-color:#b69a68!important;color:#624923!important}
 .mfc-shell.mfc-quran-fullscreen-fallback #mfcQuranReader .mfc-quran-page-ornament{color:#a88c5c!important;opacity:.7!important}
 @media(max-width:640px){.mfc-shell.mfc-quran-fullscreen-fallback #mfcQuranReader .mfc-quran-page{padding:22px 17px!important}.mfc-shell.mfc-quran-fullscreen-fallback #mfcQuranReader .mfc-quran-verses{font-size:clamp(1.18rem,5vw,1.42rem)!important;line-height:2.42!important}}
+
+
+/* Keep the Quran pages out of the normal panel: configure first, open the reader only on demand. */
+.mfc-shell:not(.mfc-quran-fullscreen-fallback) [data-panel="quran"] #mfcQuranPages{display:none!important}
+.mfc-shell:not(.mfc-quran-fullscreen-fallback) [data-panel="quran"] .mfc-quran-page-controls{display:none!important}
+.mfc-shell [data-panel="quran"]>.mfc-quran-daily-goal{margin:12px 0 14px}
+.mfc-shell.mfc-quran-fullscreen-fallback [data-panel="quran"]>.mfc-quran-daily-goal{display:none!important}
+.mfc-shell:not(.mfc-quran-fullscreen-fallback) #mfcQuranReader .mfc-quran-reader-toolbar{position:relative;top:auto}
