@@ -417,6 +417,13 @@ requireText(
   sw.includes("url.pathname.includes('/storage/')"),
   "Service worker must never cache authenticated API, auth, or storage responses",
 );
+
+requireText(
+  sw.includes("matrix-app-shell-v107") &&
+  indexHtml.includes("updateViaCache: 'none'") &&
+  indexHtml.includes("registration.update().catch"),
+  "PWA must force a fresh service-worker update check and advance the app-shell cache version",
+);
 const shellMatch = sw.match(/const\s+APP_SHELL\s*=\s*(\[[\s\S]*?\]);/);
 if (!shellMatch) {
   errors.push("Service worker APP_SHELL declaration could not be found");
