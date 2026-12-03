@@ -66,8 +66,9 @@ function saveState(){try{localStorage.setItem(activeStore,JSON.stringify(state))
 function syncStorageScope(){
  const next=resolveStoreKey();if(next===activeStore)return false;
  try{localStorage.setItem(activeStore,JSON.stringify(state));}catch(error){}
- activeStore=next;state=loadState(activeStore);currentTask=null;ensureDailyProgress();
- if(shell){renderAdhkar();renderStats();renderTask();renderSettings();updateMenuSwitch();}
+ activeStore=next;state=loadState(activeStore);currentTask=null;prayerTimes=null;prayerMeta=null;prayerHijri=null;lastPrayerAlerts={};ensureDailyProgress();
+ if(shell){renderAdhkar();renderStats();renderTask();renderSettings();renderPrayer();renderPrayerSummary();updateMenuSwitch();}
+ if(state.settings.prayerNotifications||(shell&&shell.classList.contains('is-open')))loadPrayerTimes(false);
  return true;
 }
 function todayKey(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
