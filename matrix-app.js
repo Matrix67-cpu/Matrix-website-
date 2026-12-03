@@ -428,7 +428,7 @@
           ]);
           resources=files.reverse();examBanks=exams.reverse();renderContent();updateCounts();
           const sharedExamId=new URLSearchParams(location.search).get('exam');
-          if(sharedExamId&&examBanks.some(item=>item.id===sharedExamId)){rememberPendingMatrixExam(sharedExamId);history.replaceState({},document.title,location.pathname+location.hash);if(currentUser&&matrixPresenceVerified)void resumePendingMatrixExam();else if(!currentUser)openStudentAuth();}
+          if(sharedExamId&&examBanks.some(item=>item.id===sharedExamId)){const sharedExam=examBanks.find(item=>item.id===sharedExamId);history.replaceState({},document.title,location.pathname+location.hash);if(sharedExam?.exam_type==='html'||sharedExam?.exam_type==='link')openHtmlExam(sharedExamId);else{rememberPendingMatrixExam(sharedExamId);if(currentUser&&matrixPresenceVerified)void resumePendingMatrixExam();else if(!currentUser)openStudentAuth();}}
           void resumePendingMatrixExam();
         }catch(error){setCloudStatus(false,'تعذّر تحميل المكتبة');console.error(error);document.getElementById('contentArea').innerHTML='<div class="empty"><strong>تعذّر تحميل المحتوى</strong>تأكد من إعداد قاعدة البيانات وسياسات الوصول في Supabase.</div>';}
         finally{matrixPublicLoadPromise=null;}
@@ -683,7 +683,7 @@
     }
 
     function renderMatrixExamPost(exam,pill,detail,aiAction,admin,fresh,opensExternal,isBaron){
-      const id=safeText(exam.id),stats=matrixExamSocialStats.get(id)||{likes:0,loves:0,comments:0,shares:0,myReaction:null};
+      const id=safeText(exam.id),stats=matrixExamSocialStats.get(id)||{likes:0,loves:0,claps:0,fires:0,comments:0,shares:0,myReaction:null};
       const launch=opensExternal?'openHtmlExam':'startExam';
       const launchLabel=opensExternal?'فتح الامتحان':isBaron?'ابدأ الامتحان':'ابدأ الامتحان';
       return `<article class="exam-card matrix-exam-post" data-exam-post="${id}" ondblclick="setMatrixExamReaction('${id}','love')">
@@ -694,8 +694,8 @@
           <div class="matrix-exam-reactions">
             <button type="button" class="matrix-exam-react ${stats.myReaction==='like'?'active':''}" onclick="setMatrixExamReaction('${id}','like')" aria-label="إعجاب">👍 <span data-mx-likes="${id}">${stats.likes}</span></button>
             <button type="button" class="matrix-exam-react ${stats.myReaction==='love'?'active':''}" onclick="setMatrixExamReaction('${id}','love')" aria-label="أحببته">❤️ <span data-mx-loves="${id}">${stats.loves}</span></button>
-            <button type="button" class="matrix-exam-react ${stats.myReaction==='clap'?'active':''}" onclick="setMatrixExamReaction('${id}','clap')" aria-label="تصفيق">👏</button>
-            <button type="button" class="matrix-exam-react ${stats.myReaction==='fire'?'active':''}" onclick="setMatrixExamReaction('${id}','fire')" aria-label="رائع">🔥</button>
+            <button type="button" class="matrix-exam-react ${stats.myReaction==='clap'?'active':''}" onclick="setMatrixExamReaction('${id}','clap')" aria-label="تصفيق">👏 <span data-mx-claps="${id}">${stats.claps}</span></button>
+            <button type="button" class="matrix-exam-react ${stats.myReaction==='fire'?'active':''}" onclick="setMatrixExamReaction('${id}','fire')" aria-label="رائع">🔥 <span data-mx-fires="${id}">${stats.fires}</span></button>
           </div>
           <button type="button" class="matrix-exam-social-action" onclick="toggleMatrixExamComments('${id}')">تعليق <span data-mx-comments="${id}">${stats.comments}</span></button>
           <button type="button" class="matrix-exam-social-action" onclick="shareMatrixExam('${id}')">مشاركة <span data-mx-shares="${id}">${stats.shares}</span></button>
@@ -715,15 +715,15 @@
         ]);
         if(reactions.error)throw reactions.error;if(comments.error)throw comments.error;if(shares.error)throw shares.error;
         const next=new Map();
-        ids.forEach(id=>next.set(id,{likes:0,loves:0,comments:0,shares:0,myReaction:null}));
-        (reactions.data||[]).forEach(row=>{const s=next.get(row.exam_id);if(!s)return;if(row.reaction==='like')s.likes++;else if(row.reaction==='love')s.loves++;if(currentUser?.id===row.user_id)s.myReaction=row.reaction;});
+        ids.forEach(id=>next.set(id,{likes:0,loves:0,claps:0,fires:0,comments:0,shares:0,myReaction:null}));
+        (reactions.data||[]).forEach(row=>{const s=next.get(row.exam_id);if(!s)return;if(row.reaction==='like')s.likes++;else if(row.reaction==='love')s.loves++;else if(row.reaction==='clap')s.claps++;else if(row.reaction==='fire')s.fires++;if(currentUser?.id===row.user_id)s.myReaction=row.reaction;});
         (comments.data||[]).forEach(row=>{const s=next.get(row.exam_id);if(s)s.comments++;});
         (shares.data||[]).forEach(row=>{const s=next.get(row.exam_id);if(s)s.shares++;});
         matrixExamSocialStats=next;
         ids.forEach(id=>{
           const s=next.get(id),card=document.querySelector('[data-exam-post="'+id+'"]');if(!card)return;
           const put=(selector,value)=>{const node=card.querySelector(selector);if(node)node.textContent=String(value);};
-          put('[data-mx-likes="'+id+'"]',s.likes);put('[data-mx-loves="'+id+'"]',s.loves);put('[data-mx-comments="'+id+'"]',s.comments);put('[data-mx-shares="'+id+'"]',s.shares);
+          put('[data-mx-likes="'+id+'"]',s.likes);put('[data-mx-loves="'+id+'"]',s.loves);put('[data-mx-claps="'+id+'"]',s.claps);put('[data-mx-fires="'+id+'"]',s.fires);put('[data-mx-comments="'+id+'"]',s.comments);put('[data-mx-shares="'+id+'"]',s.shares);
           card.querySelectorAll('.matrix-exam-react').forEach(button=>button.classList.toggle('active',button.getAttribute('aria-label')===(s.myReaction==='like'?'إعجاب':s.myReaction==='love'?'أحببته':s.myReaction==='clap'?'تصفيق':s.myReaction==='fire'?'رائع':'')));
         });
       }catch(error){console.warn('تعذر تحميل تفاعلات منشورات الامتحانات:',error);}
