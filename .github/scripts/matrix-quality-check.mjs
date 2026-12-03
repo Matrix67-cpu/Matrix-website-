@@ -654,6 +654,10 @@ requireText(
 const studioUiRecovery = files["matrix-exam-studio.js"];
 const versionedStudioUi = files["matrix-exam-studio-v21.js"];
 requireText(
+  studioUiRecovery.includes(String.raw`match(/^(?:[A-Za-z_$][A-Za-z0-9_$-]*|\d+)/)`),
+  "HTML exam importer must parse numeric chapter keys in source question banks instead of silently reporting zero structured questions",
+);
+requireText(
   versionedStudioUi === studioUiRecovery,
   "Versioned exam studio asset must match the maintained source file",
 );
