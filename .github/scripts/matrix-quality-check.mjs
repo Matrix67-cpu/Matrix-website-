@@ -55,6 +55,7 @@ const required = [
   "sw-v126.js",
   "sw-v129.js",
   "sw-v130.js",
+  "sw-v131.js",
   "matrix-exam-studio.js",
   "matrix-exam-studio-v21.js",
   "supabase/functions/matrix-exam-studio/index.ts",
@@ -95,7 +96,7 @@ const required = [
 ];
 const files = Object.fromEntries(required.map((path) => [path, read(path)]));
 
-for (const path of ["config.js", "sw.js", "sw-v121.js", "sw-v112.js", "sw-v113.js", "sw-v114.js", "sw-v116.js", "sw-v129.js", "sw-v130.js", "matrix-app.js", "matrix-faith-companion.js", "matrix-exam-studio.js", "matrix-exam-studio-v21.js"]) {
+for (const path of ["config.js", "sw.js", "sw-v121.js", "sw-v112.js", "sw-v113.js", "sw-v114.js", "sw-v116.js", "sw-v129.js", "sw-v130.js", "sw-v131.js", "matrix-app.js", "matrix-faith-companion.js", "matrix-exam-studio.js", "matrix-exam-studio-v21.js"]) {
   if (files[path]) syntaxCheck(files[path], path);
 }
 
@@ -441,11 +442,11 @@ requireText(
 );
 
 requireText(
-  sw.includes("matrix-app-shell-v130") &&
-  indexHtml.includes("navigator.serviceWorker.register('./sw-v130.js', { scope: './', updateViaCache: 'none' })") &&
+  sw.includes("matrix-app-shell-v131") &&
+  indexHtml.includes("navigator.serviceWorker.register('./sw-v131.js', { scope: './', updateViaCache: 'none' })") &&
   indexHtml.includes("registration.update().catch") &&
   existsSync(resolve(root, "sw-v130.js")),
-  "PWA must register a uniquely versioned service-worker URL, force a fresh update check, and advance the app-shell cache",
+  "PWA must register service-worker v131, force a fresh update check, and advance the app-shell cache",
 );
 const shellMatch = sw.match(/const\s+APP_SHELL\s*=\s*(\[[\s\S]*?\]);/);
 if (!shellMatch) {
@@ -855,8 +856,8 @@ requireText(faithModule.includes("esa.gov.eg/praytimes.aspx") && faithModule.inc
 requireText(files["_headers"].includes("geolocation=(self)"), "Browser geolocation must be enabled only for MATRIX itself so opt-in prayer location can work");
 requireText(sw.includes("./matrix-faith-companion.js") && sw.includes("./matrix-faith-companion.css") && sw.includes("./matrix-home-premium.css") && sw.includes("notificationclick"), "Versioned service worker must precache the isolated faith module and open it from a clicked system notification");
 requireText(files["sw-v129.js"] === sw && files["sw-v130.js"] === sw, "Versioned PWA service workers must match the maintained service-worker source");
-requireText(files["matrix-app.js"].includes("matrix_exam_post_comment_ai_replies") && files["matrix-app.js"].includes("رد خاص ليك") && files["matrix-app.js"].includes("aiReply=reviewed.data?.ai_reply"), "Exam discussions must display private MATRIX AI replies to their author and request a reply after admin approval");
-requireText(files["supabase/functions/matrix-exam-comment-moderation/index.ts"].includes("createPrivateStudentReply") && files["supabase/functions/matrix-exam-comment-moderation/index.ts"].includes("recipient_user_id: comment.user_id") && files["supabase/functions/matrix-exam-comment-moderation/index.ts"].includes("AbortSignal.timeout(6500)"), "Comment moderation must generate a concise, owner-targeted private AI reply with a bounded provider timeout");
+requireText(files["matrix-app.js"].includes("matrix_exam_post_comment_ai_replies") && files["matrix-app.js"].includes("رد خاص ليك") && files["matrix-app.js"].includes("watchMatrixExamAiReply") && files["matrix-app.js"].includes("تم إرسال تعليقك. MATRIX AI هيكمل معاك الرد هنا.") && !files["matrix-app.js"].includes("جارٍ فحص التعليق قبل نشره..."), "Exam comments must appear immediately, poll for the private AI reply, and never block on moderation");
+requireText(files["supabase/functions/matrix-exam-comment-moderation/index.ts"].includes("createPrivateStudentReply") && files["supabase/functions/matrix-exam-comment-moderation/index.ts"].includes("recipient_user_id: comment.user_id") && files["supabase/functions/matrix-exam-comment-moderation/index.ts"].includes("EdgeRuntime") && files["supabase/functions/matrix-exam-comment-moderation/index.ts"].includes("status:'processing'") && files["supabase/functions/matrix-exam-comment-moderation/index.ts"].includes("Promise.allSettled") && files["supabase/functions/matrix-exam-comment-moderation/index.ts"].includes("AbortSignal.timeout(5000)"), "Comment moderation and private AI replies must run concurrently in a bounded background task after an immediate acknowledgement");
 requireText(files["supabase/migrations/20261203235000_matrix_private_exam_comment_ai_replies.sql"].includes("enable row level security") && files["supabase/migrations/20261203235000_matrix_private_exam_comment_ai_replies.sql"].includes("recipient_user_id = (select auth.uid())") && files["supabase/migrations/20261203235000_matrix_private_exam_comment_ai_replies.sql"].includes("private.is_matrix_admin()"), "Private AI reply records must be protected by RLS for the recipient and MATRIX admins only");
 requireText(files["matrix-faith-companion.js"].includes("quranGoal.parentElement!==quranPanel") && files["matrix-faith-companion.css"].includes('[data-panel="quran"] #mfcQuranPages{display:none!important}') && files["matrix-faith-companion.js"].includes("mfcQuranBatchSize") && files["matrix-faith-companion.js"].includes("advanceQuranBatch") && files["matrix-faith-companion.js"].includes("quranExitBubble") && files["matrix-faith-companion.js"].includes("},true);"), "Quran pages must stay hidden in the regular panel while page-goal settings remain available and the fullscreen reader reveals them");
 requireText(files["matrix-faith-companion.js"].includes("fetchQuranApi") && files["matrix-faith-companion.js"].includes("cachedQuranPage") && files["matrix-faith-companion.js"].includes("restoreActiveTask") && files["matrix-faith-companion.js"].includes("mfcQuranReadPageBubble") && files["matrix-faith-companion.js"].includes("pagehide") && files["matrix-faith-companion.js"].includes("اكتب رقم صفحة صحيحًا من 1 إلى 604") && files["matrix-faith-companion.js"].includes("mfcQuranStartReading") && files["matrix-faith-companion.js"].includes("enterQuranFullscreen();") && !files["matrix-faith-companion.js"].includes("if(state.progress.currentPage&&!byId('mfcQuranVerses').dataset.loaded)loadQuranPage(state.progress.currentPage);") && files["matrix-faith-companion.js"].includes("quranDuaRefs") && files["matrix-faith-companion.js"].includes("mfcDuaSearch") && files["matrix-faith-companion.js"].includes("duaFavorites"), "Faith Companion must include the searchable, favorite-enabled Quran and Sunnah dua library");
