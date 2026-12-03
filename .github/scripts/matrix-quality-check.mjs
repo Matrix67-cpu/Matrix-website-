@@ -522,7 +522,7 @@ requireText(
 );
 
 
-const assistantFunction = files["supabase/functions/matrix-assistant/index.ts"];
+const assistantSourceForLimits = files["supabase/functions/matrix-assistant/index.ts"];
 requireText(
   assistantFunction.includes("findAssistantMaterials") &&
   assistantFunction.includes("fetchAssistantLibraryPdf") &&
