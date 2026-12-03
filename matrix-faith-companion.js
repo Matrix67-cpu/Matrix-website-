@@ -430,7 +430,6 @@ function init(){
  addMenuEntry();
  const examOverlay=byId('examOverlay');if(examOverlay&&'MutationObserver'in window){const examObserver=new MutationObserver(()=>{if(examOverlay.classList.contains('show'))document.querySelectorAll('.matrix-dynamic-island[data-channel="faith"]').forEach(toast=>toast.remove());});examObserver.observe(examOverlay,{attributes:true,attributeFilter:['class']});}
  document.addEventListener('keydown',event=>{if(event.key==='Escape'&&shell&&shell.classList.contains('is-open'))closeFaith();});
- document.addEventListener('change',event=>{if(event.target&&event.target.id==='mfcPageInput')loadQuranPage(event.target.value);});
  let quranSwipeStart=null;document.addEventListener('touchstart',event=>{if(!shell||!shell.classList.contains('is-open')||currentView!=='quran'||!event.touches||event.touches.length!==1)return;const page=event.target.closest('#mfcQuranPage');if(page)quranSwipeStart={x:event.touches[0].clientX,y:event.touches[0].clientY};},{passive:true});
  document.addEventListener('touchend',event=>{if(!quranSwipeStart||!event.changedTouches||!event.changedTouches.length)return;const dx=event.changedTouches[0].clientX-quranSwipeStart.x,dy=event.changedTouches[0].clientY-quranSwipeStart.y;quranSwipeStart=null;if(Math.abs(dx)>55&&Math.abs(dx)>Math.abs(dy)*1.25)loadQuranPage((state.progress.currentPage||1)+(dx<0?1:-1));},{passive:true});
  if('serviceWorker'in navigator)navigator.serviceWorker.addEventListener('message',event=>{if(event.data&&event.data.type==='MATRIX_FAITH_OPEN')openFaith('overview');});
