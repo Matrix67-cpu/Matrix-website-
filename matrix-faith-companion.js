@@ -72,7 +72,9 @@ function randomTask(){
  const p=periodNow();
  let pool=taskPool.slice();
  if(p==='morning')pool=pool.filter(t=>t.id!=='task-quran5'&&t.id!=='task-sleep');
- if(p==='night')pool=pool.filter(t=>t.id!=='task-subhan'&&t.id!=='task-wake');
+ else pool=pool.filter(t=>t.id!=='task-wake');
+ if(p==='night')pool=pool.filter(t=>t.id!=='task-subhan');
+ else pool=pool.filter(t=>t.id!=='task-sleep');
  const last=state.progress.lastTaskId;
  const choices=pool.filter(t=>t.id!==last);
  const chosen=(choices.length?choices:pool)[Math.floor(Math.random()*(choices.length?choices:pool).length)];
@@ -253,7 +255,7 @@ async function loadPrayerTimes(force){
   const data=await fetchPrayerData();prayerTimes=data.timings;prayerMeta=data.meta||{};prayerHijri=data.date&&data.date.hijri||null;
   state.prayerCache={date:dateForZone(prayerMeta.timezone),timings:prayerTimes,meta:prayerMeta,hijri:prayerHijri};saveState();renderPrayer();renderPrayerSummary();
  }catch(error){
-  if(state.prayerCache&&state.prayerCache.timings){prayerTimes=state.prayerCache.timings;prayerMeta=state.prayerCache.meta;renderPrayer();notify('تعذر تحديث المواقيت الآن؛ نعرض آخر بيانات محفوظة لنفس اليوم إن كانت متاحة.','error');}
+  if(state.prayerCache&&state.prayerCache.timings){prayerTimes=state.prayerCache.timings;prayerMeta=state.prayerCache.meta;prayerHijri=state.prayerCache.hijri||null;renderPrayer();notify('تعذر تحديث المواقيت الآن؛ نعرض آخر بيانات محفوظة لنفس اليوم إن كانت متاحة.','error');}
   else{renderPrayerError(error.message);if(currentView==='overview')renderPrayerSummary();}
  }
 }
