@@ -1,0 +1,89 @@
+
+/* MATRIX Faith Companion — isolated module styles */
+.mfc-menu-row{display:flex;align-items:center;gap:7px;min-width:0}
+.mfc-menu-link{display:flex!important;align-items:center;gap:10px;flex:1;min-width:0;text-align:right!important;text-decoration:none}
+.mfc-menu-link .mfc-menu-icon{width:38px;height:38px;flex:0 0 38px;display:grid;place-items:center;border-radius:13px;border:1px solid rgba(255,105,115,.34);background:linear-gradient(145deg,rgba(229,9,20,.2),rgba(229,9,20,.04));color:#ff858d}
+.mfc-menu-link svg{width:21px;height:21px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.mfc-menu-link strong{display:block;font-size:.88rem}.mfc-menu-link small{display:block;color:var(--muted);font-size:.68rem;margin-top:2px}
+.mfc-quick-switch{width:48px;min-width:48px;height:40px;border:1px solid #4b4b55;border-radius:99px;background:#26262d;padding:4px;display:flex;align-items:center;justify-content:flex-start}
+.mfc-quick-switch i{width:28px;height:28px;border-radius:50%;background:#8b8b95;display:block;transition:transform .2s,background .2s}
+.mfc-quick-switch[aria-pressed=true]{justify-content:flex-end;border-color:var(--red);background:color-mix(in srgb,var(--red) 22%,#222)}
+.mfc-quick-switch[aria-pressed=true] i{background:var(--red)}
+body.light-theme .mfc-quick-switch{background:#e7e8ec;border-color:#c9cbd2}
+body.light-theme .mfc-quick-switch[aria-pressed=true]{background:color-mix(in srgb,var(--red) 16%,white)}
+.mfc-shell{position:fixed;inset:0;z-index:10020;display:none;overflow:auto;overscroll-behavior:contain;background:radial-gradient(ellipse at 85% 0%,color-mix(in srgb,var(--red) 17%,transparent),transparent 42%),var(--bg,#09090b);color:var(--text,#f6f6f7);padding:calc(12px + env(safe-area-inset-top)) 0 calc(24px + env(safe-area-inset-bottom));}
+.mfc-shell.is-open{display:block;animation:mfcFadeIn .18s ease both}
+@keyframes mfcFadeIn{from{opacity:0}to{opacity:1}}
+.mfc-container{width:min(1050px,calc(100% - 28px));margin:0 auto}
+.mfc-header{position:sticky;top:0;z-index:5;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0 14px;background:linear-gradient(var(--bg,#09090b) 78%,transparent)}
+.mfc-brand{display:flex;align-items:center;gap:10px;min-width:0}
+.mfc-brand-mark{width:42px;height:42px;display:grid;place-items:center;border-radius:14px;border:1px solid color-mix(in srgb,var(--red) 60%,transparent);color:var(--red);font-weight:950;font-size:1.15rem;box-shadow:0 0 22px color-mix(in srgb,var(--red) 18%,transparent)}
+.mfc-brand h1{font-size:1.05rem;margin:0;font-weight:950}.mfc-brand p{font-size:.7rem;color:var(--muted);margin:1px 0 0}
+.mfc-close{width:42px;height:42px;border:1px solid var(--line,#333);border-radius:13px;background:var(--panel,#151519);color:var(--text);font-size:1.35rem}
+.mfc-nav{display:flex;gap:7px;overflow-x:auto;padding:2px 0 13px;scrollbar-width:none}
+.mfc-nav::-webkit-scrollbar{display:none}
+.mfc-tab{flex:0 0 auto;border:1px solid var(--line,#333);border-radius:999px;background:var(--panel,#151519);color:var(--muted);padding:8px 13px;font-size:.78rem;font-weight:850;white-space:nowrap}
+.mfc-tab[aria-selected=true]{background:color-mix(in srgb,var(--red) 17%,var(--panel,#151519));border-color:color-mix(in srgb,var(--red) 65%,transparent);color:var(--text)}
+.mfc-view{display:none;animation:mfcFadeIn .18s ease}.mfc-view.is-active{display:block}
+.mfc-hero{position:relative;overflow:hidden;border:1px solid color-mix(in srgb,var(--red) 26%,var(--line,#333));border-radius:22px;padding:20px;background:linear-gradient(135deg,color-mix(in srgb,var(--red) 13%,var(--panel,#151519)),var(--panel,#151519) 68%);margin-bottom:14px}
+.mfc-eyebrow{font-size:.7rem;color:var(--red);font-weight:900;letter-spacing:.03em}
+.mfc-hero h2{font-size:1.35rem;margin:6px 0 5px;line-height:1.6}.mfc-hero p{font-size:.82rem;color:var(--muted);line-height:1.8;margin:0}
+.mfc-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.mfc-card{min-width:0;border:1px solid var(--line,#333);border-radius:17px;background:var(--panel,#151519);padding:15px}
+.mfc-card h3{font-size:.92rem;margin:0 0 8px}.mfc-muted{color:var(--muted);font-size:.75rem;line-height:1.8}
+.mfc-row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.mfc-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.mfc-btn{border:1px solid var(--line,#333);border-radius:11px;padding:9px 13px;background:var(--panel,#151519);color:var(--text);font:inherit;font-size:.78rem;font-weight:850}
+.mfc-btn.primary{background:var(--red);border-color:var(--red);color:#fff}
+.mfc-btn:disabled{opacity:.45;cursor:not-allowed}
+.mfc-task{border-color:color-mix(in srgb,var(--red) 42%,var(--line,#333));background:linear-gradient(140deg,color-mix(in srgb,var(--red) 9%,var(--panel,#151519)),var(--panel,#151519))}
+.mfc-task-text{font-size:1.03rem;line-height:2;font-weight:850;margin:8px 0}
+.mfc-progress{height:7px;border-radius:99px;background:color-mix(in srgb,var(--muted) 20%,transparent);overflow:hidden;margin:10px 0}
+.mfc-progress span{height:100%;display:block;width:0;background:var(--red);border-radius:inherit;transition:width .2s}
+.mfc-stat{font-size:1.45rem;font-weight:950;font-variant-numeric:tabular-nums}
+.mfc-adhkar-list{display:grid;gap:11px}
+.mfc-adhkar{border:1px solid var(--line,#333);border-radius:17px;padding:16px;background:var(--panel,#151519)}
+.mfc-adhkar-text{font-family:inherit;font-size:1.15rem;line-height:2.15;text-align:center;font-weight:750;margin:8px 0 12px;overflow-wrap:anywhere}
+.mfc-source{font-size:.7rem;color:var(--muted);line-height:1.7}
+.mfc-source a{color:var(--red);text-decoration:underline;text-underline-offset:3px}
+.mfc-counter{display:grid;grid-template-columns:1fr auto;align-items:center;gap:12px}
+.mfc-count{font-size:1.65rem;font-weight:950;font-variant-numeric:tabular-nums}
+.mfc-count-button{width:76px;height:76px;border-radius:50%;border:2px solid color-mix(in srgb,var(--red) 70%,transparent);background:color-mix(in srgb,var(--red) 15%,var(--panel,#151519));color:var(--text);font-size:1.15rem;font-weight:950;box-shadow:0 0 22px color-mix(in srgb,var(--red) 13%,transparent)}
+.mfc-count-button:active{transform:scale(.94)}
+.mfc-prayer-next{font-size:1.4rem;font-weight:950;margin:6px 0}
+.mfc-prayer-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-top:12px}
+.mfc-prayer-time{padding:11px 7px;border:1px solid var(--line,#333);border-radius:13px;background:var(--panel,#151519);text-align:center}
+.mfc-prayer-time.is-next{border-color:var(--red);background:color-mix(in srgb,var(--red) 12%,var(--panel,#151519))}
+.mfc-prayer-time strong{display:block;font-size:.74rem}.mfc-prayer-time span{display:block;font-size:.83rem;font-weight:950;margin-top:5px;font-variant-numeric:tabular-nums}
+.mfc-field{width:100%;border:1px solid var(--line,#333);border-radius:10px;padding:10px 11px;background:var(--bg,#09090b);color:var(--text);font:inherit;font-size:.82rem;margin:5px 0 10px}
+.mfc-switch-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--line,#333)}
+.mfc-switch-row:last-child{border-bottom:0}
+.mfc-switch-row strong{display:block;font-size:.8rem}.mfc-switch-row small{display:block;color:var(--muted);font-size:.68rem;margin-top:3px;line-height:1.6}
+.mfc-switch{width:48px;height:28px;flex:0 0 48px;border:1px solid var(--line,#333);border-radius:99px;background:#4b4b55;padding:3px;display:flex;align-items:center;justify-content:flex-start}
+.mfc-switch i{width:20px;height:20px;border-radius:50%;background:#fff;transition:transform .18s}
+.mfc-switch[aria-pressed=true]{justify-content:flex-end;background:var(--red);border-color:var(--red)}
+.mfc-quran-page{background:var(--panel,#151519);border:1px solid var(--line,#333);border-radius:17px;padding:18px;min-height:280px}
+.mfc-quran-page-head{display:flex;justify-content:space-between;gap:10px;color:var(--muted);font-size:.75rem;margin-bottom:15px}
+.mfc-quran-verses{font-family:serif;font-size:1.23rem;line-height:2.45;text-align:justify;text-align-last:center}
+.mfc-ayah{display:inline}.mfc-ayah-number{display:inline-grid;place-items:center;width:25px;height:25px;margin:0 4px;border:1px solid color-mix(in srgb,var(--red) 35%,var(--line,#333));border-radius:50%;font-family:inherit;font-size:.65rem;color:var(--red);vertical-align:middle}
+.mfc-loading,.mfc-empty{padding:26px;text-align:center;color:var(--muted);font-size:.82rem;line-height:1.8}
+.mfc-dua{border:1px solid var(--line,#333);border-radius:15px;padding:15px;background:var(--panel,#151519);margin-bottom:10px}
+.mfc-dua p{font-size:1.08rem;line-height:2.1;text-align:center;margin:7px 0;font-weight:750}
+.mfc-danger{border-color:#9b3038!important;color:#ff9aa0!important}
+.mfc-note{padding:11px 13px;border:1px solid color-mix(in srgb,#d49a37 42%,var(--line,#333));border-radius:12px;background:color-mix(in srgb,#d49a37 9%,var(--panel,#151519));color:var(--text);font-size:.72rem;line-height:1.8;margin-top:12px}
+.mfc-confirm{position:fixed;inset:0;z-index:10030;background:#000b;display:none;place-items:center;padding:18px}
+.mfc-confirm.is-open{display:grid}
+.mfc-confirm-card{width:min(390px,100%);border:1px solid var(--line,#333);border-radius:18px;background:var(--panel,#151519);padding:20px;box-shadow:0 20px 60px #0008}
+.mfc-confirm-card h3{margin:0 0 8px;font-size:1rem}.mfc-confirm-card p{font-size:.8rem;color:var(--muted);line-height:1.8}
+.matrix-dynamic-island[data-channel="faith"]{width:min(600px,calc(100vw - 22px));max-width:calc(100vw - 22px);align-items:flex-start;border-radius:22px;padding:14px 15px;cursor:pointer;touch-action:pan-y}
+.matrix-dynamic-island[data-channel="faith"] .matrix-dynamic-island-copy strong{font-size:.9rem}
+.matrix-dynamic-island[data-channel="faith"] .matrix-dynamic-island-copy span{font-size:.86rem;line-height:1.85;white-space:normal;overflow-wrap:anywhere}
+.matrix-dynamic-island[data-channel="faith"] .matrix-toast-close{flex:0 0 auto}
+@media(max-width:640px){
+ .mfc-grid{grid-template-columns:1fr}.mfc-prayer-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .mfc-hero{padding:17px;border-radius:18px}.mfc-hero h2{font-size:1.17rem}
+ .mfc-card{padding:13px}.mfc-adhkar-text{font-size:1.06rem}
+ .mfc-quran-verses{font-size:1.08rem;line-height:2.4}
+ .mfc-shell{padding-top:calc(7px + env(safe-area-inset-top))}
+}
+@media(prefers-reduced-motion:reduce){.mfc-shell.is-open,.mfc-view.is-active{animation:none}.mfc-progress span,.mfc-switch i{transition:none}}
