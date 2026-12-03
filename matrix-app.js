@@ -757,14 +757,16 @@
         const comments=await db.from('matrix_exam_post_comments').select('id,parent_id,body,created_at,author_is_admin,moderation_status').eq('exam_id',examId).order('created_at',{ascending:true}).limit(300);
         if(comments.error)throw comments.error;
         const rows=comments.data||[],ids=rows.map(row=>row.id);
-        const [reactions,ownReactions]=ids.length?await Promise.all([
+        const [reactions,ownReactions,privateAiReplies]=ids.length?await Promise.all([
           db.from('matrix_exam_post_comment_reaction_counts').select('comment_id,reaction,reaction_count').in('comment_id',ids),
-          currentUser?db.from('matrix_exam_post_comment_reactions').select('comment_id,reaction').eq('user_id',currentUser.id).in('comment_id',ids):Promise.resolve({data:[],error:null})
-        ]):[{data:[],error:null},{data:[],error:null}];
-        if(reactions.error)throw reactions.error;if(ownReactions.error)throw ownReactions.error;
-        const counts=new Map(),mine=new Map();
+          currentUser?db.from('matrix_exam_post_comment_reactions').select('comment_id,reaction').eq('user_id',currentUser.id).in('comment_id',ids):Promise.resolve({data:[],error:null}),
+          currentUser?db.from('matrix_exam_post_comment_ai_replies').select('comment_id,body,created_at').in('comment_id',ids):Promise.resolve({data:[],error:null})
+        ]):[{data:[],error:null},{data:[],error:null},{data:[],error:null}];
+        if(reactions.error)throw reactions.error;if(ownReactions.error)throw ownReactions.error;if(privateAiReplies.error)throw privateAiReplies.error;
+        const counts=new Map(),mine=new Map(),aiReplies=new Map();
         (reactions.data||[]).forEach(r=>{const x=counts.get(r.comment_id)||{like:0,love:0,clap:0,fire:0};x[r.reaction]=Number(r.reaction_count||0);counts.set(r.comment_id,x);});
         (ownReactions.data||[]).forEach(r=>mine.set(r.comment_id,r.reaction));
+        (privateAiReplies.data||[]).forEach(r=>aiReplies.set(r.comment_id,r));
         const children=new Map();rows.forEach(r=>{const key=r.parent_id||'root';if(!children.has(key))children.set(key,[]);children.get(key).push(r);});
         const canManage=Boolean(isAdmin||isPrimaryAdminUser());
         const render=(row,depth=0)=>{
@@ -775,7 +777,9 @@
           const selectControl=canManage?'<label class="matrix-comment-select"><input type="checkbox" '+(selected.has(row.id)?'checked':'')+' onchange="toggleMatrixExamCommentSelection(\''+examId+'\',\''+row.id+'\',this.checked)" aria-label="تحديد التعليق"><span></span></label>':'';
           const tools='<div class="matrix-comment-tools"><button type="button" onclick="replyMatrixExamComment(\''+examId+'\',\''+row.id+'\')">رد</button></div>';
           const replies=(children.get(row.id)||[]).map(child=>render(child,depth+1)).join('');
-          return '<article class="matrix-exam-comment '+(row.author_is_admin?'is-admin':'')+(selected.has(row.id)?' is-selected':'')+'" data-comment-id="'+row.id+'" style="--comment-depth:'+Math.min(depth,3)+'" onpointerdown="matrixStartCommentPress(event,\''+examId+'\',\''+row.id+'\')" onpointerup="matrixCancelCommentPress(event)" onpointerleave="matrixCancelCommentPress(event)" onpointercancel="matrixCancelCommentPress(event)" onpointermove="matrixMoveCommentPress(event)" oncontextmenu="event.preventDefault();event.stopPropagation();matrixCancelCommentPress();matrixExamCommentContextMenu(\''+examId+'\',\''+row.id+'\');return false">'+selectControl+'<header>'+adminBadge+'<time>'+new Date(row.created_at).toLocaleString('ar-EG')+'</time></header><p>'+safeText(row.body)+'</p><div class="matrix-comment-footer"><div class="matrix-comment-reactions">'+reactionsHtml+'</div>'+tools+'</div>'+replies+'</article>';
+          const privateReply=aiReplies.get(row.id);
+          const aiBubble=privateReply?'<aside class="matrix-private-ai-reply"><div class="matrix-private-ai-head"><span class="matrix-private-ai-mark">M</span><strong>MATRIX AI</strong><small>'+(canManage?'رد خاص بصاحب التعليق':'رد خاص ليك')+'</small><time>'+new Date(privateReply.created_at).toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit'})+'</time></div><p>'+safeText(privateReply.body)+'</p></aside>':'';
+          return '<article class="matrix-exam-comment '+(row.author_is_admin?'is-admin':'')+(selected.has(row.id)?' is-selected':'')+'" data-comment-id="'+row.id+'" style="--comment-depth:'+Math.min(depth,3)+'" onpointerdown="matrixStartCommentPress(event,\''+examId+'\',\''+row.id+'\')" onpointerup="matrixCancelCommentPress(event)" onpointerleave="matrixCancelCommentPress(event)" onpointercancel="matrixCancelCommentPress(event)" onpointermove="matrixMoveCommentPress(event)" oncontextmenu="event.preventDefault();event.stopPropagation();matrixCancelCommentPress();matrixExamCommentContextMenu(\''+examId+'\',\''+row.id+'\');return false">'+selectControl+'<header>'+adminBadge+'<time>'+new Date(row.created_at).toLocaleString('ar-EG')+'</time></header><p>'+safeText(row.body)+'</p><div class="matrix-comment-footer"><div class="matrix-comment-reactions">'+reactionsHtml+'</div>'+tools+'</div>'+aiBubble+replies+'</article>';
         };
         const list=(children.get('root')||[]).map(row=>render(row)).join('');
         const selected=matrixExamSelectedComments.get(examId)||new Set();
@@ -916,7 +920,7 @@
         }else if(moderation.status==='pending'){
           showMatrixToast(moderation.message||'التعليق قيد مراجعة الإدارة قبل ظهوره.');
         }else if(moderation.status==='approved'){
-          showMatrixToast('تمت مراجعة التعليق ونشره.');
+          showMatrixToast(moderation.ai_reply?'تم النشر وMATRIX AI رد عليك في الخاص.':'تمت مراجعة التعليق ونشره.');
         }
         await loadMatrixExamComments(examId);
         await loadMatrixExamSocial(examBanks.filter(x=>document.querySelector('[data-exam-post="'+x.id+'"]')));
