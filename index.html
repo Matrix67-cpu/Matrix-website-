@@ -1434,6 +1434,39 @@ body.light-theme .accent-swatch.active{border-color:#fff!important}
 }
 </style>
 
+
+<style id="matrix-menu-title-arabic">
+/* Keep the familiar Arabic label while preserving the clean wordmark-only frame. */
+.site-menu-list .site-menu-close{
+  box-sizing:border-box!important;
+  display:flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  width:100%!important;
+  min-width:0!important;
+  min-height:64px!important;
+  padding:10px 14px!important;
+  margin:0 0 10px!important;
+  overflow:hidden!important;
+  white-space:nowrap!important;
+  direction:rtl!important;
+  unicode-bidi:plaintext!important;
+  text-align:center!important;
+  font-size:clamp(1.02rem,4.5vw,1.42rem)!important;
+  font-weight:900!important;
+  line-height:1.2!important;
+  letter-spacing:0!important;
+  overflow-wrap:normal!important;
+  word-break:keep-all!important;
+  text-overflow:clip!important;
+}
+.site-menu-list .site-menu-close::before,
+.site-menu-list .site-menu-close::after{content:none!important;display:none!important}
+@media(max-width:380px){
+  .site-menu-list .site-menu-close{min-height:58px!important;padding:9px 10px!important;font-size:1rem!important}
+}
+</style>
+
 </head>
 <body>
   <div class="matrix-splash" id="matrixSplash" aria-label="MATRIX" role="status"><div class="matrix-splash-inner"><span class="matrix-app-aura" aria-hidden="true"></span><span class="matrix-energy-ring" aria-hidden="true"></span><svg class="matrix-lightning-mark" viewBox="0 0 260 230" role="img" aria-label="MATRIX"><path class="matrix-lightning-path" d="M25 190 L25 48 L78 132 L130 28 L182 132 L235 48 L235 190"/><path class="matrix-lightning-core" d="M25 190 L25 48 L78 132 L130 28 L182 132 L235 48 L235 190"/><path class="matrix-lightning-streak" d="M5 145 Q75 110 130 94 T255 52"/></svg><div class="matrix-splash-word" aria-label="MATRIX"><span style="--letter-index:0">M</span><span style="--letter-index:1">A</span><span style="--letter-index:2">T</span><span style="--letter-index:3">R</span><span style="--letter-index:4">I</span><span style="--letter-index:5">X</span></div><div class="matrix-splash-line"></div></div></div>
@@ -1452,7 +1485,7 @@ body.light-theme .accent-swatch.active{border-color:#fff!important}
             <span class="hamburger-icon" aria-hidden="true"><i></i><i></i><i></i></span>
           </summary>
           <div class="site-menu-list" role="navigation" aria-label="قائمة MATRIX الجانبية">
-            <div class="site-menu-close" role="heading" aria-level="2" dir="ltr">MATRIX</div>
+            <div class="site-menu-close" role="heading" aria-level="2" dir="rtl">قائمة MATRIX</div>
             <section class="matrix-clock-card" aria-label="Cairo time and date"><div class="matrix-clock-face" aria-hidden="true"><span class="clock-number n12">12</span><span class="clock-number n3">3</span><span class="clock-number n6">6</span><span class="clock-number n9">9</span><i class="clock-hand clock-hour" id="matrixClockHour"></i><i class="clock-hand clock-minute" id="matrixClockMinute"></i><i class="clock-hand clock-second" id="matrixClockSecond"></i><b></b></div><div class="matrix-clock-info"><strong id="matrixClockTime">--:--:--</strong><span id="matrixClockDate">Loading date…</span><small id="matrixClockCity">Cairo · Egypt</small></div></section>
             <button type="button" id="matrixMembersMenuButton" class="matrix-members-menu-button" hidden onclick="openMatrixMembers();closeSiteMenu(true)"><span class="matrix-members-menu-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3 19c.3-3.1 2.5-5 6-5s5.7 1.9 6 5"/><path d="M16 5.5a3 3 0 0 1 0 5.8M17 14c2.4.5 3.7 2.1 4 5"/></svg></span><span class="matrix-members-menu-copy"><strong>عرض جميع الأعضاء</strong><small>الزوار والحضور وإدارة الحسابات</small></span><span class="matrix-members-menu-arrow" aria-hidden="true">‹</span></button>
             <button type="button" onclick="openSection('summaries');closeSiteMenu()"><span>📚</span> المذاكرة والشرح</button>
