@@ -126,6 +126,42 @@ Deno.serve(async(req:Request)=>{
    });
   };
 
+  if(action==="answer-feedback"||action==="hint"){
+   if(!user||!["student","admin"].includes(verifiedRole||""))return json({error:"سجّل الدخول لاستخدام التفاعل الفوري."},401);
+   const attemptId=typeof body?.attempt_id==="string"?body.attempt_id:"";
+   const questionPosition=Number(body?.question_index);
+   if(!/^[0-9a-f-]{36}$/i.test(attemptId)||!Number.isInteger(questionPosition)||questionPosition<0)return json({error:"بيانات السؤال غير صالحة."},400);
+   const {data:session,error:sessionError}=await service.from("exam_attempt_sessions").select("id,question_indices,status")
+    .eq("id",attemptId).eq("exam_id",id).eq("user_id",user.id).eq("status","active").maybeSingle();
+   if(sessionError)throw sessionError;
+   if(!session)return json({error:"جلسة الامتحان انتهت. أعد فتح الامتحان."},403);
+   const indices=Array.isArray(session.question_indices)?session.question_indices.map(Number):[];
+   if(questionPosition>=indices.length)return json({error:"السؤال غير موجود في هذه المحاولة."},404);
+   const originalIndex=indices[questionPosition];
+   const q=exam.questions[originalIndex] as Record<string,any>;
+   if(!q||!Array.isArray(q.options))return json({error:"تعذر قراءة السؤال."},404);
+   if(action==="answer-feedback"){
+    const selected=Number(body?.answer_index),correct=Number(q.answerIndex);
+    if(!Number.isInteger(selected)||selected<0||selected>=q.options.length||!Number.isInteger(correct)||correct<0||correct>=q.options.length)return json({error:"تعذر التحقق من الإجابة لهذا السؤال."},422);
+    return json({is_correct:selected===correct,correct_answer:selected===correct?null:String(q.options[correct]||""),explanation:String(q.explanation||q.rationale||""),question:String(q.question||"")});
+   }
+   const sourceContext={subject:String(exam.subject||""),chapter:String(q.chapter||""),topic:String(q.topic||q.learningObjective||""),question:String(q.question||""),options:q.options.map((x:unknown)=>String(x))};
+   let hint="";
+   const apiKey=Deno.env.get("GEMINI_API_KEY");
+   if(apiKey){
+    try{
+     const model=Deno.env.get("MATRIX_CHAT_MODEL")||Deno.env.get("MATRIX_GEMINI_MODEL")||"gemini-3.8-flash";
+     const response=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(model)+":generateContent",{
+      method:"POST",headers:{"x-goog-api-key":apiKey,"Content-Type":"application/json"},signal:AbortSignal.timeout(18000),
+      body:JSON.stringify({systemInstruction:{parts:[{text:"أنت مساعد تعليمي داخل امتحان MATRIX. أعط تلميحًا قصيرًا يساعد الطالب على تذكر المفهوم فقط. ممنوع ذكر الإجابة الصحيحة أو رقمها أو نصها، وممنوع استبعاد أي اختيار أو حل السؤال. لا تستخدم مفتاح الإجابة إطلاقًا. إذا لم تكفِ المعلومات فاطلب من الطالب تذكر القاعدة أو المفهوم المرتبط."}]},contents:[{role:"user",parts:[{text:JSON.stringify(sourceContext)}]}],generationConfig:{temperature:0.35,maxOutputTokens:180}})});
+     const payload=await response.json().catch(()=>({}));
+     if(response.ok)hint=(payload.candidates?.[0]?.content?.parts||[]).map((part:any)=>part.text||"").join("").trim();
+    }catch(error){console.warn("MATRIX exam hint:",error instanceof Error?error.message:"provider_error");}
+   }
+   if(!hint)hint=sourceContext.topic?"فكّر في الفكرة الأساسية المرتبطة بـ «"+sourceContext.topic+"»، وحاول تمييز المفهوم الذي يفسّر السؤال دون استعجال.":"اقرأ السؤال مرة أخرى وحدد المفهوم أو القاعدة الدراسية التي يقيسها، ثم قارن الاختيارات على أساسها.";
+   return json({hint});
+  }
+
   if(action==="abandon"){
    if(!user||!["student","admin"].includes(verifiedRole||""))return json({error:"سجّل الدخول بحساب MATRIX لإدارة محاولة الامتحان."},403);
    const attemptId=typeof body?.attempt_id==="string"?body.attempt_id:"";
