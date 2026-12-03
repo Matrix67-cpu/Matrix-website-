@@ -1863,6 +1863,8 @@ https://...
       const overlays=[...document.querySelectorAll('.overlay.show')];
       if(overlays.length){
         const topOverlay=overlays[overlays.length-1];
+        // Returning from a child overlay to the exam's own history entry must keep the exam open.
+        if(event.state?.matrixOverlay===topOverlay.id)return;
         if(topOverlay.id==='examOverlay'&&activeExam&&examAttemptId&&!examSubmitted){
           const leave=confirm('هل أنت متأكد أنك تريد مغادرة الامتحان؟ سيتم إلغاء المحاولة الحالية ومسح تقدمك ووقتك، وستبدأ من السؤال الأول عند الدخول مرة أخرى.');
           if(!leave){history.pushState({matrixOverlay:'examOverlay',matrixView:matrixCurrentView},'',window.location.href);return;}
