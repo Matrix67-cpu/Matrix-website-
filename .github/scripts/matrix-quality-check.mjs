@@ -382,6 +382,7 @@ for (const header of [
 
 const sw = files["sw.js"];
 requireText(appSource.includes("matrixUpdatePending = false") && appSource.includes("matrix:exam-overlay-closed") && appSource.includes("matrixExamIsOpen()"), "PWA updates must defer reload while an exam is active");
+requireText(appSource.includes("return Boolean(overlay?.classList.contains('show'));"), "PWA updates must also wait until the submitted-results screen is closed");
 requireText(files["matrix-app.js"].includes("matrix:exam-overlay-closed") && files["matrix-app.js"].includes("'use strict';") && files["matrix-app.js"].length > 200000, "The extracted main app runtime must exist and expose the exam-close lifecycle event");
 requireText(files["matrix-modern.css"].includes("MATRIX platform-wide accessibility") && files["matrix-modern.css"].includes("prefers-contrast:more") && files["matrix-modern.css"].includes("prefers-reduced-motion:reduce") && files["matrix-modern.css"].includes(":focus-visible"), "Global accessibility and mobile safeguards are required");
 requireText(
