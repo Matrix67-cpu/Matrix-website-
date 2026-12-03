@@ -756,12 +756,12 @@
         if(comments.error)throw comments.error;
         const rows=comments.data||[],ids=rows.map(row=>row.id);
         const [reactions,ownReactions]=ids.length?await Promise.all([
-          db.from('matrix_exam_post_comment_reactions').select('comment_id,reaction').in('comment_id',ids),
+          db.from('matrix_exam_post_comment_reaction_stats').select('comment_id,reaction,reaction_count').in('comment_id',ids),
           currentUser?db.from('matrix_exam_post_comment_reactions').select('comment_id,reaction').eq('user_id',currentUser.id).in('comment_id',ids):Promise.resolve({data:[],error:null})
         ]):[{data:[],error:null},{data:[],error:null}];
         if(reactions.error)throw reactions.error;if(ownReactions.error)throw ownReactions.error;
         const counts=new Map(),mine=new Map();
-        (reactions.data||[]).forEach(r=>{const x=counts.get(r.comment_id)||{like:0,love:0,clap:0,fire:0};x[r.reaction]=(x[r.reaction]||0)+1;counts.set(r.comment_id,x);});
+        (reactions.data||[]).forEach(r=>{const x=counts.get(r.comment_id)||{like:0,love:0,clap:0,fire:0};x[r.reaction]=Number(r.reaction_count||0);counts.set(r.comment_id,x);});
         (ownReactions.data||[]).forEach(r=>mine.set(r.comment_id,r.reaction));
         const children=new Map();rows.forEach(r=>{const key=r.parent_id||'root';if(!children.has(key))children.set(key,[]);children.get(key).push(r);});
         const canManage=Boolean(isAdmin||isPrimaryAdminUser());
