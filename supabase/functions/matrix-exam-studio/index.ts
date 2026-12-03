@@ -1432,6 +1432,25 @@ Deno.serve(async (req: Request) => {
       return json({ draft: saved, source: { title: source.title, subject: source.subject, file_name: source.original_file_name } });
     }
 
+    if (action === "delete-exam-draft-preserve-source") {
+      const draftId = safeText(body?.draft_id, 64);
+      if (!draftId) return json({ error: "معرّف المسودة مطلوب." }, 400);
+      const { data: draft, error: draftError } = await service.from("matrix_exam_drafts")
+        .select("id,status,published_exam_ids").eq("id", draftId).maybeSingle();
+      if (draftError) throw draftError;
+      if (!draft) return json({ error: "المسودة غير موجودة." }, 404);
+      if (draft.status === "published" || (Array.isArray(draft.published_exam_ids) && draft.published_exam_ids.length > 0)) {
+        return json({ error: "هذه المسودة مرتبطة بامتحان منشور؛ لا يمكن حذفها من هنا." }, 409);
+      }
+      const { error: questionDeleteError } = await service.from("matrix_exam_draft_questions")
+        .delete().eq("draft_id", draftId);
+      if (questionDeleteError) throw questionDeleteError;
+      const { error: draftDeleteError } = await service.from("matrix_exam_drafts")
+        .delete().eq("id", draftId);
+      if (draftDeleteError) throw draftDeleteError;
+      return json({ deleted: true, source_preserved: true, original_file_preserved: true });
+    }
+
     if (action === "delete-draft") {
       const draftId = safeText(body?.draft_id, 64);
       if (!draftId) return json({ error: "معرّف المسودة مطلوب." }, 400);
