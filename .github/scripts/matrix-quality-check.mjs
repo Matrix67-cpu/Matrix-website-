@@ -49,6 +49,7 @@ const required = [
   "sw-v119.js",
   "sw-v120.js",
   "sw-v121.js",
+  "sw-v122.js",
   "matrix-exam-studio.js",
   "matrix-exam-studio-v21.js",
   "supabase/functions/matrix-exam-studio/index.ts",
@@ -431,8 +432,8 @@ requireText(
 );
 
 requireText(
-  sw.includes("matrix-app-shell-v121") &&
-  indexHtml.includes("navigator.serviceWorker.register('./sw-v121.js', { scope: './', updateViaCache: 'none' })") &&
+  sw.includes("matrix-app-shell-v122") &&
+  indexHtml.includes("navigator.serviceWorker.register('./sw-v122.js', { scope: './', updateViaCache: 'none' })") &&
   indexHtml.includes("registration.update().catch") &&
   existsSync(resolve(root, "sw-v118.js")),
   "PWA must register a uniquely versioned service-worker URL, force a fresh update check, and advance the app-shell cache",
@@ -844,8 +845,8 @@ requireText(faithModule.includes("resolveStoreKey") && faithModule.includes("mat
 requireText(faithModule.includes("esa.gov.eg/praytimes.aspx") && faithModule.includes("sunnah.com/bukhari:5017") && faithModule.includes("sunnah.com/bukhari:6324"), "Prayer verification and sleep/wake adhkar must link to their named sources");
 requireText(files["_headers"].includes("geolocation=(self)"), "Browser geolocation must be enabled only for MATRIX itself so opt-in prayer location can work");
 requireText(sw.includes("./matrix-faith-companion.js") && sw.includes("./matrix-faith-companion.css") && sw.includes("notificationclick"), "Versioned service worker must precache the isolated faith module and open it from a clicked system notification");
-requireText(files["sw-v121.js"] === sw, "Versioned PWA service worker must match the maintained service-worker source");
-requireText(files["matrix-faith-companion.js"].includes("quranGoal.parentElement!==quranPanel") && files["matrix-faith-companion.css"].includes('[data-panel="quran"] #mfcQuranPages{display:none!important}') && files["matrix-faith-companion.css"].includes("[data-panel=\"quran\"]>.mfc-quran-daily-goal{display:none!important}"), "Quran pages must stay hidden in the regular panel while page-goal settings remain available and the fullscreen reader reveals them");
+requireText(files["sw-v122.js"] === sw, "Versioned PWA service worker must match the maintained service-worker source");
+requireText(files["matrix-faith-companion.js"].includes("quranGoal.parentElement!==quranPanel") && files["matrix-faith-companion.css"].includes('[data-panel="quran"] #mfcQuranPages{display:none!important}') && files["matrix-faith-companion.js"].includes("mfcQuranBatchSize") && files["matrix-faith-companion.js"].includes("advanceQuranBatch") && files["matrix-faith-companion.js"].includes("quranExitBubble") && files["matrix-faith-companion.js"].includes("},true);"), "Quran pages must stay hidden in the regular panel while page-goal settings remain available and the fullscreen reader reveals them");
 requireText(files["matrix-faith-companion.js"].includes("quranDuaRefs") && files["matrix-faith-companion.js"].includes("mfcDuaSearch") && files["matrix-faith-companion.js"].includes("duaFavorites"), "Faith Companion must include the searchable, favorite-enabled Quran and Sunnah dua library");
 requireText(files["matrix-faith-companion.js"].includes("setInterval(updatePrayerCountdown,1000)") && files["matrix-faith-companion.js"].includes("visibilitychange"), "Faith Companion prayer countdown must update live and refresh when the page returns to foreground");
 

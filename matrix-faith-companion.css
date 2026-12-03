@@ -331,3 +331,16 @@ body.mfc-quran-reading-fullscreen{overflow:hidden!important}
 .mfc-shell [data-panel="quran"]>.mfc-quran-daily-goal{margin:12px 0 14px}
 .mfc-shell.mfc-quran-fullscreen-fallback [data-panel="quran"]>.mfc-quran-daily-goal{display:none!important}
 .mfc-shell:not(.mfc-quran-fullscreen-fallback) #mfcQuranReader .mfc-quran-reader-toolbar{position:relative;top:auto}
+
+/* Quran reader controls: a compact, always-reachable return bubble and optional page batches. */
+.mfc-shell:not(.mfc-quran-fullscreen-fallback) [data-panel="quran"]>.mfc-quran-daily-goal{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0 14px}
+.mfc-shell [data-panel="quran"] .mfc-quran-batch-setting{display:flex;flex-direction:column;gap:6px;min-width:0}
+.mfc-shell [data-panel="quran"] .mfc-quran-batch-setting [hidden]{display:none!important}
+.mfc-shell.mfc-quran-fullscreen-fallback [data-panel="quran"]>.mfc-quran-daily-goal{display:none!important}
+.mfc-quran-exit-bubble,.mfc-quran-next-bubble{position:fixed;z-index:10090;bottom:max(14px,env(safe-area-inset-bottom));display:grid;place-items:center;border:1px solid rgba(255,255,255,.24);background:rgba(26,28,34,.48);color:#fff;backdrop-filter:blur(18px) saturate(1.5);-webkit-backdrop-filter:blur(18px) saturate(1.5);box-shadow:0 5px 22px rgba(0,0,0,.28);cursor:pointer;transition:transform .18s ease,background .18s ease,opacity .18s ease}
+.mfc-quran-exit-bubble{left:max(14px,env(safe-area-inset-left));width:42px;height:42px;border-radius:50%;padding:0}
+.mfc-quran-exit-bubble svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.mfc-quran-next-bubble{right:max(14px,env(safe-area-inset-right));min-width:76px;height:40px;padding:0 16px;border-radius:22px;font-family:inherit;font-weight:700;font-size:.82rem;line-height:1;background:rgba(128,22,38,.72);border-color:rgba(255,145,160,.34)}
+.mfc-quran-exit-bubble:active,.mfc-quran-next-bubble:active{transform:scale(.94)}
+.mfc-quran-exit-bubble[hidden],.mfc-quran-next-bubble[hidden]{display:none!important}
+@media(max-width:640px){.mfc-shell:not(.mfc-quran-fullscreen-fallback) [data-panel="quran"]>.mfc-quran-daily-goal{grid-template-columns:1fr}}
