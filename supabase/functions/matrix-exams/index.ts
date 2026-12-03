@@ -127,7 +127,7 @@ Deno.serve(async(req:Request)=>{
   };
 
   if(action==="abandon"){
-   if(!user||verifiedRole!=="student")return json({error:"يمكن للطالب إلغاء محاولته النشطة فقط."},403);
+   if(!user||!["student","admin"].includes(verifiedRole||""))return json({error:"سجّل الدخول بحساب MATRIX لإدارة محاولة الامتحان."},403);
    const attemptId=typeof body?.attempt_id==="string"?body.attempt_id:"";
    if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(attemptId))return json({error:"معرّف محاولة الامتحان غير صالح."},400);
    const {data:cancelled,error:cancelError}=await service.from("exam_attempt_sessions").update({status:"cancelled"})
