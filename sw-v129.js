@@ -1,4 +1,4 @@
-const CACHE_NAME = 'matrix-app-shell-v130';
+const CACHE_NAME = 'matrix-app-shell-v131';
 const APP_SHELL = ['./', './index.html', './matrix-app.js', './manifest.webmanifest', './config.js', './matrix-exam-studio-v21.js', './matrix-modern.css', './matrix-agency-redesign.css', './matrix-faith-companion.js', './matrix-faith-companion.css', './matrix-faith-premium.css', './matrix-home-premium.css', './icons/icon-512-maskable.svg', './icons/matrix-icon-192.svg'];
 const APP_SHELL_PATHS = new Set(APP_SHELL.map((asset) => new URL(asset, self.location.href).pathname));
 
