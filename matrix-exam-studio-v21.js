@@ -137,8 +137,27 @@ function extractMatrixStructuredExamQuestions(source){
     }
    }
   }
+  // Source-faithful support for chapter knowledge banks that use tfTrue/tfFalse/mcqQ + ansIdx.
+  var tfTrueKey=keyFor(/^tftrue$/i),tfFalseKey=keyFor(/^tffalse$/i),mcqKey=keyFor(/^mcqq$/i);
+  var ansIdxKey=keyFor(/^(ansidx|answeridx|correctidx)$/i);
+  var colloquial=String(pick(/^(colloquial|explanation|rationale|solution|reason|feedback)$/i)||"");
+  var funny=String(pick(/^(funnyexample|funny_example|example)$/i)||"");
+  var teaching=[colloquial,funny?"مثال: "+funny:""].filter(Boolean).join("\n\n");
+  function addOriginal(q,opts,answer,type){
+   q=String(q||"").trim();opts=Array.isArray(opts)?opts.map(function(x){return String(x||"").trim();}).filter(Boolean):[];
+   if(q.length<5||opts.length<2||!Number.isInteger(answer)||answer<0||answer>=opts.length)return;
+   var signature=q.toLowerCase();if(seen.has(signature))return;seen.add(signature);
+   rows.push({question:q,options:opts,answerIndex:answer,question_type:type,explanation:teaching,chapter:chapter||""});
+  }
+  if(tfTrueKey&&typeof value[tfTrueKey]==="string")addOriginal(value[tfTrueKey],["صح","غلط"],0,"true_false");
+  if(tfFalseKey&&typeof value[tfFalseKey]==="string")addOriginal(value[tfFalseKey],["صح","غلط"],1,"true_false");
+  if(mcqKey&&typeof value[mcqKey]==="string"&&Array.isArray(optionList)){
+   var originalOptions=optionList.map(function(x){return typeof x==="string"?x:String(x&&x.text||x&&x.label||"");}).filter(Boolean);
+   var originalAnswer=Number(value[ansIdxKey]);
+   addOriginal(value[mcqKey],originalOptions,originalAnswer,"multiple_choice");
+  }
   var ownChapter=pick(/^(chapter|section|chaptertitle|chapter_title|topic)$/i),nextChapter=typeof ownChapter==="string"?ownChapter:chapter;
-  keys.forEach(function(k){if(value[k]&&typeof value[k]==="object")walk(value[k],depth+1,nextChapter);});
+  keys.forEach(function(k){if(value[k]&&typeof value[k]==="object")walk(value[k],depth+1,/^\d+$/.test(k)?"الفصل "+k:nextChapter);});
  }
  function parseLiteral(text,startAt){
   var i=startAt,steps=0;
@@ -205,7 +224,7 @@ function extractMatrixStructuredExamQuestions(source){
  scriptSources.forEach(function(code){
   var assignment=/(?:\b(?:const|let|var)\s+)?(?:window\.)?([A-Za-z_$][A-Za-z0-9_$]*)\s*=\s*([\[{])/g,match,count=0;
   while((match=assignment.exec(code))!==null&&count++<120){
-   if(!/(question|quiz|exam|test|assessment|bank|data|items|payload|state|result|list|questions)/i.test(match[1]))continue;
+   if(!/(question|quiz|exam|test|assessment|bank|data|items|payload|state|result|list|questions|knowledge|chapters|facts)/i.test(match[1]))continue;
    try{var parsedLiteral=parseLiteral(code,match.index+match[0].lastIndexOf(match[2]));walk(parsedLiteral,0,"");}catch(_){}
   }
  });
