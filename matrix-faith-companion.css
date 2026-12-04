@@ -384,3 +384,29 @@ body.mfc-quran-reading-fullscreen{overflow:hidden!important}
     border-radius:17px!important;
   }
 }
+
+
+/* MATRIX Faith Companion — restore the header to the centered content rail.
+   The previous 100vw + left:50% breakout was offset by the centered container,
+   which made the header appear shifted/cropped on narrow mobile screens. */
+.mfc-shell .mfc-container>.mfc-header{
+  box-sizing:border-box;
+  width:100%!important;
+  min-width:0!important;
+  max-width:980px!important;
+  left:auto!important;
+  right:auto!important;
+  margin-inline:auto!important;
+  transform:none!important;
+  padding-inline:0!important;
+  border-radius:0 0 18px 18px!important;
+}
+@media(max-width:640px){
+  .mfc-shell .mfc-container>.mfc-header{
+    width:100%!important;
+    min-width:0!important;
+    max-width:none!important;
+    padding-inline:0!important;
+    border-radius:0 0 16px 16px!important;
+  }
+}
