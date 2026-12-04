@@ -2259,17 +2259,32 @@ function showMatrixExamFeedbackToast(kind,title,message,autoHideMs=60000){
 function showMatrixExamCelebration(kind='correct'){const el=document.createElement('div');el.className='matrix-exam-celebration';el.setAttribute('aria-hidden','true');el.textContent=kind==='correct'?'🎉 ✨ 🥳 👏':'💪 🌟 😅';document.body.appendChild(el);setTimeout(()=>el.remove(),1250);}
 async function requestMatrixExamAnswerFeedback(questionIndex,optionIndex,autoHideMs=60000){if(!activeExam||!examAttemptId||!db)return null;const sequence=++matrixExamFeedbackSequence;showMatrixExamFeedbackToast('hint','جارٍ التحقق من إجابتك','لحظة واحدة...',autoHideMs);try{const {data,error}=await db.functions.invoke('matrix-exams',{body:{action:'answer-feedback',exam_id:activeExam.id,attempt_id:examAttemptId,question_index:questionIndex,answer_index:optionIndex}});if(error)throw error;if(sequence!==matrixExamFeedbackSequence)return null;if(!data||typeof data.is_correct!=='boolean')throw new Error(data?.error||'تعذر تصحيح الإجابة الآن.');if(data.is_correct)showMatrixExamFeedbackToast('correct','إجابة صحيحة! 🎉','برافو عليك! إجابة مظبوطة 👏✨'+(data.explanation?'\n\nالتوضيح: '+data.explanation:''),autoHideMs);else showMatrixExamFeedbackToast('wrong','إجابة خاطئة 😅','ولا يهمك، كل سؤال بيعلّمك حاجة جديدة!\nالإجابة الصحيحة: '+(data.correct_answer||'راجع الشرح')+(data.explanation?'\n\nالتوضيح: '+data.explanation:''),autoHideMs);return data.is_correct;}catch(error){if(sequence===matrixExamFeedbackSequence)showMatrixExamFeedbackToast('wrong','تعذر التحقق الآن',error.message||'حاول مرة أخرى بعد لحظات.',autoHideMs);return null;}}
 let matrixExamHintSequence=0;
-async function requestMatrixExamHint(){
- if(!activeExam||!examAttemptId||!db)return;
+async function requestMatrixExamHint(targetQuestionIndex){
+ if(!activeExam||!examAttemptId||!db||examSubmitted)return;
+ const questionIndex=Number.isInteger(targetQuestionIndex)?targetQuestionIndex:examIndex;
+ if(questionIndex<0||questionIndex>=(activeExam.questions||[]).length)return;
  const sequence=++matrixExamHintSequence,feedbackSequence=matrixExamFeedbackSequence;
- const examId=activeExam.id,questionIndex=examIndex,displayMode=examDisplayMode,questionToken=matrixQuestionToken;
- const isCurrent=()=>sequence===matrixExamHintSequence&&feedbackSequence===matrixExamFeedbackSequence&&activeExam?.id===examId&&examDisplayMode===displayMode&&examIndex===questionIndex&&(displayMode!=='single'||(matrixQuestionToken===questionToken&&!matrixQuestionLocked));
- showMatrixExamFeedbackToast('hint','جارٍ تجهيز التلميح','MATRIX AI بيجهز لك مساعدة من غير ما يكشف الإجابة...');
+ const examId=activeExam.id,attemptId=examAttemptId,displayMode=examDisplayMode,questionToken=matrixQuestionToken;
+ const inlineSlot=displayMode==='all'?document.getElementById('matrixExamHint'+questionIndex):null;
+ const isCurrent=()=>sequence===matrixExamHintSequence&&feedbackSequence===matrixExamFeedbackSequence&&activeExam?.id===examId&&examAttemptId===attemptId&&examDisplayMode===displayMode&&(displayMode==='all'||(examIndex===questionIndex&&matrixQuestionToken===questionToken&&!matrixQuestionLocked));
+ if(inlineSlot)inlineSlot.innerHTML='<div style="padding:10px 12px;border-radius:12px;background:rgba(128,128,128,.08);color:var(--muted,#aaa)">MATRIX AI بيجهز تلميحًا من غير ما يكشف الإجابة...</div>';
+ else showMatrixExamFeedbackToast('hint','جارٍ تجهيز التلميح','MATRIX AI بيجهز لك مساعدة من غير ما يكشف الإجابة...');
  try{
-  const {data,error}=await db.functions.invoke('matrix-exams',{body:{action:'hint',exam_id:examId,attempt_id:examAttemptId,question_index:questionIndex}});
+  const {data,error}=await db.functions.invoke('matrix-exams',{body:{action:'hint',exam_id:examId,attempt_id:attemptId,question_index:questionIndex}});
   if(error)throw error;if(!data?.hint)throw new Error(data?.error||'لم يصل التلميح.');
-  if(isCurrent())showMatrixExamFeedbackToast('hint','تلميح ذكي من MATRIX',data.hint);
- }catch(error){if(isCurrent())showMatrixExamFeedbackToast('hint','تعذر تحميل التلميح',error.message||'حاول مرة أخرى.');}
+  if(isCurrent()){
+   if(displayMode==='all'){
+    const slot=document.getElementById('matrixExamHint'+questionIndex);
+    if(slot)slot.innerHTML='<div style="padding:11px 13px;border:1px solid rgba(229,9,20,.22);border-radius:12px;background:rgba(229,9,20,.055);line-height:1.8"><strong style="display:block;margin-bottom:4px">✦ تلميح MATRIX AI</strong>'+safeText(data.hint)+'</div>';
+   }else showMatrixExamFeedbackToast('hint','تلميح ذكي من MATRIX',data.hint);
+  }
+ }catch(error){
+  if(isCurrent()){
+   const message=error.message||'حاول مرة أخرى.';
+   if(displayMode==='all'){const slot=document.getElementById('matrixExamHint'+questionIndex);if(slot)slot.innerHTML='<div style="color:#e5a000">'+safeText(message)+' <button type="button" class="btn btn-ghost btn-small" onclick="requestMatrixExamHint('+questionIndex+')">إعادة المحاولة</button></div>';}
+   else showMatrixExamFeedbackToast('hint','تعذر تحميل التلميح',message);
+  }
+ }
 }
 let matrixQuestionClockInterval=null,matrixQuestionDeadline=0,matrixQuestionResumeDeadline=0,matrixQuestionLocked=false,matrixQuestionWarned=false,matrixQuestionToken=0;
 function stopMatrixQuestionClock(){if(matrixQuestionClockInterval){clearInterval(matrixQuestionClockInterval);matrixQuestionClockInterval=null;}matrixQuestionDeadline=0;}
@@ -2349,7 +2364,7 @@ function renderExamAllQuestions(){
    const selected=examAnswers[index]===optionIndex;
    return '<label class="option '+(selected?'selected':'')+'"><input type="radio" name="matrix-answer-'+index+'" value="'+optionIndex+'" '+(selected?'checked':'')+' '+(matrixExamLockedAnswers[index]?'disabled':'')+' onchange="chooseExamAnswerAt('+index+','+optionIndex+')"><span>'+safeText(option)+'</span></label>';
   }).join('');
-  html+='<article class="q-card" id="matrixExamQuestion'+index+'"><h3>'+(index+1)+'. '+safeText(question.question||'')+'</h3>'+opts+(examRevealOnAnswer?(matrixExamInlineFeedback[index]?renderMatrixExamInlineFeedback(matrixExamInlineFeedback[index],index):'<div class="matrix-exam-inline-feedback" aria-live="polite"></div>'):'')+'</article>';
+  html+='<article class="q-card" id="matrixExamQuestion'+index+'"><h3>'+(index+1)+'. '+safeText(question.question||'')+'</h3>'+opts+'<div class="exam-controls" style="margin-top:10px"><button type="button" class="btn btn-ghost btn-small" onclick="requestMatrixExamHint('+index+')">✦ تلميح ذكي من MATRIX AI</button></div><div id="matrixExamHint'+index+'" aria-live="polite"></div>'+(examRevealOnAnswer?(matrixExamInlineFeedback[index]?renderMatrixExamInlineFeedback(matrixExamInlineFeedback[index],index):'<div class="matrix-exam-inline-feedback" aria-live="polite"></div>'):'')+'</article>';
  });
  html+='<div class="exam-controls"><button type="button" class="btn btn-ghost" onclick="setExamDisplayMode(\'single\')">العودة لوضع سؤال بسؤال</button><button type="button" class="btn btn-red" onclick="submitExam()">تسليم الامتحان</button></div>';
  box.innerHTML=html;updateMatrixExamTimer();
