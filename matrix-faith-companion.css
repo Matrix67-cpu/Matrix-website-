@@ -351,62 +351,37 @@ body.mfc-quran-reading-fullscreen{overflow:hidden!important}
 .mfc-shell.mfc-quran-fullscreen-fallback [data-panel="quran"] #mfcQuranPages{display:block!important}
 
 
-/* Faith Companion header: edge-to-edge viewport width with soft rounded corners.
-   Keep the content container constrained; only the top header surface breaks out. */
+/* Faith Companion header — stable centered layout.
+   Keep the header in the same centered content rail as the companion body.
+   Do not use viewport breakout, positional offsets, or horizontal transforms. */
 .mfc-shell .mfc-container>.mfc-header{
-  position:sticky;
-  top:0;
-  z-index:20;
-  box-sizing:border-box;
-  display:flex;
-  width:100vw!important;
-  max-width:none!important;
-  min-width:100vw;
-  left:50%;
-  margin-left:0!important;
-  margin-right:0!important;
-  transform:translateX(-50%);
-  padding:calc(10px + env(safe-area-inset-top,0px)) clamp(16px,calc((100vw - 980px)/2),40px) 12px!important;
-  border:1px solid color-mix(in srgb,var(--text,#fff) 7%,transparent);
-  border-radius:20px!important;
-  overflow:clip;
-  background:color-mix(in srgb,var(--bg,#09090b) 96%,transparent);
-  backdrop-filter:blur(22px) saturate(1.25);
-  -webkit-backdrop-filter:blur(22px) saturate(1.25);
-}
-.mfc-shell .mfc-container>.mfc-header .mfc-brand,
-.mfc-shell .mfc-container>.mfc-header .mfc-home-brand{min-width:0}
-.mfc-shell .mfc-container>.mfc-header .mfc-brand{flex:1 1 auto}
-@media(max-width:640px){
-  .mfc-shell .mfc-container>.mfc-header{
-    min-width:100vw;
-    padding-inline:16px!important;
-    border-radius:17px!important;
-  }
-}
-
-
-/* MATRIX Faith Companion — restore the header to the centered content rail.
-   The previous 100vw + left:50% breakout was offset by the centered container,
-   which made the header appear shifted/cropped on narrow mobile screens. */
-.mfc-shell .mfc-container>.mfc-header{
-  box-sizing:border-box;
+  position:sticky!important;
+  inset-block-start:0!important;
+  inset-inline:auto!important;
+  z-index:20!important;
+  display:flex!important;
+  box-sizing:border-box!important;
   width:100%!important;
   min-width:0!important;
-  max-width:980px!important;
-  left:auto!important;
-  right:auto!important;
-  margin-inline:auto!important;
+  max-width:100%!important;
+  margin:0!important;
+  padding:calc(10px + env(safe-area-inset-top,0px)) 16px 12px!important;
   transform:none!important;
-  padding-inline:0!important;
+  translate:none!important;
+  justify-content:space-between!important;
+  align-items:center!important;
+  overflow:visible!important;
   border-radius:0 0 18px 18px!important;
 }
+.mfc-shell .mfc-container>.mfc-header>*{min-width:0}
+.mfc-shell .mfc-container>.mfc-header .mfc-brand{flex:1 1 auto;min-width:0}
+.mfc-shell .mfc-container>.mfc-header .mfc-close{flex:0 0 40px}
 @media(max-width:640px){
   .mfc-shell .mfc-container>.mfc-header{
     width:100%!important;
     min-width:0!important;
-    max-width:none!important;
-    padding-inline:0!important;
+    max-width:100%!important;
+    padding-inline:12px!important;
     border-radius:0 0 16px 16px!important;
   }
 }
