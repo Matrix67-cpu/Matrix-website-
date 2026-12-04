@@ -63,7 +63,7 @@ Deno.serve(async(req:Request)=>{
    .select("id,title,subject,questions,exam_type,question_count,published,duration_minutes,max_attempts,exam_mode,show_answers,show_explanations,show_results_immediately,allow_wrong_retry")
    .eq("id",id).maybeSingle();
   if(examError)throw examError;
-  if(!exam||exam.published!==true||exam.exam_type!=="json"||!Array.isArray(exam.questions)||!exam.questions.length||exam.questions.length>500)
+  if(!exam||exam.published!==true||exam.exam_type!=="json"||!Array.isArray(exam.questions)||!exam.questions.length||exam.questions.length>2000)
    return json({error:"الامتحان غير متاح أو لا يحتوي على أسئلة منشورة."},404);
   const fullQuestionCount=exam.questions.length;
   const isStudent=Boolean(user&&["student","admin"].includes(verifiedRole||""));
@@ -155,7 +155,7 @@ Deno.serve(async(req:Request)=>{
    if(action==="answer-feedback"){
     const selected=Number(body?.answer_index),correct=Number(q.answerIndex);
     if(!Number.isInteger(selected)||selected<0||selected>=q.options.length||!Number.isInteger(correct)||correct<0||correct>=q.options.length)return json({error:"تعذر التحقق من الإجابة لهذا السؤال."},422);
-    return json({is_correct:selected===correct,correct_answer:selected===correct?null:String(q.options[correct]||""),explanation:String(q.explanation||q.rationale||""),question:String(q.question||"")});
+    return json({is_correct:selected===correct,correct_answer:selected===correct?null:String(q.options[correct]||""),explanation:String(q.explanation||q.rationale||""),example:String(q.example||q.funnyExample||""),topic:String(q.topic||q.learningObjective||q.chapter||""),question:String(q.question||"")});
    }
    const sourceContext={subject:String(exam.subject||""),chapter:String(q.chapter||""),topic:String(q.topic||q.learningObjective||""),question:String(q.question||""),options:q.options.map((x:unknown)=>String(x))};
    let hint="";
