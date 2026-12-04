@@ -2177,7 +2177,7 @@ function renderMatrixBaronFullSheet(){
    const selected=examAnswers[index]===optionIndex;
    html+='<button type="button" class="matrix-baron-option'+(selected?' selected':'')+'" data-matrix-baron-choice="'+optionIndex+'" aria-pressed="'+(selected?'true':'false')+'" onclick="chooseMatrixBaronFullSheetAnswer('+index+','+optionIndex+')"><span class="matrix-baron-option-mark">'+String.fromCharCode(65+optionIndex)+'</span><span>'+safeText(option)+'</span></button>';
   });
-  html+='</div></article>';
+  html+='</div><div class="exam-controls" style="margin-top:10px"><button type="button" class="btn btn-ghost btn-small" onclick="requestMatrixExamHint('+index+')">✦ تلميح ذكي من MATRIX AI</button></div><div id="matrixExamHint'+index+'" aria-live="polite"></div></article>';
  });
  html+='<div class="matrix-baron-submit"><p>راجع إجاباتك ثم سلّم الامتحان لحفظ النتيجة في سجلّك.</p><button type="button" class="btn btn-red" onclick="submitExam()">تسليم الامتحان وتصحيحه</button></div></div>';
  box.innerHTML=html;updateMatrixExamTimer();
