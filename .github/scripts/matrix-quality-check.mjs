@@ -60,6 +60,7 @@ const required = [
   "sw-v130.js",
   "sw-v131.js",
   "sw-v134.js",
+  "sw-v135.js",
   "matrix-exam-studio.js",
   "matrix-exam-studio-v21.js",
   "supabase/functions/matrix-exam-studio/index.ts",
@@ -102,7 +103,7 @@ const required = [
 ];
 const files = Object.fromEntries(required.map((path) => [path, read(path)]));
 
-for (const path of ["config.js", "sw.js", "sw-v121.js", "sw-v112.js", "sw-v113.js", "sw-v114.js", "sw-v116.js", "sw-v129.js", "sw-v130.js", "sw-v131.js", "sw-v134.js", "matrix-app.js", "matrix-faith-companion.js", "matrix-exam-studio.js", "matrix-exam-studio-v21.js", "matrix-study-planner.js"]) {
+for (const path of ["config.js", "sw.js", "sw-v121.js", "sw-v112.js", "sw-v113.js", "sw-v114.js", "sw-v116.js", "sw-v129.js", "sw-v130.js", "sw-v131.js", "sw-v134.js", "sw-v135.js", "matrix-app.js", "matrix-faith-companion.js", "matrix-exam-studio.js", "matrix-exam-studio-v21.js", "matrix-study-planner.js"]) {
   if (files[path]) syntaxCheck(files[path], path);
 }
 
@@ -429,7 +430,7 @@ for (const header of [
 }
 
 const sw = files["sw.js"];
-const activeSw = files["sw-v134.js"];
+const activeSw = files["sw-v135.js"];
 requireText(appSource.includes("matrixUpdatePending = false") && appSource.includes("matrix:exam-overlay-closed") && appSource.includes("matrixExamIsOpen()"), "PWA updates must defer reload while an exam is active");
 requireText(appSource.includes("return Boolean(overlay?.classList.contains('show'));"), "PWA updates must also wait until the submitted-results screen is closed");
 requireText(files["matrix-app.js"].includes("matrix:exam-overlay-closed") && files["matrix-app.js"].includes("'use strict';") && files["matrix-app.js"].length > 200000, "The extracted main app runtime must exist and expose the exam-close lifecycle event");
@@ -449,11 +450,11 @@ requireText(
 );
 
 requireText(
-  activeSw.includes("matrix-app-shell-v134") &&
-  indexHtml.includes("navigator.serviceWorker.register('./sw-v134.js', { scope: './', updateViaCache: 'none' })") &&
+  activeSw.includes("matrix-app-shell-v135") &&
+  indexHtml.includes("navigator.serviceWorker.register('./sw-v135.js', { scope: './', updateViaCache: 'none' })") &&
   indexHtml.includes("registration.update().catch") &&
-  existsSync(resolve(root, "sw-v134.js")) && activeSw.includes("./matrix-study-planner.js") && activeSw.includes("./matrix-study-planner.css"),
-  "PWA must register service-worker v134, force a fresh update check, and advance the app-shell cache",
+  existsSync(resolve(root, "sw-v135.js")) && activeSw.includes("./matrix-study-planner.js") && activeSw.includes("./matrix-study-planner.css"),
+  "PWA must register service-worker v135, force a fresh update check, and advance the app-shell cache",
 );
 const shellMatch = activeSw.match(/const\s+APP_SHELL\s*=\s*(\[[\s\S]*?\]);/);
 if (!shellMatch) {
@@ -495,7 +496,7 @@ const pwaPage = files["index.html"];
 for (const [condition, message] of [
   [pwaPage.includes("window.addEventListener('beforeinstallprompt'") && pwaPage.includes("event.preventDefault()"), "MATRIX must capture the browser's native install prompt"],
   [pwaPage.includes("window.addEventListener('appinstalled'"), "MATRIX must detect successful app installation"],
-  [(pwaPage.includes("navigator.serviceWorker.register('./sw.js'") || pwaPage.includes("navigator.serviceWorker.register('./sw-v134.js'")) && pwaPage.includes("registration.update()"), "MATRIX must register its service worker and check for published updates"],
+  [(pwaPage.includes("navigator.serviceWorker.register('./sw.js'") || pwaPage.includes("navigator.serviceWorker.register('./sw-v135.js'")) && pwaPage.includes("registration.update()"), "MATRIX must register its service worker and check for published updates"],
   [pwaPage.includes("registration.addEventListener('updatefound'") && pwaPage.includes("navigator.serviceWorker.addEventListener('controllerchange'"), "MATRIX must handle service-worker updates without leaving the installed app stale"],
 ]) requireText(condition, message);
 requireText(
@@ -885,7 +886,7 @@ requireText(
   studyPlanner.includes("async function toggleTask") &&
   studyPlanner.includes("async function deleteTask") &&
   studyPlanner.includes("renderCalendar") &&
-  studyPlanner.includes("matrixPresenceVerified"),
+  studyPlanner.includes("matrixPresenceVerified") && studyPlanner.includes("function resetForAccountChange()") && studyPlanner.includes("event==='SIGNED_OUT'"),
   "Student study planner must provide an authenticated calendar, task creation, completion, deletion and account-bound data",
 );
 requireText(
