@@ -1586,6 +1586,23 @@ header{padding-top:calc(18px + env(safe-area-inset-top,0px))!important;}
 @media(prefers-reduced-motion:reduce){.matrix-toast,.matrix-dynamic-island{transition:none!important;}}
 </style>
 
+
+<style id="matrix-exam-hint-visibility-fix-v1">
+/* Keep per-question AI hint controls visible on phones and desktop. */
+#examRunner .q-card .exam-controls,
+#examRunner .matrix-baron-question .exam-controls{
+ display:flex!important;visibility:visible!important;opacity:1!important;
+ position:relative!important;z-index:2!important;min-height:40px!important;
+ margin:12px 0 8px!important;overflow:visible!important;
+}
+#examRunner .q-card .exam-controls .btn,
+#examRunner .matrix-baron-question .exam-controls .btn{
+ display:inline-flex!important;visibility:visible!important;opacity:1!important;
+ align-items:center!important;justify-content:center!important;
+ min-height:38px!important;max-width:100%!important;white-space:normal!important;
+}
+#examRunner [id^="matrixExamHint"]{display:block!important;visibility:visible!important;}
+</style>
 </head>
 <body>
   <div class="matrix-splash" id="matrixSplash" aria-label="MATRIX" role="status"><div class="matrix-splash-inner"><span class="matrix-app-aura" aria-hidden="true"></span><span class="matrix-energy-ring" aria-hidden="true"></span><svg class="matrix-lightning-mark" viewBox="0 0 260 230" role="img" aria-label="MATRIX"><path class="matrix-lightning-path" d="M25 190 L25 48 L78 132 L130 28 L182 132 L235 48 L235 190"/><path class="matrix-lightning-core" d="M25 190 L25 48 L78 132 L130 28 L182 132 L235 48 L235 190"/><path class="matrix-lightning-streak" d="M5 145 Q75 110 130 94 T255 52"/></svg><div class="matrix-splash-word" aria-label="MATRIX"><span style="--letter-index:0">M</span><span style="--letter-index:1">A</span><span style="--letter-index:2">T</span><span style="--letter-index:3">R</span><span style="--letter-index:4">I</span><span style="--letter-index:5">X</span></div><div class="matrix-splash-line"></div></div></div>
@@ -1933,7 +1950,7 @@ https://...
   <script src="config.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
-  <script src="./matrix-app.js"></script>
+  <script src="./matrix-app.js?v=20261204-hints-fix1"></script>
   <script src="./matrix-faith-companion.js" defer></script>
 
 <script>
@@ -2013,7 +2030,7 @@ if ('serviceWorker' in navigator) {
   });
   window.addEventListener('matrix:exam-overlay-closed', applyMatrixUpdateWhenSafe);
   window.addEventListener('load', function () {
-    navigator.serviceWorker.register('./sw-v132.js', { scope: './', updateViaCache: 'none' }).then(function (registration) {
+    navigator.serviceWorker.register('./sw-v133.js', { scope: './', updateViaCache: 'none' }).then(function (registration) {
       if (hadMatrixController && registration.waiting) {
         matrixUpdatePending = true;
         applyMatrixUpdateWhenSafe();
