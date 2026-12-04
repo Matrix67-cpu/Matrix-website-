@@ -14,7 +14,7 @@
     let studentAccountsCache = [];
     let studentStatusFilter = 'all';
     let resources = [], examBanks = [], activeCategory = 'summaries', activeSubject = 'الكل', matrixSortOrder='newest';
-    let activeExam = null, examAnswers = [], examIndex = 0, examSubmitted = false, activeExamResult = null, examStartedAt = 0, examAttemptId = null, examAttemptType = 'full', examExpiresAt = null, examAllowWrongRetry = false, examTimerInterval = null, examAbandonPromise = null, examDisplayMode='single', examRevealOnAnswer=false, matrixExamLockedAnswers=[], pendingExamProgress=null, matrixExamFeedbackSequence=0, pendingMatrixExamId=null, pendingMatrixExamSavedAt=0, matrixExamLaunchInProgress=false;
+    let activeExam = null, examAnswers = [], examIndex = 0, examSubmitted = false, activeExamResult = null, examStartedAt = 0, examAttemptId = null, examAttemptType = 'full', examExpiresAt = null, examAllowWrongRetry = false, examTimerInterval = null, examAbandonPromise = null, examDisplayMode='single', examRevealOnAnswer=false, matrixExamLockedAnswers=[], matrixExamInlineFeedback=[], pendingExamProgress=null, matrixExamFeedbackSequence=0, pendingMatrixExamId=null, pendingMatrixExamSavedAt=0, matrixExamLaunchInProgress=false;
     let editingCollectionId = null;
     (function installMatrixExamSocialStyles(){
       if(document.getElementById('matrixExamSocialStyles'))return;
@@ -1114,7 +1114,8 @@
         if(rows.length>=5)badges.push('<span class="matrix-achievement">◈ مواظب · 5 محاولات</span>');
         if(rows.length>=3&&average>=85)badges.push('<span class="matrix-achievement">★ أداء متميز</span>');
         const stat=(label,value,detail)=>'<article class="matrix-hub-stat"><span>'+label+'</span><strong>'+value+'</strong><small>'+detail+'</small></article>';
-        let html='<div class="matrix-hub-stats">'+stat('محاولاتك',rows.length.toLocaleString('ar-EG'),'إجمالي الامتحانات المحفوظة')+
+        const profileMeta=currentUser?.user_metadata||{},profileName=String(profileMeta.full_name||profileMeta.name||profileMeta.display_name||currentUser?.email?.split('@')[0]||'طالب MATRIX').trim(),profileInitial=Array.from(profileName)[0]||'M',profileRole=isAdmin?'إدارة MATRIX':'طالب MATRIX',joinedAt=currentUser?.created_at?matrixStudentFormatDate(currentUser.created_at):'';
+        let html='<section aria-label="ملفك الدراسي" style="display:flex;align-items:center;gap:12px;padding:13px 15px;margin-bottom:14px;border:1px solid rgba(229,9,20,.22);border-radius:17px;background:linear-gradient(120deg,rgba(229,9,20,.10),rgba(128,128,128,.045))"><span style="display:grid;place-items:center;flex:0 0 48px;width:48px;height:48px;border-radius:15px;background:linear-gradient(145deg,#e50914,#760812);color:#fff;font-size:1.25rem;font-weight:900">'+safeText(profileInitial)+'</span><span style="display:grid;gap:3px;min-width:0;flex:1"><strong style="font-size:.98rem;overflow-wrap:anywhere">'+safeText(profileName)+'</strong><small style="color:var(--muted,#999)">'+profileRole+(joinedAt?' · عضو منذ '+safeText(joinedAt):'')+'</small></span><span style="font-size:.68rem;font-weight:850;color:#ff777e;white-space:nowrap">ملفي الدراسي</span></section><div class="matrix-hub-stats">'+stat('محاولاتك',rows.length.toLocaleString('ar-EG'),'إجمالي الامتحانات المحفوظة')+
           stat('متوسط درجاتك',average.toLocaleString('ar-EG')+'%','على مستوى كل المحاولات')+
           stat('أفضل نتيجة',Math.round(best).toLocaleString('ar-EG')+'%','أعلى درجة حققتها')+
           stat('ملفات محفوظة',matrixStudentFavorites.size.toLocaleString('ar-EG'),'متاحة على أجهزتك')+'</div>';
@@ -2141,7 +2142,7 @@
        if(!currentUser||!['student','admin'].includes(currentRole)||!matrixPresenceVerified){rememberPendingMatrixExam(id);openStudentAuth();return;}
        const exam=examBanks.find(x=>x.id===id);if(!exam||!db)return;
        if(!selection){await openMatrixExamSetup(id);return;}
-       stopMatrixExamTimer();activeExam={...exam,questions:[]};examAnswers=[];examIndex=0;examDisplayMode=selection.mode==='all'?'all':'single';examRevealOnAnswer=selection.mode==='all'&&selection.revealOnAnswer===true;matrixExamLockedAnswers=[];examSubmitted=false;activeExamResult=null;
+       stopMatrixExamTimer();activeExam={...exam,questions:[]};examAnswers=[];examIndex=0;examDisplayMode=selection.mode==='all'?'all':'single';examRevealOnAnswer=selection.mode==='all'&&selection.revealOnAnswer===true;matrixExamLockedAnswers=[];matrixExamInlineFeedback=[];examSubmitted=false;activeExamResult=null;
        examAttemptId=null;examAttemptType='full';examExpiresAt=null;examAllowWrongRetry=false;examStartedAt=Date.now();matrixQuestionResumeDeadline=0;
        showMatrixOverlay('examOverlay');const box=document.getElementById('examRunner');box.innerHTML='<div class="empty"><strong>جارٍ تجهيز الامتحان</strong>يتم إنشاء جلسة آمنة وحساب الوقت والمحاولات...</div>';
        try{
@@ -2151,7 +2152,7 @@
          activeExam={...exam,...data.exam,questions:data.questions,chapter_key:data.chapter_key||'',chapter_label:data.chapter_label||''};
          examAttemptId=data.attempt_id;examAttemptType=data.attempt_type||'full';examExpiresAt=data.expires_at?new Date(data.expires_at).getTime():null;
          examAllowWrongRetry=data.exam.allow_wrong_retry===true;
-         examAnswers=Array(data.questions.length).fill(null);matrixExamLockedAnswers=Array(data.questions.length).fill(false);examIndex=0;examStartedAt=data.started_at?new Date(data.started_at).getTime():Date.now();
+         examAnswers=Array(data.questions.length).fill(null);matrixExamLockedAnswers=Array(data.questions.length).fill(false);matrixExamInlineFeedback=Array(data.questions.length).fill(null);examIndex=0;examStartedAt=data.started_at?new Date(data.started_at).getTime():Date.now();
          const savedProgress=readMatrixExamProgress();
          if(savedProgress){pendingExamProgress=savedProgress;renderMatrixExamResumeChoice(savedProgress);}
          else{pendingExamProgress=null;renderExamQuestion();if(examDisplayMode==='single')startMatrixExamTimer();}
@@ -2204,7 +2205,7 @@ function matrixExamProgressKey(){
 function saveMatrixExamProgress(){
  if(!activeExam||!examAttemptId||examSubmitted)return;
  const key=matrixExamProgressKey();if(!key)return;
- try{localStorage.setItem(key,JSON.stringify({answers:examAnswers.map(value=>Number.isInteger(value)?value:null),index:examIndex,displayMode:examDisplayMode==='all'?'all':'single',revealOnAnswer:examRevealOnAnswer,lockedAnswers:matrixExamLockedAnswers,questionDeadline:examDisplayMode==='single'?matrixQuestionDeadline:0,savedAt:Date.now()}));}catch(error){console.warn('تعذر حفظ تقدم الامتحان محليًا:',error);}
+ try{localStorage.setItem(key,JSON.stringify({answers:examAnswers.map(value=>Number.isInteger(value)?value:null),index:examIndex,displayMode:examDisplayMode==='all'?'all':'single',revealOnAnswer:examRevealOnAnswer,lockedAnswers:matrixExamLockedAnswers,inlineFeedback:matrixExamInlineFeedback,questionDeadline:examDisplayMode==='single'?matrixQuestionDeadline:0,savedAt:Date.now()}));}catch(error){console.warn('تعذر حفظ تقدم الامتحان محليًا:',error);}
 }
 function readMatrixExamProgress(){
  const key=matrixExamProgressKey();if(!key)return null;
@@ -2213,7 +2214,7 @@ function readMatrixExamProgress(){
   if(!saved||!Array.isArray(saved.answers)||saved.answers.length!==(activeExam?.questions||[]).length)return null;
   const valid=saved.answers.every((value,index)=>value===null||(Number.isInteger(value)&&value>=0&&value<(activeExam.questions[index]?.options||[]).length));
   if(!valid)return null;
-  return {answers:saved.answers,index:Math.max(0,Math.min(saved.answers.length-1,Number(saved.index)||0)),displayMode:saved.displayMode==='all'?'all':'single',revealOnAnswer:saved.revealOnAnswer===true,lockedAnswers:Array.isArray(saved.lockedAnswers)?saved.lockedAnswers.map(Boolean):[],questionDeadline:Number(saved.questionDeadline)||0,savedAt:Number(saved.savedAt)||0};
+  return {answers:saved.answers,index:Math.max(0,Math.min(saved.answers.length-1,Number(saved.index)||0)),displayMode:saved.displayMode==='all'?'all':'single',revealOnAnswer:saved.revealOnAnswer===true,lockedAnswers:Array.isArray(saved.lockedAnswers)?saved.lockedAnswers.map(Boolean):[],inlineFeedback:Array.isArray(saved.inlineFeedback)?saved.inlineFeedback:[],questionDeadline:Number(saved.questionDeadline)||0,savedAt:Number(saved.savedAt)||0};
  }catch(error){return null;}
 }
 function clearMatrixExamProgress(){
@@ -2228,7 +2229,7 @@ function renderMatrixExamResumeChoice(saved){
 }
 function resumeMatrixExamProgress(){
  if(!pendingExamProgress||!activeExam)return;
- examAnswers=pendingExamProgress.answers.slice();examIndex=pendingExamProgress.index;examDisplayMode=pendingExamProgress.displayMode;examRevealOnAnswer=examDisplayMode==='all'&&pendingExamProgress.revealOnAnswer===true;matrixExamLockedAnswers=examAnswers.map((value,index)=>value!==null&&(pendingExamProgress.lockedAnswers[index]===true||examRevealOnAnswer));
+ examAnswers=pendingExamProgress.answers.slice();examIndex=pendingExamProgress.index;examDisplayMode=pendingExamProgress.displayMode;examRevealOnAnswer=examDisplayMode==='all'&&pendingExamProgress.revealOnAnswer===true;matrixExamLockedAnswers=examAnswers.map((value,index)=>value!==null&&(pendingExamProgress.lockedAnswers[index]===true||examRevealOnAnswer));matrixExamInlineFeedback=Array.isArray(pendingExamProgress.inlineFeedback)?pendingExamProgress.inlineFeedback.slice():Array(examAnswers.length).fill(null);
  if(examDisplayMode==='single'&&examAnswers[examIndex]!==null){const firstUnanswered=examAnswers.findIndex(value=>value===null);if(firstUnanswered>=0)examIndex=firstUnanswered;else{pendingExamProgress=null;matrixQuestionResumeDeadline=0;void submitExam(true);return;}}
  matrixQuestionResumeDeadline=examDisplayMode==='single'?pendingExamProgress.questionDeadline:0;pendingExamProgress=null;
  renderExamQuestion();startMatrixExamTimer();saveMatrixExamProgress();
@@ -2245,7 +2246,7 @@ async function restartMatrixExamProgress(){
   if(next.error)throw next.error;if(!next.data?.attempt_id||!Array.isArray(next.data.questions))throw new Error(next.data?.error||'تعذر إنشاء محاولة جديدة.');
   activeExam={...activeExam,...next.data.exam,questions:next.data.questions};examAttemptId=next.data.attempt_id;examAttemptType=next.data.attempt_type||'full';
   examExpiresAt=next.data.expires_at?new Date(next.data.expires_at).getTime():null;examAllowWrongRetry=next.data.exam.allow_wrong_retry===true;
-  examAnswers=Array(next.data.questions.length).fill(null);matrixExamLockedAnswers=Array(next.data.questions.length).fill(false);examRevealOnAnswer=false;examIndex=0;examSubmitted=false;activeExamResult=null;examStartedAt=next.data.started_at?new Date(next.data.started_at).getTime():Date.now();examDisplayMode='single';
+  examAnswers=Array(next.data.questions.length).fill(null);matrixExamLockedAnswers=Array(next.data.questions.length).fill(false);matrixExamInlineFeedback=Array(next.data.questions.length).fill(null);examRevealOnAnswer=false;examIndex=0;examSubmitted=false;activeExamResult=null;examStartedAt=next.data.started_at?new Date(next.data.started_at).getTime():Date.now();examDisplayMode='single';
   renderExamQuestion();startMatrixExamTimer();saveMatrixExamProgress();
  }catch(error){if(box)box.innerHTML='<div class="empty"><strong>تعذر بدء محاولة جديدة</strong>'+safeText(error.message||'حاول مرة أخرى.')+'<div class="exam-controls"><button class="btn btn-ghost" onclick="renderMatrixExamResumeChoice(pendingExamProgress)">العودة</button></div></div>';}
  saveMatrixExamProgress();
@@ -2289,6 +2290,38 @@ function setExamDisplayMode(mode){
  else{examDisplayMode='single';const firstEmpty=examAnswers.findIndex(value=>value===null);if(firstEmpty>=0)examIndex=firstEmpty;}
  saveMatrixExamProgress();renderExamQuestion();
 }
+function renderMatrixExamInlineFeedback(data,questionIndex){
+ if(data?.loading)return '<div style="margin-top:12px;padding:12px;border:1px solid rgba(229,9,20,.25);border-radius:13px;background:rgba(128,128,128,.07);color:var(--muted,#aaa)">جارٍ تصحيح إجابتك...</div>';
+ if(data?.verification_error)return '<div style="margin-top:12px;padding:12px;border:1px solid rgba(245,158,11,.35);border-radius:13px;background:rgba(245,158,11,.08)"><strong>تعذر التحقق من الإجابة الآن</strong><p style="margin:6px 0">إجابتك مقفولة ومحفوظة. يمكنك إعادة طلب التصحيح دون تغييرها.</p><button type="button" class="btn btn-ghost btn-small" onclick="retryMatrixExamInlineFeedback('+questionIndex+')">إعادة التحقق</button></div>';
+ if(!data||typeof data.is_correct!=='boolean')return '';
+ const question=activeExam?.questions?.[questionIndex]||{},selected=question.options?.[examAnswers[questionIndex]]||'';
+ const correctAnswer=data.is_correct?selected:(data.correct_answer||'راجع الشرح');
+ const tone=data.is_correct?'rgba(34,197,94,.10)':'rgba(229,9,20,.09)';
+ const border=data.is_correct?'rgba(34,197,94,.38)':'rgba(229,9,20,.38)';
+ let html='<div style="margin-top:12px;padding:13px;border:1px solid '+border+';border-radius:14px;background:'+tone+';line-height:1.85" aria-live="polite">';
+ html+='<strong style="display:block">'+(data.is_correct?'✓ إجابة صحيحة! أحسنت، استمر بنفس الحماس.':'✦ مش مشكلة، الخطأ فرصة تثبيت للمعلومة.')+'</strong>';
+ html+='<p style="margin:5px 0"><b>إجابتك:</b> '+safeText(selected)+'</p>';
+ if(!data.is_correct)html+='<p style="margin:5px 0"><b>الإجابة الصحيحة:</b> '+safeText(correctAnswer)+'</p>';
+ if(data.explanation)html+='<p style="margin:7px 0"><b>الشرح:</b> '+safeText(data.explanation)+'</p>';
+ if(data.example)html+='<p style="margin:7px 0"><b>مثال للتثبيت:</b> '+safeText(data.example)+'</p>';
+ html+='</div>';return html;
+}
+async function retryMatrixExamInlineFeedback(questionIndex){
+ if(!activeExam||!examAttemptId||!examRevealOnAnswer||!matrixExamLockedAnswers[questionIndex]||!Number.isInteger(questionIndex))return;
+ const optionIndex=examAnswers[questionIndex];if(!Number.isInteger(optionIndex))return;
+ matrixExamInlineFeedback[questionIndex]={loading:true};saveMatrixExamProgress();
+ const paint=()=>{const card=document.getElementById('matrixExamQuestion'+questionIndex),slot=card?.querySelector('.matrix-exam-inline-feedback');if(slot)slot.innerHTML=renderMatrixExamInlineFeedback(matrixExamInlineFeedback[questionIndex],questionIndex);};
+ paint();
+ try{
+  const {data,error}=await db.functions.invoke('matrix-exams',{body:{action:'answer-feedback',exam_id:activeExam.id,attempt_id:examAttemptId,question_index:questionIndex,answer_index:optionIndex}});
+  if(error)throw error;if(!data||typeof data.is_correct!=='boolean')throw new Error(data?.error||'تعذر التحقق من الإجابة.');
+  matrixExamInlineFeedback[questionIndex]=data;saveMatrixExamProgress();paint();
+  if(data.is_correct)showMatrixExamCelebration();else showMatrixExamCelebration('wrong');
+ }catch(error){
+  matrixExamInlineFeedback[questionIndex]={verification_error:true};saveMatrixExamProgress();paint();
+  console.warn('MATRIX inline answer feedback:',error);
+ }
+}
 function chooseExamAnswerAt(questionIndex,optionIndex){
  if(examSubmitted||!activeExam||(examRevealOnAnswer&&matrixExamLockedAnswers[questionIndex]))return;
  const question=activeExam.questions?.[questionIndex];
@@ -2300,7 +2333,13 @@ function chooseExamAnswerAt(questionIndex,optionIndex){
   label.classList.toggle('selected',selected);if(input)input.checked=selected;
  });
  const count=document.getElementById('matrixExamAllAnswered');if(count)count.textContent=String(examAnswers.filter(value=>value!==null).length);
- if(examRevealOnAnswer){matrixExamLockedAnswers[questionIndex]=true;if(card)card.querySelectorAll('input[type="radio"]').forEach(input=>input.disabled=true);saveMatrixExamProgress();void requestMatrixExamAnswerFeedback(questionIndex,optionIndex,3000).then(correct=>{if(correct===true)showMatrixExamCelebration();else if(correct===false)showMatrixExamCelebration('wrong');});}else saveMatrixExamProgress();
+ if(examRevealOnAnswer){
+  matrixExamLockedAnswers[questionIndex]=true;
+  if(card)card.querySelectorAll('input[type="radio"]').forEach(input=>input.disabled=true);
+  matrixExamInlineFeedback[questionIndex]={loading:true};saveMatrixExamProgress();
+  const slot=card?.querySelector('.matrix-exam-inline-feedback');if(slot)slot.innerHTML=renderMatrixExamInlineFeedback(matrixExamInlineFeedback[questionIndex],questionIndex);
+  void retryMatrixExamInlineFeedback(questionIndex);
+ }else saveMatrixExamProgress();
 }
 function renderExamAllQuestions(){
  const box=document.getElementById('examRunner'),questions=activeExam.questions||[],total=questions.length,answered=examAnswers.filter(value=>value!==null).length;
@@ -2310,7 +2349,7 @@ function renderExamAllQuestions(){
    const selected=examAnswers[index]===optionIndex;
    return '<label class="option '+(selected?'selected':'')+'"><input type="radio" name="matrix-answer-'+index+'" value="'+optionIndex+'" '+(selected?'checked':'')+' '+(matrixExamLockedAnswers[index]?'disabled':'')+' onchange="chooseExamAnswerAt('+index+','+optionIndex+')"><span>'+safeText(option)+'</span></label>';
   }).join('');
-  html+='<article class="q-card" id="matrixExamQuestion'+index+'"><h3>'+(index+1)+'. '+safeText(question.question||'')+'</h3>'+opts+'</article>';
+  html+='<article class="q-card" id="matrixExamQuestion'+index+'"><h3>'+(index+1)+'. '+safeText(question.question||'')+'</h3>'+opts+(examRevealOnAnswer?(matrixExamInlineFeedback[index]?renderMatrixExamInlineFeedback(matrixExamInlineFeedback[index],index):'<div class="matrix-exam-inline-feedback" aria-live="polite"></div>'):'')+'</article>';
  });
  html+='<div class="exam-controls"><button type="button" class="btn btn-ghost" onclick="setExamDisplayMode(\'single\')">العودة لوضع سؤال بسؤال</button><button type="button" class="btn btn-red" onclick="submitExam()">تسليم الامتحان</button></div>';
  box.innerHTML=html;updateMatrixExamTimer();
@@ -2343,7 +2382,7 @@ function renderExamQuestion(){
   html+='<div class="exam-controls"><button class="btn btn-ghost" onclick="stopMatrixExamTimer();closeOverlay(&quot;examOverlay&quot;)">إغلاق النتيجة</button></div>';
   box.innerHTML=html;return;
  }
- if(activeExam.id===MATRIX_BARON_EXAM_ID){renderMatrixBaronFullSheet();return;}
+ if(activeExam.id===MATRIX_BARON_EXAM_ID&&examDisplayMode==='all'){renderMatrixBaronFullSheet();return;}
  if(examDisplayMode==='all'){renderExamAllQuestions();return;}
  const opts=question.options.map((o,i)=>'<label class="option '+(examAnswers[examIndex]===i?'selected':'')+'"><input type="radio" name="answer" value="'+i+'" '+(examAnswers[examIndex]===i?'checked':'')+' onchange="chooseAnswer('+i+')"><span>'+safeText(o)+'</span></label>').join('');
  const declaredType=String(question.type||question.questionType||'').toLowerCase(),isTrueFalse=['true_false','true-false','tf','صح أو خطأ','صح وخطأ'].includes(declaredType)||((question.options||[]).length===2&&['صح','غلط'].every(v=>(question.options||[]).some(o=>String(o).trim()===v)));
@@ -2369,7 +2408,7 @@ async function startMatrixWrongRetry(){
   const {data,error}=await db.functions.invoke('matrix-exams',{body:{action:'retry-wrong',exam_id:activeExam.id,attempt_id:activeExamResult.attempt_id,chapter_key:activeExam.chapter_key||''}});
   if(error)throw error;if(!data?.attempt_id||!Array.isArray(data.questions)||!data.questions.length)throw new Error(data?.error||'لا توجد أسئلة متاحة لإعادة المحاولة.');
   activeExam={...activeExam,...data.exam,questions:data.questions};examAttemptId=data.attempt_id;examAttemptType='wrong_retry';
-  examExpiresAt=data.expires_at?new Date(data.expires_at).getTime():null;examAnswers=Array(data.questions.length).fill(null);
+  examExpiresAt=data.expires_at?new Date(data.expires_at).getTime():null;examAnswers=Array(data.questions.length).fill(null);matrixExamLockedAnswers=Array(data.questions.length).fill(false);matrixExamInlineFeedback=Array(data.questions.length).fill(null);
   examIndex=0;examSubmitted=false;activeExamResult=null;examStartedAt=data.started_at?new Date(data.started_at).getTime():Date.now();
   renderExamQuestion();startMatrixExamTimer();
  }catch(error){box.innerHTML='<div class="empty"><strong>تعذر بدء إعادة الأخطاء</strong>'+safeText(error.message||'حاول مرة أخرى.')+'<div class="exam-controls"><button class="btn btn-ghost" onclick="renderExamQuestion()">رجوع للنتيجة</button></div></div>';}
