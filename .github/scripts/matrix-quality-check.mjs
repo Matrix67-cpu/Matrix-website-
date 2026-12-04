@@ -92,6 +92,7 @@ const required = [
   "supabase/migrations/20261202033449_matrix_student_favorites.sql",
   "supabase/migrations/20261203064258_matrix_add_missing_fk_indexes.sql",
   "supabase/migrations/20261204060000_matrix_exam_stats_invoker_and_rls_performance.sql",
+  "supabase/migrations/20261204061000_matrix_comment_reaction_rls_performance.sql",
   "supabase/migrations/20261203064457_matrix_grant_exam_studio_insert_exams.sql",
   "supabase/migrations/20261203064514_matrix_expand_support_message_limit_to_6000.sql",
 ];
