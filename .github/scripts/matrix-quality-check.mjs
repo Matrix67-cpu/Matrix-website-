@@ -467,7 +467,8 @@ if (!shellMatch) {
         errors.push("Service worker APP_SHELL contains a non-string entry");
         continue;
       }
-      const target = resolve(root, asset);
+      const assetPath = asset.split("?")[0];
+      const target = resolve(root, assetPath);
       const relativeTarget = relative(root, target);
       checks += 1;
       if (relativeTarget.startsWith("..") || !existsSync(target)) {
