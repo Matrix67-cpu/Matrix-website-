@@ -2461,7 +2461,7 @@ async function loadExamHistory(){
   const cards=rows.map(row=>{
    const exam=Array.isArray(row.exams)?row.exams[0]:row.exams||{};
    const result=row.results_released===false?'تم حفظ المحاولة — النتيجة لم تُعلن بعد':('النتيجة: '+Number(row.correct_count||0)+' / '+Number(row.total_questions||0)+' — '+Number(row.percentage||0)+'%');
-   const type=row.attempt_type==='wrong_retry'?'إعادة الأسئلة الخاطئة':'محاولة كاملة';
+   const type=['wrong_retry','wrong_questions'].includes(row.attempt_type)?'إعادة الأسئلة الخاطئة':'محاولة كاملة';
    const feedback=row.ai_feedback&&row.ai_feedback.summary?'<p class="hint">'+safeText(row.ai_feedback.summary)+'</p>':'';
    return '<article class="collection-card"><h3>'+safeText(exam.title||'امتحان')+'</h3><div class="collection-meta">'+safeText(exam.subject||'')+' • '+type+' • '+new Date(row.submitted_at).toLocaleString('ar-EG')+'</div><div class="collection-body">'+result+'<br>المدة: '+Number(row.duration_seconds||0)+' ثانية</div>'+feedback+'</article>';
   }).join('');

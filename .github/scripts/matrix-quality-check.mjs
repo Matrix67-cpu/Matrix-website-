@@ -44,6 +44,9 @@ const required = [
   "matrix-faith-companion.css",
   "matrix-faith-premium.css",
   "matrix-home-premium.css",
+  "matrix-study-planner.js",
+  "matrix-study-planner.css",
+  "supabase/migrations/20261204070000_matrix_study_planner_and_exam_retry_type.sql",
   "sw-v112.js",
   "sw-v113.js",
   "sw-v114.js",
@@ -56,6 +59,7 @@ const required = [
   "sw-v129.js",
   "sw-v130.js",
   "sw-v131.js",
+  "sw-v134.js",
   "matrix-exam-studio.js",
   "matrix-exam-studio-v21.js",
   "supabase/functions/matrix-exam-studio/index.ts",
@@ -98,7 +102,7 @@ const required = [
 ];
 const files = Object.fromEntries(required.map((path) => [path, read(path)]));
 
-for (const path of ["config.js", "sw.js", "sw-v121.js", "sw-v112.js", "sw-v113.js", "sw-v114.js", "sw-v116.js", "sw-v129.js", "sw-v130.js", "sw-v131.js", "matrix-app.js", "matrix-faith-companion.js", "matrix-exam-studio.js", "matrix-exam-studio-v21.js"]) {
+for (const path of ["config.js", "sw.js", "sw-v121.js", "sw-v112.js", "sw-v113.js", "sw-v114.js", "sw-v116.js", "sw-v129.js", "sw-v130.js", "sw-v131.js", "sw-v134.js", "matrix-app.js", "matrix-faith-companion.js", "matrix-exam-studio.js", "matrix-exam-studio-v21.js", "matrix-study-planner.js"]) {
   if (files[path]) syntaxCheck(files[path], path);
 }
 
@@ -425,6 +429,7 @@ for (const header of [
 }
 
 const sw = files["sw.js"];
+const activeSw = files["sw-v134.js"];
 requireText(appSource.includes("matrixUpdatePending = false") && appSource.includes("matrix:exam-overlay-closed") && appSource.includes("matrixExamIsOpen()"), "PWA updates must defer reload while an exam is active");
 requireText(appSource.includes("return Boolean(overlay?.classList.contains('show'));"), "PWA updates must also wait until the submitted-results screen is closed");
 requireText(files["matrix-app.js"].includes("matrix:exam-overlay-closed") && files["matrix-app.js"].includes("'use strict';") && files["matrix-app.js"].length > 200000, "The extracted main app runtime must exist and expose the exam-close lifecycle event");
@@ -444,13 +449,13 @@ requireText(
 );
 
 requireText(
-  sw.includes("matrix-app-shell-v131") &&
-  indexHtml.includes("navigator.serviceWorker.register('./sw-v131.js', { scope: './', updateViaCache: 'none' })") &&
+  activeSw.includes("matrix-app-shell-v134") &&
+  indexHtml.includes("navigator.serviceWorker.register('./sw-v134.js', { scope: './', updateViaCache: 'none' })") &&
   indexHtml.includes("registration.update().catch") &&
-  existsSync(resolve(root, "sw-v131.js")),
-  "PWA must register service-worker v131, force a fresh update check, and advance the app-shell cache",
+  existsSync(resolve(root, "sw-v134.js")) && activeSw.includes("./matrix-study-planner.js") && activeSw.includes("./matrix-study-planner.css"),
+  "PWA must register service-worker v134, force a fresh update check, and advance the app-shell cache",
 );
-const shellMatch = sw.match(/const\s+APP_SHELL\s*=\s*(\[[\s\S]*?\]);/);
+const shellMatch = activeSw.match(/const\s+APP_SHELL\s*=\s*(\[[\s\S]*?\]);/);
 if (!shellMatch) {
   errors.push("Service worker APP_SHELL declaration could not be found");
 } else {
@@ -462,7 +467,8 @@ if (!shellMatch) {
         errors.push("Service worker APP_SHELL contains a non-string entry");
         continue;
       }
-      const target = resolve(root, asset);
+      const assetPath = asset.split("?")[0];
+      const target = resolve(root, assetPath);
       const relativeTarget = relative(root, target);
       checks += 1;
       if (relativeTarget.startsWith("..") || !existsSync(target)) {
@@ -489,7 +495,7 @@ const pwaPage = files["index.html"];
 for (const [condition, message] of [
   [pwaPage.includes("window.addEventListener('beforeinstallprompt'") && pwaPage.includes("event.preventDefault()"), "MATRIX must capture the browser's native install prompt"],
   [pwaPage.includes("window.addEventListener('appinstalled'"), "MATRIX must detect successful app installation"],
-  [(pwaPage.includes("navigator.serviceWorker.register('./sw.js'") || pwaPage.includes("navigator.serviceWorker.register('./sw-v131.js'")) && pwaPage.includes("registration.update()"), "MATRIX must register its service worker and check for published updates"],
+  [(pwaPage.includes("navigator.serviceWorker.register('./sw.js'") || pwaPage.includes("navigator.serviceWorker.register('./sw-v134.js'")) && pwaPage.includes("registration.update()"), "MATRIX must register its service worker and check for published updates"],
   [pwaPage.includes("registration.addEventListener('updatefound'") && pwaPage.includes("navigator.serviceWorker.addEventListener('controllerchange'"), "MATRIX must handle service-worker updates without leaving the installed app stale"],
 ]) requireText(condition, message);
 requireText(
@@ -865,6 +871,38 @@ requireText(files["supabase/migrations/20261203235000_matrix_private_exam_commen
 requireText(files["matrix-faith-companion.js"].includes("quranGoal.parentElement!==quranPanel") && files["matrix-faith-companion.css"].includes('[data-panel="quran"] #mfcQuranPages{display:none!important}') && files["matrix-faith-companion.js"].includes("mfcQuranBatchSize") && files["matrix-faith-companion.js"].includes("advanceQuranBatch") && files["matrix-faith-companion.js"].includes("quranExitBubble") && files["matrix-faith-companion.js"].includes("},true);"), "Quran pages must stay hidden in the regular panel while page-goal settings remain available and the fullscreen reader reveals them");
 requireText(files["matrix-faith-companion.js"].includes("fetchQuranApi") && files["matrix-faith-companion.js"].includes("cachedQuranPage") && files["matrix-faith-companion.js"].includes("restoreActiveTask") && files["matrix-faith-companion.js"].includes("mfcQuranReadPageBubble") && files["matrix-faith-companion.js"].includes("pagehide") && files["matrix-faith-companion.js"].includes("اكتب رقم صفحة صحيحًا من 1 إلى 604") && files["matrix-faith-companion.js"].includes("mfcQuranStartReading") && files["matrix-faith-companion.js"].includes("enterQuranFullscreen();") && !files["matrix-faith-companion.js"].includes("if(state.progress.currentPage&&!byId('mfcQuranVerses').dataset.loaded)loadQuranPage(state.progress.currentPage);") && files["matrix-faith-companion.js"].includes("quranDuaRefs") && files["matrix-faith-companion.js"].includes("mfcDuaSearch") && files["matrix-faith-companion.js"].includes("duaFavorites"), "Faith Companion must include the searchable, favorite-enabled Quran and Sunnah dua library");
 requireText(files["matrix-faith-companion.js"].includes("setInterval(updatePrayerCountdown,1000)") && files["matrix-faith-companion.js"].includes("visibilitychange"), "Faith Companion prayer countdown must update live and refresh when the page returns to foreground");
+
+
+const studyPlanner = files["matrix-study-planner.js"];
+const studyPlannerMigration = files["supabase/migrations/20261204070000_matrix_study_planner_and_exam_retry_type.sql"];
+requireText(
+  indexHtml.includes('id="matrixStudyPlanner"') &&
+  indexHtml.includes('onclick="openMatrixStudyPlanner()"') &&
+  indexHtml.includes('href="./matrix-study-planner.css"') &&
+  indexHtml.includes('src="./matrix-study-planner.js"') &&
+  studyPlanner.includes("matrix_study_tasks") &&
+  studyPlanner.includes("async function addTask") &&
+  studyPlanner.includes("async function toggleTask") &&
+  studyPlanner.includes("async function deleteTask") &&
+  studyPlanner.includes("renderCalendar") &&
+  studyPlanner.includes("matrixPresenceVerified"),
+  "Student study planner must provide an authenticated calendar, task creation, completion, deletion and account-bound data",
+);
+requireText(
+  studyPlannerMigration.includes("create table if not exists public.matrix_study_tasks") &&
+  studyPlannerMigration.includes("enable row level security") &&
+  studyPlannerMigration.includes("matrix_study_tasks_student_select_own") &&
+  studyPlannerMigration.includes("matrix_study_tasks_student_insert_own") &&
+  studyPlannerMigration.includes("matrix_study_tasks_student_update_own") &&
+  studyPlannerMigration.includes("matrix_study_tasks_student_delete_own"),
+  "Study planner data must be stored in a student-owned table protected by per-user RLS policies",
+);
+requireText(
+  studyPlannerMigration.includes("'wrong_retry'") &&
+  studyPlannerMigration.includes("'wrong_questions'") &&
+  files["supabase/functions/matrix-exams/index.ts"].includes('attempt_type:session.attempt_type'),
+  "Exam retry persistence must accept both the current wrong_retry type and historical wrong_questions records",
+);
 
 if (errors.length) {
   console.error(`MATRIX pre-deploy checks failed (${errors.length} issue(s), ${checks} checks):`);

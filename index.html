@@ -1102,6 +1102,7 @@ body{overscroll-behavior-y:auto}
   <link rel="stylesheet" href="./matrix-faith-premium.css">
   <link rel="stylesheet" href="./matrix-agency-redesign.css">
   <link rel="stylesheet" href="./matrix-home-premium.css">
+  <link rel="stylesheet" href="./matrix-study-planner.css">
 <style id="matrix-assistant-attachment-layout">
 #matrixAssistantOverlay .assistant-chat-form{grid-template-columns:minmax(0,1fr) auto auto;align-items:end}
 #matrixAssistantOverlay .assistant-chat-form textarea{min-width:0}
@@ -1628,6 +1629,7 @@ header{padding-top:calc(18px + env(safe-area-inset-top,0px))!important;}
             <button type="button" onclick="openSection('solutions');closeSiteMenu()"><span>📝</span> حل الشيتات</button>
             <button type="button" onclick="openSection('library');closeSiteMenu()"><span>📂</span> تجميعات الاختبارات</button>
             <button type="button" onclick="openSection('exams');closeSiteMenu()"><span>🎯</span> الامتحانات التفاعلية</button>
+            <button type="button" class="matrix-study-planner-menu-link" onclick="openMatrixStudyPlanner()"><span aria-hidden="true">🗓️</span> مخطط مذاكرتي</button>
             <button type="button" class="matrix-journey-menu-link" onclick="openMatrixJourney()"><span class="matrix-journey-menu-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 19.5V4.8A1.8 1.8 0 0 1 5.8 3H20v17H5.8A1.8 1.8 0 0 0 4 21"/><path d="M8 7h8M8 11h5M8 15h7"/><path d="m15.5 18 2 2 3.5-4"/></svg></span><span>رحلتك الدراسية</span><span class="matrix-journey-menu-arrow" aria-hidden="true">‹</span></button>
             <button type="button" onclick="openSection('countdown');closeSiteMenu()"><span>⏳</span> جدول الامتحانات</button>
             <button type="button" class="matrix-guardian-menu-link" onclick="openMatrixGuardian();closeSiteMenu()"><span aria-hidden="true">🛡️</span> MATRIX Guardian</button>
@@ -1743,6 +1745,7 @@ header{padding-top:calc(18px + env(safe-area-inset-top,0px))!important;}
         <div id="matrixStudentHubContent" class="matrix-student-hub-content">
           <div class="matrix-hub-loading"><span class="matrix-hub-spinner" aria-hidden="true"></span> جارٍ تجهيز ملخصك الدراسي...</div>
         </div>
+        <section id="matrixStudyPlanner" hidden aria-label="مخطط المذاكرة الشخصي"></section>
       </section>
       <div class="home-grid">
         <div id="matrixHomeCategories" class="home-category-grid"></div>
@@ -2030,7 +2033,7 @@ if ('serviceWorker' in navigator) {
   });
   window.addEventListener('matrix:exam-overlay-closed', applyMatrixUpdateWhenSafe);
   window.addEventListener('load', function () {
-    navigator.serviceWorker.register('./sw-v131.js', { scope: './', updateViaCache: 'none' }).then(function (registration) {
+    navigator.serviceWorker.register('./sw-v134.js', { scope: './', updateViaCache: 'none' }).then(function (registration) {
       if (hadMatrixController && registration.waiting) {
         matrixUpdatePending = true;
         applyMatrixUpdateWhenSafe();
@@ -2272,6 +2275,7 @@ if ('serviceWorker' in navigator) {
       </div>
     </div>
 <script src="./matrix-exam-studio-v21.js" defer></script>
+<script src="./matrix-study-planner.js" defer></script>
 
 <style id="matrix-theme-light-restore-and-picker-fix">
 /* Restore MATRIX's earlier clean light palette; keep the current animated switch untouched. */
