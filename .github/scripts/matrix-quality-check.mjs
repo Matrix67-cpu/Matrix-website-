@@ -986,6 +986,11 @@ requireText(
   examApi.includes('exam.show_explanations!==false?{explanation:String(q.explanation||q.rationale||"")}'),
   "Live answer feedback and timeout responses must honor result-release, answer-visibility and explanation-visibility settings",
 );
+requireText(
+  examApi.includes('const sourceContext={subject:String(exam.subject||""),chapter:String(q.chapter||""),topic:String(q.topic||q.learningObjective||""),question:String(q.question||"")};') &&
+  !examApi.includes('options:q.options.map((x:unknown)=>String(x))'),
+  "MATRIX AI exam hints must not receive answer choices as model context",
+);
 const memberDirectoryApi = files["supabase/functions/matrix-admin-members/index.ts"];
 requireText(
   memberDirectoryApi.includes('members.sort((a, b) => String(b.created_at || "").localeCompare(String(a.created_at || "")) || String(a.id || "").localeCompare(String(b.id || "")))'),

@@ -191,7 +191,7 @@ Deno.serve(async(req:Request)=>{
     if(!Number.isInteger(selected)||selected<0||selected>=q.options.length||!Number.isInteger(correct)||correct<0||correct>=q.options.length)return json({error:"تعذر التحقق من الإجابة لهذا السؤال."},422);
     return json({is_correct:selected===correct,correct_answer:selected===correct?null:String(q.options[correct]||""),...(exam.show_explanations!==false?{explanation:String(q.explanation||q.rationale||"")}:{ }),example:String(q.example||q.funnyExample||""),topic:String(q.topic||q.learningObjective||q.chapter||""),question:String(q.question||"")});
    }
-   const sourceContext={subject:String(exam.subject||""),chapter:String(q.chapter||""),topic:String(q.topic||q.learningObjective||""),question:String(q.question||""),options:q.options.map((x:unknown)=>String(x))};
+   const sourceContext={subject:String(exam.subject||""),chapter:String(q.chapter||""),topic:String(q.topic||q.learningObjective||""),question:String(q.question||"")};
    let hint="";
    const apiKey=Deno.env.get("GEMINI_API_KEY");
    if(apiKey){
