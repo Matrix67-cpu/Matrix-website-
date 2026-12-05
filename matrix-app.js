@@ -679,7 +679,16 @@
     function cancelCountdownEdit(){editingCountdownId=null;['cdSubject','cdDate'].forEach(id=>document.getElementById(id).value='');document.getElementById('cdStart').value='09:00';document.getElementById('cdEnd').value='12:00';document.getElementById('cdSaveButton').textContent='إضافة الامتحان للجدول';document.getElementById('cdCancelButton').style.display='none';}
     async function deleteCountdownExam(id){if(!ensureAdmin()||!confirm('هل تريد حذف هذا الامتحان من الجدول؟'))return;siteSettings={...siteSettings,countdownExams:(siteSettings.countdownExams||[]).filter(x=>x.id!==id)};if(await persistCountdown()){renderCountdown();renderCountdownAdminList();showMessage('countdownAdminMessage','تم حذف الامتحان.');}}
     function renderCountdownAdminList(){const box=document.getElementById('countdownAdminList');if(!box)return;const list=(siteSettings.countdownExams||[]).slice().sort((a,b)=>countdownDateTime(a)-countdownDateTime(b));box.innerHTML=list.length?'<h4>الامتحانات المسجلة</h4>'+list.map(x=>`<div class="countdown-admin-item"><span><strong>${safeText(x.subject)}</strong><br><small>${safeText(formatExamDate(x.date))} · ${safeText(x.start)} – ${safeText(x.end)}</small></span><span><button class="btn btn-ghost btn-small" onclick="editCountdownExam('${escapeAttr(x.id)}')">تعديل</button> <button class="btn btn-ghost btn-small" onclick="deleteCountdownExam('${escapeAttr(x.id)}')">حذف</button></span></div>`).join(''):'<p class="hint">لم تتم إضافة امتحانات بعد.</p>';}
-    function startCountdownTicker(){if(countdownTimer)clearInterval(countdownTimer);countdownTimer=setInterval(()=>{if(document.getElementById('countdownSection').classList.contains('show'))renderCountdown();},1000);}
+     function startCountdownTicker(){
+       if(countdownTimer){clearInterval(countdownTimer);countdownTimer=null;}
+       const tick=()=>{const section=document.getElementById('countdownSection');if(document.visibilityState==='visible'&&section?.classList.contains('show'))renderCountdown();};
+       const start=()=>{if(document.visibilityState==='visible'&&!countdownTimer)countdownTimer=setInterval(tick,1000);};
+       if(!window.matrixCountdownVisibilityBound){
+         document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){if(countdownTimer){clearInterval(countdownTimer);countdownTimer=null;}return;}tick();start();});
+         window.matrixCountdownVisibilityBound=true;
+       }
+       start();
+     }
 
     function updateCounts(){
       getMatrixCategories().forEach(item=>{const el=document.getElementById('count-'+item.key);if(!el)return;const n=item.key==='exams'?examBanks.length+resources.filter(x=>x.category==='exams').length:resources.filter(x=>x.category===item.key).length;el.textContent=n+(item.key==='exams'?' اختبار/ملف':' ملف');});
