@@ -1331,7 +1331,7 @@ for (const [pagePath, canonicalPath] of [["about.html", "/about.html"], ["faq.ht
   const pageGraph = pageSchema.flatMap(block => { try { const parsed = JSON.parse(block[1]); return parsed["@graph"] || [parsed]; } catch { return []; } });
   const pageEntity = pageGraph.find(node => ["WebPage", "AboutPage", "FAQPage"].includes(node["@type"]));
   requireText(Boolean(pageEntity?.author?.["@id"] && pageEntity?.dateModified === "2026-12-06" && pageEntity?.primaryImageOfPage?.url && pageEntity?.keywords?.length >= 6), pagePath + " must provide author, verified modification date, primary image, and page-specific topical keywords");
-  const snippetTitle = page.match(/<title>([^<]+)<\\/title>/i)?.[1] || "";
+  const snippetTitle = page.match(/<title>([^<]+)<\/title>/i)?.[1] || "";
   const snippetDescription = page.match(/<meta name="description" content="([^"]*)"/i)?.[1] || "";
   const openGraphTitle = page.match(/<meta property="og:title" content="([^"]*)"/i)?.[1] || "";
   const openGraphDescription = page.match(/<meta property="og:description" content="([^"]*)"/i)?.[1] || "";
@@ -1357,7 +1357,7 @@ for (const [pagePath, canonicalPath] of [["about.html", "/about.html"], ["faq.ht
   }
 }
 requireText(["/about.html", "/faq.html", "/guide.html", "/privacy.html"].every(path => seoSitemap.includes((canonicalUrl ? new URL(canonicalUrl).origin : "") + path) && llmsOverview.includes(path)), "All public information pages must be discoverable through both sitemap and llms.txt");
-const publicPageTitles = ["about.html", "faq.html", "guide.html", "privacy.html"].map(path => (files[path].match(/<title>([^<]+)<\\/title>/i) || [])[1] || "");
+const publicPageTitles = ["about.html", "faq.html", "guide.html", "privacy.html"].map(path => (files[path].match(/<title>([^<]+)<\/title>/i) || [])[1] || "");
 const publicPageDescriptions = ["about.html", "faq.html", "guide.html", "privacy.html"].map(path => (files[path].match(/<meta name="description" content="([^"]*)"/i) || [])[1] || "");
 requireText(new Set(publicPageTitles).size === 4 && new Set(publicPageDescriptions).size === 4 && publicPageDescriptions.every(value => value.length >= 130 && value.length <= 170), "Public page titles and descriptions must remain unique and within useful search-snippet lengths");
 requireText(files["guide.html"].includes("استخدم البحث والتصفية") && files["guide.html"].includes("الامتحانات التفاعلية") && files["guide.html"].includes("تثبيت MATRIX"), "The public student guide must explain real navigation and study workflows");
