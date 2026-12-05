@@ -48,7 +48,7 @@ async function authenticate(req: Request) {
   if (!token) return { error: json({ error: "سجّل الدخول أولًا." }, 401) };
   const url = Deno.env.get("SUPABASE_URL");
   const publishableKey = Deno.env.get("SUPABASE_ANON_KEY") || Deno.env.get("SUPABASE_PUBLISHABLE_KEY");
-  const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || Deno.env.get("SUPABASE_SECRET_KEYS");
   if (!url || !publishableKey || !serviceKey) return { error: json({ error: "خدمة المهام اليومية غير مهيأة على الخادم." }, 503) };
   const userDb = createClient(url, publishableKey, {
     global: { headers: { Authorization: "Bearer " + token } },
@@ -56,11 +56,12 @@ async function authenticate(req: Request) {
   });
   const { data: authData, error: authError } = await userDb.auth.getUser(token);
   if (authError || !authData?.user) return { error: json({ error: "انتهت جلسة الدخول." }, 401) };
-  const { data: profile, error: profileError } = await userDb.from("profiles").select("role").eq("id", authData.user.id).maybeSingle();
-  if (profileError) throw profileError;
-  if (!profile || !["student", "admin"].includes(profile.role)) return { error: json({ error: "الحساب غير مصرح له." }, 403) };
+  const { data: presence, error: presenceError } = await userDb.rpc("matrix_member_presence");
+  if (presenceError || !presence || presence.profile_missing || presence.banned || presence.force_logout || !["student", "admin"].includes(presence.role)) {
+    return { error: json({ error: "هذا الحساب غير نشط حاليًا ولا يمكنه استخدام المهام اليومية." }, 403) };
+  }
   const serviceDb = createClient(url, serviceKey, { auth: { autoRefreshToken: false, persistSession: false } });
-  return { user: authData.user, role: profile.role, serviceDb };
+  return { user: authData.user, role: presence.role, serviceDb };
 }
 async function requireHandle(serviceDb: any, userId: string) {
   const { data, error } = await serviceDb.from("matrix_quest_handles").select("handle").eq("user_id", userId).maybeSingle();
