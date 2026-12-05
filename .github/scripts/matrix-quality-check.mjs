@@ -63,6 +63,7 @@ const required = [
   "supabase/migrations/20261205183000_matrix_admin_analytics_order_indexes.sql",
   "supabase/migrations/20261205184500_matrix_daily_quest_fk_indexes.sql",
   "supabase/migrations/20261205190000_matrix_daily_quest_report_indexes.sql",
+  "supabase/migrations/20261205193000_matrix_exam_history_order_index.sql",
   "sw-v112.js",
   "sw-v113.js",
   "sw-v114.js",
@@ -550,6 +551,19 @@ requireText(
 );
 
 const examFunctionSource = files["supabase/functions/matrix-exams/index.ts"];
+const examHistoryIndexMigration = files["supabase/migrations/20261205193000_matrix_exam_history_order_index.sql"];
+requireText(
+  examHistoryIndexMigration.includes("exam_attempts_user_history_order_idx") &&
+  examFunctionSource.includes('.eq("user_id",user.id).order("submitted_at",{ascending:false}).order("id",{ascending:true}).limit(101)') &&
+  examFunctionSource.includes("historyRows.slice(0,100)") &&
+  examFunctionSource.includes("return json({attempts,limited})") &&
+  appSource.includes("historyLimited?") &&
+  appSource.includes("matrix-hub-footnote") &&
+  appSource.includes("Boolean(data?.limited)"),
+  "MATRIX student exam history must disclose when its latest-100 view is truncated",
+);
+
+
 requireText(
   examFunctionSource.includes(".limit(5001)") &&
   examFunctionSource.includes(".limit(1001)") &&
