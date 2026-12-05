@@ -940,6 +940,25 @@ body.light-theme .matrix-clock-face>b{background:#9a7541;box-shadow:0 0 7px #9a7
       .home-card:hover,.category-card:hover,.category-card.active,.admin-stat:hover,.site-menu-list button:hover,.site-menu-list .menu-group-link:hover{transform:none!important}
     }
 
+    .matrix-leaderboard{margin:26px 0 8px;padding:clamp(15px,3vw,22px);border:1px solid var(--line);border-radius:20px;background:linear-gradient(145deg,rgba(229,9,20,.055),var(--panel,#111114));}
+    .matrix-leaderboard-intro,.matrix-leaderboard-note{color:var(--muted);font-size:.78rem;line-height:1.8;margin:0 0 12px}
+    .matrix-leaderboard-list{display:grid;gap:8px}
+    .matrix-leaderboard-row{display:flex;align-items:center;gap:12px;padding:11px 13px;border:1px solid var(--line);border-radius:14px;background:var(--panel2,#17171b);min-width:0}
+    .matrix-leaderboard-row.is-you{border-color:rgba(229,9,20,.65);background:rgba(229,9,20,.08)}
+    .matrix-leaderboard-rank{display:grid;place-items:center;min-width:38px;height:38px;border-radius:12px;background:rgba(229,9,20,.1);font-weight:900}
+    .matrix-leaderboard-student{display:grid;gap:2px;min-width:0;flex:1}
+    .matrix-leaderboard-student strong{font-size:.88rem;overflow-wrap:anywhere}
+    .matrix-leaderboard-student small{display:inline-flex;margin-inline-start:5px;padding:2px 7px;border-radius:99px;background:#e50914;color:#fff;font-size:.62rem}
+    .matrix-leaderboard-student span{font-size:.7rem;color:var(--muted)}
+    .matrix-leaderboard-score{font-size:1rem;color:#ff737b;font-variant-numeric:tabular-nums;white-space:nowrap}
+    .matrix-leaderboard-note{margin:12px 0 0}
+    .matrix-leaderboard-skeleton{display:grid;gap:8px}
+    .matrix-leaderboard-skeleton-row{display:flex;align-items:center;gap:12px;padding:11px 13px;border:1px solid var(--line);border-radius:14px;background:var(--panel2,#17171b)}
+    .matrix-leaderboard-skeleton-row i,.matrix-leaderboard-skeleton-row span,.matrix-leaderboard-skeleton-row b{display:block;border-radius:8px;background:linear-gradient(90deg,rgba(150,150,160,.08),rgba(150,150,160,.2),rgba(150,150,160,.08));background-size:200% 100%;animation:matrixLeaderboardShimmer 1.25s ease-in-out infinite}
+    .matrix-leaderboard-skeleton-row i{width:38px;height:38px}.matrix-leaderboard-skeleton-row span{height:12px;flex:1}.matrix-leaderboard-skeleton-row b{width:52px;height:16px}
+    @keyframes matrixLeaderboardShimmer{to{background-position:-200% 0}}
+    @media(max-width:560px){.matrix-leaderboard-row{gap:8px;padding:9px}.matrix-leaderboard-rank{min-width:33px;height:33px}.matrix-leaderboard-score{font-size:.9rem}}
+    @media(prefers-reduced-motion:reduce){.matrix-leaderboard-skeleton-row i,.matrix-leaderboard-skeleton-row span,.matrix-leaderboard-skeleton-row b{animation:none}}
   </style>
 <style id="matrix-oauth-visibility-fix">
 #studentAuthForm .oauth-button{display:flex!important;align-items:center!important;justify-content:center!important;gap:10px!important;width:100%!important;min-height:48px!important;margin:0 0 9px!important;white-space:normal!important;text-align:center!important;}
@@ -1778,6 +1797,11 @@ header{padding-top:calc(18px + env(safe-area-inset-top,0px))!important;}
       <div id="countdownHero" class="countdown-hero"><div class="eyebrow">NEXT EXAM</div><h2>لا توجد امتحانات مضافة حتى الآن</h2><div class="exam-meta">سيظهر أقرب امتحان هنا بمجرد إضافته من الإدارة.</div></div>
       <div class="content-head"><div class="content-title"><h2>جدول الامتحانات</h2><p>مرتب تلقائيًا حسب أقرب موعد</p></div><div class="tools"><span class="pill" id="countdownStats">0 امتحان قادم · 0 انتهى</span></div></div>
       <div class="countdown-table-wrap"><table class="countdown-table"><thead><tr><th>SUBJECT</th><th>DAY &amp; DATE</th><th>EXAM TIME</th><th>COUNTDOWN</th></tr></thead><tbody id="countdownRows"><tr><td colspan="4">لا توجد مواعيد منشورة حاليًا.</td></tr></tbody></table></div>
+      <section class="matrix-leaderboard" aria-labelledby="matrixLeaderboardTitle">
+        <div class="content-head"><div class="content-title"><h2 id="matrixLeaderboardTitle">قائمة المتصدرين</h2><p>شجّع نفسك ونافس بأفضل نتائجك</p></div><button type="button" class="btn btn-ghost btn-small" id="matrixLeaderboardRefresh" onclick="loadMatrixLeaderboard()">تحديث الترتيب</button></div>
+        <p class="matrix-leaderboard-intro">الترتيب يعتمد على أفضل نتيجة لكل امتحان بعد إعلانها. أسماء الطلاب مستعارة حفاظًا على الخصوصية.</p>
+        <div id="matrixLeaderboardContent" aria-live="polite"><div class="empty">سجّل الدخول لعرض قائمة المتصدرين.</div></div>
+      </section>
       <div class="hint" style="margin-top:10px">مواعيد العد التنازلي تعتمد على توقيت مصر.</div>
     </section>
   </main>
