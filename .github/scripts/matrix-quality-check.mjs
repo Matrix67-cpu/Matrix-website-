@@ -68,6 +68,7 @@ const required = [
   "supabase/migrations/20261205194000_matrix_exam_feedback_column_grant.sql",
   "supabase/migrations/20261205195000_matrix_exam_attempt_count_index.sql",
   "supabase/migrations/20261205212500_matrix_feed_order_indexes.sql",
+  "supabase/migrations/20261205213000_matrix_chat_restrictions_order_index.sql",
   "sw-v112.js",
   "sw-v113.js",
   "sw-v114.js",
@@ -230,8 +231,10 @@ const indexHtml = files["index.html"];
 const appSource = indexHtml + "\n" + files["matrix-app.js"];
 requireText(!/matrixSocial|matrix_social|social\.html|MATRIX Social|matrix-username-login|studentUsername|matrix_username|MATRIX MEDIA/i.test(appSource), "Retired Social functionality must not remain in the main app");
 requireText(appSource.includes("file.size>50*1024*1024"), "Resource uploads must enforce the 50 MB client-side limit");
+requireText(files["matrix-app.js"].includes(".not('banned_until','is',null).order('banned_until',{ascending:false}).order('user_id',{ascending:true}).limit(100)"), "MATRIX admin chat restrictions must use deterministic ordering when ban expiry timestamps tie");
 requireText(files["matrix-app.js"].includes("async function loadPagedPublicTable(table,columns)") && files["matrix-app.js"].includes(".range(offset,offset+pageSize-1)") && files["matrix-app.js"].includes("let matrixPublicLoadPromise=null"), "Public materials and exams must load in bounded pages without overlapping duplicate loads");
 requireText([".eq('exam_id',examId).order('created_at',{ascending:true}).order('id',{ascending:true}).limit(300)",".eq('exam_id',examId).order('created_at',{ascending:true}).order('id',{ascending:true}).range(offset,offset+499)",".order('updated_at',{ascending:false}).order('id',{ascending:true}).limit(200)",".order('created_at',{ascending:true}).order('id',{ascending:true})"].every(fragment=>files["matrix-app.js"].includes(fragment)), "MATRIX comment, support inbox, and message feeds must use deterministic secondary ordering to avoid unstable page boundaries");
+requireText(files["supabase/migrations/20261205213000_matrix_chat_restrictions_order_index.sql"].includes("matrix_chat_restrictions (banned_until desc, user_id asc)") && files["supabase/migrations/20261205213000_matrix_chat_restrictions_order_index.sql"].includes("where banned_until is not null"), "MATRIX admin chat restriction ordering must have a matching partial index");
 const matrixFeedIndexes=files["supabase/migrations/20261205212500_matrix_feed_order_indexes.sql"];
 requireText(["matrix_exam_post_comments (exam_id, created_at asc, id asc)","matrix_support_messages (thread_id, created_at asc, id asc)","matrix_support_threads (deleted_at, updated_at desc, id asc)","matrix_student_favorites (user_id, created_at desc, material_id asc)"].every(fragment=>matrixFeedIndexes.includes(fragment)), "MATRIX feed ordering indexes must cover comments, support messages, support inbox, and student favorites");
 requireText(files["_headers"].includes("Cache-Control: no-store, no-cache, must-revalidate") && files["_headers"].includes("stale-while-revalidate=86400"), "HTML must revalidate while static JS/CSS assets use bounded stale-while-revalidate caching");
