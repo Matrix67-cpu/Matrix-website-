@@ -67,6 +67,7 @@ const required = [
   "supabase/migrations/20261205193000_matrix_exam_history_order_index.sql",
   "supabase/migrations/20261205194000_matrix_exam_feedback_column_grant.sql",
   "supabase/migrations/20261205195000_matrix_exam_attempt_count_index.sql",
+  "supabase/migrations/20261205212500_matrix_feed_order_indexes.sql",
   "sw-v112.js",
   "sw-v113.js",
   "sw-v114.js",
@@ -231,6 +232,8 @@ requireText(!/matrixSocial|matrix_social|social\.html|MATRIX Social|matrix-usern
 requireText(appSource.includes("file.size>50*1024*1024"), "Resource uploads must enforce the 50 MB client-side limit");
 requireText(files["matrix-app.js"].includes("async function loadPagedPublicTable(table,columns)") && files["matrix-app.js"].includes(".range(offset,offset+pageSize-1)") && files["matrix-app.js"].includes("let matrixPublicLoadPromise=null"), "Public materials and exams must load in bounded pages without overlapping duplicate loads");
 requireText([".eq('exam_id',examId).order('created_at',{ascending:true}).order('id',{ascending:true}).limit(300)",".eq('exam_id',examId).order('created_at',{ascending:true}).order('id',{ascending:true}).range(offset,offset+499)",".order('updated_at',{ascending:false}).order('id',{ascending:true}).limit(200)",".order('created_at',{ascending:true}).order('id',{ascending:true})"].every(fragment=>files["matrix-app.js"].includes(fragment)), "MATRIX comment, support inbox, and message feeds must use deterministic secondary ordering to avoid unstable page boundaries");
+const matrixFeedIndexes=files["supabase/migrations/20261205212500_matrix_feed_order_indexes.sql"];
+requireText(["matrix_exam_post_comments (exam_id, created_at asc, id asc)","matrix_support_messages (thread_id, created_at asc, id asc)","matrix_support_threads (deleted_at, updated_at desc, id asc)","matrix_student_favorites (user_id, created_at desc, id asc)"].every(fragment=>matrixFeedIndexes.includes(fragment)), "MATRIX feed ordering indexes must cover comments, support messages, support inbox, and student favorites");
 requireText(files["_headers"].includes("Cache-Control: no-store, no-cache, must-revalidate") && files["_headers"].includes("stale-while-revalidate=86400"), "HTML must revalidate while static JS/CSS assets use bounded stale-while-revalidate caching");
 requireText(appSource.includes("studentCapIcon") && appSource.includes("adminLaptopIcon") && appSource.includes("menu-login-icon"), "Role-aware student/admin account icons are missing");
 requireText(!appSource.includes("</details></button>"), "Invalid nested menu closing tag detected");
