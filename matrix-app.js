@@ -312,6 +312,15 @@
       // Move the fixed layers to body: transformed/filtered ancestors can no longer trap them.
       document.body.appendChild(backdrop);
       document.body.appendChild(panel);
+      const leaderboardButton=document.getElementById('matrixLeaderboardMenuButton');
+      if(leaderboardButton&&!leaderboardButton.dataset.clickBound){
+        leaderboardButton.addEventListener('click',event=>{
+          event.preventDefault();
+          try{openMatrixLeaderboard();closeSiteMenu(true);}
+          catch(error){console.error('تعذر فتح قائمة المتصدرين:',error);if(window.MATRIXNotify)window.MATRIXNotify('تعذر فتح قائمة المتصدرين. أعد المحاولة.','error');}
+        });
+        leaderboardButton.dataset.clickBound='1';
+      }
       menu.dataset.portalReady='1';
       menu.addEventListener('toggle',()=>{
         document.body.classList.toggle('matrix-menu-open',menu.open);
