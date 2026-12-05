@@ -1369,7 +1369,7 @@ for (const [pagePath, currentHref] of [["about.html","./about.html"],["faq.html"
 const faqDiscoveryQuestions = ["كيف أصل إلى ملف أو محاضرة؟","هل يمكنني حفظ الموارد للرجوع إليها لاحقًا؟","هل تظهر نتائج الامتحانات للزوار؟","هل يجب تثبيت MATRIX لاستخدامها؟"];
 requireText(faqDiscoveryQuestions.every(question => files["faq.html"].includes("<h2>" + question + "</h2>")), "The FAQ must visibly answer four additional student discovery and account questions");
 requireText(faqDiscoveryQuestions.every(question => files["faq.html"].includes('"name": "' + question + '"')), "The four new visible FAQ answers must also exist in structured data");
-requireText(faqDiscoveryQuestions.every(term => files["llms.txt"].includes(term.split("؟")[0].split("؟")[0].slice(0,8)) || files["llms.txt"].includes("Resource discovery") || files["llms.txt"].includes("Favorites") || files["llms.txt"].includes("Exam privacy") || files["llms.txt"].includes("Installation")), "llms.txt must summarize the newly documented public FAQ topics");
+requireText(["Resource discovery","Favorites","Exam privacy","Installation"].every(topic => files["llms.txt"].includes(topic)), "llms.txt must summarize resource discovery, favorites, exam privacy, and optional installation");
 
 const canonicalOrigin = canonicalUrl ? new URL(canonicalUrl).origin : "";
 requireText(Boolean(canonicalOrigin) && llmsOverview.includes(`- ${canonicalUrl}`), "llms.txt must identify the exact canonical homepage URL");
