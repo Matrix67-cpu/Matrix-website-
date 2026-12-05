@@ -1045,6 +1045,15 @@ body.light-theme .matrix-clock-face>b{background:#9a7541;box-shadow:0 0 7px #9a7
     @keyframes matrixLeaderboardShimmer{to{background-position:-200% 0}}
     @media(max-width:560px){.matrix-leaderboard-row{gap:8px;padding:9px}.matrix-leaderboard-rank{min-width:33px;height:33px}.matrix-leaderboard-score{font-size:.9rem}}
     @media(prefers-reduced-motion:reduce){.matrix-leaderboard-skeleton-row i,.matrix-leaderboard-skeleton-row span,.matrix-leaderboard-skeleton-row b{animation:none}}
+
+    /* Mobile touch: keep the document/root surfaces free of browser or theme focus frames. */
+    html,body,#root,#app,[data-app-root]{-webkit-tap-highlight-color:transparent;outline:none!important;border-color:transparent!important;box-shadow:none!important}
+    html:focus,html:focus-within,html:active,
+    body:focus,body:focus-within,body:active,
+    #root:focus,#root:focus-within,#root:active,
+    #app:focus,#app:focus-within,#app:active,
+    [data-app-root]:focus,[data-app-root]:focus-within,[data-app-root]:active{outline:none!important;border-color:transparent!important;box-shadow:none!important;}
+    body *{-webkit-tap-highlight-color:transparent}
   </style>
 <style id="matrix-oauth-visibility-fix">
 #studentAuthForm .oauth-button{display:flex!important;align-items:center!important;justify-content:center!important;gap:10px!important;width:100%!important;min-height:48px!important;margin:0 0 9px!important;white-space:normal!important;text-align:center!important;}
