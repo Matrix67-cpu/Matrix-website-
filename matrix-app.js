@@ -1268,10 +1268,10 @@
       if(adminLink)adminLink.hidden=!adminSession;
       if(controlCard)controlCard.hidden=!adminSession;
       const leaderboardButton=document.getElementById('matrixLeaderboardMenuButton');
-      const membersButton=document.getElementById('matrixMembersMenuButton');
+      const leaderboardMembersAnchor=document.getElementById('matrixMembersMenuButton');
       const clockCard=document.querySelector('.site-menu-list .matrix-clock-card');
       if(leaderboardButton){
-        const target=adminSession&&membersButton?membersButton:clockCard;
+        const target=adminSession&&leaderboardMembersAnchor?leaderboardMembersAnchor:clockCard;
         if(target&&leaderboardButton.previousElementSibling!==target)target.insertAdjacentElement('afterend',leaderboardButton);
         leaderboardButton.hidden=false;
         leaderboardButton.style.setProperty('display','flex','important');
