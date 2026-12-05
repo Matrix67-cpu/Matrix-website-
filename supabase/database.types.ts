@@ -1836,6 +1836,10 @@ export type Database = {
         Args: { p_approved: boolean; p_comment_id: string }
         Returns: boolean
       }
+      matrix_finalize_daily_quest_attempt: {
+        Args: { p_actor_id: string; p_attempt_id: string }
+        Returns: Json
+      }
       matrix_member_presence: {
         Args: Record<PropertyKey, never>
         Returns: Json
