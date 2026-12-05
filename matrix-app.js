@@ -2640,6 +2640,7 @@ function initMatrixVisitorTracking(){
        if(!window.matrixPresenceVisibilityBound){document.addEventListener('visibilitychange',handleVisibility);window.matrixPresenceVisibilityBound=true;}
      }
 
+     let matrixMembersLoadInFlight=false;
      function stopMatrixMembersRefreshTimer(){if(matrixMembersRefreshTimer){clearInterval(matrixMembersRefreshTimer);matrixMembersRefreshTimer=null;}}
      function startMatrixMembersRefreshTimer(){
        stopMatrixMembersRefreshTimer();
