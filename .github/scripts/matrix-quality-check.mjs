@@ -1285,6 +1285,13 @@ requireText(Boolean(canonicalUrl) && canonicalUrl === sitemapLocation, "The home
 requireText(seoRobots.includes("User-agent: *") && seoRobots.includes("Allow: /") && seoRobots.includes("/sitemap.xml"), "robots.txt must allow public crawling and point to the current sitemap");
 requireText(Boolean(indexHtml.match(/<title>[^<]+<\/title>/i)) && Boolean(indexHtml.match(/<meta\s+name=["']description["']\s+content=["'][^"']+["']/i)), "The public homepage must have a title and a non-empty meta description");
 requireText(indexHtml.includes('property="og:image:alt"') && indexHtml.includes('name="twitter:image:alt"') && indexHtml.includes('rel="alternate" type="text/plain" href="/llms.txt"'), "Social previews must include image alternatives and the public AI overview link");
+const ogUrl = (indexHtml.match(/<meta\\s+property=["']og:url["']\\s+content=["']([^"']+)["']/i) || [])[1] || "";
+const ogImage = (indexHtml.match(/<meta\\s+property=["']og:image["']\\s+content=["']([^"']+)["']/i) || [])[1] || "";
+const twitterImage = (indexHtml.match(/<meta\\s+name=["']twitter:image["']\\s+content=["']([^"']+)["']/i) || [])[1] || "";
+requireText(Boolean(canonicalUrl) && ogUrl === canonicalUrl, "Open Graph URL must match the canonical homepage URL");
+requireText(Boolean(ogImage) && ogImage === twitterImage && /\\.webp(?:$|\\?)/i.test(ogImage) && indexHtml.includes('property="og:image:secure_url"'), "Social previews must share a secure raster image supported by common crawlers");
+requireText(indexHtml.includes('href="https://cdn.jsdelivr.net"') && indexHtml.includes('href="https://zlsmtkesrwwibhgmmmta.supabase.co"'), "The homepage must preconnect to the CDN and Supabase origins used during startup");
+requireText(jsonLdBlocks.some(block => { try { return JSON.parse(block[1])["@graph"]?.some(node => node["@type"] === "WebApplication" && node.inLanguage === "ar-EG"); } catch { return false; } }), "Structured data must describe MATRIX as an Arabic web learning application");
 requireText(schemaValid, "The homepage must contain valid JSON-LD structured data");
 requireText(llmsOverview.includes("# MATRIX") && llmsOverview.includes("Canonical website") && llmsOverview.includes("Content and privacy boundaries") && llmsOverview.includes("Do not infer or expose student identities"), "llms.txt must describe only public MATRIX content and explicitly protect student-specific information");
 const canonicalOrigin = canonicalUrl ? new URL(canonicalUrl).origin : "";
