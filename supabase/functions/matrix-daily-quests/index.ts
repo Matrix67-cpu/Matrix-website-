@@ -313,11 +313,12 @@ Deno.serve(async (req: Request) => {
       }
       const answers = { ...(attempt.answers || {}), [String(payload.question_index)]: selected };
       const nextIndex = Number(payload.question_index) + 1;
+      const nextStartedAt = new Date().toISOString();
       const { error } = await serviceDb.from("matrix_daily_quest_attempts").update({
-        answers, current_question_index: nextIndex, current_question_started_at: new Date().toISOString(), last_activity_at: new Date().toISOString(),
+        answers, current_question_index: nextIndex, current_question_started_at: nextStartedAt, last_activity_at: nextStartedAt,
       }).eq("id", attempt.id).eq("user_id", user.id).eq("status", "in_progress");
       if (error) throw error;
-      return json({ success: true, timed_out: timedOut, next_question_index: nextIndex, is_last: nextIndex >= attempt.total_questions });
+      return json({ success: true, timed_out: timedOut, next_question_index: nextIndex, current_question_started_at: nextStartedAt, is_last: nextIndex >= attempt.total_questions });
     }
 
     if (action === "submit") {
