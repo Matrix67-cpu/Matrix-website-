@@ -2686,5 +2686,14 @@ function initMatrixVisitorTracking(){
     async function copySupportNumber(){try{await navigator.clipboard.writeText('01028068881');alert(document.documentElement.lang==='en'?'InstaPay number copied.':'تم نسخ رقم InstaPay.');}catch{alert((document.documentElement.lang==='en'?'InstaPay number: ':'رقم InstaPay: ')+'01028068881');}}
 
     document.addEventListener('keydown',e=>{if(e.key==='Escape'){const open=[...document.querySelectorAll('.overlay.show')];if(open.length)closeOverlay(open[open.length-1].id);}});
-    document.addEventListener('click',event=>{\n      const target=event.target;\n      const button=target&&typeof target.closest==='function'?target.closest('#matrixLeaderboardMenuButton'):null;\n      if(!button)return;\n      event.preventDefault();\n      event.stopImmediatePropagation();\n      try{openMatrixLeaderboard();closeSiteMenu(true);}\n      catch(error){console.error('تعذر فتح قائمة المتصدرين:',error);const box=document.getElementById('matrixLeaderboardContent');if(box)box.innerHTML='<div class="empty"><strong>تعذر فتح قائمة المتصدرين</strong>أعد المحاولة بعد تحديث الصفحة.</div>';if(window.MATRIXNotify)window.MATRIXNotify('تعذر فتح قائمة المتصدرين. أعد المحاولة.','error');}\n    },true);\n    window.addEventListener('DOMContentLoaded',()=>{history.replaceState({matrixView:'home'},'',window.location.href);init();startCountdownTicker();initQuickCarousel();updateAccountButton();document.addEventListener('keydown',matrixGlobalShortcuts);});
+    document.addEventListener('click',event=>{
+      const target=event.target;
+      const button=target&&typeof target.closest==='function'?target.closest('#matrixLeaderboardMenuButton'):null;
+      if(!button)return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      try{openMatrixLeaderboard();closeSiteMenu(true);}
+      catch(error){console.error('تعذر فتح قائمة المتصدرين:',error);const box=document.getElementById('matrixLeaderboardContent');if(box)box.innerHTML='<div class="empty"><strong>تعذر فتح قائمة المتصدرين</strong>أعد المحاولة بعد تحديث الصفحة.</div>';if(window.MATRIXNotify)window.MATRIXNotify('تعذر فتح قائمة المتصدرين. أعد المحاولة.','error');}
+    },true);
+    window.addEventListener('DOMContentLoaded',()=>{history.replaceState({matrixView:'home'},'',window.location.href);init();startCountdownTicker();initQuickCarousel();updateAccountButton();document.addEventListener('keydown',matrixGlobalShortcuts);});
   
