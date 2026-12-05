@@ -620,6 +620,16 @@ requireText(
 
 const examFunctionSource = files["supabase/functions/matrix-exams/index.ts"];
 requireText(
+  examFunctionSource.includes("history_limit_reached=limited&&offset>=50000") &&
+  examFunctionSource.includes("has_more:limited&&!history_limit_reached") &&
+  appSource.includes("data?.history_limit_reached") &&
+  appSource.includes("matrixExamHistoryLimitNotice") &&
+  appSource.includes("تم الوصول إلى الحد الآمن لعرض سجل المحاولات"),
+  "MATRIX exam history must disclose its maximum safe pagination boundary instead of returning an unusable next-page action",
+);
+
+
+requireText(
   examFunctionSource.includes("const bestByStudent=new Map<string,Map<string,number>>();") &&
   examFunctionSource.includes("for(const row of batch)") &&
   !examFunctionSource.includes("rows.push(...batch)") &&
@@ -658,10 +668,10 @@ requireText(
   examHistoryIndexMigration.includes("exam_attempts_user_history_order_idx") &&
   examFunctionSource.includes('.eq("user_id",user.id).order("submitted_at",{ascending:false}).order("id",{ascending:true}).range(offset,offset+100)') &&
   examFunctionSource.includes("historyRows.slice(0,100)") &&
-  examFunctionSource.includes("return json({attempts,limited,has_more:limited,next_offset:limited?offset+attempts.length:null})") &&
+  examFunctionSource.includes("return json({attempts,limited,has_more:limited&&!history_limit_reached,history_limit_reached,next_offset:limited&&!history_limit_reached?offset+attempts.length:null})") &&
   appSource.includes("function loadExamHistoryMore(offset)") && appSource.includes("تحميل محاولات أقدم") && appSource.includes("insertAdjacentHTML") &&
   appSource.includes("matrix-hub-footnote") && files["matrix-modern.css"].includes(".matrix-hub-footnote") &&
-  appSource.includes("Boolean(data?.limited)"),
+  appSource.includes("Boolean(data?.has_more)"),
   "MATRIX student exam history must disclose when its latest-100 view is truncated",
 );
 
