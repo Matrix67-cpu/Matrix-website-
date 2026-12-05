@@ -92,6 +92,7 @@ const required = [
   "sw-v137.js",
   "sw-v138.js",
   "sw-v139.js",
+  "sw-v140.js",
   "matrix-exam-studio.js",
   "matrix-exam-studio-v21.js",
   "supabase/functions/matrix-exam-studio/index.ts",
@@ -758,7 +759,7 @@ requireText(
 );
 
 const sw = files["sw.js"];
-const activeSw = files["sw-v139.js"];
+const activeSw = files["sw-v140.js"];
 requireText(
   activeSw.includes("const networkResponse = fetch(request);") &&
   activeSw.includes("event.waitUntil(cacheWrite.catch(() => {}));") &&
@@ -786,16 +787,19 @@ requireText(
 );
 
 requireText(
-  activeSw.includes("matrix-app-shell-v139") &&
+  activeSw.includes("matrix-app-shell-v140") &&
   activeSw.includes("'./matrix-app.js'") &&
   !activeSw.includes("caches.match(request, { ignoreSearch: true })") &&
-  indexHtml.includes("navigator.serviceWorker.register('./sw-v139.js', { scope: './', updateViaCache: 'none' })") &&
+  indexHtml.includes("navigator.serviceWorker.register('./sw-v140.js', { scope: './', updateViaCache: 'none' })") &&
   indexHtml.includes("registration.update().catch") &&
-  existsSync(resolve(root, "sw-v139.js")) && activeSw.includes("./matrix-study-planner.js") && activeSw.includes("./matrix-study-planner.css") && activeSw.includes("./matrix-daily-quests.js") && activeSw.includes("./matrix-daily-quests.css") && indexHtml.includes('<script src="./matrix-daily-quests.js" defer></script>') && indexHtml.includes('href="./matrix-daily-quests.css"'),
+  existsSync(resolve(root, "sw-v140.js")) && activeSw.includes("./matrix-study-planner.js") && activeSw.includes("./matrix-study-planner.css") && activeSw.includes("./matrix-daily-quests.js") && activeSw.includes("./matrix-daily-quests.css") && indexHtml.includes('<script src="./matrix-daily-quests.js" defer></script>') && indexHtml.includes('href="./matrix-daily-quests.css"'),
   "PWA must register service-worker v138, force a fresh update check, and advance the app-shell cache",
 );
 requireText(activeSw.includes('<html lang="ar" dir="rtl">') && activeSw.includes("تعذّر الاتصال بـ MATRIX") && activeSw.includes("حاول مرة أخرى") && activeSw.includes('aria-live="polite"'), "Offline recovery page must be Arabic, RTL, accessible, and provide a manual retry action");
 requireText(activeSw.includes("window.addEventListener('online',retry,{once:true})") && !activeSw.includes("setTimeout(retry,4500)"), "Offline recovery must retry when connectivity returns without repeatedly reloading while offline");
+requireText(["./about.html", "./faq.html", "./guide.html", "./privacy.html"].every((page) => activeSw.includes(page)), "The active offline app shell must precache all public information pages");
+requireText(activeSw.includes("pageUrl.search = '';") && activeSw.includes("pageUrl.hash = '';") && activeSw.includes("cache.put(pageKey, response.clone())") && activeSw.includes("response.status !== 200") && activeSw.includes("contentType.toLowerCase().includes('text/html')") && activeSw.includes("/(?:no-store|private)/i.test(cacheControl)"), "Offline navigation must cache successful HTML by clean route while avoiding private or non-HTML responses");
+requireText(activeSw.includes("candidate.origin === self.location.origin") && activeSw.includes("candidate.pathname.startsWith(scopePath)") && activeSw.includes("existing.navigate(target.href)") && activeSw.includes("self.clients.openWindow(target.href)"), "Notification clicks must remain within MATRIX scope and navigate or open the requested destination");
 requireText(activeSw.includes("حاول مرة أخرى") && activeSw.includes('onclick="location.reload()"') && !activeSw.includes("setTimeout(retry,4500)"), "Offline recovery must keep a manual retry action and avoid an automatic reload loop while offline");
 const shellMatch = activeSw.match(/const\s+APP_SHELL\s*=\s*(\[[\s\S]*?\]);/);
 if (!shellMatch) {
@@ -837,7 +841,7 @@ const pwaPage = files["index.html"];
 for (const [condition, message] of [
   [pwaPage.includes("window.addEventListener('beforeinstallprompt'") && pwaPage.includes("event.preventDefault()"), "MATRIX must capture the browser's native install prompt"],
   [pwaPage.includes("window.addEventListener('appinstalled'"), "MATRIX must detect successful app installation"],
-  [(pwaPage.includes("navigator.serviceWorker.register('./sw.js'") || pwaPage.includes("navigator.serviceWorker.register('./sw-v139.js'")) && pwaPage.includes("registration.update()"), "MATRIX must register its service worker and check for published updates"],
+  [(pwaPage.includes("navigator.serviceWorker.register('./sw.js'") || pwaPage.includes("navigator.serviceWorker.register('./sw-v140.js'")) && pwaPage.includes("registration.update()"), "MATRIX must register its service worker and check for published updates"],
   [pwaPage.includes("registration.addEventListener('updatefound'") && pwaPage.includes("navigator.serviceWorker.addEventListener('controllerchange'"), "MATRIX must handle service-worker updates without leaving the installed app stale"],
 ]) requireText(condition, message);
 requireText(
