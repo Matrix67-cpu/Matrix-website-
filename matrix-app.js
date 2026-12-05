@@ -244,6 +244,8 @@
         setCloudStatus(true,'المكتبة متصلة');
         await loadSiteSettings();
         await loadPublicContent();
+        const sharedSearchQuery=new URLSearchParams(window.location.search).get('q');
+        if(sharedSearchQuery){openQuickSearch(sharedSearchQuery);}
         const {data}=await db.auth.getSession();if(data?.session){await restoreAuthSession(data.session.user);}updateAccountButton();
         const authParams=new URLSearchParams(window.location.search);
         const authError=authParams.get('error_description')||authParams.get('error');
@@ -379,9 +381,14 @@
       const delta=(cardRect.left+cardRect.right-trackRect.left-trackRect.right)/2;
       track.scrollBy({left:delta,behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
     }
-    function openQuickSearch(){
+    function openQuickSearch(query=''){
       closeSiteMenu(true);openSection('summaries');
-      const field=document.getElementById('searchBox');if(field){field.placeholder='ابحث في ملفات MATRIX...';setTimeout(()=>field.focus(),180);}
+      const field=document.getElementById('searchBox');if(field){field.placeholder='ابحث في ملفات MATRIX...';if(query){field.value=String(query).slice(0,160);renderContent();}setTimeout(()=>field.focus(),180);}
+    }
+    function syncMatrixSearchUrl(value){
+      const url=new URL(window.location.href);const query=String(value??'').trim().slice(0,160);
+      if(query)url.searchParams.set('q',query);else url.searchParams.delete('q');
+      window.history.replaceState(window.history.state,document.title,url.pathname+url.search+url.hash);
     }
     function openLatestUpdates(){
       const rows=[

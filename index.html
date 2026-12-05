@@ -81,6 +81,14 @@
         "inLanguage": "ar-EG",
         "publisher": {
           "@id": "https://matrix.mohammedsamianwer.workers.dev/#organization"
+        },
+        "potentialAction": {
+          "@type": "SearchAction",
+          "target": {
+            "@type": "EntryPoint",
+            "urlTemplate": "https://matrix.mohammedsamianwer.workers.dev/?q={search_term_string}"
+          },
+          "query-input": "required name=search_term_string"
         }
       },
       {
@@ -1875,7 +1883,7 @@ header{padding-top:calc(18px + env(safe-area-inset-top,0px))!important;}
     <section class="content-panel" aria-live="polite">
       <div class="content-head">
         <div class="content-title"><h2 id="panelTitle">المذاكرة والشرح</h2><p id="panelSubtitle">اختار الملف المناسب للمادة وافتحه أو حمّله</p></div>
-        <div class="tools"><select id="matrixSortOrder" class="search matrix-sort" aria-label="ترتيب المحتوى" onchange="matrixSortOrder=this.value;renderContent()"><option value="newest">الأحدث أولًا</option><option value="oldest">الأقدم أولًا</option><option value="title">الاسم أبجديًا</option></select><input id="searchBox" class="search" type="search" placeholder="ابحث باسم الملف أو المادة..." oninput="renderContent()" aria-label="بحث"></div>
+        <div class="tools"><select id="matrixSortOrder" class="search matrix-sort" aria-label="ترتيب المحتوى" onchange="matrixSortOrder=this.value;renderContent()"><option value="newest">الأحدث أولًا</option><option value="oldest">الأقدم أولًا</option><option value="title">الاسم أبجديًا</option></select><input id="searchBox" class="search" type="search" placeholder="ابحث باسم الملف أو المادة..." oninput="renderContent();syncMatrixSearchUrl(this.value)" aria-label="بحث"></div>
       </div>
       <div class="filters" id="subjectFilters"></div>
       <div id="contentArea"><div class="empty"><strong>لا توجد ملفات مضافة حتى الآن</strong>سيتم عرض الملفات هنا بعد رفعها من الإدارة.</div></div>
