@@ -1291,7 +1291,7 @@ for (const [pagePath, canonicalPath] of [["about.html", "/about.html"], ["faq.ht
   const pageSchema = [...page.matchAll(/<script\s+type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi)];
   requireText(pageSchema.length > 0 && pageSchema.every(block => { try { JSON.parse(block[1]); return true; } catch { return false; } }), `${pagePath} must include valid structured data`);
 }
-requireText(["/about.html", "/faq.html"].every(path => seoSitemap.includes(canonicalOrigin + path) && llmsOverview.includes(path)), "Public about and FAQ pages must be discoverable through both sitemap and llms.txt");
+requireText(["/about.html", "/faq.html"].every(path => seoSitemap.includes((canonicalUrl ? new URL(canonicalUrl).origin : "") + path) && llmsOverview.includes(path)), "Public about and FAQ pages must be discoverable through both sitemap and llms.txt");
 requireText(seoRobots.includes("User-agent: *") && seoRobots.includes("Allow: /") && seoRobots.includes("/sitemap.xml"), "robots.txt must allow public crawling and point to the current sitemap");
 requireText(Boolean(indexHtml.match(/<title>[^<]+<\/title>/i)) && Boolean(indexHtml.match(/<meta\s+name=["']description["']\s+content=["'][^"']+["']/i)), "The public homepage must have a title and a non-empty meta description");
 requireText(indexHtml.includes('property="og:image:alt"') && indexHtml.includes('name="twitter:image:alt"') && indexHtml.includes('rel="alternate" type="text/plain" href="/llms.txt"'), "Social previews must include image alternatives and the public AI overview link");
