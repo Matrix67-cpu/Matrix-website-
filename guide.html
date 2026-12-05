@@ -139,11 +139,14 @@
     .breadcrumbs a:hover,.footer-links a:hover{text-decoration:underline}
     .breadcrumbs [aria-current="page"]{font-weight:800;color:var(--text)}
     .footer-links{margin-top:10px;font-size:.88rem}
-  </style>
+  
+    .skip-link{position:absolute;top:8px;right:8px;z-index:1000;padding:10px 14px;border-radius:10px;background:#e50914;color:#fff;font-weight:800;transform:translateY(-160%);transition:transform .15s}.skip-link:focus{transform:translateY(0);outline:3px solid #fff;outline-offset:2px}
+    </style>
 </head>
 <body>
-  <header><div class="wrap"><a class="brand" href="./">MATRIX<span>.</span></a><nav aria-label="التنقل"><a href="./">الرئيسية</a><a href="./about.html">عن المنصة</a><a href="./faq.html">الأسئلة الشائعة</a><a href="./privacy.html">الخصوصية</a></nav></div></header>
-  <main class="wrap">
+  <a class="skip-link" href="#main-content">تجاوز إلى المحتوى الرئيسي</a>
+  <header><div class="wrap"><a class="brand" href="./">MATRIX<span>.</span></a><nav aria-label="التنقل"><a href="./">الرئيسية</a><a href="./about.html">عن المنصة</a><a href="./faq.html">الأسئلة الشائعة</a><a href="./guide.html" aria-current="page">دليل الاستخدام</a><a href="./privacy.html">الخصوصية</a></nav></div></header>
+  <main id="main-content" class="wrap">
     <nav class="breadcrumbs" aria-label="مسار التنقل"><ol><li><a href="./">الرئيسية</a></li><li aria-current="page">دليل الاستخدام</li></ol></nav>
     <p class="eyebrow">دليل الطالب</p>
     <h1>كيف تستخدم منصة MATRIX؟</h1>
