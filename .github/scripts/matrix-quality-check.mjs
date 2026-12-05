@@ -69,6 +69,7 @@ const required = [
   "supabase/migrations/20261205195000_matrix_exam_attempt_count_index.sql",
   "supabase/migrations/20261205212500_matrix_feed_order_indexes.sql",
   "supabase/migrations/20261205213000_matrix_chat_restrictions_order_index.sql",
+  "supabase/migrations/20261205214000_profiles_admin_member_order_index.sql",
   "sw-v112.js",
   "sw-v113.js",
   "sw-v114.js",
@@ -231,6 +232,8 @@ const indexHtml = files["index.html"];
 const appSource = indexHtml + "\n" + files["matrix-app.js"];
 requireText(!/matrixSocial|matrix_social|social\.html|MATRIX Social|matrix-username-login|studentUsername|matrix_username|MATRIX MEDIA/i.test(appSource), "Retired Social functionality must not remain in the main app");
 requireText(appSource.includes("file.size>50*1024*1024"), "Resource uploads must enforce the 50 MB client-side limit");
+requireText(files["supabase/functions/matrix-admin-members/index.ts"].includes('.order("created_at", { ascending: true })\n          .order("id", { ascending: true })\n          .range(page * 1000, page * 1000 + 999)'), "MATRIX admin member pagination must use a stable id tie-breaker");
+requireText(files["supabase/migrations/20261205214000_profiles_admin_member_order_index.sql"].includes("profiles (created_at asc, id asc)"), "MATRIX admin member pagination must have a matching composite index");
 requireText(files["matrix-app.js"].includes(".not('banned_until','is',null).order('banned_until',{ascending:false}).order('user_id',{ascending:true}).limit(100)"), "MATRIX admin chat restrictions must use deterministic ordering when ban expiry timestamps tie");
 requireText(files["matrix-app.js"].includes("async function loadPagedPublicTable(table,columns)") && files["matrix-app.js"].includes(".range(offset,offset+pageSize-1)") && files["matrix-app.js"].includes("let matrixPublicLoadPromise=null"), "Public materials and exams must load in bounded pages without overlapping duplicate loads");
 requireText([".eq('exam_id',examId).order('created_at',{ascending:true}).order('id',{ascending:true}).limit(300)",".eq('exam_id',examId).order('created_at',{ascending:true}).order('id',{ascending:true}).range(offset,offset+499)",".order('updated_at',{ascending:false}).order('id',{ascending:true}).limit(200)",".order('created_at',{ascending:true}).order('id',{ascending:true})"].every(fragment=>files["matrix-app.js"].includes(fragment)), "MATRIX comment, support inbox, and message feeds must use deterministic secondary ordering to avoid unstable page boundaries");
