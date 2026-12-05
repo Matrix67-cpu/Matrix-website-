@@ -1,5 +1,5 @@
 const CACHE_NAME = 'matrix-app-shell-v136';
-const APP_SHELL = ['./', './index.html', './matrix-app.js?v=20261205-leaderboard-menu1', './manifest.webmanifest', './config.js', './matrix-exam-studio-v21.js', './matrix-modern.css', './matrix-agency-redesign.css', './matrix-faith-companion.js', './matrix-faith-companion.css', './matrix-faith-premium.css', './matrix-home-premium.css', './matrix-study-planner.js', './matrix-study-planner.css', './icons/icon-512-maskable.svg', './icons/matrix-icon-192.svg'];
+const APP_SHELL = ['./', './index.html', './matrix-app.js', './manifest.webmanifest', './config.js', './matrix-exam-studio-v21.js', './matrix-modern.css', './matrix-agency-redesign.css', './matrix-faith-companion.js', './matrix-faith-companion.css', './matrix-faith-premium.css', './matrix-home-premium.css', './matrix-study-planner.js', './matrix-study-planner.css', './icons/icon-512-maskable.svg', './icons/matrix-icon-192.svg'];
 const APP_SHELL_PATHS = new Set(APP_SHELL.map((asset) => new URL(asset, self.location.href).pathname));
 
 self.addEventListener('install', (event) => {
@@ -57,7 +57,7 @@ self.addEventListener('fetch', (event) => {
 
   if (APP_SHELL_PATHS.has(url.pathname)) {
     // The shell files are pre-cached during installation; serve them offline as well.
-    event.respondWith(caches.match(request, { ignoreSearch: true }).then((cached) => cached || fetch(request)));
+    event.respondWith(caches.match(request).then((cached) => cached || fetch(request)));
     return;
   }
 
