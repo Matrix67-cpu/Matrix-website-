@@ -512,6 +512,15 @@ for (const header of [
   requireText(headerRules.includes(header), `Missing baseline HTTP security header: ${header}`);
 }
 
+const dailyQuestSource = files["supabase/functions/matrix-daily-quests/index.ts"];
+requireText(
+  dailyQuestSource.includes("const pageSize = 1000;") &&
+  dailyQuestSource.includes(".range(offset, offset + pageSize - 1)") &&
+  dailyQuestSource.includes("if (page.length < pageSize) break;") &&
+  !dailyQuestSource.includes(".limit(5000)"),
+  "Daily quest leaderboards must aggregate every ledger page instead of silently truncating history at 5000 rows",
+);
+
 const sw = files["sw.js"];
 const activeSw = files["sw-v137.js"];
 requireText(appSource.includes("matrixUpdatePending = false") && appSource.includes("matrix:exam-overlay-closed") && appSource.includes("matrixExamIsOpen()"), "PWA updates must defer reload while an exam is active");
