@@ -653,7 +653,7 @@ requireText(
   examFunctionSource.includes("Number.isSafeInteger(offset)") &&
   examFunctionSource.includes("next_offset:limited?offset+attempts.length:null") &&
   examFunctionSource.includes("historyRows.slice(0,100)") &&
-  examFunctionSource.includes("return json({attempts,limited})") &&
+  examFunctionSource.includes("return json({attempts,limited,has_more:limited,next_offset:limited?offset+attempts.length:null})") &&
   appSource.includes("function loadExamHistoryMore(offset)") &&
   appSource.includes("تحميل محاولات أقدم") &&
   appSource.includes("insertAdjacentHTML") &&
