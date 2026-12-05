@@ -40,25 +40,23 @@ Deno.serve(async(req:Request)=>{
   if(action==="leaderboard"){
    if(!user||!["student","admin"].includes(verifiedRole||""))return json({error:"سجّل الدخول بحساب MATRIX لعرض قائمة المتصدرين."},401);
    const pageSize=1000;
-   const rows: Array<{user_id:string;exam_id:string;percentage:number;exams:unknown}> = [];
+   const bestByStudent=new Map<string,Map<string,number>>();
    for(let offset=0;;offset+=pageSize){
     const {data:page,error}=await service.from("exam_attempts")
      .select("user_id,exam_id,percentage,exams(show_results_immediately)")
      .eq("attempt_type","full").order("submitted_at",{ascending:false}).order("id",{ascending:true}).range(offset,offset+pageSize-1);
     if(error)throw error;
     const batch=page||[];
-    rows.push(...batch);
+    for(const row of batch){
+     const exam=Array.isArray(row.exams)?row.exams[0]:(row.exams||{});
+     if(exam.show_results_immediately===false)continue;
+     const studentId=String(row.user_id||""),examId=String(row.exam_id||""),score=Number(row.percentage);
+     if(!studentId||!examId||!Number.isFinite(score))continue;
+     if(!bestByStudent.has(studentId))bestByStudent.set(studentId,new Map());
+     const scores=bestByStudent.get(studentId)!;
+     scores.set(examId,Math.max(scores.get(examId)??-1,Math.max(0,Math.min(100,score))));
+    }
     if(batch.length<pageSize)break;
-   }
-   const bestByStudent=new Map<string,Map<string,number>>();
-   for(const row of rows){
-    const exam=Array.isArray(row.exams)?row.exams[0]:(row.exams||{});
-    if(exam.show_results_immediately===false)continue;
-    const studentId=String(row.user_id||""),examId=String(row.exam_id||""),score=Number(row.percentage);
-    if(!studentId||!examId||!Number.isFinite(score))continue;
-    if(!bestByStudent.has(studentId))bestByStudent.set(studentId,new Map());
-    const scores=bestByStudent.get(studentId)!;
-    scores.set(examId,Math.max(scores.get(examId)??-1,Math.max(0,Math.min(100,score))));
    }
    const leaders=[...bestByStudent.entries()].map(([studentId,scores])=>{
     const values=[...scores.values()],average=values.length?values.reduce((sum,value)=>sum+value,0)/values.length:0;
