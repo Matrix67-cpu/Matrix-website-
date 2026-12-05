@@ -308,11 +308,11 @@ Deno.serve(async (req: Request) => {
     if (action === "leaderboard") {
       const period = ["week", "month", "all_time"].includes(payload.period) ? payload.period : "month";
       const pageSize = 1000;
-      const ledger: Array<{ user_id: string; points: number; xp: number; created_at: string }> = [];
+      const ledger: Array<{ user_id: string; points: number; xp: number }> = [];
       for (let offset = 0; ; offset += pageSize) {
         let pageQuery = serviceDb
           .from("matrix_quest_point_ledger")
-          .select("user_id,points,xp,created_at")
+          .select("user_id,points,xp")
           .order("created_at", { ascending: false })
           .order("id", { ascending: true })
           .range(offset, offset + pageSize - 1);

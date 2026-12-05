@@ -40,10 +40,10 @@ Deno.serve(async(req:Request)=>{
   if(action==="leaderboard"){
    if(!user||!["student","admin"].includes(verifiedRole||""))return json({error:"سجّل الدخول بحساب MATRIX لعرض قائمة المتصدرين."},401);
    const pageSize=1000;
-   const rows: Array<{user_id:string;exam_id:string;attempt_type:string;percentage:number;exams:unknown}> = [];
+   const rows: Array<{user_id:string;exam_id:string;percentage:number;exams:unknown}> = [];
    for(let offset=0;;offset+=pageSize){
     const {data:page,error}=await service.from("exam_attempts")
-     .select("user_id,exam_id,attempt_type,percentage,exams(show_results_immediately)")
+     .select("user_id,exam_id,percentage,exams(show_results_immediately)")
      .eq("attempt_type","full").order("submitted_at",{ascending:false}).order("id",{ascending:true}).range(offset,offset+pageSize-1);
     if(error)throw error;
     const batch=page||[];

@@ -575,6 +575,15 @@ requireText(
 
 const examFunctionSource = files["supabase/functions/matrix-exams/index.ts"];
 requireText(
+  examFunctionSource.includes('.select("user_id,exam_id,percentage,exams(show_results_immediately)")') &&
+  !examFunctionSource.includes('.select("user_id,exam_id,attempt_type,percentage,exams(show_results_immediately)")') &&
+  dailyQuestFunction.includes('.select("user_id,points,xp")') &&
+  !dailyQuestFunction.includes('.select("user_id,points,xp,created_at")'),
+  "MATRIX leaderboards must avoid selecting fields used only for server-side ordering or already guaranteed by filters",
+);
+
+
+requireText(
   examFunctionSource.includes('ai_feedback:row.ai_feedback&&typeof row.ai_feedback.summary==="string"?{summary:row.ai_feedback.summary}:null') &&
   !examFunctionSource.includes("ai_feedback:row.ai_feedback}"),
   "MATRIX exam history must return only the AI feedback summary currently used by the student UI",
