@@ -120,7 +120,7 @@
       const fresh = unread.find(function (x) { return !seen.has(x.id); });
       if (fresh) {
         showToast(fresh);
-        unread.forEach(function (x) { seen.add(x.id); });
+        seen.add(fresh.id);
         localStorage.setItem(seenKey, JSON.stringify(Array.from(seen).slice(-100)));
       }
     } catch (_) {}
