@@ -56,6 +56,9 @@ const required = [
   "supabase/migrations/20261205172315_matrix_secure_exam_comment_moderation.sql",
   "supabase/migrations/20261205172901_matrix_daily_quest_engine.sql",
   "supabase/migrations/20261205173055_matrix_daily_quest_notifications_and_guards.sql",
+  "supabase/migrations/20261205173550_matrix_daily_quest_publish_after_questions.sql",
+  "supabase/migrations/20261205173611_matrix_daily_quest_require_all_exam_sources.sql",
+  "supabase/migrations/20261205173706_matrix_daily_quest_atomic_scoring.sql",
   "sw-v112.js",
   "sw-v113.js",
   "sw-v114.js",
@@ -354,11 +357,16 @@ requireText(
   dailyQuestFunction.includes('action === "admin_reports"') &&
   dailyQuestFunction.includes('sanitizeQuestions') &&
   dailyQuestFunction.includes('matrix_admin_generate_daily_quests') &&
+  dailyQuestFunction.includes('matrix_finalize_daily_quest_attempt') &&
+  dailyQuestFunction.includes('matrix_member_presence') &&
   dailyQuestSchema.includes("private.matrix_generate_daily_quests") &&
   dailyQuestSchema.includes("cron.schedule") &&
   dailyQuestSchema.includes("matrix_daily_quest_questions") &&
   dailyQuestGuards.includes("matrix_daily_quest_notifications_user_quest_type_uidx") &&
-  dailyQuestGuards.includes("matrix_daily_quest_notify_students"),
+  dailyQuestGuards.includes("matrix_daily_quest_notify_students") &&
+  files["supabase/migrations/20261205173550_matrix_daily_quest_publish_after_questions.sql"].includes("after update of status") &&
+  files["supabase/migrations/20261205173611_matrix_daily_quest_require_all_exam_sources.sql"].includes("v_source_count<>v_exam_count") &&
+  files["supabase/migrations/20261205173706_matrix_daily_quest_atomic_scoring.sql"].includes("on conflict(attempt_id) do nothing"),
   "Daily quests must use authenticated server-side scoring, private answer storage, scheduled source-backed generation, and persistent notifications",
 );
 const visitorEventFunction = files["supabase/functions/matrix-site-visits/index.ts"];
