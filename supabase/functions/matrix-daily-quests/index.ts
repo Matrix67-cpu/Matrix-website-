@@ -374,7 +374,7 @@ Deno.serve(async (req: Request) => {
     if (action === "mark_read") {
       if (!validUuid(payload.notification_id)) return json({ error: "الإشعار غير صالح." }, 400);
       const { error } = await serviceDb.from("matrix_daily_quest_notifications").update({ read_at: new Date().toISOString() })
-        .eq("id", payload.notification_id).eq("user_id", user.id);
+        .eq("id", payload.notification_id).eq("user_id", user.id).is("read_at", null);
       if (error) throw error;
       return json({ success: true });
     }
