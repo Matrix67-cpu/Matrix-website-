@@ -2635,19 +2635,26 @@ function initMatrixVisitorTracking(){
      function startMatrixPresenceHeartbeat(){
        stopMatrixPresenceHeartbeat();if(!db||!currentUser)return;
        const schedule=()=>{if(document.visibilityState==='visible'&&db&&currentUser&&currentRole&&!matrixPresenceTimer)matrixPresenceTimer=setInterval(matrixPresencePing,25000);};
-       const handleVisibility=()=>{if(document.visibilityState==='hidden'){stopMatrixPresenceHeartbeat();return;}if(db&&currentUser&&currentRole){void matrixPresencePing();schedule();}const membersOverlay=document.getElementById('matrixMembersOverlay');if(currentRole==='admin'&&membersOverlay?.classList.contains('show'))void loadMatrixMembers(true);};
+       const handleVisibility=()=>{if(document.visibilityState==='hidden'){stopMatrixPresenceHeartbeat();stopMatrixMembersRefreshTimer();return;}if(db&&currentUser&&currentRole){void matrixPresencePing();schedule();}const membersOverlay=document.getElementById('matrixMembersOverlay');if(currentRole==='admin'&&membersOverlay?.classList.contains('show')){void loadMatrixMembers(true);startMatrixMembersRefreshTimer();}};
        schedule();
        if(!window.matrixPresenceVisibilityBound){document.addEventListener('visibilitychange',handleVisibility);window.matrixPresenceVisibilityBound=true;}
      }
 
-     function openMatrixMembers(){
-       if(!ensureAdmin())return;showMatrixOverlay('matrixMembersOverlay');loadMatrixMembers();
-       if(matrixMembersRefreshTimer)clearInterval(matrixMembersRefreshTimer);
-       matrixMembersRefreshTimer=setInterval(()=>{const overlay=document.getElementById('matrixMembersOverlay');if(!overlay?.classList.contains('show')){clearInterval(matrixMembersRefreshTimer);matrixMembersRefreshTimer=null;return;}if(document.visibilityState==='hidden')return;loadMatrixMembers(true);},25000);
+     function stopMatrixMembersRefreshTimer(){if(matrixMembersRefreshTimer){clearInterval(matrixMembersRefreshTimer);matrixMembersRefreshTimer=null;}}
+     function startMatrixMembersRefreshTimer(){
+       stopMatrixMembersRefreshTimer();
+       const overlay=document.getElementById('matrixMembersOverlay');
+       if(document.visibilityState!=='visible'||!overlay?.classList.contains('show'))return;
+       matrixMembersRefreshTimer=setInterval(()=>{const currentOverlay=document.getElementById('matrixMembersOverlay');if(!currentOverlay?.classList.contains('show')){stopMatrixMembersRefreshTimer();return;}if(document.visibilityState==='hidden')return;loadMatrixMembers(true);},25000);
      }
+     function openMatrixMembers(){
+       if(!ensureAdmin())return;
+       showMatrixOverlay('matrixMembersOverlay');
+       void loadMatrixMembers();
+       startMatrixMembersRefreshTimer();
+     }
+     function closeMatrixMembers(){stopMatrixMembersRefreshTimer();closeMatrixMemberActions();closeOverlay('matrixMembersOverlay');}
 
-    function closeMatrixMembers(){if(matrixMembersRefreshTimer){clearInterval(matrixMembersRefreshTimer);matrixMembersRefreshTimer=null;}closeMatrixMemberActions();closeOverlay('matrixMembersOverlay');}
-     let matrixMembersLoadInFlight=false;
      async function loadMatrixMembers(silent=false){
        if(!ensureAdmin()||matrixMembersLoadInFlight)return;
        matrixMembersLoadInFlight=true;
