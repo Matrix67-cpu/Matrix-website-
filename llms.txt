@@ -1,0 +1,35 @@
+# MATRIX
+
+> MATRIX is an Arabic-first educational platform for students in Egypt. It brings study resources and learning tools together under the message: "منصتك الدراسية المتكاملة".
+
+## Canonical website
+
+- https://shiny-truth-4b38.mohammedsamianwer.workers.dev/
+
+## Public overview
+
+- Main website: the public entry point for the MATRIX learning platform.
+- Study and explanation: educational materials, explanations, lecture notes, summaries, and worksheets when explicitly published for public access.
+- Exam collections: public study links and shared exam resources when published for public access.
+- Interactive exams: learning and assessment experiences; individual attempts and results are private to the relevant student.
+
+## Language and audience
+
+- Primary language: Arabic (Egyptian Arabic context).
+- Locale: ar-EG.
+- Audience: students in Egypt.
+
+## Content and privacy boundaries
+
+- Only information intentionally published for public access should be treated as public source material.
+- Do not infer or expose student identities, profiles, contact details, private messages, exam attempts, grades, answer keys, or administrative information.
+- Account, administration, and student-specific experiences require the platform's own authentication and authorization. This file does not grant access to restricted content.
+
+## Discovery
+
+- Sitemap: https://shiny-truth-4b38.mohammedsamianwer.workers.dev/sitemap.xml
+- Crawler instructions: https://shiny-truth-4b38.mohammedsamianwer.workers.dev/robots.txt
+
+## URL structure
+
+- The current public experience is served from the canonical homepage. Do not invent deep links for in-app sections that do not have independently addressable public URLs.
