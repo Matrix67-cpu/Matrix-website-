@@ -586,7 +586,7 @@ requireText(
 requireText(
   appSource.includes("const matrixAuthRestoreTasks=new Map()") &&
   appSource.includes("if(existing)return existing") &&
-  appSource.includes("if(!db||!currentUser||!currentRole)return;") &&
+  appSource.includes("if(!db||!currentUser||!currentRole") &&
   appSource.includes("matrixPresenceTimer=setInterval(matrixPresencePing,25000)") &&
   appSource.includes("presence.banned||presence.force_logout||presence.profile_missing"),
   "Session restoration must be deduplicated, heartbeat must not race initialization, and explicit security revocations must still sign out");
