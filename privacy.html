@@ -107,11 +107,15 @@
     main{padding:42px 0 60px}h1{font-size:clamp(2rem,6vw,3rem);line-height:1.35;margin:0 0 12px}h2{font-size:1.15rem;margin:0 0 8px}.lead,.panel p{color:var(--muted)}
     .eyebrow{color:#ff626b;font-weight:800;letter-spacing:.08em}.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px;margin:14px 0}.panel p{margin:0}
     footer{border-top:1px solid var(--line);padding:22px 0;color:var(--muted);font-size:.9rem}
-  </style>
+  
+    .skip-link{position:absolute;top:8px;right:8px;z-index:1000;padding:10px 14px;border-radius:10px;background:#e50914;color:#fff;font-weight:800;transform:translateY(-160%);transition:transform .15s}.skip-link:focus{transform:translateY(0);outline:3px solid #fff;outline-offset:2px}.breadcrumbs{padding-top:12px;padding-bottom:0}.breadcrumbs ol{display:flex;align-items:center;gap:8px;flex-wrap:wrap;list-style:none;margin:0;padding:0;color:var(--muted);font-size:.82rem}.breadcrumbs li+li:before{content:"/";margin-left:8px;color:#ff777d}.breadcrumbs a{color:#ff858a}.breadcrumbs [aria-current="page"]{font-weight:800;color:var(--text)}.footer-nav{display:flex;justify-content:center;gap:14px;flex-wrap:wrap;margin-top:10px}.footer-nav a{color:#ff858a;font-size:.86rem}.footer-nav a:focus-visible{outline:2px solid #e50914;outline-offset:3px;border-radius:3px}
+    </style>
 </head>
 <body>
-  <header><div class="wrap"><a class="brand" href="./">MATRIX<span>.</span></a><nav aria-label="التنقل"><a href="./">الرئيسية</a><a href="./about.html">عن المنصة</a><a href="./faq.html">الأسئلة الشائعة</a><a href="./guide.html">دليل الاستخدام</a></nav></div></header>
-  <main class="wrap">
+  <a class="skip-link" href="#main-content">تجاوز إلى المحتوى الرئيسي</a>
+  <header><div class="wrap"><a class="brand" href="./">MATRIX<span>.</span></a><nav aria-label="التنقل"><a href="./">الرئيسية</a><a href="./about.html">عن المنصة</a><a href="./faq.html">الأسئلة الشائعة</a><a href="./guide.html">دليل الاستخدام</a><a href="./privacy.html" aria-current="page">الخصوصية</a></nav></div></header>
+  <nav class="breadcrumbs wrap" aria-label="مسار التنقل"><ol><li><a href="./">الرئيسية</a></li><li aria-current="page">الخصوصية</li></ol></nav>
+  <main id="main-content" class="wrap">
     <p class="eyebrow">الخصوصية</p>
     <h1>كيف نتعامل مع المعلومات داخل MATRIX؟</h1>
     <p class="lead">هذا ملخص توضيحي يشرح الفرق بين الموارد المنشورة للعامة والمعلومات المرتبطة بحساب الطالب.</p>
@@ -122,6 +126,6 @@
     <section class="panel"><h2>إحصاءات الاستخدام</h2><p>قد تسجل المنصة مؤشرات استخدام مثل مشاهدات الموارد وتنزيلاتها وزيارات الموقع للمساعدة في متابعة أداء المنصة وتحسينها.</p></section>
     <section class="panel"><h2>طلب المساعدة</h2><p>إذا احتجت إلى مساعدة تخص حسابك، افتح قائمة MATRIX داخل المنصة واستخدم خيار التواصل المتاح.</p></section>
   </main>
-  <footer><div class="wrap">MATRIX — منصتك الدراسية المتكاملة</div></footer>
+  <footer><div class="wrap"><strong>MATRIX — منصتك الدراسية المتكاملة</strong><nav class="footer-nav" aria-label="روابط الصفحات العامة"><a href="./">الرئيسية</a><a href="./about.html">عن المنصة</a><a href="./faq.html">الأسئلة الشائعة</a><a href="./guide.html">دليل الاستخدام</a><a href="./privacy.html">الخصوصية</a></nav></div></footer>
 </body>
 </html>
