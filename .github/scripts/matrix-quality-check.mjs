@@ -261,7 +261,7 @@ requireText(
   appSource.includes("if(membersOverlay?.classList.contains('show'))closeMatrixMembers();") &&
   appSource.includes("matrixMembersCache=[];") &&
   appSource.includes(".matrix-members-menu-button[hidden]{display:none!important}") &&
-  appSource.includes("if(!ensureAdmin())return;showMatrixOverlay('matrixMembersOverlay')"),
+  appSource.includes("if(!ensureAdmin())return;") && appSource.includes("showMatrixOverlay('matrixMembersOverlay')"),
   "Non-admin transitions must close and clear the members panel, and opening it must remain admin-guarded",
 );
 
@@ -590,7 +590,17 @@ requireText(
   appSource.includes("matrixPresenceTimer=setInterval(matrixPresencePing,25000)") &&
   appSource.includes("presence.banned||presence.force_logout||presence.profile_missing"),
   "Session restoration must be deduplicated, heartbeat must not race initialization, and explicit security revocations must still sign out");
-requireText(appSource.includes("matrixPresencePingInFlight") && appSource.includes("document.visibilityState==='hidden'") && appSource.includes("stopMatrixPresenceHeartbeat();return;") && appSource.includes("void matrixPresencePing();schedule();"), "Presence heartbeats must pause in hidden tabs, resume on return, and prevent overlapping checks");
+requireText(appSource.includes("matrixPresencePingInFlight") && appSource.includes("document.visibilityState==='hidden'") && appSource.includes("stopMatrixPresenceHeartbeat();stopMatrixMembersRefreshTimer();return;") && appSource.includes("void matrixPresencePing();schedule();"), "Presence heartbeats must pause in hidden tabs, resume on return, and prevent overlapping checks");
+requireText(appSource.includes("document.visibilityState==='visible'&&db&&currentUser&&currentRole&&!matrixPresenceTimer"), "Presence scheduling must not restart polling after sign-out or without an active session");
+requireText(appSource.includes("if(document.visibilityState==='hidden')return;loadMatrixMembers(true);"), "Admin member polling must skip background-tab network requests");
+requireText(appSource.includes("currentRole==='admin'&&membersOverlay?.classList.contains('show')){void loadMatrixMembers(true);startMatrixMembersRefreshTimer();}"), "The admin member list must refresh promptly when its open overlay becomes visible again");
+requireText(appSource.includes("let matrixMembersLoadInFlight=false") && appSource.includes("if(!ensureAdmin()||matrixMembersLoadInFlight)return;"), "Admin member list requests must be deduplicated to prevent overlapping refreshes");
+requireText(appSource.includes("wrap.setAttribute('aria-busy','true')") && appSource.includes("wrap.setAttribute('aria-busy','false')"), "The admin member list must expose its loading state to assistive technology");
+requireText(appSource.includes("if(overlay?.classList.contains('show'))renderMatrixMembers(data)"), "Late member-list responses must not repaint a closed administration overlay");
+requireText(appSource.includes("function startCountdownTicker()") && appSource.includes("document.visibilityState==='hidden'") && appSource.includes("clearInterval(countdownTimer)"), "The countdown ticker must stop its one-second timer while the app is hidden");
+requireText(appSource.includes("tick();start();") && appSource.includes("window.matrixCountdownVisibilityBound=true"), "The countdown must refresh immediately and resume when the app returns to the foreground");
+requireText(appSource.includes("function stopMatrixMembersRefreshTimer()") && appSource.includes("clearInterval(matrixMembersRefreshTimer);matrixMembersRefreshTimer=null"), "Admin member polling must cancel its timer when the app is backgrounded or the overlay closes");
+requireText(appSource.includes("function startMatrixMembersRefreshTimer()") && appSource.includes("document.visibilityState!=='visible'||!overlay?.classList.contains('show')") && appSource.includes("startMatrixMembersRefreshTimer();"), "Admin member polling must restart only while the admin overlay is visible");
 requireText(appSource.includes("MATRIX_RESOURCE_COUNT_LIMIT=300") && appSource.includes("Object.keys(all)") && appSource.includes("MATRIX_UUID_PATTERN.test(materialId)") && appSource.includes("['views','downloads'].includes(kind)"), "Local material counters must validate identifiers and metrics and remain bounded to 300 recent resources");
 requireText(appSource.includes("file.size>8*1024*1024") && appSource.includes("function cleanExamPath(path)") && appSource.includes("decodeURIComponent(part)") && appSource.includes("part==='..'") && appSource.includes("archivePaths.has(key)"), "Exam imports must bound JSON size and reject encoded traversal, unsafe ZIP paths, and duplicate archive entries");
 

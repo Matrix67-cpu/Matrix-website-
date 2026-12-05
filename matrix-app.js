@@ -679,7 +679,16 @@
     function cancelCountdownEdit(){editingCountdownId=null;['cdSubject','cdDate'].forEach(id=>document.getElementById(id).value='');document.getElementById('cdStart').value='09:00';document.getElementById('cdEnd').value='12:00';document.getElementById('cdSaveButton').textContent='إضافة الامتحان للجدول';document.getElementById('cdCancelButton').style.display='none';}
     async function deleteCountdownExam(id){if(!ensureAdmin()||!confirm('هل تريد حذف هذا الامتحان من الجدول؟'))return;siteSettings={...siteSettings,countdownExams:(siteSettings.countdownExams||[]).filter(x=>x.id!==id)};if(await persistCountdown()){renderCountdown();renderCountdownAdminList();showMessage('countdownAdminMessage','تم حذف الامتحان.');}}
     function renderCountdownAdminList(){const box=document.getElementById('countdownAdminList');if(!box)return;const list=(siteSettings.countdownExams||[]).slice().sort((a,b)=>countdownDateTime(a)-countdownDateTime(b));box.innerHTML=list.length?'<h4>الامتحانات المسجلة</h4>'+list.map(x=>`<div class="countdown-admin-item"><span><strong>${safeText(x.subject)}</strong><br><small>${safeText(formatExamDate(x.date))} · ${safeText(x.start)} – ${safeText(x.end)}</small></span><span><button class="btn btn-ghost btn-small" onclick="editCountdownExam('${escapeAttr(x.id)}')">تعديل</button> <button class="btn btn-ghost btn-small" onclick="deleteCountdownExam('${escapeAttr(x.id)}')">حذف</button></span></div>`).join(''):'<p class="hint">لم تتم إضافة امتحانات بعد.</p>';}
-    function startCountdownTicker(){if(countdownTimer)clearInterval(countdownTimer);countdownTimer=setInterval(()=>{if(document.getElementById('countdownSection').classList.contains('show'))renderCountdown();},1000);}
+     function startCountdownTicker(){
+       if(countdownTimer){clearInterval(countdownTimer);countdownTimer=null;}
+       const tick=()=>{const section=document.getElementById('countdownSection');if(document.visibilityState==='visible'&&section?.classList.contains('show'))renderCountdown();};
+       const start=()=>{if(document.visibilityState==='visible'&&!countdownTimer)countdownTimer=setInterval(tick,1000);};
+       if(!window.matrixCountdownVisibilityBound){
+         document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){if(countdownTimer){clearInterval(countdownTimer);countdownTimer=null;}return;}tick();start();});
+         window.matrixCountdownVisibilityBound=true;
+       }
+       start();
+     }
 
     function updateCounts(){
       getMatrixCategories().forEach(item=>{const el=document.getElementById('count-'+item.key);if(!el)return;const n=item.key==='exams'?examBanks.length+resources.filter(x=>x.category==='exams').length:resources.filter(x=>x.category===item.key).length;el.textContent=n+(item.key==='exams'?' اختبار/ملف':' ملف');});
@@ -2625,26 +2634,54 @@ function initMatrixVisitorTracking(){
      }
      function startMatrixPresenceHeartbeat(){
        stopMatrixPresenceHeartbeat();if(!db||!currentUser)return;
-       const schedule=()=>{if(document.visibilityState==='visible'&&!matrixPresenceTimer)matrixPresenceTimer=setInterval(matrixPresencePing,25000);};
-       const handleVisibility=()=>{if(document.visibilityState==='hidden'){stopMatrixPresenceHeartbeat();return;}void matrixPresencePing();schedule();};
+       const schedule=()=>{if(document.visibilityState==='visible'&&db&&currentUser&&currentRole&&!matrixPresenceTimer)matrixPresenceTimer=setInterval(matrixPresencePing,25000);};
+       const handleVisibility=()=>{if(document.visibilityState==='hidden'){stopMatrixPresenceHeartbeat();stopMatrixMembersRefreshTimer();return;}if(db&&currentUser&&currentRole){void matrixPresencePing();schedule();}const membersOverlay=document.getElementById('matrixMembersOverlay');if(currentRole==='admin'&&membersOverlay?.classList.contains('show')){void loadMatrixMembers(true);startMatrixMembersRefreshTimer();}};
        schedule();
        if(!window.matrixPresenceVisibilityBound){document.addEventListener('visibilitychange',handleVisibility);window.matrixPresenceVisibilityBound=true;}
      }
 
-    function openMatrixMembers(){
-      if(!ensureAdmin())return;showMatrixOverlay('matrixMembersOverlay');loadMatrixMembers();
-      if(matrixMembersRefreshTimer)clearInterval(matrixMembersRefreshTimer);
-      matrixMembersRefreshTimer=setInterval(()=>{const overlay=document.getElementById('matrixMembersOverlay');if(!overlay?.classList.contains('show')){clearInterval(matrixMembersRefreshTimer);matrixMembersRefreshTimer=null;return;}loadMatrixMembers(true);},25000);
-    }
-    function closeMatrixMembers(){if(matrixMembersRefreshTimer){clearInterval(matrixMembersRefreshTimer);matrixMembersRefreshTimer=null;}closeMatrixMemberActions();closeOverlay('matrixMembersOverlay');}
-    async function loadMatrixMembers(silent=false){
-      if(!ensureAdmin())return;const message=document.getElementById('matrixMembersMessage'),refresh=document.getElementById('matrixMembersRefresh');
-      if(!silent&&message)message.textContent='جارٍ تحميل الأعضاء...';if(refresh)refresh.disabled=true;
-      try{const {data,error}=await db.functions.invoke('matrix-admin-members',{body:{action:'list'}});if(error)throw error;if(!data||!Array.isArray(data.members))throw new Error('استجابة غير متوقعة من خدمة الأعضاء.');
-        matrixMembersCache=data.members;renderMatrixMembers(data);if(message)message.textContent='تم تحديث القائمة — يتم تحديث الحضور تلقائيًا.';
-      }catch(error){console.error('تعذر تحميل أعضاء MATRIX:',error);if(message)message.textContent='تعذر تحميل القائمة من الخدمة الآمنة. تحقق من الاتصال وصلاحية الأدمن ثم أعد المحاولة.';if(!silent)document.getElementById('matrixMembersTableWrap').innerHTML='<div class="empty">لم يتم تحميل بيانات الأعضاء. لم يتم تغيير أي حساب.</div>';}
-      finally{if(refresh)refresh.disabled=false;}
-    }
+     let matrixMembersLoadInFlight=false;
+     function stopMatrixMembersRefreshTimer(){if(matrixMembersRefreshTimer){clearInterval(matrixMembersRefreshTimer);matrixMembersRefreshTimer=null;}}
+     function startMatrixMembersRefreshTimer(){
+       stopMatrixMembersRefreshTimer();
+       const overlay=document.getElementById('matrixMembersOverlay');
+       if(document.visibilityState!=='visible'||!overlay?.classList.contains('show'))return;
+       matrixMembersRefreshTimer=setInterval(()=>{const currentOverlay=document.getElementById('matrixMembersOverlay');if(!currentOverlay?.classList.contains('show')){stopMatrixMembersRefreshTimer();return;}if(document.visibilityState==='hidden')return;loadMatrixMembers(true);},25000);
+     }
+     function openMatrixMembers(){
+       if(!ensureAdmin())return;
+       showMatrixOverlay('matrixMembersOverlay');
+       void loadMatrixMembers();
+       startMatrixMembersRefreshTimer();
+     }
+     function closeMatrixMembers(){stopMatrixMembersRefreshTimer();closeMatrixMemberActions();closeOverlay('matrixMembersOverlay');}
+
+     async function loadMatrixMembers(silent=false){
+       if(!ensureAdmin()||matrixMembersLoadInFlight)return;
+       matrixMembersLoadInFlight=true;
+       const message=document.getElementById('matrixMembersMessage'),refresh=document.getElementById('matrixMembersRefresh'),wrap=document.getElementById('matrixMembersTableWrap');
+       if(!silent&&message)message.textContent='جارٍ تحميل الأعضاء...';
+       if(refresh)refresh.disabled=true;
+       if(wrap)wrap.setAttribute('aria-busy','true');
+       try{
+         const {data,error}=await db.functions.invoke('matrix-admin-members',{body:{action:'list'}});
+         if(error)throw error;
+         if(!data||!Array.isArray(data.members))throw new Error('استجابة غير متوقعة من خدمة الأعضاء.');
+         matrixMembersCache=data.members;
+         const overlay=document.getElementById('matrixMembersOverlay');
+         if(overlay?.classList.contains('show'))renderMatrixMembers(data);
+         if(message)message.textContent='تم تحديث القائمة — يتم تحديث الحضور تلقائيًا.';
+       }catch(error){
+         console.error('تعذر تحميل أعضاء MATRIX:',error);
+         if(message)message.textContent='تعذر تحميل القائمة من الخدمة الآمنة. تحقق من الاتصال وصلاحية الأدمن ثم أعد المحاولة.';
+         if(!silent&&wrap)wrap.innerHTML='<div class="empty">لم يتم تحميل بيانات الأعضاء. لم يتم تغيير أي حساب.</div>';
+       }finally{
+         matrixMembersLoadInFlight=false;
+         if(refresh)refresh.disabled=false;
+         if(wrap)wrap.setAttribute('aria-busy','false');
+       }
+     }
+
     function renderMatrixMembers(stats){
       const wrap=document.getElementById('matrixMembersTableWrap');if(!wrap)return;
       if(stats){document.getElementById('matrixVisitorCount').textContent=Number(stats.visitorCount||0).toLocaleString('ar-EG');document.getElementById('matrixVisitCount').textContent='إجمالي الزيارات '+Number(stats.visitCount||0).toLocaleString('ar-EG');document.getElementById('matrixRegisteredCount').textContent=Number(stats.memberCount||matrixMembersCache.length).toLocaleString('ar-EG');}
