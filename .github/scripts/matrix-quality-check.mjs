@@ -525,6 +525,17 @@ requireText(
 
 const examFunctionSource = files["supabase/functions/matrix-exams/index.ts"];
 requireText(
+  examFunctionSource.includes(".limit(5001)") &&
+  examFunctionSource.includes(".limit(1001)") &&
+  examFunctionSource.includes("attemptsRaw.length>5000") &&
+  examFunctionSource.includes("materialRowsRaw.length>1000") &&
+  examFunctionSource.includes("visitorsRaw.length>5000") &&
+  examFunctionSource.includes("limited:attemptsLimited||visitorsLimited||materialLimited"),
+  "MATRIX admin analytics must detect truncation with one-row lookahead instead of flagging exact-cap datasets",
+);
+
+
+requireText(
   examFunctionSource.includes('if(action==="history")') &&
   examFunctionSource.includes('.eq("user_id",user.id).order("submitted_at",{ascending:false}).order("id",{ascending:true}).limit(100)'),
   "MATRIX exam history must use a deterministic tie-breaker for equal submission timestamps",
