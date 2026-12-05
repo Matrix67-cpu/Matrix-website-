@@ -164,6 +164,43 @@ async function finalizeAttempt(serviceDb: any, attemptId: string, userId: string
   return await makeResult(serviceDb, attempt, questions);
 }
 
+async function readBoundedJson(req: Request, maxBytes: number): Promise<{ ok: true; body: Record<string, any> } | { ok: false; error: string; status: number }> {
+  const declaredLength = Number(req.headers.get("content-length") || 0);
+  if (Number.isFinite(declaredLength) && declaredLength > maxBytes) {
+    return { ok: false, error: "Request body is too large.", status: 413 };
+  }
+  if (!req.body) return { ok: true, body: {} };
+  const reader = req.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > maxBytes) {
+        await reader.cancel().catch(() => {});
+        return { ok: false, error: "Request body is too large.", status: 413 };
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+  const bytes = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.byteLength; }
+  try {
+    const parsed: unknown = JSON.parse(new TextDecoder().decode(bytes));
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+      return { ok: false, error: "Invalid JSON object.", status: 400 };
+    }
+    return { ok: true, body: parsed as Record<string, any> };
+  } catch {
+    return { ok: false, error: "Invalid JSON body.", status: 400 };
+  }
+}
+
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
@@ -171,7 +208,9 @@ Deno.serve(async (req: Request) => {
     const auth = await authenticate(req);
     if (auth.error) return auth.error;
     const { user, role, serviceDb } = auth;
-    const payload = await req.json().catch(() => ({}));
+    const parsedBody = await readBoundedJson(req, 32768);
+    if (!parsedBody.ok) return json({ error: parsedBody.error }, parsedBody.status);
+    const payload = parsedBody.body;
     const action = String(payload.action || "list");
 
     if (action === "claim_handle") {
@@ -258,7 +297,7 @@ Deno.serve(async (req: Request) => {
 
     if (action === "save_answers") {
       if (!validUuid(payload.attempt_id) || !Array.isArray(payload.answers)) return json({ error: "بيانات الإجابات غير صالحة." }, 400);
-      const attempt = await getAttempt(serviceDb, payload.attempt_id, user.id);
+      const attempt = await getAttempt(serviceDb, String(payload.attempt_id), user.id);
       if (!attempt || attempt.status !== "in_progress" || attempt.display_mode !== "all_at_once") return json({ error: "لا يمكن حفظ هذه المحاولة." }, 409);
       if (Date.now() > new Date(attempt.expires_at).getTime()) return json({ error: "انتهى الوقت. أرسل المحاولة الآن." }, 410);
       const questions = await getQuestQuestions(serviceDb, attempt.quest_id);
@@ -279,7 +318,7 @@ Deno.serve(async (req: Request) => {
 
     if (action === "answer") {
       if (!validUuid(payload.attempt_id) || !Number.isInteger(payload.question_index)) return json({ error: "بيانات الإجابة غير صالحة." }, 400);
-      const attempt = await getAttempt(serviceDb, payload.attempt_id, user.id);
+      const attempt = await getAttempt(serviceDb, String(payload.attempt_id), user.id);
       if (!attempt || attempt.status !== "in_progress" || attempt.display_mode !== "one_by_one") return json({ error: "لا يمكن حفظ هذه الإجابة." }, 409);
       if (Date.now() > new Date(attempt.expires_at).getTime()) return json({ error: "انتهى الوقت. أرسل المحاولة الآن." }, 410);
       if (Number(payload.question_index) !== Number(attempt.current_question_index)) return json({ error: "ترتيب السؤال غير متزامن. أعد تحميل المحاولة." }, 409);
@@ -309,12 +348,13 @@ Deno.serve(async (req: Request) => {
 
     if (action === "submit") {
       if (!validUuid(payload.attempt_id)) return json({ error: "معرّف المحاولة غير صالح." }, 400);
-      const result = await finalizeAttempt(serviceDb, payload.attempt_id, user.id);
+      const result = await finalizeAttempt(serviceDb, String(payload.attempt_id), user.id);
       return json({ success: true, result });
     }
 
     if (action === "leaderboard") {
-      const period = ["week", "month", "all_time"].includes(payload.period) ? payload.period : "month";
+      const requestedPeriod = typeof payload.period === "string" ? payload.period : "";
+      const period = ["week", "month", "all_time"].includes(requestedPeriod) ? requestedPeriod : "month";
       const pageSize = 1000;
       const totals: Record<string, any> = {};
       for (let offset = 0; ; offset += pageSize) {

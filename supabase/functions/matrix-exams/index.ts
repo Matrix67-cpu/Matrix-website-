@@ -3,6 +3,43 @@ const corsHeaders={"Access-Control-Allow-Origin":"*","Access-Control-Allow-Heade
 function json(body:unknown,status=200){return new Response(JSON.stringify(body),{status,headers:corsHeaders});}
 function readKey(names:string[],mapName:string):string{for(const n of names){const v=Deno.env.get(n);if(v)return v;}const m=Deno.env.get(mapName);if(m){try{const p=JSON.parse(m);if(typeof p.default==="string")return p.default;}catch{/* optional */}}throw new Error("Missing Supabase server configuration.");}
 function sanitizeQuestion(q:Record<string,unknown>){return {question:typeof q.question==="string"?q.question:"",options:Array.isArray(q.options)?q.options:[],...(typeof q.type==="string"?{type:q.type}:{}),...(typeof q.questionType==="string"?{questionType:q.questionType}:{}),...(typeof q.chapter==="string"?{chapter:q.chapter}:{})};}
+async function readBoundedJson(req: Request, maxBytes: number): Promise<{ ok: true; body: Record<string, any> } | { ok: false; error: string; status: number }> {
+  const declaredLength = Number(req.headers.get("content-length") || 0);
+  if (Number.isFinite(declaredLength) && declaredLength > maxBytes) {
+    return { ok: false, error: "Request body is too large.", status: 413 };
+  }
+  if (!req.body) return { ok: true, body: {} };
+  const reader = req.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > maxBytes) {
+        await reader.cancel().catch(() => {});
+        return { ok: false, error: "Request body is too large.", status: 413 };
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+  const bytes = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.byteLength; }
+  try {
+    const parsed: unknown = JSON.parse(new TextDecoder().decode(bytes));
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+      return { ok: false, error: "Invalid JSON object.", status: 400 };
+    }
+    return { ok: true, body: parsed as Record<string, any> };
+  } catch {
+    return { ok: false, error: "Invalid JSON body.", status: 400 };
+  }
+}
+
 Deno.serve(async(req:Request)=>{
  if(req.method==="OPTIONS")return new Response("ok",{headers:corsHeaders});if(req.method!=="POST")return json({error:"Method not allowed"},405);
  try{
@@ -15,7 +52,7 @@ Deno.serve(async(req:Request)=>{
    const {data:presence,error:presenceError}=await auth.rpc("matrix_member_presence");
    if(presenceError||!presence||presence.profile_missing||presence.banned||presence.force_logout||!["student","admin"].includes(presence.role))return json({error:"هذا الحساب غير نشط حاليًا ولا يمكنه استخدام الامتحانات."},403);user={id:data.user.id};verifiedRole=presence.role;
   }
-  const body=await req.json(),action=body?.action;
+  const parsedBody=await readBoundedJson(req,524288);if(!parsedBody.ok)return json({error:parsedBody.error},parsedBody.status);const body=parsedBody.body,action=body?.action;
   if(action==="admin-stats"){
    if(!user||verifiedRole!=="admin")return json({error:"هذه الإحصائيات متاحة لإدارة MATRIX فقط."},403);
    const {data:rows,error}=await service.from("exam_attempts").select("id,exam_id,user_id,correct_count,total_questions,percentage,duration_seconds,submitted_at,exams(title,subject)").order("submitted_at",{ascending:false}).order("id",{ascending:true}).limit(5001);
