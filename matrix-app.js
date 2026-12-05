@@ -796,7 +796,7 @@
       const panel=document.getElementById('matrixExamComments-'+examId);if(!panel||!db)return;
       panel.innerHTML='<div class="matrix-exam-comments-loading">جارٍ تحميل النقاش...</div>';
       try{
-        const comments=await db.from('matrix_exam_post_comments').select('id,parent_id,body,created_at,author_is_admin,moderation_status').eq('exam_id',examId).order('created_at',{ascending:true}).limit(300);
+        const comments=await db.from('matrix_exam_post_comments').select('id,parent_id,body,created_at,author_is_admin,moderation_status').eq('exam_id',examId).order('created_at',{ascending:true}).order('id',{ascending:true}).limit(300);
         if(comments.error)throw comments.error;
         const rows=comments.data||[],ids=rows.map(row=>row.id);
         const [reactions,ownReactions,privateAiReplies]=ids.length?await Promise.all([
@@ -869,7 +869,7 @@
       if(selectAll){
         let offset=0,batch=[];
         do{
-          const {data,error}=await db.from('matrix_exam_post_comments').select('id').eq('exam_id',examId).order('created_at',{ascending:true}).range(offset,offset+499);
+          const {data,error}=await db.from('matrix_exam_post_comments').select('id').eq('exam_id',examId).order('created_at',{ascending:true}).order('id',{ascending:true}).range(offset,offset+499);
           if(error){alert('تعذر تحميل قائمة التعليقات: '+(error.message||''));return;}
           batch=data||[];batch.forEach(row=>selected.add(row.id));offset+=batch.length;
         }while(batch.length===500);
@@ -1066,7 +1066,7 @@
       if(matrixFavoritesLoading&&matrixFavoritesOwnerId===owner)return matrixFavoritesLoading;
       matrixFavoritesOwnerId=owner;matrixStudentFavorites=new Set();
       const task=(async()=>{
-        const {data,error}=await db.from('matrix_student_favorites').select('material_id').eq('user_id',owner).order('created_at',{ascending:false}).limit(1000);
+        const {data,error}=await db.from('matrix_student_favorites').select('material_id').eq('user_id',owner).order('created_at',{ascending:false}).order('id',{ascending:true}).limit(1000);
         if(error)throw error;
         if(currentUser?.id!==owner||!canUseMatrixStudentWorkspace())return false;
         matrixStudentFavorites=new Set((data||[]).map(row=>row.material_id).filter(Boolean));
@@ -1644,7 +1644,7 @@
       const list=document.getElementById('matrixAssistantThreadList');if(!list)return;
       if(!silent)list.innerHTML='<div class="hint">جارٍ تحميل محادثاتك...</div>';
       try{
-        const {data,error}=await db.from('matrix_support_threads').select('id,title,status,created_at').eq('user_id',currentUser.id).is('deleted_at',null).is('student_hidden_at',null).order('created_at',{ascending:false}).limit(60);
+        const {data,error}=await db.from('matrix_support_threads').select('id,title,status,created_at').eq('user_id',currentUser.id).is('deleted_at',null).is('student_hidden_at',null).order('created_at',{ascending:false}).order('id',{ascending:true}).limit(60);
         if(error)throw error;
         list.innerHTML='';
         (data||[]).forEach(thread=>{
@@ -1855,7 +1855,7 @@
       if(!ensureAdmin())return;const box=document.getElementById('assistantInboxList'),summary=document.getElementById('assistantInboxSummary'),button=document.getElementById('refreshAssistantInbox');if(!box||!summary)return;
       box.innerHTML='<div class="empty">جارٍ التحميل...</div>';if(button){button.disabled=true;button.textContent='جارٍ التحديث...';}
       try{
-        let query=db.from('matrix_support_threads').select('id,user_id,title,status,created_at,updated_at,deleted_at,student_hidden_at').order('updated_at',{ascending:false}).limit(200);
+        let query=db.from('matrix_support_threads').select('id,user_id,title,status,created_at,updated_at,deleted_at,student_hidden_at').order('updated_at',{ascending:false}).order('id',{ascending:true}).limit(200);
         if(assistantTrashMode)query=query.not('deleted_at','is',null);
         else if(assistantHistoryMode)query=query.is('deleted_at',null).eq('status','conversation');
         else query=query.is('deleted_at',null).neq('status','conversation');
@@ -1901,7 +1901,7 @@
     async function openAssistantThread(id){
       if(!ensureAdmin())return;assistantSelectedThread=id;const thread=assistantInboxCache.find(x=>x.id===id),detail=document.getElementById('assistantThreadDetail');if(!thread||!detail)return;detail.innerHTML='<div class="empty">جارٍ تحميل المحادثة...</div>';
       try{
-        const {data,error}=await db.from('matrix_support_messages').select('id,sender_id,sender_role,body,created_at').eq('thread_id',id).order('created_at',{ascending:true});if(error)throw error;assistantSelectedMessages=data||[];
+        const {data,error}=await db.from('matrix_support_messages').select('id,sender_id,sender_role,body,created_at').eq('thread_id',id).order('created_at',{ascending:true}).order('id',{ascending:true});if(error)throw error;assistantSelectedMessages=data||[];
         const {data:restriction,error:re}=await db.from('matrix_chat_restrictions').select('banned_until,reason').eq('user_id',thread.user_id).maybeSingle();if(re)throw re;
         const active=restriction?.banned_until&&new Date(restriction.banned_until).getTime()>Date.now();
         const trash=assistantTrashMode?'<button class="btn btn-ghost btn-small" onclick="restoreAssistantThread(\''+id+'\')">↶ استعادة</button>'+(isPrimaryAdminUser()?'<button class="btn btn-ghost btn-small" onclick="permanentlyDeleteAssistantThread(\''+id+'\')">حذف نهائي</button>':''):'<button class="btn btn-ghost btn-small" onclick="softDeleteAssistantThread(\''+id+'\')">🗑️ نقل لسلة المهملات</button>';
@@ -1914,7 +1914,7 @@
     async function loadAssistantReplies(){
       if(!db||!assistantThreadId||!currentUser||currentRole!=='student')return;
       try{
-        const {data,error}=await db.from('matrix_support_messages').select('id,sender_role,body,created_at').eq('thread_id',assistantThreadId).order('created_at',{ascending:true});
+        const {data,error}=await db.from('matrix_support_messages').select('id,sender_role,body,created_at').eq('thread_id',assistantThreadId).order('created_at',{ascending:true}).order('id',{ascending:true});
         if(error)throw error;
         (data||[]).forEach(message=>{if(assistantShownReplyIds.has(message.id))return;assistantShownReplyIds.add(message.id);appendAssistantBubble(message.body,message.sender_role,message.sender_role==='admin'?'رد الإدارة':'');});
       }catch(error){console.warn('تعذر تحميل سجل المحادثة:',error);}
