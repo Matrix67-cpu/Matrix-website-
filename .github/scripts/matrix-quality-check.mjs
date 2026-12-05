@@ -524,6 +524,13 @@ requireText(
 );
 
 const examFunctionSource = files["supabase/functions/matrix-exams/index.ts"];
+requireText(
+  examFunctionSource.includes('if(action==="history")') &&
+  examFunctionSource.includes('.eq("user_id",user.id).order("submitted_at",{ascending:false}).order("id",{ascending:true}).limit(100)'),
+  "MATRIX exam history must use a deterministic tie-breaker for equal submission timestamps",
+);
+
+
 const adminAnalyticsIndexMigration = files["supabase/migrations/20261205183000_matrix_admin_analytics_order_indexes.sql"];
 requireText(
   adminAnalyticsIndexMigration.includes("exam_attempts_admin_recent_idx") &&
