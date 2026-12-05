@@ -1307,17 +1307,17 @@ for (const [pagePath, canonicalPath] of [["about.html", "/about.html"], ["faq.ht
   const pageCanonical = (page.match(/<link\s+rel=["']canonical["']\s+href=["']([^"']+)["']/i) || [])[1] || "";
   requireText(page.includes('<html lang="ar" dir="rtl">') && pageCanonical === canonicalUrl.replace(/\/$/, "") + canonicalPath, `${pagePath} must expose Arabic RTL content and its own absolute canonical URL`);
 
-  const navHtml = (page.match(/<nav aria-label="التنقل">([\\s\\S]*?)<\\/nav>/) || [])[1] || "";
+  const navHtml = (page.match(/<nav aria-label="التنقل">([\s\S]*?)<\/nav>/) || [])[1] || "";
   const navHrefs = [...navHtml.matchAll(/<a href="([^"]+)"/g)].map(match => match[1]);
   const activeNav = [...navHtml.matchAll(/<a href="([^"]+)" aria-current="page">/g)].map(match => match[1]);
-  const relatedHtml = (page.match(/<section class="related-links" aria-labelledby="related-links-title">([\\s\\S]*?)<\\/section>/) || [])[1] || "";
+  const relatedHtml = (page.match(/<section class="related-links" aria-labelledby="related-links-title">([\s\S]*?)<\/section>/) || [])[1] || "";
   const relatedHrefs = [...relatedHtml.matchAll(/<a href="([^"]+)"/g)].map(match => match[1]);
   requireText(page.includes('<a class="skip-link" href="#main-content">'), pagePath + " must provide a keyboard skip link");
   requireText(page.includes('<main class="wrap" id="main-content" tabindex="-1" aria-labelledby="page-title">'), pagePath + " must expose a focusable, labelled main landmark");
-  requireText(Boolean(page.match(/<h1 id="page-title">[^<]+<\\/h1>/)), pagePath + " must identify its primary page heading");
+  requireText(Boolean(page.match(/<h1 id="page-title">[^<]+<\/h1>/)), pagePath + " must identify its primary page heading");
   requireText(navHrefs.length === 5 && ["./","./about.html","./faq.html","./guide.html","./privacy.html"].every(href => navHrefs.includes(href)), pagePath + " navigation must link to all public pages");
   requireText(activeNav.length === 1 && activeNav[0] === canonicalPath.replace("/","./"), pagePath + " navigation must mark exactly its own page as current");
-  requireText(relatedHtml.includes("<h2 id="related-links-title">قد تحتاج أيضًا</h2>"), pagePath + " must expose a related-content section");
+  requireText(relatedHtml.includes('id="related-links-title">قد تحتاج أيضًا</h2>'), pagePath + " must expose a related-content section");
   requireText(relatedHrefs.length === 3 && relatedHrefs.every(href => ["./about.html","./faq.html","./guide.html","./privacy.html"].includes(href) && href !== canonicalPath.replace("/","./")), pagePath + " must provide three contextual links to other public pages");
   requireText(page.includes(".skip-link:focus{transform:translateY(0)") && page.includes("a:focus-visible{outline:3px"), pagePath + " must show keyboard focus for skip and content links");
   requireText(page.includes("#main-content:focus-visible{outline:"), pagePath + " main landmark must have a visible focus indicator");
