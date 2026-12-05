@@ -357,6 +357,15 @@ requireText(
 );
 const dailyQuestFunction = files["supabase/functions/matrix-daily-quests/index.ts"];
 requireText(
+  dailyQuestFunction.includes("const totals: Record<string, any> = {};") &&
+  dailyQuestFunction.includes("for (const row of page)") &&
+  !dailyQuestFunction.includes("ledger.push(...page)") &&
+  !dailyQuestFunction.includes("const ledger: Array<{ user_id: string; points: number; xp: number }>"),
+  "MATRIX daily quest leaderboard must aggregate each page in place instead of retaining the full ledger in memory",
+);
+
+
+requireText(
   dailyQuestFunction.includes('.order("created_at", { ascending: false }).order("id", { ascending: true }).limit(51)') &&
   dailyQuestFunction.includes("notificationRowsRaw.length > 50") &&
   dailyQuestFunction.includes("notifications_limited: notificationsLimited") &&
