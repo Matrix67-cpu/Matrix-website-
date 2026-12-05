@@ -83,6 +83,7 @@ const required = [
   "sw-v136.js",
   "sw-v137.js",
   "sw-v138.js",
+  "sw-v139.js",
   "matrix-exam-studio.js",
   "matrix-exam-studio-v21.js",
   "supabase/functions/matrix-exam-studio/index.ts",
@@ -715,7 +716,15 @@ requireText(
 );
 
 const sw = files["sw.js"];
-const activeSw = files["sw-v138.js"];
+const activeSw = files["sw-v139.js"];
+requireText(
+  activeSw.includes("const networkResponse = fetch(request);") &&
+  activeSw.includes("event.waitUntil(cacheWrite.catch(() => {}));") &&
+  activeSw.includes("cache.put(pageKey, response.clone())"),
+  "MATRIX navigation cache writes must extend the service-worker event lifetime",
+);
+
+
 requireText(appSource.includes("matrixUpdatePending = false") && appSource.includes("matrix:exam-overlay-closed") && appSource.includes("matrixExamIsOpen()"), "PWA updates must defer reload while an exam is active");
 requireText(appSource.includes("return Boolean(overlay?.classList.contains('show'));"), "PWA updates must also wait until the submitted-results screen is closed");
 requireText(files["matrix-app.js"].includes("matrix:exam-overlay-closed") && files["matrix-app.js"].includes("'use strict';") && files["matrix-app.js"].length > 200000, "The extracted main app runtime must exist and expose the exam-close lifecycle event");
@@ -735,10 +744,10 @@ requireText(
 );
 
 requireText(
-  activeSw.includes("matrix-app-shell-v138") &&
+  activeSw.includes("matrix-app-shell-v139") &&
   activeSw.includes("'./matrix-app.js'") &&
   !activeSw.includes("caches.match(request, { ignoreSearch: true })") &&
-  indexHtml.includes("navigator.serviceWorker.register('./sw-v138.js', { scope: './', updateViaCache: 'none' })") &&
+  indexHtml.includes("navigator.serviceWorker.register('./sw-v139.js', { scope: './', updateViaCache: 'none' })") &&
   indexHtml.includes("registration.update().catch") &&
   existsSync(resolve(root, "sw-v138.js")) && activeSw.includes("./matrix-study-planner.js") && activeSw.includes("./matrix-study-planner.css") && activeSw.includes("./matrix-daily-quests.js") && activeSw.includes("./matrix-daily-quests.css") && indexHtml.includes('<script src="./matrix-daily-quests.js" defer></script>') && indexHtml.includes('href="./matrix-daily-quests.css"'),
   "PWA must register service-worker v138, force a fresh update check, and advance the app-shell cache",
@@ -786,7 +795,7 @@ const pwaPage = files["index.html"];
 for (const [condition, message] of [
   [pwaPage.includes("window.addEventListener('beforeinstallprompt'") && pwaPage.includes("event.preventDefault()"), "MATRIX must capture the browser's native install prompt"],
   [pwaPage.includes("window.addEventListener('appinstalled'"), "MATRIX must detect successful app installation"],
-  [(pwaPage.includes("navigator.serviceWorker.register('./sw.js'") || pwaPage.includes("navigator.serviceWorker.register('./sw-v138.js'")) && pwaPage.includes("registration.update()"), "MATRIX must register its service worker and check for published updates"],
+  [(pwaPage.includes("navigator.serviceWorker.register('./sw.js'") || pwaPage.includes("navigator.serviceWorker.register('./sw-v139.js'")) && pwaPage.includes("registration.update()"), "MATRIX must register its service worker and check for published updates"],
   [pwaPage.includes("registration.addEventListener('updatefound'") && pwaPage.includes("navigator.serviceWorker.addEventListener('controllerchange'"), "MATRIX must handle service-worker updates without leaving the installed app stale"],
 ]) requireText(condition, message);
 requireText(
