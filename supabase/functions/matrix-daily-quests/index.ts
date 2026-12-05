@@ -185,7 +185,7 @@ Deno.serve(async (req: Request) => {
       const { data: quests, error: questsError } = await serviceDb.from("matrix_daily_quests")
         .select("id,quest_date,level,title,description,question_count,duration_seconds,points_perfect,xp_perfect,expires_at,status")
         .eq("status", "published").gt("expires_at", new Date().toISOString())
-        .order("level", { ascending: true });
+        .order("level", { ascending: true }).order("quest_date", { ascending: false }).order("id", { ascending: true });
       if (questsError) throw questsError;
       const handle = role === "student" ? await requireHandle(serviceDb, user.id) : null;
       let attempts: any[] = [];
