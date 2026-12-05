@@ -14,6 +14,11 @@ function json(body: unknown, status = 200) {
 function localDate() {
   return new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Cairo" }).format(new Date());
 }
+function validDateText(value: string) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const date = new Date(value + "T00:00:00Z");
+  return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value;
+}
 function nextDate(dateText: string) {
   const date = new Date(dateText + "T00:00:00Z");
   date.setUTCDate(date.getUTCDate() + 1);
@@ -376,8 +381,14 @@ Deno.serve(async (req: Request) => {
 
     if (action === "admin_reports") {
       if (role !== "admin") return json({ error: "هذه الصفحة متاحة للإدارة فقط." }, 403);
-      const from = /^\d{4}-\d{2}-\d{2}$/.test(String(payload.date_from || "")) ? String(payload.date_from) : localDate();
-      const to = /^\d{4}-\d{2}-\d{2}$/.test(String(payload.date_to || "")) ? String(payload.date_to) : localDate();
+      const rawFrom = typeof payload.date_from === "string" ? payload.date_from : "";
+      const rawTo = typeof payload.date_to === "string" ? payload.date_to : "";
+      if ((rawFrom && !validDateText(rawFrom)) || (rawTo && !validDateText(rawTo))) {
+        return json({ error: "صيغة التاريخ غير صالحة." }, 400);
+      }
+      const from = rawFrom || localDate();
+      const to = rawTo || localDate();
+      if (from > to) return json({ error: "تاريخ البداية يجب ألا يتجاوز تاريخ النهاية." }, 400);
       const { data: rows, error } = await serviceDb.from("matrix_daily_quest_attempts")
         .select("id,quest_id,user_id,status,started_at,expires_at,submitted_at,correct_count,total_questions,percentage,points_awarded,xp_awarded,display_mode")
         .gte("started_at", cairoDateStart(from))
