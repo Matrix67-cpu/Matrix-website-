@@ -619,6 +619,16 @@ requireText(
 
 const examFunctionSource = files["supabase/functions/matrix-exams/index.ts"];
 requireText(
+  examFunctionSource.includes("history_limit_reached=limited&&offset>=50000") &&
+  examFunctionSource.includes("has_more:limited&&!history_limit_reached") &&
+  appSource.includes("data?.history_limit_reached") &&
+  appSource.includes("matrixExamHistoryLimitNotice") &&
+  appSource.includes("تم الوصول إلى الحد الآمن لعرض سجل المحاولات"),
+  "MATRIX exam history must disclose its maximum safe pagination boundary instead of returning an unusable next-page action",
+);
+
+
+requireText(
   examFunctionSource.includes("const bestByStudent=new Map<string,Map<string,number>>();") &&
   examFunctionSource.includes("for(const row of batch)") &&
   !examFunctionSource.includes("rows.push(...batch)") &&
