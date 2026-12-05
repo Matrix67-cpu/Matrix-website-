@@ -7,6 +7,8 @@
 - https://matrix.mohammedsamianwer.workers.dev/
 
 ## Public overview
+- About MATRIX: /about.html — public description of the platform and its study sections.
+- Help and common questions: /faq.html — public guidance about sections, student accounts, exams, and privacy.
 
 - Main website: the public entry point for the MATRIX learning platform.
 - Study and explanation: educational materials, explanations, lecture notes, summaries, and worksheets when explicitly published for public access.
