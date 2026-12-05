@@ -70,7 +70,7 @@ Deno.serve(async(req:Request)=>{
    if(!user||!["student","admin"].includes(verifiedRole||""))return json({error:"سجّل الدخول بحساب MATRIX لعرض سجل محاولاتك."},401);
    const {data,error}=await service.from("exam_attempts")
     .select("id,exam_id,attempt_type,correct_count,total_questions,percentage,duration_seconds,submitted_at,ai_feedback,exams(title,subject,show_results_immediately)")
-    .eq("user_id",user.id).order("submitted_at",{ascending:false}).limit(100);
+    .eq("user_id",user.id).order("submitted_at",{ascending:false}).order("id",{ascending:true}).limit(100);
    if(error)throw error;
    const attempts=(data||[]).map((row:Record<string,any>)=>{
     const exam=Array.isArray(row.exams)?row.exams[0]:(row.exams||{});
