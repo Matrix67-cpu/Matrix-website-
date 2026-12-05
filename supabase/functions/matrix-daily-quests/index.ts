@@ -285,10 +285,12 @@ Deno.serve(async (req: Request) => {
       const answers = { ...(attempt.answers || {}), [String(payload.question_index)]: selected };
       const nextIndex = Number(payload.question_index) + 1;
       const nextStartedAt = new Date().toISOString();
-      const { error } = await serviceDb.from("matrix_daily_quest_attempts").update({
+      const { data: updatedAnswer, error } = await serviceDb.from("matrix_daily_quest_attempts").update({
         answers, current_question_index: nextIndex, current_question_started_at: nextStartedAt, last_activity_at: nextStartedAt,
-      }).eq("id", attempt.id).eq("user_id", user.id).eq("status", "in_progress");
+      }).eq("id", attempt.id).eq("user_id", user.id).eq("status", "in_progress")
+        .eq("current_question_index", Number(payload.question_index)).select("id").maybeSingle();
       if (error) throw error;
+      if (!updatedAnswer) return json({ error: "تم تسجيل السؤال من جلسة أخرى. أعد تحميل المحاولة." }, 409);
       return json({ success: true, timed_out: timedOut, next_question_index: nextIndex, current_question_started_at: nextStartedAt, is_last: nextIndex >= attempt.total_questions });
     }
 
