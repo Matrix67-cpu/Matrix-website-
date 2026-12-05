@@ -52,6 +52,8 @@ const required = [
   "supabase/migrations/20261204070000_matrix_study_planner_and_exam_retry_type.sql",
   "supabase/migrations/20261205171743_matrix_exam_comment_fk_indexes.sql",
   "supabase/migrations/20261205172315_matrix_secure_exam_comment_moderation.sql",
+  "supabase/migrations/20261205172901_matrix_daily_quest_engine.sql",
+  "supabase/migrations/20261205173055_matrix_daily_quest_notifications_and_guards.sql",
   "sw-v112.js",
   "sw-v113.js",
   "sw-v114.js",
@@ -71,6 +73,7 @@ const required = [
   "matrix-exam-studio-v21.js",
   "supabase/functions/matrix-exam-studio/index.ts",
   "supabase/functions/matrix-exam-comment-moderation/index.ts",
+  "supabase/functions/matrix-daily-quests/index.ts",
   "supabase/migrations/20261203223000_matrix_exam_comment_bans.sql",
   "supabase/migrations/20261203224500_matrix_exam_comment_ai_moderation.sql",
   "supabase/migrations/20261203235000_matrix_private_exam_comment_ai_replies.sql",
@@ -291,7 +294,7 @@ requireText(
 );
 
 const supabaseConfig = files["supabase/config.toml"];
-for (const [name, expected] of [["matrix-admin-students", "true"], ["matrix-admin-members", "true"], ["matrix-assistant", "true"], ["matrix-exams", "false"], ["matrix-exam-comment-moderation", "true"]]) {
+for (const [name, expected] of [["matrix-admin-students", "true"], ["matrix-admin-members", "true"], ["matrix-assistant", "true"], ["matrix-exams", "false"], ["matrix-exam-comment-moderation", "true"], ["matrix-daily-quests", "true"]]) {
   requireText(supabaseConfig.includes(`[functions.${name}]\nverify_jwt = ${expected}`), `Incorrect or missing verify_jwt setting for ${name}`);
 }
 
@@ -338,6 +341,23 @@ requireText(
   commentModerationMigration.includes("revoke all on function public.matrix_admin_ban_exam_comment_author") &&
   commentModerationMigration.includes("to service_role"),
   "Exam comment moderation must use an authenticated admin Edge Function and service-role-only database action",
+);
+const dailyQuestFunction = files["supabase/functions/matrix-daily-quests/index.ts"];
+const dailyQuestSchema = files["supabase/migrations/20261205172901_matrix_daily_quest_engine.sql"];
+const dailyQuestGuards = files["supabase/migrations/20261205173055_matrix_daily_quest_notifications_and_guards.sql"];
+requireText(
+  dailyQuestFunction.includes('auth.getUser(token)') &&
+  dailyQuestFunction.includes('action === "submit"') &&
+  dailyQuestFunction.includes('action === "leaderboard"') &&
+  dailyQuestFunction.includes('action === "admin_reports"') &&
+  dailyQuestFunction.includes('sanitizeQuestions') &&
+  dailyQuestFunction.includes('matrix_admin_generate_daily_quests') &&
+  dailyQuestSchema.includes("private.matrix_generate_daily_quests") &&
+  dailyQuestSchema.includes("cron.schedule") &&
+  dailyQuestSchema.includes("matrix_daily_quest_questions") &&
+  dailyQuestGuards.includes("matrix_daily_quest_notifications_user_quest_type_uidx") &&
+  dailyQuestGuards.includes("matrix_daily_quest_notify_students"),
+  "Daily quests must use authenticated server-side scoring, private answer storage, scheduled source-backed generation, and persistent notifications",
 );
 const visitorEventFunction = files["supabase/functions/matrix-site-visits/index.ts"];
 const visitorRestrictionMigration = files["supabase/migrations/20261202015137_matrix_restrict_visitor_tracking.sql"];
