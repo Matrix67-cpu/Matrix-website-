@@ -1,0 +1,11 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "shiny-truth-4b38",
+  "account_id": "1e2d05e1b9ca1b1341961646df9606d8",
+  "main": "legacy-redirect.js",
+  "compatibility_date": "2026-11-27",
+  "workers_dev": true,
+  "observability": {
+    "enabled": true
+  }
+}
