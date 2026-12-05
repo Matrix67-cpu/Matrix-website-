@@ -2593,5 +2593,28 @@ body.light-theme .pill,body.light-theme .question-type{background:color-mix(in s
 body.light-theme .admin-stat strong,body.light-theme .support-number,body.light-theme .policy-copy h3{color:var(--mx-d)!important;text-shadow:none!important}
 @media(prefers-reduced-motion:reduce){.btn,.matrix-icon-button,.home-card,.category-card,.quick-card,.resource,.exam-card,.collection-card{transition:none!important}}
 </style>
+
+<style id="matrix-viewport-focus-guard-v2">
+/* Prevent transient focus/active/target rings from ever framing the viewport shell. */
+html,body,main,#main-content,#root,#app,[data-app-root]{
+  outline:none!important;
+  border:0!important;
+  box-shadow:none!important;
+  -webkit-tap-highlight-color:transparent!important;
+}
+html:focus,html:focus-within,html:active,html:target,
+body:focus,body:focus-within,body:active,body:target,
+main:focus,main:focus-within,main:active,main:target,
+#main-content:focus,#main-content:focus-within,#main-content:active,#main-content:target,
+#root:focus,#root:focus-within,#root:active,#root:target,
+#app:focus,#app:focus-within,#app:active,#app:target,
+[data-app-root]:focus,[data-app-root]:focus-within,[data-app-root]:active,[data-app-root]:target{
+  outline:none!important;
+  border:0!important;
+  box-shadow:none!important;
+}
+/* Suppress only pointer-generated focus rings globally; retain keyboard-visible focus. */
+*:focus:not(:focus-visible){outline:none!important}
+</style>
 </body>
 </html>
