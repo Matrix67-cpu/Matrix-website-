@@ -28,7 +28,7 @@ function readKey(legacyName: string, keyMapName: string): string {
 const isUuid = (value: unknown): value is string =>
   typeof value === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
 
-async function readBoundedJson(req: Request, maxBytes: number): Promise<{ ok: true; body: Record<string, unknown> } | { ok: false; error: string; status: number }> {
+async function readBoundedJson(req: Request, maxBytes: number): Promise<{ ok: true; body: Record<string, any> } | { ok: false; error: string; status: number }> {
   const declaredLength = Number(req.headers.get("content-length") || 0);
   if (Number.isFinite(declaredLength) && declaredLength > maxBytes) {
     return { ok: false, error: "Request body is too large.", status: 413 };
@@ -59,7 +59,7 @@ async function readBoundedJson(req: Request, maxBytes: number): Promise<{ ok: tr
     if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
       return { ok: false, error: "Invalid JSON object.", status: 400 };
     }
-    return { ok: true, body: parsed as Record<string, unknown> };
+    return { ok: true, body: parsed as Record<string, any> };
   } catch {
     return { ok: false, error: "Invalid JSON body.", status: 400 };
   }
