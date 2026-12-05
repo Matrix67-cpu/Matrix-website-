@@ -1331,6 +1331,13 @@ for (const [pagePath, canonicalPath] of [["about.html", "/about.html"], ["faq.ht
   const pageGraph = pageSchema.flatMap(block => { try { const parsed = JSON.parse(block[1]); return parsed["@graph"] || [parsed]; } catch { return []; } });
   const pageEntity = pageGraph.find(node => ["WebPage", "AboutPage", "FAQPage"].includes(node["@type"]));
   requireText(Boolean(pageEntity?.author?.["@id"] && pageEntity?.dateModified === "2026-12-06" && pageEntity?.primaryImageOfPage?.url && pageEntity?.keywords?.length >= 6), pagePath + " must provide author, verified modification date, primary image, and page-specific topical keywords");
+  const snippetTitle = page.match(/<title>([^<]+)<\/title>/i)?.[1] || "";
+  const snippetDescription = page.match(/<meta name="description" content="([^"]*)"/i)?.[1] || "";
+  const openGraphTitle = page.match(/<meta property="og:title" content="([^"]*)"/i)?.[1] || "";
+  const openGraphDescription = page.match(/<meta property="og:description" content="([^"]*)"/i)?.[1] || "";
+  const twitterTitle = page.match(/<meta name="twitter:title" content="([^"]*)"/i)?.[1] || "";
+  const twitterDescription = page.match(/<meta name="twitter:description" content="([^"]*)"/i)?.[1] || "";
+  requireText(Boolean(snippetTitle.length >= 40 && snippetDescription.length >= 130 && snippetDescription.length <= 170 && openGraphTitle === snippetTitle && openGraphDescription === snippetDescription && twitterTitle === snippetTitle && twitterDescription === snippetDescription && page.includes('property="article:section"') && page.includes('property="article:tag"') && page.includes('property="article:modified_time" content="2026-12-06"')), pagePath + " must keep search and social snippets aligned with a useful title, description, section, tag, and modification date");
   if (pagePath === "about.html") {
     const learningSections = pageGraph.find(node => node["@type"] === "ItemList" && node["@id"]?.endsWith("#learning-sections"));
     requireText(Boolean(learningSections && learningSections.numberOfItems === 6 && learningSections.itemListElement?.length === 6 && learningSections.itemListElement.every((item, index) => item["@type"] === "ListItem" && item.position === index + 1 && item.name && item.description)), "The about page must describe all six visible learning sections in ordered structured data");
@@ -1350,6 +1357,9 @@ for (const [pagePath, canonicalPath] of [["about.html", "/about.html"], ["faq.ht
   }
 }
 requireText(["/about.html", "/faq.html", "/guide.html", "/privacy.html"].every(path => seoSitemap.includes((canonicalUrl ? new URL(canonicalUrl).origin : "") + path) && llmsOverview.includes(path)), "All public information pages must be discoverable through both sitemap and llms.txt");
+const publicPageTitles = ["about.html", "faq.html", "guide.html", "privacy.html"].map(path => (files[path].match(/<title>([^<]+)<\/title>/i) || [])[1] || "");
+const publicPageDescriptions = ["about.html", "faq.html", "guide.html", "privacy.html"].map(path => (files[path].match(/<meta name="description" content="([^"]*)"/i) || [])[1] || "");
+requireText(new Set(publicPageTitles).size === 4 && new Set(publicPageDescriptions).size === 4 && publicPageDescriptions.every(value => value.length >= 130 && value.length <= 170), "Public page titles and descriptions must remain unique and within useful search-snippet lengths");
 requireText(files["guide.html"].includes("استخدم البحث والتصفية") && files["guide.html"].includes("الامتحانات التفاعلية") && files["guide.html"].includes("تثبيت MATRIX"), "The public student guide must explain real navigation and study workflows");
 requireText(files["privacy.html"].includes("محاولات الامتحانات والنتائج") && files["privacy.html"].includes("المحتوى المنشور للعامة") && files["privacy.html"].includes("إحصاءات الاستخدام"), "The privacy overview must distinguish public resources, student records, and usage metrics");
 requireText(seoRobots.includes("User-agent: *") && seoRobots.includes("Allow: /") && seoRobots.includes("/sitemap.xml"), "robots.txt must allow public crawling and point to the current sitemap");
