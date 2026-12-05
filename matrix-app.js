@@ -32,7 +32,8 @@
 
     function cloudConfigured(){const c=window.MATRIX_CONFIG||{};return Boolean(c.SUPABASE_URL&&c.SUPABASE_ANON_KEY&&!c.SUPABASE_URL.includes('YOUR_')&&!c.SUPABASE_ANON_KEY.includes('YOUR_'));}
     function setCloudStatus(online,message){document.getElementById('cloudDot').classList.toggle('online',online);document.getElementById('cloudStatus').textContent=message;}
-    function safeText(value){return String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    function safeText(value){return String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+    function safeHttpUrl(value){try{const parsed=new URL(String(value||''),window.location.href);if(!['https:','http:'].includes(parsed.protocol)||parsed.username||parsed.password)return '';return parsed.href;}catch{return '';}}
     function safeHttpUrl(value){try{const parsed=new URL(String(value||''),window.location.href);if(!['https:','http:'].includes(parsed.protocol)||parsed.username||parsed.password)return '';return parsed.href;}catch{return '';}}
     function getMatrixCategories(){
       const saved=Array.isArray(siteSettings.matrixCategories)?siteSettings.matrixCategories:[];
