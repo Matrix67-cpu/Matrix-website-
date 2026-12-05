@@ -1334,6 +1334,23 @@ requireText(jsonLdBlocks.some(block => { try { return JSON.parse(block[1])["@gra
 requireText(jsonLdBlocks.some(block => { try { const graph = JSON.parse(block[1])["@graph"] || []; const org = graph.find(node => node["@type"] === "EducationalOrganization"); const page = graph.find(node => node["@type"] === "WebPage"); return org?.areaServed?.name === "Egypt" && org?.audience?.educationalRole === "student" && page?.mainEntity?.["@id"]?.endsWith("#application"); } catch { return false; } }), "Educational organization schema must identify its Egyptian student audience and main learning application");
 requireText(schemaValid, "The homepage must contain valid JSON-LD structured data");
 requireText(llmsOverview.includes("# MATRIX") && llmsOverview.includes("Canonical website") && llmsOverview.includes("Content and privacy boundaries") && llmsOverview.includes("Do not infer or expose student identities"), "llms.txt must describe only public MATRIX content and explicitly protect student-specific information");
+
+for (const [pagePath, currentLabel] of [["about.html","عن MATRIX"],["faq.html","الأسئلة الشائعة"],["guide.html","دليل الاستخدام"],["privacy.html","الخصوصية"]]) {
+  const page = files[pagePath];
+  const pageMarkup = page.replace(/<script\\b[\\s\\S]*?<\\/script\\s*>/gi, "").replace(/<style\\b[\\s\\S]*?<\\/style\\s*>/gi, "");
+  requireText(page.includes('<a class="skip-link" href="#main-content">') && page.includes('<main id="main-content"'), pagePath + " must provide a keyboard skip link and a stable main-content target");
+  requireText(page.includes('<nav class="breadcrumbs wrap" aria-label="مسار التنقل">') && page.includes('<li aria-current="page">' + currentLabel + '</li>'), pagePath + " must expose an accessible visible breadcrumb trail");
+  requireText(page.includes(".skip-link:focus") && page.includes(".breadcrumbs ol") && page.includes(".breadcrumbs [aria-current=\\"page\\"]"), pagePath + " must style keyboard-reachable skip links and readable breadcrumbs");
+  requireText(page.includes('<nav aria-label="التنقل">') && ["الرئيسية","عن المنصة","الأسئلة الشائعة","دليل الاستخدام","الخصوصية"].every(label => page.includes(label)), pagePath + " must link to every public information page through the primary navigation");
+  requireText(page.includes('<nav class="footer-nav" aria-label="روابط الصفحات العامة">') && page.includes('href="./privacy.html">الخصوصية</a>'), pagePath + " must expose a complete crawlable footer navigation");
+  requireText((pageMarkup.match(/<h1\\b/gi) || []).length === 1, pagePath + " must contain exactly one primary heading");
+}
+requireText(["about.html","faq.html","guide.html","privacy.html"].every(path => contents[path].includes('aria-current="page"')), "Each public information page must identify its current navigation destination accessibly");
+const faqPage = files["faq.html"];
+requireText(["كيف أصل إلى ملف أو محاضرة؟","هل يمكنني حفظ الموارد للرجوع إليها لاحقًا؟","هل تظهر نتائج الامتحانات للزوار؟","هل يجب تثبيت MATRIX لاستخدامها؟"].every(question => faqPage.includes(question)), "The public FAQ must answer four additional real student questions");
+requireText(["كيف أصل إلى ملف أو محاضرة؟","هل يمكنني حفظ الموارد للرجوع إليها لاحقًا؟","هل تظهر نتائج الامتحانات للزوار؟","هل يجب تثبيت MATRIX لاستخدامها؟"].every(question => faqPage.includes('"name":"' + question + '"')), "FAQ structured data must match all newly published visible answers");
+requireText(faqPage.includes("استخدم وظيفة المفضلة") && faqPage.includes("التثبيت اختياري") && faqPage.includes("محاولات الطالب ونتائجه مرتبطة بحسابه"), "FAQ answers must accurately describe favorites, optional installation, and private exam results");
+
 const canonicalOrigin = canonicalUrl ? new URL(canonicalUrl).origin : "";
 requireText(Boolean(canonicalOrigin) && llmsOverview.includes(`- ${canonicalUrl}`), "llms.txt must identify the exact canonical homepage URL");
 requireText(Boolean(canonicalOrigin) && llmsOverview.includes(`- Sitemap: ${canonicalOrigin}/sitemap.xml`), "llms.txt must link to the sitemap on the canonical origin");
