@@ -36,6 +36,29 @@ Deno.serve(async(req:Request)=>{
    const recent=attempts.slice(0,40).map((r:Record<string,unknown>)=>{const exam=Array.isArray(r.exams)?r.exams[0]:(r.exams||{});return {id:r.id,exam_id:r.exam_id,title:String(exam.title||"امتحان"),subject:String(exam.subject||""),user_id:r.user_id,correct_count:r.correct_count,total_questions:r.total_questions,percentage:r.percentage,duration_seconds:r.duration_seconds,submitted_at:r.submitted_at};});
    return json({summary:{attempts:attempts.length,students:uniqueStudents,average_percentage:average,correct_answers:totalCorrect,total_questions:totalQuestions,visitors:visitors.length,total_visits:totalVisits,active_visitors_7d:activeVisitors,new_visitors_7d:newVisitors},exams,recent,materials:materialMetrics,limited:attempts.length===5000||visitors.length===5000||materialMetrics.length===1000});
   }
+  if(action==="leaderboard"){
+   if(!user||!["student","admin"].includes(verifiedRole||""))return json({error:"سجّل الدخول بحساب MATRIX لعرض قائمة المتصدرين."},401);
+   const {data:rows,error}=await service.from("exam_attempts")
+    .select("user_id,exam_id,attempt_type,percentage,exams(show_results_immediately)")
+    .eq("attempt_type","full").order("submitted_at",{ascending:false}).limit(5000);
+   if(error)throw error;
+   const bestByStudent=new Map<string,Map<string,number>>();
+   for(const row of rows||[]){
+    const exam=Array.isArray(row.exams)?row.exams[0]:(row.exams||{});
+    if(exam.show_results_immediately===false)continue;
+    const studentId=String(row.user_id||""),examId=String(row.exam_id||""),score=Number(row.percentage);
+    if(!studentId||!examId||!Number.isFinite(score))continue;
+    if(!bestByStudent.has(studentId))bestByStudent.set(studentId,new Map());
+    const scores=bestByStudent.get(studentId)!;
+    scores.set(examId,Math.max(scores.get(examId)??-1,Math.max(0,Math.min(100,score))));
+   }
+   const leaders=[...bestByStudent.entries()].map(([studentId,scores])=>{
+    const values=[...scores.values()],average=values.length?values.reduce((sum,value)=>sum+value,0)/values.length:0;
+    let hash=2166136261;for(let i=0;i<studentId.length;i++)hash=Math.imul(hash^studentId.charCodeAt(i),16777619);
+    return {studentId,alias:"طالب "+String((hash>>>0)%9000+1000),average_percentage:Math.round(average*100)/100,exam_count:values.length,tieKey:hash>>>0};
+   }).sort((a,b)=>b.average_percentage-a.average_percentage||b.exam_count-a.exam_count||a.tieKey-b.tieKey);
+   return json({leaders:leaders.slice(0,10).map((row,index)=>({rank:index+1,alias:row.alias,average_percentage:row.average_percentage,exam_count:row.exam_count,is_current_user:row.studentId===user!.id})),total_students:leaders.length,limited:(rows||[]).length===5000});
+  }
   if(action==="history"){
    if(!user||!["student","admin"].includes(verifiedRole||""))return json({error:"سجّل الدخول بحساب MATRIX لعرض سجل محاولاتك."},401);
    const {data,error}=await service.from("exam_attempts")
