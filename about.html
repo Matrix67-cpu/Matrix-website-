@@ -139,11 +139,27 @@
     .card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:18px}.card p{margin:0;color:var(--muted)}
     .cta{display:inline-flex;background:var(--red);color:white;border-radius:12px;padding:10px 18px;font-weight:800;margin-top:12px}
     footer{border-top:1px solid var(--line);padding:22px 0;color:var(--muted);font-size:.9rem}
+  
+    .skip-link{position:absolute;inset-inline-start:16px;top:-100px;z-index:1000;padding:10px 16px;border-radius:10px;background:#e50914;color:#fff;font-weight:800}
+    .skip-link:focus{top:12px;outline:3px solid currentColor;outline-offset:3px}
+    .breadcrumbs{margin:18px 0 10px;color:var(--muted);font-size:.92rem}
+    .breadcrumbs ol{display:flex;flex-wrap:wrap;gap:8px;list-style:none;margin:0;padding:0}
+    .breadcrumbs li+li::before{content:"/";margin-inline-end:8px;color:var(--muted)}
+    .breadcrumbs [aria-current="page"]{color:var(--text);font-weight:800}
+    .related-links{margin:28px 0;padding:18px;border:1px solid var(--line);border-radius:16px;background:var(--panel)}
+    .related-links h2{margin:0 0 10px;font-size:1.05rem}
+    .related-links ul,.footer-links{display:flex;flex-wrap:wrap;gap:10px 16px;list-style:none;margin:0;padding:0}
+    .footer-links{padding-top:10px}
+    .footer-links a,.related-links a{color:#ff6970;text-decoration:underline;text-underline-offset:3px}
+    a:focus-visible{outline:3px solid #ff6970;outline-offset:3px;border-radius:4px}
+  
   </style>
 </head>
 <body>
+  <a class="skip-link" href="#main-content">تجاوز إلى المحتوى الرئيسي</a>
   <header><div class="wrap"><a class="brand" href="./">MATRIX<span>.</span></a><nav aria-label="التنقل"><a href="./">الرئيسية</a><a href="./about.html" aria-current="page">عن المنصة</a><a href="./faq.html">الأسئلة الشائعة</a><a href="./guide.html">دليل الاستخدام</a><a href="./privacy.html">الخصوصية</a></nav></div></header>
-  <main class="wrap">
+  <main class="wrap" id="main-content" tabindex="-1">
+    <nav class="breadcrumbs" aria-label="مسار التنقل"><ol><li><a href="./">الرئيسية</a></li><li aria-current="page">عن المنصة</li></ol></nav>
     <p class="eyebrow">منصتك الدراسية المتكاملة</p>
     <h1>عن منصة MATRIX التعليمية</h1>
     <p class="lead">MATRIX منصة تعليمية عربية للطلاب في مصر، تجمع أدوات المذاكرة والشرح والموارد الدراسية والامتحانات في تجربة واحدة سهلة الوصول من الهاتف أو الكمبيوتر.</p>
@@ -163,7 +179,9 @@
       <p>المحتوى الذي تنشره الإدارة للعامة يمكن اكتشافه من الصفحة الرئيسية. أما بيانات الحساب ومحاولات الامتحانات والنتائج والرسائل الإدارية فهي معلومات مرتبطة بالحساب ولا تُعد محتوى عامًا.</p>
     </section>
     <a class="cta" href="./">افتح منصة MATRIX</a>
+  
+    <section class="related-links" aria-labelledby="related-links-title"><h2 id="related-links-title">قد تحتاج أيضًا</h2><ul><li><a href="./faq.html">الأسئلة الشائعة</a></li><li><a href="./guide.html">دليل الاستخدام</a></li><li><a href="./privacy.html">الخصوصية</a></li></ul></section>
   </main>
-  <footer><div class="wrap">MATRIX — منصتك الدراسية المتكاملة</div></footer>
+  <footer><div class="wrap"><p>MATRIX — منصتك الدراسية المتكاملة</p><nav class="footer-links" aria-label="روابط صفحات MATRIX"><a href="./">الرئيسية</a><a href="./about.html">عن المنصة</a><a href="./faq.html">الأسئلة الشائعة</a><a href="./guide.html">دليل الاستخدام</a><a href="./privacy.html">الخصوصية</a></nav></div></footer>
 </body>
 </html>
