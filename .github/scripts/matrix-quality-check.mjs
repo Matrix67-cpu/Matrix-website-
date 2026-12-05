@@ -1330,7 +1330,7 @@ for (const [pagePath, canonicalPath] of [["about.html", "/about.html"], ["faq.ht
   }
   if (pagePath === "privacy.html") {
     const privacyPage = pageGraph.find(node => node["@type"] === "WebPage");
-    requireText(Boolean(privacyPage?.description && privacyPage?.publisher?.["@id"] && privacyPage?.about?.name && privacyPage?.audience?.educationalRole === "student" && privacyPage?.keywords?.length === 5 && privacyPage?.mentions?.length === 2), "The privacy page must identify its audience, publisher, topics, and privacy boundaries in structured data");
+    requireText(Boolean(privacyPage?.description && privacyPage?.publisher?.["@id"] && privacyPage?.about?.name && privacyPage?.audience?.educationalRole === "student" && privacyPage?.keywords?.length === 6 && privacyPage?.mentions?.length === 2), "The privacy page must identify its audience, publisher, topics, and privacy boundaries in structured data");
   }
 }
 requireText(["/about.html", "/faq.html", "/guide.html", "/privacy.html"].every(path => seoSitemap.includes((canonicalUrl ? new URL(canonicalUrl).origin : "") + path) && llmsOverview.includes(path)), "All public information pages must be discoverable through both sitemap and llms.txt");
