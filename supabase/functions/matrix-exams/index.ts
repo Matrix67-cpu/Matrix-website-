@@ -256,11 +256,13 @@ Deno.serve(async(req:Request)=>{
    if(!previous||previous.attempt_type!=="full")return json({error:"لم نعثر على محاولة أساسية صالحة لإعادة الأخطاء."},404);
    const originalIndices=Array.isArray(previous.question_indices)&&previous.question_indices.length
     ?previous.question_indices.map(Number):Array.from({length:fullQuestionCount},(_,index)=>index);
+   if(originalIndices.some((originalIndex:number)=>!Number.isInteger(originalIndex)||originalIndex<0||originalIndex>=fullQuestionCount)||
+    new Set(originalIndices).size!==originalIndices.length)
+    return json({error:"بيانات الأسئلة المحفوظة في المحاولة السابقة غير صالحة، ولا يمكن بدء إعادة الأخطاء."},409);
    const previousAnswers=Array.isArray(previous.answers)?previous.answers:[];
    const wrongIndices=originalIndices.filter((originalIndex:number,position:number)=>{
     const q=exam.questions[originalIndex] as Record<string,unknown>;
-    return !Number.isInteger(originalIndex)||originalIndex<0||originalIndex>=fullQuestionCount||
-     previousAnswers[position]!==q.answerIndex;
+    return previousAnswers[position]!==q.answerIndex;
    });
    if(!wrongIndices.length)return json({error:"ممتاز! لا توجد إجابات خاطئة لإعادتها."},409);
    const retryChapterKey=typeof body?.chapter_key==="string"?body.chapter_key.trim():"";
