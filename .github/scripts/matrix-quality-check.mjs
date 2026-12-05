@@ -1309,12 +1309,12 @@ for (const [pagePath, canonicalPath] of [["about.html", "/about.html"], ["faq.ht
 
   const expectedPath = canonicalPath;
   const pageLabel = ({"/about.html":"عن المنصة","/faq.html":"الأسئلة الشائعة","/guide.html":"دليل الاستخدام","/privacy.html":"الخصوصية"})[expectedPath];
-  const navHtml = (page.match(/<nav aria-label="التنقل">([\\s\\S]*?)<\\/nav>/) || [])[1] || "";
+  const navHtml = (page.match(/<nav aria-label="التنقل">([\s\S]*?)<\/nav>/) || [])[1] || "";
   const navHrefs = [...navHtml.matchAll(/<a href="([^"]+)"/g)].map(match => match[1]);
   const activeNav = [...navHtml.matchAll(/<a href="([^"]+)" aria-current="page">/g)].map(match => match[1]);
-  const footerHtml = (page.match(/<nav class="footer-links" aria-label="روابط صفحات MATRIX">([\\s\\S]*?)<\\/nav>/) || [])[1] || "";
+  const footerHtml = (page.match(/<nav class="footer-links" aria-label="روابط صفحات MATRIX">([\s\S]*?)<\/nav>/) || [])[1] || "";
   const footerHrefs = [...footerHtml.matchAll(/<a href="([^"]+)"/g)].map(match => match[1]);
-  const relatedHtml = (page.match(/<section class="related-links" aria-labelledby="related-links-title">([\\s\\S]*?)<\\/section>/) || [])[1] || "";
+  const relatedHtml = (page.match(/<section class="related-links" aria-labelledby="related-links-title">([\s\S]*?)<\/section>/) || [])[1] || "";
   const relatedHrefs = [...relatedHtml.matchAll(/<a href="([^"]+)"/g)].map(match => match[1]);
   requireText(page.includes('<a class="skip-link" href="#main-content">'), pagePath + " must provide a keyboard skip link to the main content");
   requireText(page.includes('<main class="wrap" id="main-content" tabindex="-1">'), pagePath + " must expose a focusable main landmark");
