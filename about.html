@@ -37,23 +37,92 @@
   <title>عن MATRIX | منصة تعليمية للطلاب في مصر</title>
   <script type="application/ld+json">
   {
-    "@context":"https://schema.org",
-    "@graph":[
+    "@context": "https://schema.org",
+    "@graph": [
       {
-        "@type":"AboutPage",
-        "@id":"https://matrix.mohammedsamianwer.workers.dev/about.html#page",
-        "url":"https://matrix.mohammedsamianwer.workers.dev/about.html",
-        "name":"عن MATRIX",
-        "description":"تعريف بمنصة MATRIX التعليمية وأقسامها.",
-        "inLanguage":"ar-EG",
-        "isPartOf":{"@id":"https://matrix.mohammedsamianwer.workers.dev/#website"},
-        "about":{"@id":"https://matrix.mohammedsamianwer.workers.dev/#organization"}
+        "@type": "AboutPage",
+        "@id": "https://matrix.mohammedsamianwer.workers.dev/about.html#page",
+        "url": "https://matrix.mohammedsamianwer.workers.dev/about.html",
+        "name": "عن MATRIX",
+        "description": "تعريف بمنصة MATRIX التعليمية وأقسامها.",
+        "inLanguage": "ar-EG",
+        "isPartOf": {
+          "@id": "https://matrix.mohammedsamianwer.workers.dev/#website"
+        },
+        "about": {
+          "@id": "https://matrix.mohammedsamianwer.workers.dev/#organization"
+        },
+        "publisher": {
+          "@id": "https://matrix.mohammedsamianwer.workers.dev/#organization"
+        },
+        "primaryImageOfPage": {
+          "@type": "ImageObject",
+          "url": "https://matrix.mohammedsamianwer.workers.dev/icons/matrix-logo.webp"
+        },
+        "mainEntity": {
+          "@id": "https://matrix.mohammedsamianwer.workers.dev/about.html#learning-sections"
+        }
       },
       {
-        "@type":"BreadcrumbList",
-        "itemListElement":[
-          {"@type":"ListItem","position":1,"name":"الرئيسية","item":"https://matrix.mohammedsamianwer.workers.dev/"},
-          {"@type":"ListItem","position":2,"name":"عن MATRIX","item":"https://matrix.mohammedsamianwer.workers.dev/about.html"}
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+          {
+            "@type": "ListItem",
+            "position": 1,
+            "name": "الرئيسية",
+            "item": "https://matrix.mohammedsamianwer.workers.dev/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 2,
+            "name": "عن MATRIX",
+            "item": "https://matrix.mohammedsamianwer.workers.dev/about.html"
+          }
+        ]
+      },
+      {
+        "@type": "ItemList",
+        "@id": "https://matrix.mohammedsamianwer.workers.dev/about.html#learning-sections",
+        "name": "الأقسام والخدمات التعليمية في MATRIX",
+        "itemListOrder": "https://schema.org/ItemListOrderAscending",
+        "numberOfItems": 6,
+        "itemListElement": [
+          {
+            "@type": "ListItem",
+            "position": 1,
+            "name": "المذاكرة والشرح",
+            "description": "المواد التعليمية والمحاضرات والملخصات المنشورة."
+          },
+          {
+            "@type": "ListItem",
+            "position": 2,
+            "name": "حل الشيتات",
+            "description": "ملفات التدريب وأوراق العمل المنشورة."
+          },
+          {
+            "@type": "ListItem",
+            "position": 3,
+            "name": "تجميعات الاختبارات",
+            "description": "روابط ورسائل وموارد الاختبارات المجمعة."
+          },
+          {
+            "@type": "ListItem",
+            "position": 4,
+            "name": "الامتحانات التفاعلية",
+            "description": "حل الاختبارات المنشورة ومراجعة النتائج وفق إعداداتها."
+          },
+          {
+            "@type": "ListItem",
+            "position": 5,
+            "name": "جدول الامتحانات",
+            "description": "متابعة مواعيد الامتحانات والعد التنازلي."
+          },
+          {
+            "@type": "ListItem",
+            "position": 6,
+            "name": "مساحة الطالب",
+            "description": "الوظائف الشخصية والموارد المحفوظة بعد تسجيل الدخول."
+          }
         ]
       }
     ]
