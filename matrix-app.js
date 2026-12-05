@@ -1143,7 +1143,7 @@
       const task=(async()=>{
         const {data,error}=await db.functions.invoke('matrix-exams',{body:{action:'history'}});if(error)throw error;
         if(currentUser?.id!==owner||!canUseMatrixStudentWorkspace())return;
-        const rows=Array.isArray(data?.attempts)?data.attempts:[];
+        const rows=Array.isArray(data?.attempts)?data.attempts:[];const historyLimited=Boolean(data?.limited);
         const average=rows.length?Math.round(rows.reduce((sum,row)=>sum+Number(row.percentage||0),0)/rows.length):0;
         const best=rows.length?Math.max(...rows.map(row=>Number(row.percentage)||0)):0;
         const grouped=new Map();
@@ -1155,10 +1155,11 @@
         if(rows.length>=3&&average>=85)badges.push('<span class="matrix-achievement">★ أداء متميز</span>');
         const stat=(label,value,detail)=>'<article class="matrix-hub-stat"><span>'+label+'</span><strong>'+value+'</strong><small>'+detail+'</small></article>';
         const profileMeta=currentUser?.user_metadata||{},profileName=String(profileMeta.full_name||profileMeta.name||profileMeta.display_name||currentUser?.email?.split('@')[0]||'طالب MATRIX').trim(),profileInitial=Array.from(profileName)[0]||'M',profileRole=isAdmin?'إدارة MATRIX':'طالب MATRIX',joinedAt=currentUser?.created_at?matrixStudentFormatDate(currentUser.created_at):'';
-        let html='<section aria-label="ملفك الدراسي" style="display:flex;align-items:center;gap:12px;padding:13px 15px;margin-bottom:14px;border:1px solid rgba(229,9,20,.22);border-radius:17px;background:linear-gradient(120deg,rgba(229,9,20,.10),rgba(128,128,128,.045))"><span style="display:grid;place-items:center;flex:0 0 48px;width:48px;height:48px;border-radius:15px;background:linear-gradient(145deg,#e50914,#760812);color:#fff;font-size:1.25rem;font-weight:900">'+safeText(profileInitial)+'</span><span style="display:grid;gap:3px;min-width:0;flex:1"><strong style="font-size:.98rem;overflow-wrap:anywhere">'+safeText(profileName)+'</strong><small style="color:var(--muted,#999)">'+profileRole+(joinedAt?' · عضو منذ '+safeText(joinedAt):'')+'</small></span><span style="font-size:.68rem;font-weight:850;color:#ff777e;white-space:nowrap">ملفي الدراسي</span></section><div class="matrix-hub-stats">'+stat('محاولاتك',rows.length.toLocaleString('ar-EG'),'إجمالي الامتحانات المحفوظة')+
-          stat('متوسط درجاتك',average.toLocaleString('ar-EG')+'%','على مستوى كل المحاولات')+
-          stat('أفضل نتيجة',Math.round(best).toLocaleString('ar-EG')+'%','أعلى درجة حققتها')+
+        let html='<section aria-label="ملفك الدراسي" style="display:flex;align-items:center;gap:12px;padding:13px 15px;margin-bottom:14px;border:1px solid rgba(229,9,20,.22);border-radius:17px;background:linear-gradient(120deg,rgba(229,9,20,.10),rgba(128,128,128,.045))"><span style="display:grid;place-items:center;flex:0 0 48px;width:48px;height:48px;border-radius:15px;background:linear-gradient(145deg,#e50914,#760812);color:#fff;font-size:1.25rem;font-weight:900">'+safeText(profileInitial)+'</span><span style="display:grid;gap:3px;min-width:0;flex:1"><strong style="font-size:.98rem;overflow-wrap:anywhere">'+safeText(profileName)+'</strong><small style="color:var(--muted,#999)">'+profileRole+(joinedAt?' · عضو منذ '+safeText(joinedAt):'')+'</small></span><span style="font-size:.68rem;font-weight:850;color:#ff777e;white-space:nowrap">ملفي الدراسي</span></section><div class="matrix-hub-stats">'+stat('محاولاتك',rows.length.toLocaleString('ar-EG'),historyLimited?'أحدث 100 محاولة في السجل':'إجمالي الامتحانات المحفوظة')+
+          stat('متوسط درجاتك',average.toLocaleString('ar-EG')+'%',historyLimited?'أحدث 100 محاولة':'على مستوى كل المحاولات')+
+          stat('أفضل نتيجة',Math.round(best).toLocaleString('ar-EG')+'%',historyLimited?'أفضل نتيجة ضمن أحدث 100 محاولة':'أعلى درجة حققتها')+
           stat('ملفات محفوظة',matrixStudentFavorites.size.toLocaleString('ar-EG'),'متاحة على أجهزتك')+'</div>';
+        if(historyLimited)html+='<p class="matrix-hub-footnote" role="status">ملخص الدرجات والمتابعة محسوب من أحدث 100 محاولة فقط؛ قد توجد محاولات أقدم في سجلك.</p>';
         if(badges.length)html+='<div class="matrix-achievement-row">'+badges.join('')+'</div>';
         html+='<div class="matrix-hub-columns"><section class="matrix-hub-panel"><div class="matrix-hub-panel-head"><h3>أحدث المحاولات</h3><button type="button" onclick="loadExamHistory()">عرض السجل الكامل ↗</button></div>';
         if(rows.length){
@@ -2508,7 +2509,7 @@ async function loadExamHistory(){
  if(!currentUser||!db||!['student','admin'].includes(currentRole)){alert('سجّل الدخول بحساب MATRIX لعرض سجل محاولاتك.');return;}
  showMatrixOverlay('examOverlay');const box=document.getElementById('examRunner');box.innerHTML='<div class="empty"><strong>جارٍ تحميل سجل المحاولات</strong></div>';
  try{
-  const {data,error}=await db.functions.invoke('matrix-exams',{body:{action:'history'}});if(error)throw error;const rows=Array.isArray(data?.attempts)?data.attempts:[];
+  const {data,error}=await db.functions.invoke('matrix-exams',{body:{action:'history'}});if(error)throw error;const rows=Array.isArray(data?.attempts)?data.attempts:[];const historyLimited=Boolean(data?.limited);
   const cards=rows.map(row=>{
    const exam=Array.isArray(row.exams)?row.exams[0]:row.exams||{};
    const result=row.results_released===false?'تم حفظ المحاولة — النتيجة لم تُعلن بعد':('النتيجة: '+Number(row.correct_count||0)+' / '+Number(row.total_questions||0)+' — '+Number(row.percentage||0)+'%');
@@ -2516,7 +2517,7 @@ async function loadExamHistory(){
    const feedback=row.ai_feedback&&row.ai_feedback.summary?'<p class="hint">'+safeText(row.ai_feedback.summary)+'</p>':'';
    return '<article class="collection-card"><h3>'+safeText(exam.title||'امتحان')+'</h3><div class="collection-meta">'+safeText(exam.subject||'')+' • '+type+' • '+new Date(row.submitted_at).toLocaleString('ar-EG')+'</div><div class="collection-body">'+result+'<br>المدة: '+Number(row.duration_seconds||0)+' ثانية</div>'+feedback+'</article>';
   }).join('');
-  box.innerHTML='<h3 style="font-size:1rem;margin:0 0 12px">سجل محاولاتك</h3>'+(rows.length?'<div class="collection-list">'+cards+'</div>':'<div class="empty"><strong>لا توجد محاولات محفوظة بعد</strong>حل امتحانًا تفاعليًا بعد تسجيل الدخول وستظهر نتيجتك هنا.</div>')+'<div class="exam-controls"><button class="btn btn-ghost" onclick="closeOverlay(&quot;examOverlay&quot;)">إغلاق</button></div>';
+  box.innerHTML='<h3 style="font-size:1rem;margin:0 0 12px">سجل محاولاتك</h3>'+(historyLimited?'<p class="matrix-hub-footnote" role="status">يتم عرض أحدث 100 محاولة فقط؛ قد توجد محاولات أقدم غير ظاهرة هنا.</p>':'')+(rows.length?'<div class="collection-list">'+cards+'</div>':'<div class="empty"><strong>لا توجد محاولات محفوظة بعد</strong>حل امتحانًا تفاعليًا بعد تسجيل الدخول وستظهر نتيجتك هنا.</div>')+'<div class="exam-controls"><button class="btn btn-ghost" onclick="closeOverlay(&quot;examOverlay&quot;)">إغلاق</button></div>';
  }catch(error){box.innerHTML='<div class="empty"><strong>تعذر تحميل السجل</strong>'+safeText(error.message||'حاول مرة أخرى.')+'</div>';}
 }
 
