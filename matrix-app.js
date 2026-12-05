@@ -2521,7 +2521,8 @@ async function loadExamHistory(){
   const {data,error}=await db.functions.invoke('matrix-exams',{body:{action:'history',offset:0}});if(error)throw error;
   const rows=Array.isArray(data?.attempts)?data.attempts:[];
   const hasMore=Boolean(data?.has_more);
-  box.innerHTML='<h3 style="font-size:1rem;margin:0 0 12px">سجل محاولاتك</h3>'+(hasMore?'<p class="matrix-hub-footnote" role="status">يتم عرض السجل على دفعات من 100 محاولة. يمكنك تحميل المحاولات الأقدم.</p>':'')+(rows.length?'<div id="matrixExamHistoryList" class="collection-list">'+renderExamHistoryCards(rows)+'</div>':'<div class="empty"><strong>لا توجد محاولات محفوظة بعد</strong>حل امتحانًا تفاعليًا بعد تسجيل الدخول وستظهر نتيجتك هنا.</div>')+(hasMore?'<div class="exam-controls"><button type="button" id="matrixExamHistoryMore" class="btn btn-ghost" onclick="loadExamHistoryMore('+Number(data.next_offset||100)+')">تحميل محاولات أقدم</button></div>':'')+'<div class="exam-controls"><button class="btn btn-ghost" onclick="closeOverlay(&quot;examOverlay&quot;)">إغلاق</button></div>';
+  const historyLimitReached=Boolean(data?.history_limit_reached);
+  box.innerHTML='<h3 style="font-size:1rem;margin:0 0 12px">سجل محاولاتك</h3>'+(hasMore?'<p class="matrix-hub-footnote" role="status">يتم عرض السجل على دفعات من 100 محاولة. يمكنك تحميل المحاولات الأقدم.</p>':'')+(historyLimitReached?'<p class="matrix-hub-footnote" role="status">تم الوصول إلى الحد الآمن لعرض سجل المحاولات. قد توجد محاولات أقدم غير معروضة.</p>':'')+(rows.length?'<div id="matrixExamHistoryList" class="collection-list">'+renderExamHistoryCards(rows)+'</div>':'<div class="empty"><strong>لا توجد محاولات محفوظة بعد</strong>حل امتحانًا تفاعليًا بعد تسجيل الدخول وستظهر نتيجتك هنا.</div>')+(hasMore?'<div class="exam-controls"><button type="button" id="matrixExamHistoryMore" class="btn btn-ghost" onclick="loadExamHistoryMore('+Number(data.next_offset||100)+')">تحميل محاولات أقدم</button></div>':'')+'<div class="exam-controls"><button class="btn btn-ghost" onclick="closeOverlay(&quot;examOverlay&quot;)">إغلاق</button></div>';
  }catch(error){box.innerHTML='<div class="empty"><strong>تعذر تحميل السجل</strong>'+safeText(error.message||'حاول مرة أخرى.')+'</div>';}
 }
 async function loadExamHistoryMore(offset){
@@ -2533,7 +2534,12 @@ async function loadExamHistoryMore(offset){
   const rows=Array.isArray(data?.attempts)?data.attempts:[];
   if(rows.length)list.insertAdjacentHTML('beforeend',renderExamHistoryCards(rows));
   if(data?.has_more){button.disabled=false;button.textContent='تحميل محاولات أقدم';button.onclick=function(){loadExamHistoryMore(Number(data.next_offset||0));};}
-  else button.remove();
+  else{
+   button.remove();
+   if(data?.history_limit_reached&&!document.getElementById('matrixExamHistoryLimitNotice')){
+    const notice=document.createElement('p');notice.id='matrixExamHistoryLimitNotice';notice.className='matrix-hub-footnote';notice.setAttribute('role','status');notice.textContent='تم الوصول إلى الحد الآمن لعرض سجل المحاولات. قد توجد محاولات أقدم غير معروضة.';list.insertAdjacentElement('afterend',notice);
+   }
+  }
  }catch(error){button.disabled=false;button.textContent='إعادة المحاولة';button.onclick=function(){loadExamHistoryMore(Number(offset||0));};}
 }
 window.loadExamHistoryMore=loadExamHistoryMore;
