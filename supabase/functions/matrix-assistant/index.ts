@@ -286,6 +286,43 @@ function fitSupportMessageBody(value:unknown):string{
  return characters.slice(0,6000-Array.from(suffix).length).join("").trimEnd()+suffix;
 }
 
+async function readBoundedJson(req: Request, maxBytes: number): Promise<{ ok: true; body: Record<string, unknown> } | { ok: false; error: string; status: number }> {
+  const declaredLength = Number(req.headers.get("content-length") || 0);
+  if (Number.isFinite(declaredLength) && declaredLength > maxBytes) {
+    return { ok: false, error: "Request body is too large.", status: 413 };
+  }
+  if (!req.body) return { ok: true, body: {} };
+  const reader = req.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > maxBytes) {
+        await reader.cancel().catch(() => {});
+        return { ok: false, error: "Request body is too large.", status: 413 };
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+  const bytes = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.byteLength; }
+  try {
+    const parsed: unknown = JSON.parse(new TextDecoder().decode(bytes));
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+      return { ok: false, error: "Invalid JSON object.", status: 400 };
+    }
+    return { ok: true, body: parsed as Record<string, unknown> };
+  } catch {
+    return { ok: false, error: "Invalid JSON body.", status: 400 };
+  }
+}
+
 Deno.serve(async(req:Request)=>{
  if(req.method==="OPTIONS")return new Response("ok",{headers:corsHeaders});if(req.method!=="POST")return json({error:"Method not allowed"},405);
  try{
@@ -296,7 +333,7 @@ Deno.serve(async(req:Request)=>{
   const {data:presence,error:presenceError}=await db.rpc("matrix_member_presence");
   if(presenceError||!presence||presence.profile_missing||presence.banned||presence.force_logout)return json({error:"الحساب غير نشط أو انتهت جلسته. سجّل الدخول مرة أخرى."},403);
   const {data:profile,error:profileError}=await db.from("profiles").select("role").eq("id",user.id).maybeSingle();if(profileError)throw profileError;if(profile?.role!=="student"||presence.role!=="student")return json({error:"المساعد متاح لحسابات الطلاب فقط."},403);
-const payload=await req.json().catch(()=>({}));const action=typeof payload.action==="string"?payload.action:"";let message=typeof payload.message==="string"?payload.message.trim():"";const threadId=typeof payload.thread_id==="string"?payload.thread_id:null;
+const parsedBody=await readBoundedJson(req,65536);if(!parsedBody.ok)return json({error:parsedBody.error},parsedBody.status);const payload=parsedBody.body;const action=typeof payload.action==="string"?payload.action:"";let message=typeof payload.message==="string"?payload.message.trim():"";const threadId=typeof payload.thread_id==="string"?payload.thread_id:null;
   if(action==="clear_history"){
    const {data:clearedCount,error:clearError}=await db.rpc("matrix_student_clear_history");
    if(clearError)throw clearError;
