@@ -73,7 +73,7 @@ self.addEventListener('fetch', (event) => {
     const cacheWrite = networkResponse.then((response) => {
       if (!response || response.status !== 200 || !response.ok) return;
       const contentType = response.headers.get('content-type') || '';
-      const cacheControl = response.headers.get('cache-control') || '';
+      if (!contentType.toLowerCase().includes('text/html')) return;
       const isAppShellDocument = pageUrl.pathname === new URL('./', self.location.href).pathname ||
         pageUrl.pathname === new URL('./index.html', self.location.href).pathname;
       if (!/text\\/html/i.test(contentType)) return;
