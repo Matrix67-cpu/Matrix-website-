@@ -554,8 +554,8 @@ requireText(
 const examFunctionSource = files["supabase/functions/matrix-exams/index.ts"];
 const examAttemptCountIndexMigration = files["supabase/migrations/20261205195000_matrix_exam_attempt_count_index.sql"];
 requireText(
-  examAttemptCountIndexMigration.includes("exam_attempts_exam_user_type_idx") &&
-  examAttemptCountIndexMigration.includes("(exam_id, user_id, attempt_type)") &&
+  examAttemptCountIndexMigration.includes("exam_attempts_full_exam_user_count_idx") &&
+  examAttemptCountIndexMigration.includes("(exam_id, user_id)") && examAttemptCountIndexMigration.includes("where attempt_type = 'full'") &&
   examFunctionSource.includes('.eq("exam_id",id).eq("user_id",user!.id).eq("attempt_type","full")'),
   "MATRIX exam attempt-limit checks must have a matching composite lookup index",
 );
