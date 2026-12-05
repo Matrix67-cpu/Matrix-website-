@@ -49,6 +49,8 @@ const required = [
   "matrix-home-premium.css",
   "matrix-study-planner.js",
   "matrix-study-planner.css",
+  "matrix-daily-quests.js",
+  "matrix-daily-quests.css",
   "supabase/migrations/20261204070000_matrix_study_planner_and_exam_retry_type.sql",
   "supabase/migrations/20261205171743_matrix_exam_comment_fk_indexes.sql",
   "supabase/migrations/20261205172315_matrix_secure_exam_comment_moderation.sql",
@@ -112,7 +114,7 @@ const required = [
 ];
 const files = Object.fromEntries(required.map((path) => [path, read(path)]));
 
-for (const path of ["config.js", "sw.js", "sw-v121.js", "sw-v112.js", "sw-v113.js", "sw-v114.js", "sw-v116.js", "sw-v129.js", "sw-v130.js", "sw-v131.js", "sw-v134.js", "sw-v135.js", "sw-v136.js", "matrix-app.js", "matrix-faith-companion.js", "matrix-exam-studio.js", "matrix-exam-studio-v21.js", "matrix-study-planner.js"]) {
+for (const path of ["config.js", "sw.js", "sw-v121.js", "sw-v112.js", "sw-v113.js", "sw-v114.js", "sw-v116.js", "sw-v129.js", "sw-v130.js", "sw-v131.js", "sw-v134.js", "sw-v135.js", "sw-v136.js", "matrix-app.js", "matrix-faith-companion.js", "matrix-exam-studio.js", "matrix-exam-studio-v21.js", "matrix-study-planner.js", "matrix-daily-quests.js"]) {
   if (files[path]) syntaxCheck(files[path], path);
 }
 
@@ -523,7 +525,7 @@ requireText(
   !activeSw.includes("caches.match(request, { ignoreSearch: true })") &&
   indexHtml.includes("navigator.serviceWorker.register('./sw-v136.js', { scope: './', updateViaCache: 'none' })") &&
   indexHtml.includes("registration.update().catch") &&
-  existsSync(resolve(root, "sw-v136.js")) && activeSw.includes("./matrix-study-planner.js") && activeSw.includes("./matrix-study-planner.css"),
+  existsSync(resolve(root, "sw-v136.js")) && activeSw.includes("./matrix-study-planner.js") && activeSw.includes("./matrix-study-planner.css") && activeSw.includes("./matrix-daily-quests.js") && activeSw.includes("./matrix-daily-quests.css") && indexHtml.includes('<script src="./matrix-daily-quests.js" defer></script>') && indexHtml.includes('href="./matrix-daily-quests.css"'),
   "PWA must register service-worker v136, force a fresh update check, and advance the app-shell cache",
 );
 const shellMatch = activeSw.match(/const\s+APP_SHELL\s*=\s*(\[[\s\S]*?\]);/);
