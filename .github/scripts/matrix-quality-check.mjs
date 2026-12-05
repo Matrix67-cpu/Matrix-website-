@@ -41,6 +41,10 @@ const required = [
   "faq.html",
   "guide.html",
   "privacy.html",
+  "study-resources.html",
+  "worksheets.html",
+  "exam-collections.html",
+  "interactive-exams.html",
   "robots.txt",
   "sitemap.xml",
   "llms.txt",
@@ -93,6 +97,7 @@ const required = [
   "sw-v138.js",
   "sw-v139.js",
   "sw-v140.js",
+  "sw-v141.js",
   "matrix-exam-studio.js",
   "matrix-exam-studio-v21.js",
   "supabase/functions/matrix-exam-studio/index.ts",
@@ -1339,6 +1344,18 @@ requireText(Boolean(canonicalOrigin) && llmsOverview.includes(`- ${canonicalUrl}
 requireText(Boolean(canonicalOrigin) && llmsOverview.includes(`- Sitemap: ${canonicalOrigin}/sitemap.xml`), "llms.txt must link to the sitemap on the canonical origin");
 requireText(Boolean(canonicalOrigin) && llmsOverview.includes(`- Crawler instructions: ${canonicalOrigin}/robots.txt`), "llms.txt must link to crawler instructions on the canonical origin");
 requireText(!llmsOverview.includes("shiny-truth-4b38.mohammedsamianwer.workers.dev"), "llms.txt must not advertise the retired MATRIX hostname");
+
+for (const pagePath of ["study-resources.html", "worksheets.html", "exam-collections.html", "interactive-exams.html"]) {
+  const page = files[pagePath];
+  const canonical = page.split('<link rel="canonical" href="')[1]?.split('"')[0] || "";
+  requireText(page.includes("<title>") && page.includes("name=\"description\"") && page.includes("<h1"), pagePath + " must provide a title, description, and primary heading");
+  requireText(canonical.endsWith("/" + pagePath) && page.includes("og:url") && page.includes("twitter:card"), pagePath + " must expose canonical and social sharing metadata");
+  requireText(page.includes("application/ld+json") && page.includes("WebPage") && page.includes("BreadcrumbList"), pagePath + " must include page and breadcrumb structured data");
+  requireText(page.includes("href=\"./\"") && page.includes("أقسام دراسية مرتبطة"), pagePath + " must provide a route back to MATRIX and contextual internal links");
+  requireText(seoSitemap.includes(canonical) && llmsOverview.includes("/" + pagePath), pagePath + " must be listed in the sitemap and AI-readable public overview");
+}
+requireText(files["sw-v141.js"].includes("matrix-app-shell-v141") && ["study-resources.html", "worksheets.html", "exam-collections.html", "interactive-exams.html"].every(path => files["sw-v141.js"].includes("./" + path)), "The current PWA shell must cache all public subject landing pages");
+requireText(indexHtml.includes("navigator.serviceWorker.register('./sw-v141.js'"), "The homepage must register the service worker version that caches the latest public pages");
 
 if (errors.length) {
   console.error(`MATRIX pre-deploy checks failed (${errors.length} issue(s), ${checks} checks):`);
