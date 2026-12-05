@@ -1375,6 +1375,8 @@ requireText(jsonLdBlocks.some(block => { try { const graph = JSON.parse(block[1]
 requireText(schemaValid, "The homepage must contain valid JSON-LD structured data");
 requireText(llmsOverview.includes("# MATRIX") && llmsOverview.includes("Canonical website") && llmsOverview.includes("Content and privacy boundaries") && llmsOverview.includes("Do not infer or expose student identities"), "llms.txt must describe only public MATRIX content and explicitly protect student-specific information");
 const canonicalOrigin = canonicalUrl ? new URL(canonicalUrl).origin : "";
+const sitemapLocations = [...seoSitemap.matchAll(/<loc>([^<]+)<\/loc>/gi)].map(match => match[1].trim());
+requireText(sitemapLocations.length > 0 && new Set(sitemapLocations).size === sitemapLocations.length && sitemapLocations.every(location => { try { const url = new URL(location); return url.protocol === "https:" && url.origin === canonicalOrigin && Boolean(url.pathname); } catch { return false; } }), "The sitemap must contain unique HTTPS URLs on the canonical origin only");
 const homepageGraph = jsonLdBlocks.flatMap(block => { try { const parsed = JSON.parse(block[1]); return parsed["@graph"] || [parsed]; } catch { return []; } });
 const homepageOrganization = homepageGraph.find(node => node["@type"] === "EducationalOrganization");
 const homepageApplication = homepageGraph.find(node => node["@type"] === "WebApplication");
