@@ -302,13 +302,24 @@ Deno.serve(async (req: Request) => {
 
     if (action === "leaderboard") {
       const period = ["week", "month", "all_time"].includes(payload.period) ? payload.period : "month";
-      const query = serviceDb.from("matrix_quest_point_ledger").select("user_id,points,xp,created_at").order("created_at", { ascending: false }).limit(5000);
-      if (period === "week") query.gte("created_at", new Date(Date.now() - 7 * 86400000).toISOString());
-      if (period === "month") query.gte("created_at", new Date(Date.now() - 30 * 86400000).toISOString());
-      const { data: ledger, error } = await query;
-      if (error) throw error;
+      const pageSize = 1000;
+      const ledger: Array<{ user_id: string; points: number; xp: number; created_at: string }> = [];
+      for (let offset = 0; ; offset += pageSize) {
+        let pageQuery = serviceDb
+          .from("matrix_quest_point_ledger")
+          .select("user_id,points,xp,created_at")
+          .order("created_at", { ascending: false })
+          .range(offset, offset + pageSize - 1);
+        if (period === "week") pageQuery = pageQuery.gte("created_at", new Date(Date.now() - 7 * 86400000).toISOString());
+        if (period === "month") pageQuery = pageQuery.gte("created_at", new Date(Date.now() - 30 * 86400000).toISOString());
+        const { data: rows, error } = await pageQuery;
+        if (error) throw error;
+        const page = rows || [];
+        ledger.push(...page);
+        if (page.length < pageSize) break;
+      }
       const totals: Record<string, any> = {};
-      for (const row of ledger || []) {
+      for (const row of ledger) {
         totals[row.user_id] ||= { user_id: row.user_id, points: 0, xp: 0, quests: 0 };
         totals[row.user_id].points += Number(row.points || 0);
         totals[row.user_id].xp += Number(row.xp || 0);
