@@ -64,6 +64,7 @@ const required = [
   "supabase/migrations/20261205184500_matrix_daily_quest_fk_indexes.sql",
   "supabase/migrations/20261205190000_matrix_daily_quest_report_indexes.sql",
   "supabase/migrations/20261205193000_matrix_exam_history_order_index.sql",
+  "supabase/migrations/20261205195000_matrix_exam_attempt_count_index.sql",
   "sw-v112.js",
   "sw-v113.js",
   "sw-v114.js",
@@ -551,6 +552,15 @@ requireText(
 );
 
 const examFunctionSource = files["supabase/functions/matrix-exams/index.ts"];
+const examAttemptCountIndexMigration = files["supabase/migrations/20261205195000_matrix_exam_attempt_count_index.sql"];
+requireText(
+  examAttemptCountIndexMigration.includes("exam_attempts_full_exam_user_count_idx") &&
+  examAttemptCountIndexMigration.includes("(exam_id, user_id)") && examAttemptCountIndexMigration.includes("where attempt_type = 'full'") &&
+  examFunctionSource.includes('.eq("exam_id",id).eq("user_id",user!.id).eq("attempt_type","full")'),
+  "MATRIX exam attempt-limit checks must have a matching composite lookup index",
+);
+
+
 const examHistoryIndexMigration = files["supabase/migrations/20261205193000_matrix_exam_history_order_index.sql"];
 requireText(
   examHistoryIndexMigration.includes("exam_attempts_user_history_order_idx") &&
