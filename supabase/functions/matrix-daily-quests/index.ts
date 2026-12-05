@@ -311,7 +311,7 @@ Deno.serve(async (req: Request) => {
     if (action === "leaderboard") {
       const period = ["week", "month", "all_time"].includes(payload.period) ? payload.period : "month";
       const pageSize = 1000;
-      const ledger: Array<{ user_id: string; points: number; xp: number }> = [];
+      const totals: Record<string, any> = {};
       for (let offset = 0; ; offset += pageSize) {
         let pageQuery = serviceDb
           .from("matrix_quest_point_ledger")
@@ -324,15 +324,13 @@ Deno.serve(async (req: Request) => {
         const { data: rows, error } = await pageQuery;
         if (error) throw error;
         const page = rows || [];
-        ledger.push(...page);
+        for (const row of page) {
+          totals[row.user_id] ||= { user_id: row.user_id, points: 0, xp: 0, quests: 0 };
+          totals[row.user_id].points += Number(row.points || 0);
+          totals[row.user_id].xp += Number(row.xp || 0);
+          totals[row.user_id].quests++;
+        }
         if (page.length < pageSize) break;
-      }
-      const totals: Record<string, any> = {};
-      for (const row of ledger) {
-        totals[row.user_id] ||= { user_id: row.user_id, points: 0, xp: 0, quests: 0 };
-        totals[row.user_id].points += Number(row.points || 0);
-        totals[row.user_id].xp += Number(row.xp || 0);
-        totals[row.user_id].quests++;
       }
       const ids = Object.keys(totals);
       if (!ids.length) return json({ period, leaders: [] });
