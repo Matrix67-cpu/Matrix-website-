@@ -360,8 +360,8 @@ requireText(
   dailyQuestFunction.includes('.order("created_at", { ascending: false }).order("id", { ascending: true }).limit(51)') &&
   dailyQuestFunction.includes("notificationRowsRaw.length > 50") &&
   dailyQuestFunction.includes("notifications_limited: notificationsLimited") &&
-  dailyQuestClient.includes("state.data?.notifications_limited") &&
-  dailyQuestClient.includes("أحدث 50 إشعارًا فقط"),
+  files["matrix-daily-quests.js"].includes("state.data?.notifications_limited") &&
+  files["matrix-daily-quests.js"].includes("أحدث 50 إشعارًا فقط"),
   "MATRIX notification history must disclose when older notifications are outside the latest-50 window",
 );
 
