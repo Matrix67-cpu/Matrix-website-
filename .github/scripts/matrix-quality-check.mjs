@@ -583,7 +583,7 @@ const pwaPage = files["index.html"];
 for (const [condition, message] of [
   [pwaPage.includes("window.addEventListener('beforeinstallprompt'") && pwaPage.includes("event.preventDefault()"), "MATRIX must capture the browser's native install prompt"],
   [pwaPage.includes("window.addEventListener('appinstalled'"), "MATRIX must detect successful app installation"],
-  [(pwaPage.includes("navigator.serviceWorker.register('./sw.js'") || pwaPage.includes("navigator.serviceWorker.register('./sw-v136.js'")) && pwaPage.includes("registration.update()"), "MATRIX must register its service worker and check for published updates"],
+  [(pwaPage.includes("navigator.serviceWorker.register('./sw.js'") || pwaPage.includes("navigator.serviceWorker.register('./sw-v137.js'")) && pwaPage.includes("registration.update()"), "MATRIX must register its service worker and check for published updates"],
   [pwaPage.includes("registration.addEventListener('updatefound'") && pwaPage.includes("navigator.serviceWorker.addEventListener('controllerchange'"), "MATRIX must handle service-worker updates without leaving the installed app stale"],
 ]) requireText(condition, message);
 requireText(
