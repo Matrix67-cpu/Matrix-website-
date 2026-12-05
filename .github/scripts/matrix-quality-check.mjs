@@ -357,6 +357,13 @@ requireText(
 );
 const dailyQuestFunction = files["supabase/functions/matrix-daily-quests/index.ts"];
 requireText(
+  dailyQuestFunction.includes('.select("id,title,body,created_at,read_at")') &&
+  !dailyQuestFunction.includes('.select("id,quest_id,notification_type,title,body,payload,created_at,read_at")'),
+  "MATRIX notification responses must expose only fields rendered by the student notification UI",
+);
+
+
+requireText(
   dailyQuestFunction.includes("const totals: Record<string, any> = {};") &&
   dailyQuestFunction.includes("for (const row of page)") &&
   !dailyQuestFunction.includes("ledger.push(...page)") &&
