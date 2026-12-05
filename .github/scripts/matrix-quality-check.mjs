@@ -1313,6 +1313,8 @@ for (const [pagePath, canonicalPath] of [["about.html", "/about.html"], ["faq.ht
   const expectedPublicLinks = ["./", "./about.html", "./faq.html", "./guide.html", "./privacy.html"].filter(link => link !== "./" + pagePath);
   requireText(Boolean(breadcrumbNav.includes('href="./"') && breadcrumbNav.includes('aria-current="page"') && footerNav && expectedPublicLinks.every(link => footerNav.includes('href="' + link + '"'))), pagePath + " must expose a visible two-level breadcrumb and links to every other public MATRIX page");
   const pageGraph = pageSchema.flatMap(block => { try { const parsed = JSON.parse(block[1]); return parsed["@graph"] || [parsed]; } catch { return []; } });
+  const pageEntity = pageGraph.find(node => ["WebPage", "AboutPage", "FAQPage"].includes(node["@type"]));
+  requireText(Boolean(pageEntity?.author?.["@id"] && pageEntity?.dateModified === "2026-12-06" && pageEntity?.primaryImageOfPage?.url && pageEntity?.keywords?.length >= 6), pagePath + " must provide author, verified modification date, primary image, and page-specific topical keywords");
   if (pagePath === "about.html") {
     const learningSections = pageGraph.find(node => node["@type"] === "ItemList" && node["@id"]?.endsWith("#learning-sections"));
     requireText(Boolean(learningSections && learningSections.numberOfItems === 6 && learningSections.itemListElement?.length === 6 && learningSections.itemListElement.every((item, index) => item["@type"] === "ListItem" && item.position === index + 1 && item.name && item.description)), "The about page must describe all six visible learning sections in ordered structured data");
@@ -1357,6 +1359,11 @@ requireText(jsonLdBlocks.some(block => { try { const graph = JSON.parse(block[1]
 requireText(schemaValid, "The homepage must contain valid JSON-LD structured data");
 requireText(llmsOverview.includes("# MATRIX") && llmsOverview.includes("Canonical website") && llmsOverview.includes("Content and privacy boundaries") && llmsOverview.includes("Do not infer or expose student identities"), "llms.txt must describe only public MATRIX content and explicitly protect student-specific information");
 const canonicalOrigin = canonicalUrl ? new URL(canonicalUrl).origin : "";
+const homepageGraph = jsonLdBlocks.flatMap(block => { try { const parsed = JSON.parse(block[1]); return parsed["@graph"] || [parsed]; } catch { return []; } });
+const homepageOrganization = homepageGraph.find(node => node["@type"] === "EducationalOrganization");
+const homepageApplication = homepageGraph.find(node => node["@type"] === "WebApplication");
+const homepageEntity = homepageGraph.find(node => node["@type"] === "WebPage");
+requireText(Boolean(homepageOrganization?.slogan && homepageOrganization?.knowsAbout?.length === 10 && homepageApplication?.featureList?.length === 10 && homepageEntity?.author?.["@id"] && homepageEntity?.dateModified === "2026-12-06" && homepageEntity?.primaryImageOfPage?.url && homepageEntity?.keywords?.length >= 8), "The homepage schema must identify MATRIX educational topics, ten real platform features, authorship, freshness, and its primary image");
 requireText(Boolean(canonicalOrigin) && llmsOverview.includes(`- ${canonicalUrl}`), "llms.txt must identify the exact canonical homepage URL");
 requireText(Boolean(canonicalOrigin) && llmsOverview.includes(`- Sitemap: ${canonicalOrigin}/sitemap.xml`), "llms.txt must link to the sitemap on the canonical origin");
 requireText(Boolean(canonicalOrigin) && llmsOverview.includes(`- Crawler instructions: ${canonicalOrigin}/robots.txt`), "llms.txt must link to crawler instructions on the canonical origin");
