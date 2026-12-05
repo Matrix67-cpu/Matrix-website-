@@ -65,6 +65,7 @@ const required = [
   "supabase/migrations/20261205190000_matrix_daily_quest_report_indexes.sql",
   "supabase/migrations/20261205202000_matrix_daily_quest_unread_index.sql",
   "supabase/migrations/20261205193000_matrix_exam_history_order_index.sql",
+  "supabase/migrations/20261205194000_matrix_exam_feedback_column_grant.sql",
   "supabase/migrations/20261205195000_matrix_exam_attempt_count_index.sql",
   "sw-v112.js",
   "sw-v113.js",
