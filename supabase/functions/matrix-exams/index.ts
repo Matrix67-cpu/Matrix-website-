@@ -73,7 +73,7 @@ Deno.serve(async(req:Request)=>{
     .select("id,exam_id,attempt_type,correct_count,total_questions,percentage,duration_seconds,submitted_at,ai_feedback,exams(title,subject,show_results_immediately)")
     .eq("user_id",user.id).order("submitted_at",{ascending:false}).order("id",{ascending:true}).range(offset,offset+100);
    if(error)throw error;
-   const historyRows=data||[],limited=historyRows.length>100;
+   const historyRows=data||[],limited=historyRows.length>100,history_limit_reached=limited&&offset>=50000;
    const attempts=historyRows.slice(0,100).map((row:Record<string,any>)=>{
     const exam=Array.isArray(row.exams)?row.exams[0]:(row.exams||{});
     const released=exam.show_results_immediately!==false;
@@ -86,7 +86,7 @@ Deno.serve(async(req:Request)=>{
      })
     };
    });
-   return json({attempts,limited,has_more:limited,next_offset:limited?offset+attempts.length:null});
+   return json({attempts,limited,has_more:limited&&!history_limit_reached,history_limit_reached,next_offset:limited&&!history_limit_reached?offset+attempts.length:null});
   }
 
   const id=typeof body?.exam_id==="string"?body.exam_id:"";
