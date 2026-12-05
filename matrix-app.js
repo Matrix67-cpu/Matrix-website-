@@ -1013,8 +1013,39 @@
         return `<article class="resource"><div class="resource-top"><span class="file-icon"><svg viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg></span><span class="pill">${safeText(categoryLabel(item.category))}</span></div><h3>${safeText(item.title)}${fresh?'<span class="matrix-new">جديد</span>':''}</h3><div class="meta">${safeText(item.subject||'')}${item.file_name?' • '+safeText(item.file_name):''}</div>${item.description?`<p class="desc">${safeText(item.description)}</p>`:''}<div class="matrix-meta-count">👁️ ${getResourceCount(item.id,'views')} مشاهدة · ↓ ${getResourceCount(item.id,'downloads')} تحميل على هذا الجهاز</div><div class="resource-actions">${favoriteAction}${aiAction}${preview}${download}${adminActions}</div></article>`;
       }).join('')+'</div>';
     }
-    function getResourceCount(id,kind='views'){try{const all=JSON.parse(localStorage.getItem('matrix-resource-counts-v2')||'{}');return Number(all[id]?.[kind]||0)}catch{return 0}}
-    function trackResourceView(id,kind='views'){try{const all=JSON.parse(localStorage.getItem('matrix-resource-counts-v2')||'{}');const row=all[id]&&typeof all[id]==='object'?all[id]:{};row[kind]=(Number(row[kind])||0)+1;all[id]=row;localStorage.setItem('matrix-resource-counts-v2',JSON.stringify(all));}catch{}if(db&&['views','downloads'].includes(kind)){let visitor='';try{visitor=localStorage.getItem('matrix-visitor-id')||'';if(!/^[0-9a-f-]{36}$/i.test(visitor)){visitor=window.crypto?.randomUUID?.()||'';if(visitor)localStorage.setItem('matrix-visitor-id',visitor);}}catch{}if(visitor)db.functions.invoke('matrix-material-events',{body:{material_id:id,metric:kind,visitor_id:visitor}}).then(({error})=>{if(error)console.warn('تعذر تسجيل إحصائية الملف:',error);}).catch(error=>console.warn('تعذر تسجيل إحصائية الملف:',error));}}
+    const MATRIX_RESOURCE_COUNT_KEY='matrix-resource-counts-v2';
+    const MATRIX_RESOURCE_COUNT_LIMIT=300;
+    const MATRIX_UUID_PATTERN=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+    function readMatrixResourceCounts(){
+      try{
+        const parsed=JSON.parse(localStorage.getItem(MATRIX_RESOURCE_COUNT_KEY)||'{}');
+        if(!parsed||typeof parsed!=='object'||Array.isArray(parsed))return {};
+        const entries=Object.entries(parsed).filter(([id,row])=>MATRIX_UUID_PATTERN.test(id)&&row&&typeof row==='object'&&!Array.isArray(row)).slice(-MATRIX_RESOURCE_COUNT_LIMIT);
+        return Object.fromEntries(entries.map(([id,row])=>[id,{views:Number.isSafeInteger(Number(row.views))&&Number(row.views)>=0?Number(row.views):0,downloads:Number.isSafeInteger(Number(row.downloads))&&Number(row.downloads)>=0?Number(row.downloads):0}]));
+      }catch{return {};}
+    }
+    function getResourceCount(id,kind='views'){
+      if(!MATRIX_UUID_PATTERN.test(String(id||''))||!['views','downloads'].includes(kind))return 0;
+      const value=readMatrixResourceCounts()[id]?.[kind]||0;
+      return Number.isSafeInteger(value)&&value>=0?value:0;
+    }
+    function trackResourceView(id,kind='views'){
+      const materialId=String(id||'').trim();
+      if(!MATRIX_UUID_PATTERN.test(materialId)||!['views','downloads'].includes(kind))return;
+      try{
+        const all=readMatrixResourceCounts(),row=all[materialId]||{views:0,downloads:0};
+        row[kind]=Math.min(Number.MAX_SAFE_INTEGER,row[kind]+1);
+        delete all[materialId];all[materialId]=row;
+        const keys=Object.keys(all);
+        while(keys.length>MATRIX_RESOURCE_COUNT_LIMIT)delete all[keys.shift()];
+        localStorage.setItem(MATRIX_RESOURCE_COUNT_KEY,JSON.stringify(all));
+      }catch{}
+      if(db){
+        let visitor='';
+        try{visitor=localStorage.getItem('matrix-visitor-id')||'';if(!MATRIX_UUID_PATTERN.test(visitor)){visitor=window.crypto?.randomUUID?.()||'';if(visitor)localStorage.setItem('matrix-visitor-id',visitor);}}catch{}
+        if(visitor)db.functions.invoke('matrix-material-events',{body:{material_id:materialId,metric:kind,visitor_id:visitor}}).then(({error})=>{if(error)console.warn('تعذر تسجيل إحصائية الملف:',error);}).catch(error=>console.warn('تعذر تسجيل إحصائية الملف:',error));
+      }
+    }
     function showMatrixToast(message='تم الحفظ بنجاح ✓',duration=2600){const el=document.getElementById('matrixToast');if(!el)return;el.textContent=message;el.classList.add('show');clearTimeout(matrixToastTimer);matrixToastTimer=setTimeout(()=>el.classList.remove('show'),Math.max(1200,Number(duration)||2600));}
     function openQuickAdd(category){if(!ensureAdmin())return;document.getElementById('fileCategory').value=category;showMatrixOverlay('adminOverlay');showAdminView('files',document.querySelector('#adminOverlay .admin-tab'));document.getElementById('fileTitle').focus();}
     function openMatrixEdit(kind,id){if(!ensureAdmin())return;const item=kind==='file'?resources.find(x=>x.id===id):examBanks.find(x=>x.id===id);if(!item)return;document.getElementById('matrixEditId').value=id;document.getElementById('matrixEditKind').value=kind;document.getElementById('matrixEditTitleField').value=item.title||'';document.getElementById('matrixEditSubject').value=item.subject||'';renderCategoryOptions();document.getElementById('matrixEditCategory').value=item.category||'summaries';document.getElementById('matrixEditCategory').disabled=kind!=='file';document.getElementById('matrixEditDescription').value=item.description||'';document.getElementById('matrixEditUrl').value=item.external_url||item.file_url||item.html_url||'';showMatrixOverlay('matrixEditOverlay');}
