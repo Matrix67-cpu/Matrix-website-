@@ -348,9 +348,13 @@ requireText(
   "Exam comment moderation must use an authenticated admin Edge Function and service-role-only database action",
 );
 const dailyQuestFunction = files["supabase/functions/matrix-daily-quests/index.ts"];
+const dailyQuestClient = files["matrix-daily-quests.js"];
 const dailyQuestSchema = files["supabase/migrations/20261205172901_matrix_daily_quest_engine.sql"];
 const dailyQuestGuards = files["supabase/migrations/20261205173055_matrix_daily_quest_notifications_and_guards.sql"];
 requireText(
+  dailyQuestClient.includes("const fresh = unread.find") &&
+  dailyQuestClient.includes("seen.add(fresh.id)") &&
+  !dailyQuestClient.includes("unread.forEach(function (x) { seen.add(x.id); })") &&
   dailyQuestFunction.includes('auth.getUser(token)') &&
   dailyQuestFunction.includes('action === "submit"') &&
   dailyQuestFunction.includes('action === "leaderboard"') &&
