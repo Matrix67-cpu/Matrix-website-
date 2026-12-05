@@ -164,7 +164,7 @@ async function finalizeAttempt(serviceDb: any, attemptId: string, userId: string
   return await makeResult(serviceDb, attempt, questions);
 }
 
-async function readBoundedJson(req: Request, maxBytes: number): Promise<{ ok: true; body: Record<string, unknown> } | { ok: false; error: string; status: number }> {
+async function readBoundedJson(req: Request, maxBytes: number): Promise<{ ok: true; body: Record<string, any> } | { ok: false; error: string; status: number }> {
   const declaredLength = Number(req.headers.get("content-length") || 0);
   if (Number.isFinite(declaredLength) && declaredLength > maxBytes) {
     return { ok: false, error: "Request body is too large.", status: 413 };
@@ -195,7 +195,7 @@ async function readBoundedJson(req: Request, maxBytes: number): Promise<{ ok: tr
     if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
       return { ok: false, error: "Invalid JSON object.", status: 400 };
     }
-    return { ok: true, body: parsed as Record<string, unknown> };
+    return { ok: true, body: parsed as Record<string, any> };
   } catch {
     return { ok: false, error: "Invalid JSON body.", status: 400 };
   }
