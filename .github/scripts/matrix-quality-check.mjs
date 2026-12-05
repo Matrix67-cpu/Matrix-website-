@@ -1286,9 +1286,9 @@ requireText(publicH1Count === 1, "The public MATRIX homepage must expose exactly
 requireText(Boolean(canonicalUrl) && canonicalUrl === sitemapLocation, "The homepage canonical URL and sitemap location must match exactly");
 for (const [pagePath, canonicalPath] of [["about.html", "/about.html"], ["faq.html", "/faq.html"]]) {
   const page = files[pagePath];
-  const pageCanonical = (page.match(/<link\\s+rel=["']canonical["']\\s+href=["']([^"']+)["']/i) || [])[1] || "";
-  requireText(page.includes('<html lang="ar" dir="rtl">') && pageCanonical === canonicalUrl.replace(/\\/$/, "") + canonicalPath, `${pagePath} must expose Arabic RTL content and its own absolute canonical URL`);
-  const pageSchema = [...page.matchAll(/<script\\s+type=["']application\\/ld\\+json["'][^>]*>([\\s\\S]*?)<\\/script>/gi)];
+  const pageCanonical = (page.match(/<link\s+rel=["']canonical["']\s+href=["']([^"']+)["']/i) || [])[1] || "";
+  requireText(page.includes('<html lang="ar" dir="rtl">') && pageCanonical === canonicalUrl.replace(/\/$/, "") + canonicalPath, `${pagePath} must expose Arabic RTL content and its own absolute canonical URL`);
+  const pageSchema = [...page.matchAll(/<script\s+type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi)];
   requireText(pageSchema.length > 0 && pageSchema.every(block => { try { JSON.parse(block[1]); return true; } catch { return false; } }), `${pagePath} must include valid structured data`);
 }
 requireText(["/about.html", "/faq.html"].every(path => seoSitemap.includes(canonicalOrigin + path) && llmsOverview.includes(path)), "Public about and FAQ pages must be discoverable through both sitemap and llms.txt");
