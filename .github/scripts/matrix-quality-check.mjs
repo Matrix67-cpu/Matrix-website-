@@ -357,6 +357,15 @@ requireText(
 );
 const dailyQuestFunction = files["supabase/functions/matrix-daily-quests/index.ts"];
 requireText(
+  dailyQuestFunction.includes("function validDateText(value: string)") &&
+  dailyQuestFunction.includes("date.toISOString().slice(0, 10) === value") &&
+  dailyQuestFunction.includes("if (from > to) return json") &&
+  dailyQuestFunction.includes("صيغة التاريخ غير صالحة."),
+  "MATRIX daily quest admin reports must reject invalid calendar dates and reversed date ranges",
+);
+
+
+requireText(
   dailyQuestFunction.includes("b.points - a.points || b.xp - a.xp || b.quests - a.quests") &&
   dailyQuestFunction.includes("(a.handle < b.handle ? -1 : a.handle > b.handle ? 1 : 0)"),
   "MATRIX daily quest leaderboard ties must resolve by completed quests and a stable handle order",
