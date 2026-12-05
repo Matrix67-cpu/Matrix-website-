@@ -1345,7 +1345,7 @@ for (const [pagePath, currentLabel] of [["about.html","عن MATRIX"],["faq.html"
   requireText(page.includes('<nav class="footer-nav" aria-label="روابط الصفحات العامة">') && page.includes('href="./privacy.html">الخصوصية</a>'), pagePath + " must expose a complete crawlable footer navigation");
   requireText((pageMarkup.match(/<h1\\b/gi) || []).length === 1, pagePath + " must contain exactly one primary heading");
 }
-requireText(["about.html","faq.html","guide.html","privacy.html"].every(path => contents[path].includes('aria-current="page"')), "Each public information page must identify its current navigation destination accessibly");
+requireText(["about.html","faq.html","guide.html","privacy.html"].every(path => files[path].includes('aria-current="page"')), "Each public information page must identify its current navigation destination accessibly");
 const faqPage = files["faq.html"];
 requireText(["كيف أصل إلى ملف أو محاضرة؟","هل يمكنني حفظ الموارد للرجوع إليها لاحقًا؟","هل تظهر نتائج الامتحانات للزوار؟","هل يجب تثبيت MATRIX لاستخدامها؟"].every(question => faqPage.includes(question)), "The public FAQ must answer four additional real student questions");
 requireText(["كيف أصل إلى ملف أو محاضرة؟","هل يمكنني حفظ الموارد للرجوع إليها لاحقًا؟","هل تظهر نتائج الامتحانات للزوار؟","هل يجب تثبيت MATRIX لاستخدامها؟"].every(question => faqPage.includes('"name":"' + question + '"')), "FAQ structured data must match all newly published visible answers");
