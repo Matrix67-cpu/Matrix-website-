@@ -380,6 +380,7 @@
       const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo' }).format(new Date());
       const data = await api('admin_reports', { date_from: today, date_to: today });
       let html = '<div class="matrix-dq-report-stats"><span><b>' + data.total_attempts + '</b> محاولة</span><span><b>' + data.completed + '</b> مكتملة</span><span><b>' + data.in_progress + '</b> جارية</span><span><b>' + data.average_percentage + '%</b> متوسط</span></div>';
+      if (data.limited) html += '<p class="matrix-dq-footnote" role="status">يتم عرض أحدث 1000 محاولة فقط؛ قد توجد محاولات إضافية في هذا النطاق.</p>';
       (data.reports || []).forEach(function (row) {
         html += '<button class="matrix-dq-report-row" data-dq-action="admin-detail" data-attempt="' + escapeHtml(row.attempt_id) + '"><strong>' + escapeHtml(row.handle) + '</strong><span>' + escapeHtml(row.quest?.level || '') + ' · ' + escapeHtml(row.quest?.title || 'مهمة') + '</span><b>' + (row.percentage === null ? 'قيد الحل' : Number(row.percentage) + '%') + '</b></button>';
       });

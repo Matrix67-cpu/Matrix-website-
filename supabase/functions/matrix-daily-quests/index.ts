@@ -382,7 +382,7 @@ Deno.serve(async (req: Request) => {
         .select("id,quest_id,user_id,status,started_at,expires_at,submitted_at,correct_count,total_questions,percentage,points_awarded,xp_awarded,display_mode")
         .gte("started_at", cairoDateStart(from))
         .lt("started_at", cairoDateStart(nextDate(to)))
-        .order("started_at", { ascending: false }).limit(1000);
+        .order("started_at", { ascending: false }).order("id", { ascending: true }).limit(1001);
       if (error) throw error;
       const questIds = [...new Set((rows || []).map((x: any) => x.quest_id))];
       const userIds = [...new Set((rows || []).map((x: any) => x.user_id))];
@@ -394,7 +394,9 @@ Deno.serve(async (req: Request) => {
       if (handlesResult.error) throw handlesResult.error;
       const questMap = new Map((questsResult.data || []).map((x: any) => [x.id, x]));
       const handleMap = new Map((handlesResult.data || []).map((x: any) => [x.user_id, x.handle]));
-      const reports = (rows || []).map((x: any) => ({
+      const reportRows = rows || [];
+      const limited = reportRows.length > 1000;
+      const reports = reportRows.slice(0, 1000).map((x: any) => ({
         attempt_id: x.id, handle: handleMap.get(x.user_id) || "طالب",
         quest: questMap.get(x.quest_id) || null, status: x.status,
         started_at: x.started_at, expires_at: x.expires_at, submitted_at: x.submitted_at,
@@ -408,7 +410,7 @@ Deno.serve(async (req: Request) => {
         completed: reports.filter((x: any) => ["submitted","expired"].includes(x.status)).length,
         in_progress: reports.filter((x: any) => x.status === "in_progress").length,
         average_percentage: scored.length ? Math.round(scored.reduce((sum: number, x: any) => sum + Number(x.percentage || 0), 0) / scored.length * 100) / 100 : 0,
-        reports,
+        reports, limited,
       });
     }
 
