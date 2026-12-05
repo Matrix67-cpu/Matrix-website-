@@ -356,6 +356,12 @@ requireText(
   "Exam comment moderation must use an authenticated admin Edge Function and service-role-only database action",
 );
 const dailyQuestFunction = files["supabase/functions/matrix-daily-quests/index.ts"];
+requireText(
+  dailyQuestFunction.includes('.order("level", { ascending: true }).order("quest_date", { ascending: false }).order("id", { ascending: true })'),
+  "MATRIX published daily quests must use a deterministic newest-date-first order within each level",
+);
+
+
 
 
 
