@@ -523,6 +523,7 @@ requireText(
   "MATRIX leaderboard pagination must have matching ordered indexes",
 );
 
+const examFunctionSource = files["supabase/functions/matrix-exams/index.ts"];
 const adminAnalyticsIndexMigration = files["supabase/migrations/20261205183000_matrix_admin_analytics_order_indexes.sql"];
 requireText(
   adminAnalyticsIndexMigration.includes("exam_attempts_admin_recent_idx") &&
@@ -534,7 +535,7 @@ requireText(
   "MATRIX admin analytics top-N queries must use deterministic order and matching indexes",
 );
 
-const examFunctionSource = files["supabase/functions/matrix-exams/index.ts"];
+
 requireText(
   examFunctionSource.includes("const pageSize=1000;") &&
   examFunctionSource.includes(".range(offset,offset+pageSize-1)") &&
