@@ -1732,7 +1732,7 @@ header{padding-top:calc(18px + env(safe-area-inset-top,0px))!important;}
 .matrix-leaderboard-menu-copy{display:grid;gap:2px;min-width:0;flex:1}.matrix-leaderboard-menu-copy strong{font-size:.88rem}.matrix-leaderboard-menu-copy small{font-size:.72rem;color:var(--muted,#aaa)}
 </style>
   <link rel="stylesheet" href="./matrix-daily-quests.css">
-  <style id="matrix-home-skip-navigation">.skip-link{position:absolute;top:8px;right:8px;z-index:10000;padding:10px 14px;border-radius:10px;background:#e50914;color:#fff;font-weight:800;transform:translateY(-160%);transition:transform .15s}.skip-link:focus{transform:translateY(0);outline:3px solid #fff;outline-offset:2px}#main-content:focus{outline:3px solid var(--red);outline-offset:6px}</style>
+  <style id="matrix-home-skip-navigation">.skip-link{position:absolute;top:8px;right:8px;z-index:10000;padding:10px 14px;border-radius:10px;background:#e50914;color:#fff;font-weight:800;transform:translateY(-160%);transition:transform .15s}.skip-link:focus{transform:translateY(0);outline:3px solid #fff;outline-offset:2px}#main-content:focus{outline:none!important;outline-offset:0!important}</style>
 </head>
 <body>
   <a class="skip-link" href="#main-content">تجاوز إلى المحتوى الرئيسي</a>
@@ -2592,6 +2592,29 @@ body.light-theme .cat-icon,body.light-theme .quick-card-icon,body.light-theme .f
 body.light-theme .pill,body.light-theme .question-type{background:color-mix(in srgb,var(--mx-a) 9%,white)!important;color:var(--mx-d)!important;border-color:color-mix(in srgb,var(--mx-a) 30%,white)!important}
 body.light-theme .admin-stat strong,body.light-theme .support-number,body.light-theme .policy-copy h3{color:var(--mx-d)!important;text-shadow:none!important}
 @media(prefers-reduced-motion:reduce){.btn,.matrix-icon-button,.home-card,.category-card,.quick-card,.resource,.exam-card,.collection-card{transition:none!important}}
+</style>
+
+<style id="matrix-viewport-focus-guard-v2">
+/* Prevent transient focus/active/target rings from ever framing the viewport shell. */
+html,body,main,#main-content,#root,#app,[data-app-root]{
+  outline:none!important;
+  border:0!important;
+  box-shadow:none!important;
+  -webkit-tap-highlight-color:transparent!important;
+}
+html:focus,html:focus-within,html:active,html:target,
+body:focus,body:focus-within,body:active,body:target,
+main:focus,main:focus-within,main:active,main:target,
+#main-content:focus,#main-content:focus-within,#main-content:active,#main-content:target,
+#root:focus,#root:focus-within,#root:active,#root:target,
+#app:focus,#app:focus-within,#app:active,#app:target,
+[data-app-root]:focus,[data-app-root]:focus-within,[data-app-root]:active,[data-app-root]:target{
+  outline:none!important;
+  border:0!important;
+  box-shadow:none!important;
+}
+/* Suppress only pointer-generated focus rings globally; retain keyboard-visible focus. */
+*:focus:not(:focus-visible){outline:none!important}
 </style>
 </body>
 </html>
