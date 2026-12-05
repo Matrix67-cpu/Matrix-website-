@@ -357,6 +357,12 @@ requireText(
   "Exam comment moderation must use an authenticated admin Edge Function and service-role-only database action",
 );
 const dailyQuestFunction = files["supabase/functions/matrix-daily-quests/index.ts"];
+requireText(
+  dailyQuestFunction.includes('.eq("id", payload.notification_id).eq("user_id", user.id).is("read_at", null)'),
+  "MATRIX notification mark-read must be idempotent and preserve the original read timestamp",
+);
+
+
 const dailyQuestUnreadIndex = files["supabase/migrations/20261205202000_matrix_daily_quest_unread_index.sql"];
 requireText(
   dailyQuestUnreadIndex.includes("matrix_daily_quest_notifications_unread_user_idx") &&
