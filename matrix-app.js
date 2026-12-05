@@ -502,7 +502,7 @@
       document.getElementById('homeView').style.display=view==='home'?'block':'none';
       document.getElementById('contentSection').classList.toggle('show',view!=='home'&&view!=='countdown');
       document.getElementById('countdownSection').classList.toggle('show',view==='countdown');
-      if(view==='countdown')renderCountdown();
+      if(view==='countdown'){renderCountdown();void loadMatrixLeaderboard();}
       else if(view!=='home')selectCategory(view);
       window.scrollTo({top:0,behavior:'smooth'});
     }
@@ -568,6 +568,37 @@
       const rows=document.getElementById('countdownRows');
       if(!list.length){rows.innerHTML='<tr><td colspan="4">لا توجد مواعيد منشورة حاليًا.</td></tr>';return;}
       rows.innerHTML=list.map((x,i)=>{const done=countdownEndDateTime(x)<=now;const active=!done&&x.id===next?.id;const diff=countdownDateTime(x)-now;const counter=done?'<span class="done-label">✓ COMPLETED</span>':`<span class="mini-count" data-countdown-id="${safeText(x.id)}">${formatCountdown(diff)}</span>`;return `<tr class="${done?'finished':''} ${active?'next-exam':''}"><td data-label="SUBJECT"><strong>${safeText(x.subject)}</strong>${active?' <span class="pill">NEXT</span>':''}</td><td data-label="DAY & DATE">${safeText(formatExamDate(x.date))}</td><td data-label="EXAM TIME">${safeText(x.start)} – ${safeText(x.end)}</td><td data-label="COUNTDOWN">${counter}</td></tr>`;}).join('');
+    }
+    function matrixLeaderboardSkeleton(){
+      return '<div class="matrix-leaderboard-skeleton" aria-label="جارٍ تحميل قائمة المتصدرين">'+Array.from({length:4},()=>'<div class="matrix-leaderboard-skeleton-row"><i></i><span></span><b></b></div>').join('')+'</div>';
+    }
+    async function loadMatrixLeaderboard(silent=false){
+      const box=document.getElementById('matrixLeaderboardContent');
+      const button=document.getElementById('matrixLeaderboardRefresh');
+      if(!box)return;
+      if(!currentUser||!['student','admin'].includes(currentRole)){
+        box.innerHTML='<div class="empty"><strong>سجّل الدخول لعرض قائمة المتصدرين</strong>تظهر القائمة للطلاب المسجلين فقط، وتُعرض الأسماء بشكل مستعار لحماية الخصوصية.</div>';
+        return;
+      }
+      if(!db){box.innerHTML='<div class="empty">تعذر الاتصال بقاعدة البيانات. حاول مرة أخرى.</div>';return;}
+      if(!silent)box.innerHTML=matrixLeaderboardSkeleton();
+      if(button)button.disabled=true;
+      try{
+        const {data,error}=await db.functions.invoke('matrix-exams',{body:{action:'leaderboard'}});
+        if(error)throw error;
+        const leaders=Array.isArray(data?.leaders)?data.leaders:[];
+        if(!leaders.length){
+          box.innerHTML='<div class="empty"><strong>لسه مفيش متصدرين</strong>أول ما الطلاب يحلوا امتحانات وتُعلن نتائجها، هيظهر ترتيب أفضل النتائج هنا.</div>';
+          return;
+        }
+        const rows=leaders.map(row=>{
+          const rank=Number(row.rank)||0,medal=rank===1?'🏆':rank===2?'🥈':rank===3?'🥉':'#'+rank;
+          return '<article class="matrix-leaderboard-row '+(row.is_current_user?'is-you':'')+'"><span class="matrix-leaderboard-rank">'+medal+'</span><div class="matrix-leaderboard-student"><strong>'+safeText(row.alias||'طالب MATRIX')+(row.is_current_user?' <small>أنت</small>':'')+'</strong><span>'+Number(row.exam_count||0).toLocaleString('ar-EG')+' امتحان مكتمل</span></div><strong class="matrix-leaderboard-score">'+Number(row.average_percentage||0).toLocaleString('ar-EG',{maximumFractionDigits:1})+'%</strong></article>';
+        }).join('');
+        box.innerHTML='<div class="matrix-leaderboard-list">'+rows+'</div><p class="matrix-leaderboard-note">الترتيب حسب متوسط أفضل نتيجة لكل امتحان، ويشمل النتائج المعلنة فقط. '+(data.limited?'تعرض القائمة أحدث 5000 محاولة فقط.':'')+'</p>';
+      }catch(error){
+        box.innerHTML='<div class="empty"><strong>تعذر تحميل قائمة المتصدرين</strong>'+safeText(error.message||'تحقق من الاتصال ثم أعد المحاولة.')+'</div>';
+      }finally{if(button)button.disabled=false;}
     }
     let countdownBulkDraft=[];
     function countdownAsciiDigits(value){return String(value||'').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d));}
