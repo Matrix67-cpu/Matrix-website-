@@ -910,10 +910,8 @@
     async function approveMatrixExamComment(examId,commentId){
       if(!(isAdmin||isPrimaryAdminUser()))return;
       try{
-        const {error}=await db.rpc('matrix_admin_review_exam_comment',{p_comment_id:commentId,p_approved:true});if(error)throw error;
-        let aiReply=null;
-        try{const reviewed=await db.functions.invoke('matrix-exam-comment-moderation',{body:{comment_id:commentId}});if(reviewed.error)throw reviewed.error;aiReply=reviewed.data?.ai_reply||null;}
-        catch(aiError){console.warn('MATRIX AI private reply after admin approval:',aiError);}
+        const {data:reviewed,error}=await db.functions.invoke('matrix-exam-comment-moderation',{body:{action:'admin_moderate',moderation_action:'approve',comment_id:commentId}});if(error)throw error;
+        const aiReply=reviewed?.ai_reply||null;
         await loadMatrixExamComments(examId);
         showMatrixToast(aiReply?'تم اعتماد التعليق وMATRIX AI رد على صاحبه في الخاص.':'تم اعتماد التعليق ونشره');
       }catch(error){alert('تعذر اعتماد التعليق: '+(error.message||''));}
@@ -921,7 +919,7 @@
     async function banMatrixExamCommentAuthor(examId,commentId){
       if(!(isAdmin||isPrimaryAdminUser()))return;
       if(!confirm('إيقاف صاحب التعليق عن كتابة تعليقات لمدة 24 ساعة؟'))return;
-      try{const {error}=await db.rpc('matrix_admin_ban_exam_comment_author',{p_comment_id:commentId,p_hours:24});if(error)throw error;const removed=await db.from('matrix_exam_post_comments').delete().eq('id',commentId);if(removed.error)throw removed.error;await loadMatrixExamComments(examId);showMatrixToast('تم إيقاف الحساب عن التعليق لمدة 24 ساعة');}
+      try{const {error}=await db.functions.invoke('matrix-exam-comment-moderation',{body:{action:'admin_moderate',moderation_action:'ban',comment_id:commentId,hours:24}});if(error)throw error;await loadMatrixExamComments(examId);showMatrixToast('تم إيقاف الحساب عن التعليق لمدة 24 ساعة');}
       catch(error){alert('تعذر تنفيذ الإيقاف: '+(error.message||''));}
     }
     async function deleteMatrixExamComment(examId,commentId){
