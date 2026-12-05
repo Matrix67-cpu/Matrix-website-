@@ -362,7 +362,7 @@ requireText(
   dailyQuestUnreadIndex.includes("matrix_daily_quest_notifications_unread_user_idx") &&
   dailyQuestFunction.includes('.select("id", { count: "exact", head: true }).eq("user_id", user.id).is("read_at", null)') &&
   dailyQuestFunction.includes("unread_notifications: unreadResult.count || 0") &&
-  dailyQuestClient.includes("function unreadNotificationCount(data)") &&
+  files["matrix-daily-quests.js"].includes("function unreadNotificationCount(data)") &&
   dailyQuestClient.includes("setBadge(unreadNotificationCount(data))"),
   "MATRIX unread notification badges must use the full unread count, not only the latest 50 displayed rows",
 );
