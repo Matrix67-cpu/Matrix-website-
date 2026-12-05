@@ -65,6 +65,7 @@ const required = [
   "supabase/migrations/20261205190000_matrix_daily_quest_report_indexes.sql",
   "supabase/migrations/20261205202000_matrix_daily_quest_unread_index.sql",
   "supabase/migrations/20261205193000_matrix_exam_history_order_index.sql",
+  "supabase/migrations/20261205194000_matrix_exam_feedback_column_grant.sql",
   "supabase/migrations/20261205195000_matrix_exam_attempt_count_index.sql",
   "sw-v112.js",
   "sw-v113.js",
@@ -619,6 +620,14 @@ requireText(
 );
 
 const examFunctionSource = files["supabase/functions/matrix-exams/index.ts"];
+const examFeedbackGrantMigration = files["supabase/migrations/20261205194000_matrix_exam_feedback_column_grant.sql"];
+requireText(
+  examFeedbackGrantMigration.includes("grant update (ai_feedback) on table public.exam_attempts to service_role") &&
+  examFunctionSource.includes('.from("exam_attempts").update({ai_feedback:feedback})'),
+  "MATRIX exam feedback persistence must have only the required service-role column update grant",
+);
+
+
 requireText(
   examFunctionSource.includes("history_limit_reached=limited&&offset>=50000") &&
   examFunctionSource.includes("has_more:limited&&!history_limit_reached") &&
