@@ -1354,7 +1354,7 @@ for (const [pagePath, canonicalPath] of [["about.html", "/about.html"], ["faq.ht
     const guidePage = pageGraph.find(node => node["@type"] === "WebPage");
     const howTo = pageGraph.find(node => node["@type"] === "HowTo" && node["@id"] === guidePage?.mainEntity?.["@id"]);
     requireText(Boolean(howTo?.name && howTo?.description && howTo.inLanguage === "ar-EG" && howTo.audience?.educationalRole === "student" && howTo.step?.length === 18 && howTo.step.every((step, index) => step["@type"] === "HowToStep" && step.position === index + 1 && step.name && step.text)), "The student guide must expose 18 ordered, Arabic HowTo steps matching its real instructions");
-    const visibleGuideSteps = [...(files["guide.html"].match(/<section class="step">[\\s\\S]*?<\\/section>/g) || [])];
+    const visibleGuideSteps = [...(files["guide.html"].match(new RegExp('<section class="step">[\\s\\S]*?</section>', "g")) || [])];
     const visibleGuideLinks = visibleGuideSteps.reduce((count, section) => count + (section.match(/<a href=/g) || []).length, 0);
     requireText(visibleGuideSteps.length === 18 && visibleGuideLinks >= 24 && howTo.step.length === visibleGuideSteps.length, "The expanded student guide must keep all 18 visible steps, 24 contextual links, and HowTo entries synchronized");
   }
