@@ -357,6 +357,16 @@ requireText(
 );
 const dailyQuestFunction = files["supabase/functions/matrix-daily-quests/index.ts"];
 requireText(
+  dailyQuestFunction.includes('.order("created_at", { ascending: false }).order("id", { ascending: true }).limit(51)') &&
+  dailyQuestFunction.includes("notificationRowsRaw.length > 50") &&
+  dailyQuestFunction.includes("notifications_limited: notificationsLimited") &&
+  dailyQuestClient.includes("state.data?.notifications_limited") &&
+  dailyQuestClient.includes("أحدث 50 إشعارًا فقط"),
+  "MATRIX notification history must disclose when older notifications are outside the latest-50 window",
+);
+
+
+requireText(
   dailyQuestFunction.includes("function validDateText(value: string)") &&
   dailyQuestFunction.includes("date.toISOString().slice(0, 10) === value") &&
   dailyQuestFunction.includes("if (from > to) return json") &&
