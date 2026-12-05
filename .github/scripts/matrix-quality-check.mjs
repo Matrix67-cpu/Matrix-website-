@@ -913,11 +913,11 @@ requireText(
 const seoRobots = files["robots.txt"];
 const seoSitemap = files["sitemap.xml"];
 const llmsOverview = files["llms.txt"];
-const publicMarkup = indexHtml.replace(/<script\\b[\\s\\S]*?<\\/script\\s*>/gi, "").replace(/<style\\b[\\s\\S]*?<\\/style\\s*>/gi, "");
-const publicH1Count = (publicMarkup.match(/<h1\\b/gi) || []).length;
-const canonicalUrl = (indexHtml.match(/<link\\s+rel=["']canonical["']\\s+href=["']([^"']+)["']/i) || [])[1] || "";
-const sitemapLocation = (seoSitemap.match(/<loc>([^<]+)<\\/loc>/i) || [])[1] || "";
-const jsonLdBlocks = [...indexHtml.matchAll(/<script\\s+type=["']application\\/ld\\+json["'][^>]*>([\\s\\S]*?)<\\/script>/gi)];
+const publicMarkup = indexHtml.replace(/<script\b[\s\S]*?<\/script\s*>/gi, "").replace(/<style\b[\s\S]*?<\/style\s*>/gi, "");
+const publicH1Count = (publicMarkup.match(/<h1\b/gi) || []).length;
+const canonicalUrl = (indexHtml.match(/<link\s+rel=["']canonical["']\s+href=["']([^"']+)["']/i) || [])[1] || "";
+const sitemapLocation = (seoSitemap.match(/<loc>([^<]+)<\/loc>/i) || [])[1] || "";
+const jsonLdBlocks = [...indexHtml.matchAll(/<script\s+type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi)];
 let schemaValid = jsonLdBlocks.length > 0;
 for (const block of jsonLdBlocks) {
   try { JSON.parse(block[1]); } catch { schemaValid = false; }
@@ -925,7 +925,7 @@ for (const block of jsonLdBlocks) {
 requireText(publicH1Count === 1, "The public MATRIX homepage must expose exactly one primary H1 heading");
 requireText(Boolean(canonicalUrl) && canonicalUrl === sitemapLocation, "The homepage canonical URL and sitemap location must match exactly");
 requireText(seoRobots.includes("User-agent: *") && seoRobots.includes("Allow: /") && seoRobots.includes("/sitemap.xml"), "robots.txt must allow public crawling and point to the current sitemap");
-requireText(Boolean(indexHtml.match(/<title>[^<]+<\\/title>/i)) && Boolean(indexHtml.match(/<meta\\s+name=["']description["']\\s+content=["'][^"']+["']/i)), "The public homepage must have a title and a non-empty meta description");
+requireText(Boolean(indexHtml.match(/<title>[^<]+<\/title>/i)) && Boolean(indexHtml.match(/<meta\s+name=["']description["']\s+content=["'][^"']+["']/i)), "The public homepage must have a title and a non-empty meta description");
 requireText(indexHtml.includes('property="og:image:alt"') && indexHtml.includes('name="twitter:image:alt"') && indexHtml.includes('rel="alternate" type="text/plain" href="/llms.txt"'), "Social previews must include image alternatives and the public AI overview link");
 requireText(schemaValid, "The homepage must contain valid JSON-LD structured data");
 requireText(llmsOverview.includes("# MATRIX") && llmsOverview.includes("Canonical website") && llmsOverview.includes("Content and privacy boundaries") && llmsOverview.includes("Do not infer or expose student identities"), "llms.txt must describe only public MATRIX content and explicitly protect student-specific information");
