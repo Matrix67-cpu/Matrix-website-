@@ -513,6 +513,14 @@ for (const header of [
   requireText(headerRules.includes(header), `Missing baseline HTTP security header: ${header}`);
 }
 
+const leaderboardIndexMigration = files["supabase/migrations/20261205180000_matrix_leaderboard_pagination_indexes.sql"];
+requireText(
+  leaderboardIndexMigration.includes("exam_attempts_full_leaderboard_order_idx") &&
+  leaderboardIndexMigration.includes("matrix_quest_point_ledger_created_id_idx") &&
+  leaderboardIndexMigration.includes("where attempt_type = 'full'"),
+  "MATRIX leaderboard pagination must have matching ordered indexes",
+);
+
 const examFunctionSource = files["supabase/functions/matrix-exams/index.ts"];
 requireText(
   examFunctionSource.includes("const pageSize=1000;") &&
