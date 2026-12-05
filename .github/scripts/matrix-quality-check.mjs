@@ -59,6 +59,7 @@ const required = [
   "supabase/migrations/20261205173550_matrix_daily_quest_publish_after_questions.sql",
   "supabase/migrations/20261205173611_matrix_daily_quest_require_all_exam_sources.sql",
   "supabase/migrations/20261205173706_matrix_daily_quest_atomic_scoring.sql",
+  "supabase/migrations/20261205180000_matrix_leaderboard_pagination_indexes.sql",
   "sw-v112.js",
   "sw-v113.js",
   "sw-v114.js",
@@ -512,6 +513,14 @@ for (const header of [
 ]) {
   requireText(headerRules.includes(header), `Missing baseline HTTP security header: ${header}`);
 }
+
+const leaderboardIndexMigration = files["supabase/migrations/20261205180000_matrix_leaderboard_pagination_indexes.sql"];
+requireText(
+  leaderboardIndexMigration.includes("exam_attempts_full_leaderboard_order_idx") &&
+  leaderboardIndexMigration.includes("matrix_quest_point_ledger_created_id_idx") &&
+  leaderboardIndexMigration.includes("where attempt_type = 'full'"),
+  "MATRIX leaderboard pagination must have matching ordered indexes",
+);
 
 const examFunctionSource = files["supabase/functions/matrix-exams/index.ts"];
 requireText(
