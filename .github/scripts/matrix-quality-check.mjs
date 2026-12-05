@@ -1389,6 +1389,23 @@ requireText(Boolean(canonicalOrigin) && llmsOverview.includes(`- Sitemap: ${cano
 requireText(Boolean(canonicalOrigin) && llmsOverview.includes(`- Crawler instructions: ${canonicalOrigin}/robots.txt`), "llms.txt must link to crawler instructions on the canonical origin");
 requireText(!llmsOverview.includes("shiny-truth-4b38.mohammedsamianwer.workers.dev"), "llms.txt must not advertise the retired MATRIX hostname");
 
+const crawlerHeaders = files["_headers"];
+for (const pagePath of ["about.html", "faq.html", "guide.html", "privacy.html"]) {
+  const pageHeader = "/" + pagePath + "\n  Content-Language: ar-EG";
+  const cacheHeader = "/" + pagePath + "\n  Content-Language: ar-EG\n  Cache-Control: public, max-age=3600, stale-while-revalidate=86400";
+  requireText(crawlerHeaders.includes(pageHeader), pagePath + " response headers must identify the Arabic-Egyptian content language");
+  requireText(crawlerHeaders.includes(cacheHeader), pagePath + " response headers must cache public informational HTML safely");
+}
+requireText(crawlerHeaders.includes("/sitemap.xml\n  Content-Type: application/xml; charset=utf-8"), "The sitemap must be served with an explicit XML content type");
+requireText(crawlerHeaders.includes("/robots.txt\n  Content-Type: text/plain; charset=utf-8"), "robots.txt must be served with an explicit plain-text content type");
+requireText(crawlerHeaders.includes("/llms.txt\n  Content-Type: text/plain; charset=utf-8"), "llms.txt must be served with an explicit plain-text content type");
+requireText(crawlerHeaders.includes("/sitemap.xml\n  Content-Type: application/xml; charset=utf-8\n  Cache-Control: public, max-age=3600, stale-while-revalidate=86400"), "The sitemap must use a bounded public cache with stale revalidation");
+requireText(crawlerHeaders.includes("/robots.txt\n  Content-Type: text/plain; charset=utf-8\n  Cache-Control: public, max-age=3600, stale-while-revalidate=86400"), "robots.txt must use a bounded public cache with stale revalidation");
+requireText(crawlerHeaders.includes("/llms.txt\n  Content-Type: text/plain; charset=utf-8\n  Cache-Control: public, max-age=3600, stale-while-revalidate=86400"), "llms.txt must use a bounded public cache with stale revalidation");
+requireText(crawlerHeaders.includes("/index.html\n  Cache-Control: no-store, no-cache, must-revalidate"), "The personalized homepage shell must remain uncached");
+requireText(crawlerHeaders.includes("/\n  Cache-Control: no-store, no-cache, must-revalidate"), "The root application route must remain uncached");
+
+
 if (errors.length) {
   console.error(`MATRIX pre-deploy checks failed (${errors.length} issue(s), ${checks} checks):`);
   for (const error of errors) console.error(` - ${error}`);
