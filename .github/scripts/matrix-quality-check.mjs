@@ -497,6 +497,12 @@ requireText(
 const materialEventFunction = files["supabase/functions/matrix-material-events/index.ts"];
 const materialMetricsMigration = files["supabase/migrations/20261202014750_matrix_material_metrics.sql"];
 requireText(
+  materialEventFunction.includes("readSmallJson(req)") &&
+  materialEventFunction.includes("maxBytes=2048") &&
+  visitorEventFunction.includes("readSmallJson(req)") &&
+  visitorEventFunction.includes("maxBytes=2048") &&
+  materialEventFunction.includes("status:413") &&
+  visitorEventFunction.includes("status:413") &&
   files["supabase/config.toml"].includes("[functions.matrix-material-events]\nverify_jwt = false") &&
   materialEventFunction.includes("matrix_material_metric_events") &&
   materialEventFunction.includes("visitor_id") &&
