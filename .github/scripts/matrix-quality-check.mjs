@@ -517,6 +517,7 @@ const examFunctionSource = files["supabase/functions/matrix-exams/index.ts"];
 requireText(
   examFunctionSource.includes("const pageSize=1000;") &&
   examFunctionSource.includes(".range(offset,offset+pageSize-1)") &&
+  examFunctionSource.includes('.order("id",{ascending:true}).range(offset,offset+pageSize-1)') &&
   examFunctionSource.includes("if(batch.length<pageSize)break;") &&
   !examFunctionSource.includes('.eq("attempt_type","full").order("submitted_at",{ascending:false}).limit(5000)'),
   "Exam leaderboard must aggregate every full-attempt page instead of silently truncating at 5000 rows",
@@ -526,6 +527,7 @@ const dailyQuestSource = files["supabase/functions/matrix-daily-quests/index.ts"
 requireText(
   dailyQuestSource.includes("const pageSize = 1000;") &&
   dailyQuestSource.includes(".range(offset, offset + pageSize - 1)") &&
+  dailyQuestSource.includes('.order("id", { ascending: true })') &&
   dailyQuestSource.includes("if (page.length < pageSize) break;") &&
   !dailyQuestSource.includes(".limit(5000)"),
   "Daily quest leaderboards must aggregate every ledger page instead of silently truncating history at 5000 rows",
