@@ -133,6 +133,7 @@
     state.tab = 'quests';
     overlay.classList.add('show');
     overlay.setAttribute('aria-hidden', 'false');
+    if (!user()) { state.data = null; render(); return; }
     renderLoading();
     loadData().then(render).catch(function (error) { renderError(error.message); });
   }
@@ -143,6 +144,7 @@
     state.tab = 'notifications';
     overlay.classList.add('show');
     overlay.setAttribute('aria-hidden', 'false');
+    if (!user()) { state.data = null; render(); return; }
     renderLoading();
     loadData().then(render).catch(function (error) { renderError(error.message); });
   }
@@ -195,7 +197,8 @@
       const levelName = quest.level === 'S' ? 'النخبة' : quest.level === 'A' ? 'المتقدم' : 'المبتدئ';
       const status = completed ? 'اكتملت المحاولة' : started ? 'لديك محاولة جارية' : 'متاح الآن';
       html += '<article class="matrix-dq-quest-card level-' + escapeHtml(quest.level) + '"><div class="matrix-dq-quest-top"><span class="matrix-dq-level">' + escapeHtml(quest.level) + '</span><span class="matrix-dq-status">' + status + '</span></div><h3>' + levelName + '</h3><p>' + escapeHtml(quest.description) + '</p><div class="matrix-dq-stats"><span><b>' + Number(quest.question_count) + '</b> سؤال</span><span><b>' + Math.ceil(Number(quest.duration_seconds) / 60) + '</b> دقيقة</span><span><b>' + Number(quest.points_perfect) + '</b> نقطة كاملة</span></div>';
-      if (completed) html += '<div class="matrix-dq-completed">نتيجتك: ' + Number(attempt.percentage || 0) + '%</div><button type="button" data-dq-action="result" data-attempt="' + escapeHtml(attempt.id) + '">عرض النتيجة</button>';
+      if (completed) html += '<div class="matrix-dq-completed">نتيجتك: ' + Number(attempt.percentage || 0) + '%</div>' + (admin() ? '<small>محاولة طالب محفوظة</small>' : '<button type="button" data-dq-action="result" data-attempt="' + escapeHtml(attempt.id) + '">عرض النتيجة</button>');
+      else if (admin()) html += '<div class="matrix-dq-completed">منشورة للطلاب</div>';
       else html += '<button type="button" data-dq-action="' + (started ? 'resume' : 'choose-mode') + '" data-quest="' + escapeHtml(quest.id) + '" data-attempt="' + escapeHtml(attempt?.id || '') + '">' + (started ? 'استكمال المهمة' : 'ابدأ التحدي') + '</button>';
       html += '</article>';
     });
@@ -318,7 +321,7 @@
       const left = Math.max(0, Math.ceil((expires - Date.now()) / 1000));
       const timer = document.getElementById('matrixDQTimer');
       if (timer) timer.textContent = Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0');
-      if (left <= 0) { stopTimer(); saveAllAnswers().finally(submitAttempt); }
+      if (left <= 0) { stopTimer(); submitAttempt(); }
     }, 500);
   }
   function updateAllAtOnceCount() {
@@ -347,7 +350,10 @@
     stopTimer();
     if (!state.attempt) return;
     try {
-      if (state.mode === 'all_at_once') await saveAllAnswers();
+      if (state.mode === 'all_at_once') {
+        try { await saveAllAnswers(); }
+        catch (saveError) { if (!String(saveError.message).includes('انتهى الوقت')) throw saveError; }
+      }
       renderLoading();
       const data = await api('submit', { attempt_id: state.attempt.id });
       renderResult(data.result);
