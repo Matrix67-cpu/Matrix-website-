@@ -513,6 +513,7 @@ for (const header of [
   requireText(headerRules.includes(header), `Missing baseline HTTP security header: ${header}`);
 }
 
+const examFunctionSource = files["supabase/functions/matrix-exams/index.ts"];
 requireText(
   examFunctionSource.includes('.order("id",{ascending:true}).range(offset,offset+pageSize-1)') &&
   examFunctionSource.includes('.order("material_id",{ascending:true}).range(offset,offset+pageSize-1)') &&
@@ -522,7 +523,6 @@ requireText(
   "MATRIX admin analytics must page through all attempts, material metrics, and visitor records",
 );
 
-const examFunctionSource = files["supabase/functions/matrix-exams/index.ts"];
 requireText(
   examFunctionSource.includes("const pageSize=1000;") &&
   examFunctionSource.includes(".range(offset,offset+pageSize-1)") &&
