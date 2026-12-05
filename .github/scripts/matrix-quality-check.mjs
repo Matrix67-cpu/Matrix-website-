@@ -50,6 +50,7 @@ const required = [
   "matrix-study-planner.js",
   "matrix-study-planner.css",
   "supabase/migrations/20261204070000_matrix_study_planner_and_exam_retry_type.sql",
+  "supabase/migrations/20261205171743_matrix_exam_comment_fk_indexes.sql",
   "sw-v112.js",
   "sw-v113.js",
   "sw-v114.js",
@@ -295,6 +296,33 @@ for (const [name, expected] of [["matrix-admin-students", "true"], ["matrix-admi
 
 const examFunction = files["supabase/functions/matrix-exams/index.ts"];
 requireText(examFunction.includes("auth.getUser(token)") && examFunction.includes("token!==pub") && examFunction.includes("matrix_member_presence") && examFunction.includes("exam_attempts") && examFunction.includes("q.answerIndex") && examFunction.includes("sanitizeQuestion"), "Exam delivery must validate sessions, grade on the server, and save authenticated attempts without exposing answer keys");
+
+requireText(
+  appSource.includes('id="matrixLeaderboardMenuButton"') &&
+  appSource.includes("function openMatrixLeaderboard()") &&
+  appSource.includes("async function loadMatrixLeaderboard") &&
+  appSource.includes("target.closest('#matrixLeaderboardMenuButton')") &&
+  appSource.includes("event.stopImmediatePropagation()") &&
+  appSource.includes("},true);") &&
+  examFunction.includes('if(action==="leaderboard")') &&
+  examFunction.includes('.eq("attempt_type","full")') &&
+  examFunction.includes("show_results_immediately") &&
+  examFunction.includes("is_current_user"),
+  "Leaderboard menu, capture-phase click routing, and authenticated server ranking must remain connected",
+);
+
+const examCommentFkMigration = files["supabase/migrations/20261205171743_matrix_exam_comment_fk_indexes.sql"];
+for (const indexName of [
+  "matrix_exam_comment_bans_created_by_idx",
+  "matrix_exam_comment_moderation_log_comment_id_idx",
+  "matrix_exam_post_comment_reactions_user_id_idx",
+  "matrix_exam_post_comments_parent_id_idx",
+  "matrix_exam_post_comments_user_id_idx",
+  "matrix_exam_post_reactions_user_id_idx",
+  "matrix_exam_post_shares_user_id_idx",
+]) {
+  requireText(examCommentFkMigration.includes(indexName), `Exam discussion foreign-key index migration is missing ${indexName}`);
+}
 const visitorEventFunction = files["supabase/functions/matrix-site-visits/index.ts"];
 const visitorRestrictionMigration = files["supabase/migrations/20261202015137_matrix_restrict_visitor_tracking.sql"];
 requireText(
@@ -455,6 +483,8 @@ requireText(
 
 requireText(
   activeSw.includes("matrix-app-shell-v136") &&
+  activeSw.includes("'./matrix-app.js'") &&
+  !activeSw.includes("caches.match(request, { ignoreSearch: true })") &&
   indexHtml.includes("navigator.serviceWorker.register('./sw-v136.js', { scope: './', updateViaCache: 'none' })") &&
   indexHtml.includes("registration.update().catch") &&
   existsSync(resolve(root, "sw-v136.js")) && activeSw.includes("./matrix-study-planner.js") && activeSw.includes("./matrix-study-planner.css"),
