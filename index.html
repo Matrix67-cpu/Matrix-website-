@@ -425,7 +425,7 @@
     .tagline{text-align:center;margin:15px 0 20px!important;color:var(--muted);font-size:.94rem;letter-spacing:.02em;}
     .quick-carousel{width:100%;max-width:1080px;margin:0 auto;padding:2px 0 16px;}
     .quick-carousel-track{display:flex;gap:12px;overflow-x:auto;overflow-y:visible;padding:3px 12px 10px;scroll-snap-type:x mandatory;scroll-padding-inline:12px;scroll-behavior:smooth;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;overscroll-behavior-y:auto;touch-action:pan-x pan-y pinch-zoom;scrollbar-width:none;direction:rtl;}
-    .quick-carousel-track:focus-visible{outline:2px solid var(--red);outline-offset:3px;border-radius:16px}
+    .quick-carousel-track:focus-visible{outline:none!important;box-shadow:inset 0 0 0 1px rgba(229,9,20,.24);border-radius:16px}
     .quick-carousel-hint{margin:1px 0 0;text-align:center;color:var(--muted);font-size:.7rem;opacity:.8;user-select:none;pointer-events:none}
     .quick-carousel-dots{display:flex;justify-content:center;align-items:center;gap:9px;padding-top:6px}
     .quick-carousel-dots button{width:7px;height:7px;min-width:7px;min-height:7px;padding:0;border:0;border-radius:50%;background:#85858e;opacity:.48;cursor:pointer;transition:width .18s ease,opacity .18s ease,background .18s ease;touch-action:manipulation}
@@ -872,7 +872,7 @@ button,a{touch-action:manipulation}
     .home-card:nth-child(4),.resource:nth-child(4){animation-delay:.105s}
     .home-card:nth-child(5){animation-delay:.14s}
     @keyframes matrixSoftEnter{from{opacity:0;transform:translateY(9px) scale(.992)}to{opacity:1;transform:translateY(0) scale(1)}}
-    :where(button,a,input,select,textarea,summary,[tabindex]):focus-visible{outline:2px solid #ff6870!important;outline-offset:3px!important}
+    :where(button,a,input,select,textarea,summary):focus-visible{outline:2px solid #ff6870!important;outline-offset:3px!important}
     .section-view.show{animation:matrixSectionEnter .32s var(--matrix-ease) both}
     @keyframes matrixSectionEnter{from{opacity:0;transform:translateY(11px)}to{opacity:1;transform:translateY(0)}}
     .matrix-navigation-progress span{transition:width .36s var(--matrix-ease)!important}
@@ -1045,6 +1045,15 @@ body.light-theme .matrix-clock-face>b{background:#9a7541;box-shadow:0 0 7px #9a7
     @keyframes matrixLeaderboardShimmer{to{background-position:-200% 0}}
     @media(max-width:560px){.matrix-leaderboard-row{gap:8px;padding:9px}.matrix-leaderboard-rank{min-width:33px;height:33px}.matrix-leaderboard-score{font-size:.9rem}}
     @media(prefers-reduced-motion:reduce){.matrix-leaderboard-skeleton-row i,.matrix-leaderboard-skeleton-row span,.matrix-leaderboard-skeleton-row b{animation:none}}
+
+    /* Mobile touch: keep the document/root surfaces free of browser or theme focus frames. */
+    html,body,#root,#app,[data-app-root]{-webkit-tap-highlight-color:transparent;outline:none!important;border-color:transparent!important;box-shadow:none!important}
+    html:focus,html:focus-within,html:active,
+    body:focus,body:focus-within,body:active,
+    #root:focus,#root:focus-within,#root:active,
+    #app:focus,#app:focus-within,#app:active,
+    [data-app-root]:focus,[data-app-root]:focus-within,[data-app-root]:active{outline:none!important;border-color:transparent!important;box-shadow:none!important;}
+    body *{-webkit-tap-highlight-color:transparent}
   </style>
 <style id="matrix-oauth-visibility-fix">
 #studentAuthForm .oauth-button{display:flex!important;align-items:center!important;justify-content:center!important;gap:10px!important;width:100%!important;min-height:48px!important;margin:0 0 9px!important;white-space:normal!important;text-align:center!important;}
