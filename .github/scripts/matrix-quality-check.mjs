@@ -1358,7 +1358,7 @@ for (const [pagePath, currentLabel] of [["about.html","عن MATRIX"],["faq.html"
   const pageMarkup = page;
   requireText(page.includes('<a class="skip-link" href="#main-content">') && page.includes('<main id="main-content"'), pagePath + " must provide a keyboard skip link and a stable main-content target");
   requireText(page.includes('<nav class="breadcrumbs wrap" aria-label="مسار التنقل">') && page.includes('<li aria-current="page">' + currentLabel + '</li>'), pagePath + " must expose an accessible visible breadcrumb trail");
-  requireText(page.includes(".skip-link:focus") && page.includes(".breadcrumbs ol") && page.includes(".breadcrumbs [aria-current=\\"page\\"]"), pagePath + " must style keyboard-reachable skip links and readable breadcrumbs");
+  requireText(page.includes(".skip-link:focus") && page.includes(".breadcrumbs ol") && page.includes('.breadcrumbs [aria-current="page"]'), pagePath + " must style keyboard-reachable skip links and readable breadcrumbs");
   requireText(page.includes('<nav aria-label="التنقل">') && ["الرئيسية","عن المنصة","الأسئلة الشائعة","دليل الاستخدام","الخصوصية"].every(label => page.includes(label)), pagePath + " must link to every public information page through the primary navigation");
   requireText(page.includes('<nav class="footer-nav" aria-label="روابط الصفحات العامة">') && page.includes('href="./privacy.html">الخصوصية</a>'), pagePath + " must expose a complete crawlable footer navigation");
   requireText((pageMarkup.match(/<h1/gi) || []).length === 1, pagePath + " must contain exactly one primary heading");
