@@ -2625,26 +2625,46 @@ function initMatrixVisitorTracking(){
      }
      function startMatrixPresenceHeartbeat(){
        stopMatrixPresenceHeartbeat();if(!db||!currentUser)return;
-       const schedule=()=>{if(document.visibilityState==='visible'&&!matrixPresenceTimer)matrixPresenceTimer=setInterval(matrixPresencePing,25000);};
-       const handleVisibility=()=>{if(document.visibilityState==='hidden'){stopMatrixPresenceHeartbeat();return;}void matrixPresencePing();schedule();};
+       const schedule=()=>{if(document.visibilityState==='visible'&&db&&currentUser&&currentRole&&!matrixPresenceTimer)matrixPresenceTimer=setInterval(matrixPresencePing,25000);};
+       const handleVisibility=()=>{if(document.visibilityState==='hidden'){stopMatrixPresenceHeartbeat();return;}if(db&&currentUser&&currentRole){void matrixPresencePing();schedule();}const membersOverlay=document.getElementById('matrixMembersOverlay');if(currentRole==='admin'&&membersOverlay?.classList.contains('show'))void loadMatrixMembers(true);};
        schedule();
        if(!window.matrixPresenceVisibilityBound){document.addEventListener('visibilitychange',handleVisibility);window.matrixPresenceVisibilityBound=true;}
      }
 
-    function openMatrixMembers(){
-      if(!ensureAdmin())return;showMatrixOverlay('matrixMembersOverlay');loadMatrixMembers();
-      if(matrixMembersRefreshTimer)clearInterval(matrixMembersRefreshTimer);
-      matrixMembersRefreshTimer=setInterval(()=>{const overlay=document.getElementById('matrixMembersOverlay');if(!overlay?.classList.contains('show')){clearInterval(matrixMembersRefreshTimer);matrixMembersRefreshTimer=null;return;}loadMatrixMembers(true);},25000);
-    }
+     function openMatrixMembers(){
+       if(!ensureAdmin())return;showMatrixOverlay('matrixMembersOverlay');loadMatrixMembers();
+       if(matrixMembersRefreshTimer)clearInterval(matrixMembersRefreshTimer);
+       matrixMembersRefreshTimer=setInterval(()=>{const overlay=document.getElementById('matrixMembersOverlay');if(!overlay?.classList.contains('show')){clearInterval(matrixMembersRefreshTimer);matrixMembersRefreshTimer=null;return;}if(document.visibilityState==='hidden')return;loadMatrixMembers(true);},25000);
+     }
+
     function closeMatrixMembers(){if(matrixMembersRefreshTimer){clearInterval(matrixMembersRefreshTimer);matrixMembersRefreshTimer=null;}closeMatrixMemberActions();closeOverlay('matrixMembersOverlay');}
-    async function loadMatrixMembers(silent=false){
-      if(!ensureAdmin())return;const message=document.getElementById('matrixMembersMessage'),refresh=document.getElementById('matrixMembersRefresh');
-      if(!silent&&message)message.textContent='جارٍ تحميل الأعضاء...';if(refresh)refresh.disabled=true;
-      try{const {data,error}=await db.functions.invoke('matrix-admin-members',{body:{action:'list'}});if(error)throw error;if(!data||!Array.isArray(data.members))throw new Error('استجابة غير متوقعة من خدمة الأعضاء.');
-        matrixMembersCache=data.members;renderMatrixMembers(data);if(message)message.textContent='تم تحديث القائمة — يتم تحديث الحضور تلقائيًا.';
-      }catch(error){console.error('تعذر تحميل أعضاء MATRIX:',error);if(message)message.textContent='تعذر تحميل القائمة من الخدمة الآمنة. تحقق من الاتصال وصلاحية الأدمن ثم أعد المحاولة.';if(!silent)document.getElementById('matrixMembersTableWrap').innerHTML='<div class="empty">لم يتم تحميل بيانات الأعضاء. لم يتم تغيير أي حساب.</div>';}
-      finally{if(refresh)refresh.disabled=false;}
-    }
+     let matrixMembersLoadInFlight=false;
+     async function loadMatrixMembers(silent=false){
+       if(!ensureAdmin()||matrixMembersLoadInFlight)return;
+       matrixMembersLoadInFlight=true;
+       const message=document.getElementById('matrixMembersMessage'),refresh=document.getElementById('matrixMembersRefresh'),wrap=document.getElementById('matrixMembersTableWrap');
+       if(!silent&&message)message.textContent='جارٍ تحميل الأعضاء...';
+       if(refresh)refresh.disabled=true;
+       if(wrap)wrap.setAttribute('aria-busy','true');
+       try{
+         const {data,error}=await db.functions.invoke('matrix-admin-members',{body:{action:'list'}});
+         if(error)throw error;
+         if(!data||!Array.isArray(data.members))throw new Error('استجابة غير متوقعة من خدمة الأعضاء.');
+         matrixMembersCache=data.members;
+         const overlay=document.getElementById('matrixMembersOverlay');
+         if(overlay?.classList.contains('show'))renderMatrixMembers(data);
+         if(message)message.textContent='تم تحديث القائمة — يتم تحديث الحضور تلقائيًا.';
+       }catch(error){
+         console.error('تعذر تحميل أعضاء MATRIX:',error);
+         if(message)message.textContent='تعذر تحميل القائمة من الخدمة الآمنة. تحقق من الاتصال وصلاحية الأدمن ثم أعد المحاولة.';
+         if(!silent&&wrap)wrap.innerHTML='<div class="empty">لم يتم تحميل بيانات الأعضاء. لم يتم تغيير أي حساب.</div>';
+       }finally{
+         matrixMembersLoadInFlight=false;
+         if(refresh)refresh.disabled=false;
+         if(wrap)wrap.setAttribute('aria-busy','false');
+       }
+     }
+
     function renderMatrixMembers(stats){
       const wrap=document.getElementById('matrixMembersTableWrap');if(!wrap)return;
       if(stats){document.getElementById('matrixVisitorCount').textContent=Number(stats.visitorCount||0).toLocaleString('ar-EG');document.getElementById('matrixVisitCount').textContent='إجمالي الزيارات '+Number(stats.visitCount||0).toLocaleString('ar-EG');document.getElementById('matrixRegisteredCount').textContent=Number(stats.memberCount||matrixMembersCache.length).toLocaleString('ar-EG');}
