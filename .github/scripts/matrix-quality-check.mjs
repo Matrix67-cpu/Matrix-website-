@@ -981,6 +981,11 @@ requireText(
   studioUi.includes("لا تُنشر قبل موافقتك"),
   "Owner UI must support composing, previewing, editing, rejecting and explicitly approving AI learning posts",
 );
+requireText(
+  examApi.includes('(exam.show_results_immediately===false||exam.show_answers===false)') &&
+  examApi.includes('exam.show_explanations!==false?{explanation:String(q.explanation||q.rationale||"")}'),
+  "Live answer feedback and timeout responses must honor result-release, answer-visibility and explanation-visibility settings",
+);
 const memberDirectoryApi = files["supabase/functions/matrix-admin-members/index.ts"];
 requireText(
   memberDirectoryApi.includes('members.sort((a, b) => String(b.created_at || "").localeCompare(String(a.created_at || "")) || String(a.id || "").localeCompare(String(b.id || "")))'),
