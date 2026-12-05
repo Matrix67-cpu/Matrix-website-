@@ -148,61 +148,17 @@ async function makeResult(serviceDb: any, attempt: any, questions: any[]) {
   };
 }
 async function finalizeAttempt(serviceDb: any, attemptId: string, userId: string) {
+  const { error: scoreError } = await serviceDb.rpc("matrix_finalize_daily_quest_attempt", {
+    p_attempt_id: attemptId,
+    p_actor_id: userId,
+  });
+  if (scoreError) throw scoreError;
   const attempt = await getAttempt(serviceDb, attemptId, userId);
   if (!attempt) throw new Error("المحاولة غير موجودة.");
   const questions = await getQuestQuestions(serviceDb, attempt.quest_id);
-  if (attempt.submitted_at || ["submitted", "expired"].includes(attempt.status)) {
-    return await makeResult(serviceDb, attempt, questions);
-  }
-  const { data: quest, error: questError } = await serviceDb.from("matrix_daily_quests")
-    .select("id,quest_date,level,points_perfect,xp_perfect").eq("id", attempt.quest_id).single();
-  if (questError) throw questError;
-  const answers = attempt.answers && typeof attempt.answers === "object" ? attempt.answers : {};
-  let correct = 0;
-  for (let i = 0; i < questions.length; i++) {
-    const selected = answers[String(i)];
-    if (selected !== null && selected !== undefined && Number(selected) === Number(questions[i].answer_index)) correct++;
-  }
-  const total = questions.length;
-  const percentage = total ? Math.round((correct / total) * 10000) / 100 : 0;
-  const points = total ? Math.floor(Number(quest.points_perfect || 0) * correct / total) : 0;
-  const xp = total ? Math.floor(Number(quest.xp_perfect || 0) * correct / total) : 0;
-  const expired = Date.now() > new Date(attempt.expires_at).getTime();
-  const status = expired ? "expired" : "submitted";
-  const submittedAt = new Date().toISOString();
-  const { data: updated, error: updateError } = await serviceDb.from("matrix_daily_quest_attempts").update({
-    status, submitted_at: submittedAt, correct_count: correct, total_questions: total,
-    percentage, points_awarded: points, xp_awarded: xp, last_activity_at: submittedAt,
-  }).eq("id", attempt.id).eq("user_id", userId).eq("status", "in_progress").select("*").maybeSingle();
-  if (updateError) throw updateError;
-  const finalAttempt = updated || await getAttempt(serviceDb, attempt.id, userId);
-  if (updated) {
-    const seasonKey = submittedAt.slice(0, 7);
-    const { data: ledgerRow, error: ledgerError } = await serviceDb.from("matrix_quest_point_ledger")
-      .insert({ user_id: userId, quest_id: quest.id, attempt_id: attempt.id, season_key: seasonKey, points, xp })
-      .select("id").maybeSingle();
-    if (ledgerError && ledgerError.code !== "23505") throw ledgerError;
-    if (ledgerRow) {
-      const today = localDate();
-      const { data: progress } = await serviceDb.from("matrix_quest_progress").select("*").eq("user_id", userId).maybeSingle();
-      let streak = Number(progress?.current_streak || 0);
-      if (progress?.last_completed_date !== today) {
-        const yesterday = new Date(Date.now() - 86400000);
-        const yesterdayText = new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Cairo" }).format(yesterday);
-        streak = progress?.last_completed_date === yesterdayText ? streak + 1 : 1;
-      }
-      const totalXp = Number(progress?.total_xp || 0) + xp;
-      const totalPoints = Number(progress?.total_points || 0) + points;
-      const { error: progressError } = await serviceDb.from("matrix_quest_progress").upsert({
-        user_id: userId, total_xp: totalXp, total_points: totalPoints,
-        current_streak: streak, best_streak: Math.max(Number(progress?.best_streak || 0), streak),
-        last_completed_date: today, rank: rankForXp(totalXp), updated_at: submittedAt,
-      }, { onConflict: "user_id" });
-      if (progressError) throw progressError;
-    }
-  }
-  return await makeResult(serviceDb, finalAttempt, questions);
+  return await makeResult(serviceDb, attempt, questions);
 }
+
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
