@@ -11,6 +11,10 @@
 - Help and common questions: /faq.html — public guidance about sections, student accounts, exams, and privacy.
 - Student usage guide: /guide.html — steps for finding materials, using exams, and accessing student features.
 - Privacy overview: /privacy.html — explains the boundary between public resources and account-linked student information.
+- Study and explanation guide: /study-resources.html — explains how to discover public lectures, summaries, and study materials.
+- Worksheets guide: /worksheets.html — explains how students can find and use published practice sheets.
+- Exam collections guide: /exam-collections.html — distinguishes collected links and posts from interactive tests.
+- Interactive exams guide: /interactive-exams.html — explains the public exam workflow and the privacy of student attempts.
 
 - Main website: the public entry point for the MATRIX learning platform.
 - Study and explanation: educational materials, explanations, lecture notes, summaries, and worksheets when explicitly published for public access.
