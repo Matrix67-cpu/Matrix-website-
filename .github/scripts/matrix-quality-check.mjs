@@ -1308,6 +1308,24 @@ for (const [pagePath, canonicalPath] of [["about.html", "/about.html"], ["faq.ht
   requireText(page.includes('<html lang="ar" dir="rtl">') && pageCanonical === canonicalUrl.replace(/\/$/, "") + canonicalPath, `${pagePath} must expose Arabic RTL content and its own absolute canonical URL`);
   const pageSchema = [...page.matchAll(/<script\s+type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi)];
   requireText(pageSchema.length > 0 && pageSchema.every(block => { try { JSON.parse(block[1]); return true; } catch { return false; } }), `${pagePath} must include valid structured data`);
+  const pageGraph = pageSchema.flatMap(block => { try { const parsed = JSON.parse(block[1]); return parsed["@graph"] || [parsed]; } catch { return []; } });
+  if (pagePath === "about.html") {
+    const learningSections = pageGraph.find(node => node["@type"] === "ItemList" && node["@id"]?.endsWith("#learning-sections"));
+    requireText(Boolean(learningSections && learningSections.numberOfItems === 6 && learningSections.itemListElement?.length === 6 && learningSections.itemListElement.every((item, index) => item["@type"] === "ListItem" && item.position === index + 1 && item.name && item.description)), "The about page must describe all six visible learning sections in ordered structured data");
+  }
+  if (pagePath === "faq.html") {
+    const faq = pageGraph.find(node => node["@type"] === "FAQPage");
+    requireText(Boolean(faq?.publisher?.["@id"] && faq?.isPartOf?.["@id"] && faq?.about?.["@id"] && faq?.mainEntityOfPage?.["@id"] && faq.mainEntity?.length === 5 && faq.mainEntity.every(question => question.inLanguage === "ar-EG")), "The FAQ structured data must connect its publisher, website, page, and five Arabic questions");
+  }
+  if (pagePath === "guide.html") {
+    const guidePage = pageGraph.find(node => node["@type"] === "WebPage");
+    const howTo = pageGraph.find(node => node["@type"] === "HowTo" && node["@id"] === guidePage?.mainEntity?.["@id"]);
+    requireText(Boolean(howTo?.name && howTo?.description && howTo.inLanguage === "ar-EG" && howTo.audience?.educationalRole === "student" && howTo.step?.length === 6 && howTo.step.every((step, index) => step["@type"] === "HowToStep" && step.position === index + 1 && step.name && step.text)), "The student guide must expose six ordered, Arabic HowTo steps matching its real instructions");
+  }
+  if (pagePath === "privacy.html") {
+    const privacyPage = pageGraph.find(node => node["@type"] === "WebPage");
+    requireText(Boolean(privacyPage?.description && privacyPage?.publisher?.["@id"] && privacyPage?.about?.name && privacyPage?.audience?.educationalRole === "student" && privacyPage?.keywords?.length === 5 && privacyPage?.mentions?.length === 2), "The privacy page must identify its audience, publisher, topics, and privacy boundaries in structured data");
+  }
 }
 requireText(["/about.html", "/faq.html", "/guide.html", "/privacy.html"].every(path => seoSitemap.includes((canonicalUrl ? new URL(canonicalUrl).origin : "") + path) && llmsOverview.includes(path)), "All public information pages must be discoverable through both sitemap and llms.txt");
 requireText(files["guide.html"].includes("استخدم البحث والتصفية") && files["guide.html"].includes("الامتحانات التفاعلية") && files["guide.html"].includes("تثبيت MATRIX"), "The public student guide must explain real navigation and study workflows");
