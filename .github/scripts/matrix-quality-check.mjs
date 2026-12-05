@@ -49,9 +49,16 @@ const required = [
   "matrix-home-premium.css",
   "matrix-study-planner.js",
   "matrix-study-planner.css",
+  "matrix-daily-quests.js",
+  "matrix-daily-quests.css",
   "supabase/migrations/20261204070000_matrix_study_planner_and_exam_retry_type.sql",
   "supabase/migrations/20261205171743_matrix_exam_comment_fk_indexes.sql",
   "supabase/migrations/20261205172315_matrix_secure_exam_comment_moderation.sql",
+  "supabase/migrations/20261205172901_matrix_daily_quest_engine.sql",
+  "supabase/migrations/20261205173055_matrix_daily_quest_notifications_and_guards.sql",
+  "supabase/migrations/20261205173550_matrix_daily_quest_publish_after_questions.sql",
+  "supabase/migrations/20261205173611_matrix_daily_quest_require_all_exam_sources.sql",
+  "supabase/migrations/20261205173706_matrix_daily_quest_atomic_scoring.sql",
   "sw-v112.js",
   "sw-v113.js",
   "sw-v114.js",
@@ -71,6 +78,7 @@ const required = [
   "matrix-exam-studio-v21.js",
   "supabase/functions/matrix-exam-studio/index.ts",
   "supabase/functions/matrix-exam-comment-moderation/index.ts",
+  "supabase/functions/matrix-daily-quests/index.ts",
   "supabase/migrations/20261203223000_matrix_exam_comment_bans.sql",
   "supabase/migrations/20261203224500_matrix_exam_comment_ai_moderation.sql",
   "supabase/migrations/20261203235000_matrix_private_exam_comment_ai_replies.sql",
@@ -109,7 +117,7 @@ const required = [
 ];
 const files = Object.fromEntries(required.map((path) => [path, read(path)]));
 
-for (const path of ["config.js", "sw.js", "sw-v121.js", "sw-v112.js", "sw-v113.js", "sw-v114.js", "sw-v116.js", "sw-v129.js", "sw-v130.js", "sw-v131.js", "sw-v134.js", "sw-v135.js", "sw-v136.js", "matrix-app.js", "matrix-faith-companion.js", "matrix-exam-studio.js", "matrix-exam-studio-v21.js", "matrix-study-planner.js"]) {
+for (const path of ["config.js", "sw.js", "sw-v121.js", "sw-v112.js", "sw-v113.js", "sw-v114.js", "sw-v116.js", "sw-v129.js", "sw-v130.js", "sw-v131.js", "sw-v134.js", "sw-v135.js", "sw-v136.js", "matrix-app.js", "matrix-faith-companion.js", "matrix-exam-studio.js", "matrix-exam-studio-v21.js", "matrix-study-planner.js", "matrix-daily-quests.js"]) {
   if (files[path]) syntaxCheck(files[path], path);
 }
 
@@ -291,7 +299,7 @@ requireText(
 );
 
 const supabaseConfig = files["supabase/config.toml"];
-for (const [name, expected] of [["matrix-admin-students", "true"], ["matrix-admin-members", "true"], ["matrix-assistant", "true"], ["matrix-exams", "false"], ["matrix-exam-comment-moderation", "true"]]) {
+for (const [name, expected] of [["matrix-admin-students", "true"], ["matrix-admin-members", "true"], ["matrix-assistant", "true"], ["matrix-exams", "false"], ["matrix-exam-comment-moderation", "true"], ["matrix-daily-quests", "true"]]) {
   requireText(supabaseConfig.includes(`[functions.${name}]\nverify_jwt = ${expected}`), `Incorrect or missing verify_jwt setting for ${name}`);
 }
 
@@ -338,6 +346,28 @@ requireText(
   commentModerationMigration.includes("revoke all on function public.matrix_admin_ban_exam_comment_author") &&
   commentModerationMigration.includes("to service_role"),
   "Exam comment moderation must use an authenticated admin Edge Function and service-role-only database action",
+);
+const dailyQuestFunction = files["supabase/functions/matrix-daily-quests/index.ts"];
+const dailyQuestSchema = files["supabase/migrations/20261205172901_matrix_daily_quest_engine.sql"];
+const dailyQuestGuards = files["supabase/migrations/20261205173055_matrix_daily_quest_notifications_and_guards.sql"];
+requireText(
+  dailyQuestFunction.includes('auth.getUser(token)') &&
+  dailyQuestFunction.includes('action === "submit"') &&
+  dailyQuestFunction.includes('action === "leaderboard"') &&
+  dailyQuestFunction.includes('action === "admin_reports"') &&
+  dailyQuestFunction.includes('sanitizeQuestions') &&
+  dailyQuestFunction.includes('matrix_admin_generate_daily_quests') &&
+  dailyQuestFunction.includes('matrix_finalize_daily_quest_attempt') &&
+  dailyQuestFunction.includes('matrix_member_presence') &&
+  dailyQuestSchema.includes("private.matrix_generate_daily_quests") &&
+  dailyQuestSchema.includes("cron.schedule") &&
+  dailyQuestSchema.includes("matrix_daily_quest_questions") &&
+  dailyQuestGuards.includes("matrix_daily_quest_notifications_user_quest_type_uidx") &&
+  dailyQuestGuards.includes("matrix_daily_quest_notify_students") &&
+  files["supabase/migrations/20261205173550_matrix_daily_quest_publish_after_questions.sql"].includes("after update of status") &&
+  files["supabase/migrations/20261205173611_matrix_daily_quest_require_all_exam_sources.sql"].includes("v_source_count<>v_exam_count") &&
+  files["supabase/migrations/20261205173706_matrix_daily_quest_atomic_scoring.sql"].includes("on conflict(attempt_id) do nothing"),
+  "Daily quests must use authenticated server-side scoring, private answer storage, scheduled source-backed generation, and persistent notifications",
 );
 const visitorEventFunction = files["supabase/functions/matrix-site-visits/index.ts"];
 const visitorRestrictionMigration = files["supabase/migrations/20261202015137_matrix_restrict_visitor_tracking.sql"];
@@ -503,7 +533,7 @@ requireText(
   !activeSw.includes("caches.match(request, { ignoreSearch: true })") &&
   indexHtml.includes("navigator.serviceWorker.register('./sw-v136.js', { scope: './', updateViaCache: 'none' })") &&
   indexHtml.includes("registration.update().catch") &&
-  existsSync(resolve(root, "sw-v136.js")) && activeSw.includes("./matrix-study-planner.js") && activeSw.includes("./matrix-study-planner.css"),
+  existsSync(resolve(root, "sw-v136.js")) && activeSw.includes("./matrix-study-planner.js") && activeSw.includes("./matrix-study-planner.css") && activeSw.includes("./matrix-daily-quests.js") && activeSw.includes("./matrix-daily-quests.css") && indexHtml.includes('<script src="./matrix-daily-quests.js" defer></script>') && indexHtml.includes('href="./matrix-daily-quests.css"'),
   "PWA must register service-worker v136, force a fresh update check, and advance the app-shell cache",
 );
 const shellMatch = activeSw.match(/const\s+APP_SHELL\s*=\s*(\[[\s\S]*?\]);/);
