@@ -586,11 +586,13 @@ requireText(
 requireText(
   appSource.includes("const matrixAuthRestoreTasks=new Map()") &&
   appSource.includes("if(existing)return existing") &&
-  appSource.includes("if(!db||!currentUser||!currentRole)return;") &&
+  appSource.includes("if(!db||!currentUser||!currentRole") &&
   appSource.includes("matrixPresenceTimer=setInterval(matrixPresencePing,25000)") &&
   appSource.includes("presence.banned||presence.force_logout||presence.profile_missing"),
-  "Session restoration must be deduplicated, heartbeat must not race initialization, and explicit security revocations must still sign out",
-);
+  "Session restoration must be deduplicated, heartbeat must not race initialization, and explicit security revocations must still sign out");
+requireText(appSource.includes("matrixPresencePingInFlight") && appSource.includes("document.visibilityState==='hidden'") && appSource.includes("stopMatrixPresenceHeartbeat();return;") && appSource.includes("void matrixPresencePing();schedule();"), "Presence heartbeats must pause in hidden tabs, resume on return, and prevent overlapping checks");
+requireText(appSource.includes("MATRIX_RESOURCE_COUNT_LIMIT=300") && appSource.includes("Object.keys(all)") && appSource.includes("MATRIX_UUID_PATTERN.test(materialId)") && appSource.includes("['views','downloads'].includes(kind)"), "Local material counters must validate identifiers and metrics and remain bounded to 300 recent resources");
+requireText(appSource.includes("file.size>8*1024*1024") && appSource.includes("function cleanExamPath(path)") && appSource.includes("decodeURIComponent(part)") && appSource.includes("part==='..'") && appSource.includes("archivePaths.has(key)"), "Exam imports must bound JSON size and reject encoded traversal, unsafe ZIP paths, and duplicate archive entries");
 
 requireText(
   appSource.includes("hour12:true") &&

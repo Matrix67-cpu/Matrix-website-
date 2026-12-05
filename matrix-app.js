@@ -1013,8 +1013,39 @@
         return `<article class="resource"><div class="resource-top"><span class="file-icon"><svg viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg></span><span class="pill">${safeText(categoryLabel(item.category))}</span></div><h3>${safeText(item.title)}${fresh?'<span class="matrix-new">جديد</span>':''}</h3><div class="meta">${safeText(item.subject||'')}${item.file_name?' • '+safeText(item.file_name):''}</div>${item.description?`<p class="desc">${safeText(item.description)}</p>`:''}<div class="matrix-meta-count">👁️ ${getResourceCount(item.id,'views')} مشاهدة · ↓ ${getResourceCount(item.id,'downloads')} تحميل على هذا الجهاز</div><div class="resource-actions">${favoriteAction}${aiAction}${preview}${download}${adminActions}</div></article>`;
       }).join('')+'</div>';
     }
-    function getResourceCount(id,kind='views'){try{const all=JSON.parse(localStorage.getItem('matrix-resource-counts-v2')||'{}');return Number(all[id]?.[kind]||0)}catch{return 0}}
-    function trackResourceView(id,kind='views'){try{const all=JSON.parse(localStorage.getItem('matrix-resource-counts-v2')||'{}');const row=all[id]&&typeof all[id]==='object'?all[id]:{};row[kind]=(Number(row[kind])||0)+1;all[id]=row;localStorage.setItem('matrix-resource-counts-v2',JSON.stringify(all));}catch{}if(db&&['views','downloads'].includes(kind)){let visitor='';try{visitor=localStorage.getItem('matrix-visitor-id')||'';if(!/^[0-9a-f-]{36}$/i.test(visitor)){visitor=window.crypto?.randomUUID?.()||'';if(visitor)localStorage.setItem('matrix-visitor-id',visitor);}}catch{}if(visitor)db.functions.invoke('matrix-material-events',{body:{material_id:id,metric:kind,visitor_id:visitor}}).then(({error})=>{if(error)console.warn('تعذر تسجيل إحصائية الملف:',error);}).catch(error=>console.warn('تعذر تسجيل إحصائية الملف:',error));}}
+    const MATRIX_RESOURCE_COUNT_KEY='matrix-resource-counts-v2';
+    const MATRIX_RESOURCE_COUNT_LIMIT=300;
+    const MATRIX_UUID_PATTERN=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+    function readMatrixResourceCounts(){
+      try{
+        const parsed=JSON.parse(localStorage.getItem(MATRIX_RESOURCE_COUNT_KEY)||'{}');
+        if(!parsed||typeof parsed!=='object'||Array.isArray(parsed))return {};
+        const entries=Object.entries(parsed).filter(([id,row])=>MATRIX_UUID_PATTERN.test(id)&&row&&typeof row==='object'&&!Array.isArray(row)).slice(-MATRIX_RESOURCE_COUNT_LIMIT);
+        return Object.fromEntries(entries.map(([id,row])=>[id,{views:Number.isSafeInteger(Number(row.views))&&Number(row.views)>=0?Number(row.views):0,downloads:Number.isSafeInteger(Number(row.downloads))&&Number(row.downloads)>=0?Number(row.downloads):0}]));
+      }catch{return {};}
+    }
+    function getResourceCount(id,kind='views'){
+      if(!MATRIX_UUID_PATTERN.test(String(id||''))||!['views','downloads'].includes(kind))return 0;
+      const value=readMatrixResourceCounts()[id]?.[kind]||0;
+      return Number.isSafeInteger(value)&&value>=0?value:0;
+    }
+    function trackResourceView(id,kind='views'){
+      const materialId=String(id||'').trim();
+      if(!MATRIX_UUID_PATTERN.test(materialId)||!['views','downloads'].includes(kind))return;
+      try{
+        const all=readMatrixResourceCounts(),row=all[materialId]||{views:0,downloads:0};
+        row[kind]=Math.min(Number.MAX_SAFE_INTEGER,row[kind]+1);
+        delete all[materialId];all[materialId]=row;
+        const keys=Object.keys(all);
+        while(keys.length>MATRIX_RESOURCE_COUNT_LIMIT)delete all[keys.shift()];
+        localStorage.setItem(MATRIX_RESOURCE_COUNT_KEY,JSON.stringify(all));
+      }catch{}
+      if(db){
+        let visitor='';
+        try{visitor=localStorage.getItem('matrix-visitor-id')||'';if(!MATRIX_UUID_PATTERN.test(visitor)){visitor=window.crypto?.randomUUID?.()||'';if(visitor)localStorage.setItem('matrix-visitor-id',visitor);}}catch{}
+        if(visitor)db.functions.invoke('matrix-material-events',{body:{material_id:materialId,metric:kind,visitor_id:visitor}}).then(({error})=>{if(error)console.warn('تعذر تسجيل إحصائية الملف:',error);}).catch(error=>console.warn('تعذر تسجيل إحصائية الملف:',error));
+      }
+    }
     function showMatrixToast(message='تم الحفظ بنجاح ✓',duration=2600){const el=document.getElementById('matrixToast');if(!el)return;el.textContent=message;el.classList.add('show');clearTimeout(matrixToastTimer);matrixToastTimer=setTimeout(()=>el.classList.remove('show'),Math.max(1200,Number(duration)||2600));}
     function openQuickAdd(category){if(!ensureAdmin())return;document.getElementById('fileCategory').value=category;showMatrixOverlay('adminOverlay');showAdminView('files',document.querySelector('#adminOverlay .admin-tab'));document.getElementById('fileTitle').focus();}
     function openMatrixEdit(kind,id){if(!ensureAdmin())return;const item=kind==='file'?resources.find(x=>x.id===id):examBanks.find(x=>x.id===id);if(!item)return;document.getElementById('matrixEditId').value=id;document.getElementById('matrixEditKind').value=kind;document.getElementById('matrixEditTitleField').value=item.title||'';document.getElementById('matrixEditSubject').value=item.subject||'';renderCategoryOptions();document.getElementById('matrixEditCategory').value=item.category||'summaries';document.getElementById('matrixEditCategory').disabled=kind!=='file';document.getElementById('matrixEditDescription').value=item.description||'';document.getElementById('matrixEditUrl').value=item.external_url||item.file_url||item.html_url||'';showMatrixOverlay('matrixEditOverlay');}
@@ -2046,14 +2077,21 @@
     function changeExamUploadType(){const type=document.getElementById('examUploadType').value;document.getElementById('examJsonUpload').hidden=type!=='json';document.getElementById('examHtmlUpload').hidden=type!=='html';document.getElementById('examZipUpload').hidden=type!=='zip';document.getElementById('examLinkUpload').hidden=type!=='link';clearMessage('examMessage');}
     function validateQuestions(value){const questions=Array.isArray(value)?value:value?.questions;if(!Array.isArray(questions)||!questions.length)throw new Error('لم يتم العثور على أسئلة في ملف JSON.');if(questions.length>500)throw new Error('الحد الأقصى للامتحان الواحد 500 سؤال.');
       questions.forEach((q,i)=>{if(typeof q.question!=='string'||!q.question.trim())throw new Error(`نص السؤال رقم ${i+1} غير موجود.`);if(!Array.isArray(q.options)||q.options.length<2)throw new Error(`اختيارات السؤال رقم ${i+1} غير مكتملة.`);if(!Number.isInteger(q.answerIndex)||q.answerIndex<0||q.answerIndex>=q.options.length)throw new Error(`رقم الإجابة الصحيحة في السؤال رقم ${i+1} غير صحيح.`);if(q.options.some(x=>typeof x!=='string'))throw new Error(`اختيارات السؤال رقم ${i+1} يجب أن تكون نصوصًا.`);});return questions;}
-    function cleanExamPath(path){const normalized=String(path||'').replace(/\\/g,'/');if(normalized.startsWith('/')||normalized.split('/').some(part=>part==='..'))throw new Error('ملف ZIP يحتوي على مسار غير آمن.');return normalized;}
+     function cleanExamPath(path){
+       const normalized=String(path||'').replace(/\\/g,'/');
+       if(!normalized||normalized.startsWith('/')||normalized.endsWith('/'))throw new Error('ملف ZIP يحتوي على مسار غير آمن.');
+       let decoded;
+       try{decoded=normalized.split('/').map(part=>decodeURIComponent(part));}catch(_){throw new Error('ملف ZIP يحتوي على مسار غير صالح.');}
+       if(decoded.some(part=>!part||part==='.'||part==='..'||part.includes('/')||part.includes('\\')||part.includes(':')||[...part].some(ch=>ch.charCodeAt(0)<32||ch.charCodeAt(0)===127)||part.includes('?')||part.includes('#')))throw new Error('ملف ZIP يحتوي على مسار غير آمن.');
+       return normalized;
+     }
     async function uploadExam(){
       if(!ensureAdmin())return;clearMessage('examMessage');const subject=document.getElementById('examSubject').value.trim(),title=document.getElementById('examTitle').value.trim(),type=document.getElementById('examUploadType').value,button=document.getElementById('publishExamButton');
       if(!subject||!title){showMessage('examMessage','أدخل اسم المادة واسم الامتحان.','error');return;}
       button.disabled=true;button.textContent='جارٍ تجهيز الامتحان...';let uploadedPaths=[];
       try{
         if(type==='json'){
-          const file=document.getElementById('examJsonFile').files[0];if(!file)throw new Error('اختر ملف JSON أولًا.');const raw=JSON.parse(await file.text());const questions=validateQuestions(raw);const {error}=await db.from('exams').insert({subject,title,questions,question_count:questions.length,exam_type:'json',created_by:currentUser.id});if(error)throw error;
+          const file=document.getElementById('examJsonFile').files[0];if(!file)throw new Error('اختر ملف JSON أولًا.');if(file.size>8*1024*1024)throw new Error('حجم ملف JSON أكبر من 8 ميجابايت.');const raw=JSON.parse(await file.text());const questions=validateQuestions(raw);const {error}=await db.from('exams').insert({subject,title,questions,question_count:questions.length,exam_type:'json',created_by:currentUser.id});if(error)throw error;
           document.getElementById('examJsonFile').value='';showMessage('examMessage',`تم نشر الامتحان بنجاح — ${questions.length} سؤال.`);
         }else if(type==='link'){
           const rawUrl=document.getElementById('examExternalUrl').value.trim();if(!rawUrl)throw new Error('الصق رابط الامتحان أولًا.');const parsed=new URL(rawUrl);if(!['https:','http:'].includes(parsed.protocol))throw new Error('رابط الامتحان يجب أن يبدأ بـ https:// أو http://');
@@ -2068,7 +2106,7 @@
             const zipFile=document.getElementById('examZipFile').files[0];if(!zipFile||!zipFile.name.toLowerCase().endsWith('.zip'))throw new Error('اختر ملف ZIP صحيحًا.');if(zipFile.size>30*1024*1024)throw new Error('حجم ملف ZIP أكبر من 30 ميجابايت.');if(!window.JSZip)throw new Error('تعذر تحميل أداة فك ZIP. تأكد من اتصال الإنترنت ثم أعد المحاولة.');
             const archive=await JSZip.loadAsync(zipFile);const files=Object.values(archive.files).filter(f=>!f.dir);if(!files.length||files.length>500)throw new Error('ملف ZIP فارغ أو يحتوي على أكثر من 500 ملف.');
             const htmlFiles=files.filter(f=>f.name.split('/').pop().toLowerCase()==='index.html');if(!htmlFiles.length)throw new Error('لم أجد ملف index.html داخل ZIP.');const entry=htmlFiles.find(f=>f.name.split('/').length===1)||htmlFiles[0];const entryName=cleanExamPath(entry.name);entryPath=base+entryName;
-            let total=0;for(const f of files){const rel=cleanExamPath(f.name);if(!rel)continue;const blob=await f.async('blob');total+=blob.size;if(total>100*1024*1024)throw new Error('حجم الملفات بعد فك الضغط تجاوز 100 ميجابايت.');if(blob.size>25*1024*1024)throw new Error('يوجد ملف داخل ZIP أكبر من 25 ميجابايت.');const path=base+rel;const ext=rel.split('.').pop().toLowerCase();const mime=({html:'text/html',htm:'text/html',css:'text/css',js:'application/javascript',json:'application/json',png:'image/png',jpg:'image/jpeg',jpeg:'image/jpeg',gif:'image/gif',svg:'image/svg+xml',webp:'image/webp',woff:'font/woff',woff2:'font/woff2',ttf:'font/ttf',mp3:'audio/mpeg',mp4:'video/mp4'})[ext]||'application/octet-stream';const up=await bucket.upload(path,blob,{cacheControl:'3600',upsert:false,contentType:mime});if(up.error)throw up.error;uploadedPaths.push(path);assets.push(path);}
+            const archivePaths=new Set();const normalizedFiles=files.map(file=>{const rel=cleanExamPath(file.name),key=rel.normalize('NFC').toLocaleLowerCase('en-US');if(archivePaths.has(key))throw new Error('ملف ZIP يحتوي على مسارات مكررة أو متعارضة.');archivePaths.add(key);return {file,rel};});let total=0;for(const entry of normalizedFiles){const f=entry.file,rel=entry.rel;const blob=await f.async('blob');total+=blob.size;if(total>100*1024*1024)throw new Error('حجم الملفات بعد فك الضغط تجاوز 100 ميجابايت.');if(blob.size>25*1024*1024)throw new Error('يوجد ملف داخل ZIP أكبر من 25 ميجابايت.');const path=base+rel;const ext=rel.split('.').pop().toLowerCase();const mime=({html:'text/html',htm:'text/html',css:'text/css',js:'application/javascript',json:'application/json',png:'image/png',jpg:'image/jpeg',jpeg:'image/jpeg',gif:'image/gif',svg:'image/svg+xml',webp:'image/webp',woff:'font/woff',woff2:'font/woff2',ttf:'font/ttf',mp3:'audio/mpeg',mp4:'video/mp4'})[ext]||'application/octet-stream';const up=await bucket.upload(path,blob,{cacheControl:'3600',upsert:false,contentType:mime});if(up.error)throw up.error;uploadedPaths.push(path);assets.push(path);}
           }
           const {data:publicData}=bucket.getPublicUrl(entryPath);const record={subject,title,questions:[],exam_type:'html',html_path:entryPath,html_url:publicData.publicUrl,html_assets:assets,created_by:currentUser.id};const inserted=await db.from('exams').insert(record);if(inserted.error)throw inserted.error;
           document.getElementById('examHtmlFile').value='';document.getElementById('examZipFile').value='';showMessage('examMessage','تم رفع ونشر الامتحان التفاعلي. افتحه من قسم الامتحانات لمراجعته.');
@@ -2563,31 +2601,36 @@ function initMatrixVisitorTracking(){
       if(visitorId)db.functions.invoke('matrix-site-visits',{body:{visitor_id:visitorId}}).then(({error})=>{if(error)console.warn('تعذر تسجيل زيارة الموقع:',error);});
     }
     function stopMatrixPresenceHeartbeat(){if(matrixPresenceTimer){clearInterval(matrixPresenceTimer);matrixPresenceTimer=null;}}
-    async function matrixPresencePing(){
-      if(!db||!currentUser||!currentRole)return;
-      const expectedRole=currentRole;
-      try{const {data,error}=await db.rpc('matrix_member_presence');if(error)throw error;
-        if(!data){throw new Error('Presence verification returned no result');}
-        if(data.banned||data.force_logout||data.profile_missing||data.role!==expectedRole){
-          await db.auth.signOut();currentUser=null;isAdmin=false;currentRole=null;matrixPresenceVerified=false;stopMatrixPresenceHeartbeat();updateAccountButton();
-          const message=data.banned?'تم حظر هذا الحساب من استخدام MATRIX.':'انتهت جلسة الحساب وفق إعدادات الإدارة. سجّل الدخول مجددًا إذا كان مسموحًا لك.';
-          if(document.getElementById('studentAuthMessage'))showMessage('studentAuthMessage',message,'error');
-          return;
-        }
-        if(!matrixPresenceVerified){
-          matrixPresenceVerified=true;
-          isAdmin=expectedRole==='admin';
-          updateAccountButton();
-          if(isAdmin){renderContent();await renderManage();}
-        }
-      }catch(error){console.warn('تعذر تحديث حضور الحساب؛ ستظل الجلسة محفوظة وتُعاد المحاولة لاحقًا:',error);}
-    }
-    function startMatrixPresenceHeartbeat(){
-      stopMatrixPresenceHeartbeat();if(!db||!currentUser)return;
-      // The initial restore already checked presence. Do not race it with an immediate second ping.
-      matrixPresenceTimer=setInterval(matrixPresencePing,25000);
-      if(!window.matrixPresenceVisibilityBound){document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')matrixPresencePing();});window.matrixPresenceVisibilityBound=true;}
-    }
+     let matrixPresencePingInFlight=false;
+     async function matrixPresencePing(){
+       if(!db||!currentUser||!currentRole||matrixPresencePingInFlight)return;
+       matrixPresencePingInFlight=true;
+       const expectedRole=currentRole;
+       try{const {data,error}=await db.rpc('matrix_member_presence');if(error)throw error;
+         if(!data){throw new Error('Presence verification returned no result');}
+         if(data.banned||data.force_logout||data.profile_missing||data.role!==expectedRole){
+           await db.auth.signOut();currentUser=null;isAdmin=false;currentRole=null;matrixPresenceVerified=false;stopMatrixPresenceHeartbeat();updateAccountButton();
+           const message=data.banned?'تم حظر هذا الحساب من استخدام MATRIX.':'انتهت جلسة الحساب وفق إعدادات الإدارة. سجّل الدخول مجددًا إذا كان مسموحًا لك.';
+           if(document.getElementById('studentAuthMessage'))showMessage('studentAuthMessage',message,'error');
+           return;
+         }
+         if(!matrixPresenceVerified){
+           matrixPresenceVerified=true;
+           isAdmin=expectedRole==='admin';
+           updateAccountButton();
+           if(isAdmin){renderContent();await renderManage();}
+         }
+       }catch(error){console.warn('تعذر تحديث حضور الحساب؛ ستظل الجلسة محفوظة وتُعاد المحاولة لاحقًا:',error);}
+       finally{matrixPresencePingInFlight=false;}
+     }
+     function startMatrixPresenceHeartbeat(){
+       stopMatrixPresenceHeartbeat();if(!db||!currentUser)return;
+       const schedule=()=>{if(document.visibilityState==='visible'&&!matrixPresenceTimer)matrixPresenceTimer=setInterval(matrixPresencePing,25000);};
+       const handleVisibility=()=>{if(document.visibilityState==='hidden'){stopMatrixPresenceHeartbeat();return;}void matrixPresencePing();schedule();};
+       schedule();
+       if(!window.matrixPresenceVisibilityBound){document.addEventListener('visibilitychange',handleVisibility);window.matrixPresenceVisibilityBound=true;}
+     }
+
     function openMatrixMembers(){
       if(!ensureAdmin())return;showMatrixOverlay('matrixMembersOverlay');loadMatrixMembers();
       if(matrixMembersRefreshTimer)clearInterval(matrixMembersRefreshTimer);
