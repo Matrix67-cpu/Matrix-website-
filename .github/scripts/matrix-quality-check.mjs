@@ -1009,6 +1009,11 @@ requireText(Boolean(indexHtml.match(/<title>[^<]+<\/title>/i)) && Boolean(indexH
 requireText(indexHtml.includes('property="og:image:alt"') && indexHtml.includes('name="twitter:image:alt"') && indexHtml.includes('rel="alternate" type="text/plain" href="/llms.txt"'), "Social previews must include image alternatives and the public AI overview link");
 requireText(schemaValid, "The homepage must contain valid JSON-LD structured data");
 requireText(llmsOverview.includes("# MATRIX") && llmsOverview.includes("Canonical website") && llmsOverview.includes("Content and privacy boundaries") && llmsOverview.includes("Do not infer or expose student identities"), "llms.txt must describe only public MATRIX content and explicitly protect student-specific information");
+const canonicalOrigin = canonicalUrl ? new URL(canonicalUrl).origin : "";
+requireText(Boolean(canonicalOrigin) && llmsOverview.includes(`- ${canonicalUrl}`), "llms.txt must identify the exact canonical homepage URL");
+requireText(Boolean(canonicalOrigin) && llmsOverview.includes(`- Sitemap: ${canonicalOrigin}/sitemap.xml`), "llms.txt must link to the sitemap on the canonical origin");
+requireText(Boolean(canonicalOrigin) && llmsOverview.includes(`- Crawler instructions: ${canonicalOrigin}/robots.txt`), "llms.txt must link to crawler instructions on the canonical origin");
+requireText(!llmsOverview.includes("shiny-truth-4b38.mohammedsamianwer.workers.dev"), "llms.txt must not advertise the retired MATRIX hostname");
 
 if (errors.length) {
   console.error(`MATRIX pre-deploy checks failed (${errors.length} issue(s), ${checks} checks):`);
