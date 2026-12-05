@@ -14,6 +14,20 @@ function json(body: unknown, status = 200) {
 function localDate() {
   return new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Cairo" }).format(new Date());
 }
+function nextDate(dateText: string) {
+  const date = new Date(dateText + "T00:00:00Z");
+  date.setUTCDate(date.getUTCDate() + 1);
+  return date.toISOString().slice(0, 10);
+}
+function cairoDateStart(dateText: string) {
+  const utcMidnight = new Date(dateText + "T00:00:00Z");
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Africa/Cairo", hour: "2-digit", minute: "2-digit", hourCycle: "h23",
+  }).formatToParts(utcMidnight);
+  const hour = Number(parts.find((x) => x.type === "hour")?.value || 0);
+  const minute = Number(parts.find((x) => x.type === "minute")?.value || 0);
+  return new Date(utcMidnight.getTime() - (hour * 60 + minute) * 60000).toISOString();
+}
 function validUuid(value: unknown) {
   return typeof value === "string" && /^[0-9a-f-]{36}$/i.test(value);
 }
@@ -173,15 +187,6 @@ async function finalizeAttempt(serviceDb: any, attemptId: string, userId: string
   }
   return await makeResult(serviceDb, finalAttempt, questions);
 }
-async function notifyQuestForUser(serviceDb: any, userId: string, quest: any) {
-  const { error } = await serviceDb.from("matrix_daily_quest_notifications").insert({
-    user_id: userId, quest_id: quest.id, notification_type: "daily_quest",
-    title: "مهمة يومية جديدة",
-    body: "تحدي اليوم — رتبة " + quest.level + " جاهز. لديك محاولة واحدة.",
-    payload: { level: quest.level, quest_date: quest.quest_date },
-  });
-  if (error && error.code !== "23505") throw error;
-}
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
@@ -220,9 +225,6 @@ Deno.serve(async (req: Request) => {
         attempts = attemptRows || [];
       }
       const { data: progress } = await serviceDb.from("matrix_quest_progress").select("*").eq("user_id", user.id).maybeSingle();
-      if (role === "student" && handle && quests?.length) {
-        for (const quest of quests) await notifyQuestForUser(serviceDb, user.id, quest);
-      }
       const { data: notifications, error: notificationsError } = await serviceDb.from("matrix_daily_quest_notifications")
         .select("id,quest_id,notification_type,title,body,payload,created_at,read_at")
         .eq("user_id", user.id).order("created_at", { ascending: false }).limit(50);
@@ -377,24 +379,21 @@ Deno.serve(async (req: Request) => {
       const date = /^\d{4}-\d{2}-\d{2}$/.test(String(payload.quest_date || "")) ? String(payload.quest_date) : localDate();
       const { data: generated, error } = await serviceDb.rpc("matrix_admin_generate_daily_quests", { p_date: date, p_actor_id: user.id });
       if (error) throw error;
-      const { data: students, error: studentsError } = await serviceDb.from("profiles").select("id").eq("role", "student");
-      if (studentsError) throw studentsError;
       const { data: quests, error: questsError } = await serviceDb.from("matrix_daily_quests")
         .select("id,quest_date,level,title,description,question_count,duration_seconds,expires_at,status")
         .eq("quest_date", date).eq("status", "published");
       if (questsError) throw questsError;
-      for (const student of students || []) for (const quest of quests || []) await notifyQuestForUser(serviceDb, student.id, quest);
       return json({ success: true, generated: Number(generated || 0), quests: quests || [] });
     }
 
     if (action === "admin_reports") {
       if (role !== "admin") return json({ error: "هذه الصفحة متاحة للإدارة فقط." }, 403);
-      const from = /^\\d{4}-\\d{2}-\\d{2}$/.test(String(payload.date_from || "")) ? String(payload.date_from) : localDate();
-      const to = /^\\d{4}-\\d{2}-\\d{2}$/.test(String(payload.date_to || "")) ? String(payload.date_to) : localDate();
+      const from = /^\d{4}-\d{2}-\d{2}$/.test(String(payload.date_from || "")) ? String(payload.date_from) : localDate();
+      const to = /^\d{4}-\d{2}-\d{2}$/.test(String(payload.date_to || "")) ? String(payload.date_to) : localDate();
       const { data: rows, error } = await serviceDb.from("matrix_daily_quest_attempts")
         .select("id,quest_id,user_id,status,started_at,expires_at,submitted_at,correct_count,total_questions,percentage,points_awarded,xp_awarded,display_mode")
-        .gte("started_at", from + "T00:00:00+02:00")
-        .lt("started_at", to + "T23:59:59.999+02:00")
+        .gte("started_at", cairoDateStart(from))
+        .lt("started_at", cairoDateStart(nextDate(to)))
         .order("started_at", { ascending: false }).limit(1000);
       if (error) throw error;
       const questIds = [...new Set((rows || []).map((x: any) => x.quest_id))];
