@@ -1267,10 +1267,17 @@
       const adminSession=Boolean(currentUser&&isAdmin&&currentRole==='admin');
       if(adminLink)adminLink.hidden=!adminSession;
       if(controlCard)controlCard.hidden=!adminSession;
-      const publicLeaderboardButton=document.getElementById('matrixLeaderboardPublicButton');
-      const adminLeaderboardButton=document.getElementById('matrixLeaderboardAdminButton');
-      if(publicLeaderboardButton){publicLeaderboardButton.hidden=adminSession;publicLeaderboardButton.style.setProperty('display',adminSession?'none':'flex','important');publicLeaderboardButton.setAttribute('aria-hidden',String(adminSession));publicLeaderboardButton.tabIndex=adminSession?-1:0;}
-      if(adminLeaderboardButton){adminLeaderboardButton.hidden=!adminSession;adminLeaderboardButton.style.setProperty('display',adminSession?'flex':'none','important');adminLeaderboardButton.setAttribute('aria-hidden',String(!adminSession));adminLeaderboardButton.tabIndex=adminSession?0:-1;}
+      const leaderboardButton=document.getElementById('matrixLeaderboardMenuButton');
+      const membersButton=document.getElementById('matrixMembersMenuButton');
+      const clockCard=document.querySelector('.site-menu-list .matrix-clock-card');
+      if(leaderboardButton){
+        const target=adminSession&&membersButton?membersButton:clockCard;
+        if(target&&leaderboardButton.previousElementSibling!==target)target.insertAdjacentElement('afterend',leaderboardButton);
+        leaderboardButton.hidden=false;
+        leaderboardButton.style.setProperty('display','flex','important');
+        leaderboardButton.removeAttribute('aria-hidden');
+        leaderboardButton.tabIndex=0;
+      }
       const membersButton=document.getElementById('matrixMembersMenuButton');
       if(membersButton){
         membersButton.hidden=!adminSession;
