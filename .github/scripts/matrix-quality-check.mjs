@@ -182,7 +182,7 @@ try {
 }
 
 const worker = files["wrangler.jsonc"];
-requireText(/"name"\s*:\s*"shiny-truth-4b38"/.test(worker), "Wrangler Worker name does not match MATRIX production");
+requireText(/"name"\s*:\s*"matrix"/.test(worker), "Wrangler Worker name does not match MATRIX production");
 requireText(/"directory"\s*:\s*"\."/.test(worker), "Wrangler static assets directory must remain the project root");
 
 const ignore = files[".assetsignore"];

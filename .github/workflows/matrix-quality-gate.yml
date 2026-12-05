@@ -33,6 +33,9 @@ jobs:
       - name: Deploy production Worker to Cloudflare
         if: github.event_name == 'push' && env.CLOUDFLARE_API_TOKEN != ''
         run: npx wrangler deploy --config wrangler.jsonc
+      - name: Keep the previous public URL working as a permanent redirect
+        if: github.event_name == 'push' && env.CLOUDFLARE_API_TOKEN != ''
+        run: npx wrangler deploy --config wrangler-legacy-redirect.jsonc
       - name: Warn when Cloudflare deployment token is missing
         if: github.event_name == 'push' && env.CLOUDFLARE_API_TOKEN == ''
         run: echo "::warning::Production deployment was skipped because the CLOUDFLARE_API_TOKEN repository secret is not configured."
