@@ -618,6 +618,13 @@ requireText(
   "MATRIX leaderboard pagination must have matching ordered indexes",
 );
 
+const examFeedbackGrantMigration = files["supabase/migrations/20261205194000_matrix_exam_feedback_column_grant.sql"];
+requireText(
+  examFeedbackGrantMigration.includes("grant update (ai_feedback) on table public.exam_attempts to service_role") &&
+  examFunctionSource.includes('.from("exam_attempts").update({ai_feedback:feedback})'),
+  "MATRIX exam feedback persistence must have only the required service-role column update grant",
+);
+
 const examFunctionSource = files["supabase/functions/matrix-exams/index.ts"];
 requireText(
   examFunctionSource.includes("history_limit_reached=limited&&offset>=50000") &&
