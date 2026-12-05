@@ -948,6 +948,12 @@ requireText(
   "Interactive exams must enforce server-side sessions, timers, attempt limits, wrong-answer retry and AI feedback",
 );
 requireText(
+  examApi.includes("originalIndices.some((originalIndex:number)=>!Number.isInteger(originalIndex)") &&
+  examApi.includes("new Set(originalIndices).size!==originalIndices.length") &&
+  examApi.includes("بيانات الأسئلة المحفوظة في المحاولة السابقة غير صالحة"),
+  "Wrong-answer retry must reject out-of-range and duplicate saved question indices before reading question data",
+);
+requireText(
   appSource.includes("startMatrixExamTimer") &&
   appSource.includes("startMatrixWrongRetry") &&
   appSource.includes("renderMatrixExamAIFeedback") &&
