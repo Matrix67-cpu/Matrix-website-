@@ -558,7 +558,7 @@ requireText(
   examFunctionSource.includes("historyRows.slice(0,100)") &&
   examFunctionSource.includes("return json({attempts,limited})") &&
   appSource.includes("historyLimited?") &&
-  appSource.includes("matrix-hub-footnote") &&
+  appSource.includes("matrix-hub-footnote") && files["matrix-modern.css"].includes(".matrix-hub-footnote") &&
   appSource.includes("Boolean(data?.limited)"),
   "MATRIX student exam history must disclose when its latest-100 view is truncated",
 );
