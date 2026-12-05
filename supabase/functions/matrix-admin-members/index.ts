@@ -97,7 +97,7 @@ Deno.serve(async (req: Request) => {
         }
         if (users.length < 1000) break;
       }
-      members.sort((a, b) => String(b.created_at || "").localeCompare(String(a.created_at || "")));
+      members.sort((a, b) => String(b.created_at || "").localeCompare(String(a.created_at || "")) || String(a.id || "").localeCompare(String(b.id || "")));
       const { count: visitorCount, error: visitorCountError } = await admin
         .from("matrix_site_visitors").select("visitor_id", { count: "exact", head: true });
       if (visitorCountError) throw visitorCountError;

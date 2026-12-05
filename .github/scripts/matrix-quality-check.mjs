@@ -981,6 +981,11 @@ requireText(
   studioUi.includes("لا تُنشر قبل موافقتك"),
   "Owner UI must support composing, previewing, editing, rejecting and explicitly approving AI learning posts",
 );
+const memberDirectoryApi = files["supabase/functions/matrix-admin-members/index.ts"];
+requireText(
+  memberDirectoryApi.includes('members.sort((a, b) => String(b.created_at || "").localeCompare(String(a.created_at || "")) || String(a.id || "").localeCompare(String(b.id || "")))'),
+  "Admin member directory must use a stable UUID tie-breaker when account creation timestamps match",
+);
 const timedBanAdminFunction = files["supabase/functions/matrix-admin-members/index.ts"];
 requireText(
   timedBanAdminFunction.includes("temporary-ban") &&
