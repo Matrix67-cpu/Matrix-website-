@@ -164,6 +164,43 @@ async function finalizeAttempt(serviceDb: any, attemptId: string, userId: string
   return await makeResult(serviceDb, attempt, questions);
 }
 
+async function readBoundedJson(req: Request, maxBytes: number): Promise<{ ok: true; body: Record<string, unknown> } | { ok: false; error: string; status: number }> {
+  const declaredLength = Number(req.headers.get("content-length") || 0);
+  if (Number.isFinite(declaredLength) && declaredLength > maxBytes) {
+    return { ok: false, error: "Request body is too large.", status: 413 };
+  }
+  if (!req.body) return { ok: true, body: {} };
+  const reader = req.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > maxBytes) {
+        await reader.cancel().catch(() => {});
+        return { ok: false, error: "Request body is too large.", status: 413 };
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+  const bytes = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.byteLength; }
+  try {
+    const parsed: unknown = JSON.parse(new TextDecoder().decode(bytes));
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+      return { ok: false, error: "Invalid JSON object.", status: 400 };
+    }
+    return { ok: true, body: parsed as Record<string, unknown> };
+  } catch {
+    return { ok: false, error: "Invalid JSON body.", status: 400 };
+  }
+}
+
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
@@ -171,7 +208,9 @@ Deno.serve(async (req: Request) => {
     const auth = await authenticate(req);
     if (auth.error) return auth.error;
     const { user, role, serviceDb } = auth;
-    const payload = await req.json().catch(() => ({}));
+    const parsedBody = await readBoundedJson(req, 32768);
+    if (!parsedBody.ok) return json({ error: parsedBody.error }, parsedBody.status);
+    const payload = parsedBody.body;
     const action = String(payload.action || "list");
 
     if (action === "claim_handle") {
