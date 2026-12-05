@@ -309,6 +309,7 @@ Deno.serve(async (req: Request) => {
           .from("matrix_quest_point_ledger")
           .select("user_id,points,xp,created_at")
           .order("created_at", { ascending: false })
+          .order("id", { ascending: true })
           .range(offset, offset + pageSize - 1);
         if (period === "week") pageQuery = pageQuery.gte("created_at", new Date(Date.now() - 7 * 86400000).toISOString());
         if (period === "month") pageQuery = pageQuery.gte("created_at", new Date(Date.now() - 30 * 86400000).toISOString());
