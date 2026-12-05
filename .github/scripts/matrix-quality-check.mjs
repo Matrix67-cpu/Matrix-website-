@@ -1314,6 +1314,15 @@ requireText(files["guide.html"].includes("استخدم البحث والتصفي
 requireText(files["privacy.html"].includes("محاولات الامتحانات والنتائج") && files["privacy.html"].includes("المحتوى المنشور للعامة") && files["privacy.html"].includes("إحصاءات الاستخدام"), "The privacy overview must distinguish public resources, student records, and usage metrics");
 requireText(seoRobots.includes("User-agent: *") && seoRobots.includes("Allow: /") && seoRobots.includes("/sitemap.xml"), "robots.txt must allow public crawling and point to the current sitemap");
 requireText(Boolean(indexHtml.match(/<title>[^<]+<\/title>/i)) && Boolean(indexHtml.match(/<meta\s+name=["']description["']\s+content=["'][^"']+["']/i)), "The public homepage must have a title and a non-empty meta description");
+for (const pagePath of ["index.html", "about.html", "faq.html", "guide.html", "privacy.html"]) {
+  const page = files[pagePath];
+  const pageCanonical = page.split('<link rel="canonical" href="')[1]?.split('"')[0] || "";
+  requireText(page.includes('name="application-name" content="MATRIX"') && page.includes('name="referrer" content="strict-origin-when-cross-origin"'), pagePath + " must expose consistent application identity and referrer metadata");
+  requireText(page.includes('hreflang="ar-EG" href="' + pageCanonical + '"') && page.includes('hreflang="x-default" href="' + pageCanonical + '"'), pagePath + " must declare matching Arabic and default-language canonical alternates");
+  if (pagePath !== "index.html") {
+    requireText(page.includes('name="author" content="MATRIX"') && page.includes('property="og:image:type" content="image/webp"') && page.includes('property="og:image:width" content="512"') && page.includes('property="og:image:height" content="512"') && page.includes('name="twitter:image:alt"'), pagePath + " must provide complete publisher and social-image metadata");
+  }
+}
 requireText(indexHtml.includes('property="og:image:alt"') && indexHtml.includes('name="twitter:image:alt"') && indexHtml.includes('rel="alternate" type="text/plain" href="/llms.txt"'), "Social previews must include image alternatives and the public AI overview link");
 const ogUrl = (indexHtml.match(/<meta\s+property=["']og:url["']\s+content=["']([^"']+)["']/i) || [])[1] || "";
 const ogImage = (indexHtml.match(/<meta\s+property=["']og:image["']\s+content=["']([^"']+)["']/i) || [])[1] || "";
