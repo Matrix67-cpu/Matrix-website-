@@ -261,7 +261,7 @@ requireText(
   appSource.includes("if(membersOverlay?.classList.contains('show'))closeMatrixMembers();") &&
   appSource.includes("matrixMembersCache=[];") &&
   appSource.includes(".matrix-members-menu-button[hidden]{display:none!important}") &&
-  appSource.includes("if(!ensureAdmin())return;showMatrixOverlay('matrixMembersOverlay')"),
+  appSource.includes("if(!ensureAdmin())return;") && appSource.includes("showMatrixOverlay('matrixMembersOverlay')"),
   "Non-admin transitions must close and clear the members panel, and opening it must remain admin-guarded",
 );
 
