@@ -63,6 +63,7 @@ const required = [
   "supabase/migrations/20261205183000_matrix_admin_analytics_order_indexes.sql",
   "supabase/migrations/20261205184500_matrix_daily_quest_fk_indexes.sql",
   "supabase/migrations/20261205190000_matrix_daily_quest_report_indexes.sql",
+  "supabase/migrations/20261205202000_matrix_daily_quest_unread_index.sql",
   "supabase/migrations/20261205193000_matrix_exam_history_order_index.sql",
   "supabase/migrations/20261205195000_matrix_exam_attempt_count_index.sql",
   "sw-v112.js",
@@ -356,6 +357,17 @@ requireText(
   "Exam comment moderation must use an authenticated admin Edge Function and service-role-only database action",
 );
 const dailyQuestFunction = files["supabase/functions/matrix-daily-quests/index.ts"];
+const dailyQuestUnreadIndex = files["supabase/migrations/20261205202000_matrix_daily_quest_unread_index.sql"];
+requireText(
+  dailyQuestUnreadIndex.includes("matrix_daily_quest_notifications_unread_user_idx") &&
+  dailyQuestFunction.includes('.select("id", { count: "exact", head: true }).eq("user_id", user.id).is("read_at", null)') &&
+  dailyQuestFunction.includes("unread_notifications: unreadResult.count || 0") &&
+  dailyQuestClient.includes("function unreadNotificationCount(data)") &&
+  dailyQuestClient.includes("setBadge(unreadNotificationCount(data))"),
+  "MATRIX unread notification badges must use the full unread count, not only the latest 50 displayed rows",
+);
+
+
 requireText(
   dailyQuestFunction.includes('.select("id,title,body,created_at,read_at")') &&
   !dailyQuestFunction.includes('.select("id,quest_id,notification_type,title,body,payload,created_at,read_at")'),
