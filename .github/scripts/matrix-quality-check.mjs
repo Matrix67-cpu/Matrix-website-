@@ -51,6 +51,7 @@ const required = [
   "matrix-study-planner.css",
   "supabase/migrations/20261204070000_matrix_study_planner_and_exam_retry_type.sql",
   "supabase/migrations/20261205171743_matrix_exam_comment_fk_indexes.sql",
+  "supabase/migrations/20261205172500_matrix_secure_exam_comment_moderation.sql",
   "sw-v112.js",
   "sw-v113.js",
   "sw-v114.js",
@@ -290,7 +291,7 @@ requireText(
 );
 
 const supabaseConfig = files["supabase/config.toml"];
-for (const [name, expected] of [["matrix-admin-students", "true"], ["matrix-admin-members", "true"], ["matrix-assistant", "true"], ["matrix-exams", "false"]]) {
+for (const [name, expected] of [["matrix-admin-students", "true"], ["matrix-admin-members", "true"], ["matrix-assistant", "true"], ["matrix-exams", "false"], ["matrix-exam-comment-moderation", "true"]]) {
   requireText(supabaseConfig.includes(`[functions.${name}]\nverify_jwt = ${expected}`), `Incorrect or missing verify_jwt setting for ${name}`);
 }
 
@@ -323,6 +324,21 @@ for (const indexName of [
 ]) {
   requireText(examCommentFkMigration.includes(indexName), `Exam discussion foreign-key index migration is missing ${indexName}`);
 }
+const commentModerationFunction = files["supabase/functions/matrix-exam-comment-moderation/index.ts"];
+const commentModerationMigration = files["supabase/migrations/20261205172500_matrix_secure_exam_comment_moderation.sql"];
+requireText(
+  commentModerationFunction.includes("payload.action==='admin_moderate'") &&
+  commentModerationFunction.includes("if(!admin)") &&
+  commentModerationFunction.includes("matrix_admin_moderate_exam_comment") &&
+  appSource.includes("moderation_action:'approve'") &&
+  appSource.includes("moderation_action:'ban'") &&
+  !appSource.includes("db.rpc('matrix_admin_review_exam_comment'") &&
+  !appSource.includes("db.rpc('matrix_admin_ban_exam_comment_author'") &&
+  commentModerationMigration.includes("revoke all on function public.matrix_admin_review_exam_comment") &&
+  commentModerationMigration.includes("revoke all on function public.matrix_admin_ban_exam_comment_author") &&
+  commentModerationMigration.includes("to service_role"),
+  "Exam comment moderation must use an authenticated admin Edge Function and service-role-only database action",
+);
 const visitorEventFunction = files["supabase/functions/matrix-site-visits/index.ts"];
 const visitorRestrictionMigration = files["supabase/migrations/20261202015137_matrix_restrict_visitor_tracking.sql"];
 requireText(
