@@ -357,6 +357,15 @@ requireText(
 );
 const dailyQuestFunction = files["supabase/functions/matrix-daily-quests/index.ts"];
 requireText(
+  dailyQuestFunction.includes("function validDateText(value: string)") &&
+  dailyQuestFunction.includes("date.toISOString().slice(0, 10) === value") &&
+  dailyQuestFunction.includes("if (from > to) return json") &&
+  dailyQuestFunction.includes("صيغة التاريخ غير صالحة."),
+  "MATRIX daily quest admin reports must reject invalid calendar dates and reversed date ranges",
+);
+
+
+requireText(
   dailyQuestFunction.includes('.order("level", { ascending: true }).order("quest_date", { ascending: false }).order("id", { ascending: true })'),
   "MATRIX published daily quests must use a deterministic newest-date-first order within each level",
 );
