@@ -1848,7 +1848,7 @@ header{padding-top:calc(18px + env(safe-area-inset-top,0px))!important;}
   </main>
   <button class="matrix-ai-fab" id="matrixAIFloatingButton" type="button" onclick="openMatrixAIEntry()" aria-label="اسأل مساعد MATRIX"><span class="matrix-ai-fab-icon" aria-hidden="true">✦</span><span>اسأل MATRIX AI</span></button>
 
-  <footer><div class="wrap"><strong>MATRIX</strong><nav class="matrix-public-links" aria-label="معلومات المنصة" style="display:flex;justify-content:center;gap:16px;flex-wrap:wrap;margin:10px 0"><a href="./about.html">عن MATRIX</a><a href="./faq.html">الأسئلة الشائعة</a><a href="./guide.html">دليل الاستخدام</a><a href="./privacy.html">الخصوصية</a></nav><div> <span>جميع الحقوق محفوظة</span> </div><button type="button" class="admin-link" id="adminFooterLink" onclick="openAdminPanelFromFooter()" hidden>دخول الإدارة</button></div></footer>
+  <footer><div class="wrap"><strong>MATRIX</strong><nav class="matrix-public-links" aria-label="معلومات المنصة" style="display:flex;justify-content:center;gap:16px;flex-wrap:wrap;margin:10px 0"><a href="./about.html">عن MATRIX</a><a href="./faq.html">الأسئلة الشائعة</a><a href="./guide.html">دليل الاستخدام</a><a href="./privacy.html">الخصوصية</a><a href="./study-resources.html">المذاكرة والشرح</a><a href="./worksheets.html">حل الشيتات</a><a href="./exam-collections.html">تجميعات الاختبارات</a><a href="./interactive-exams.html">الامتحانات التفاعلية</a></nav><div> <span>جميع الحقوق محفوظة</span> </div><button type="button" class="admin-link" id="adminFooterLink" onclick="openAdminPanelFromFooter()" hidden>دخول الإدارة</button></div></footer>
 
   <!-- حسابات الطلاب -->
   <div class="overlay" id="studentAuthOverlay" role="dialog" aria-modal="true" aria-labelledby="studentAuthTitle" onclick="if(event.target===this)closeOverlay('studentAuthOverlay')">
@@ -2106,7 +2106,7 @@ if ('serviceWorker' in navigator) {
   });
   window.addEventListener('matrix:exam-overlay-closed', applyMatrixUpdateWhenSafe);
   window.addEventListener('load', function () {
-    navigator.serviceWorker.register('./sw-v140.js', { scope: './', updateViaCache: 'none' }).then(function (registration) {
+    navigator.serviceWorker.register('./sw-v141.js', { scope: './', updateViaCache: 'none' }).then(function (registration) {
       if (hadMatrixController && registration.waiting) {
         matrixUpdatePending = true;
         applyMatrixUpdateWhenSafe();
