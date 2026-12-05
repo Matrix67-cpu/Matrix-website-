@@ -590,10 +590,10 @@ requireText(
   appSource.includes("matrixPresenceTimer=setInterval(matrixPresencePing,25000)") &&
   appSource.includes("presence.banned||presence.force_logout||presence.profile_missing"),
   "Session restoration must be deduplicated, heartbeat must not race initialization, and explicit security revocations must still sign out");
-requireText(appSource.includes("matrixPresencePingInFlight") && appSource.includes("document.visibilityState==='hidden'") && appSource.includes("stopMatrixPresenceHeartbeat();return;") && appSource.includes("void matrixPresencePing();schedule();"), "Presence heartbeats must pause in hidden tabs, resume on return, and prevent overlapping checks");
+requireText(appSource.includes("matrixPresencePingInFlight") && appSource.includes("document.visibilityState==='hidden'") && appSource.includes("stopMatrixPresenceHeartbeat();stopMatrixMembersRefreshTimer();return;") && appSource.includes("void matrixPresencePing();schedule();"), "Presence heartbeats must pause in hidden tabs, resume on return, and prevent overlapping checks");
 requireText(appSource.includes("document.visibilityState==='visible'&&db&&currentUser&&currentRole&&!matrixPresenceTimer"), "Presence scheduling must not restart polling after sign-out or without an active session");
 requireText(appSource.includes("if(document.visibilityState==='hidden')return;loadMatrixMembers(true);"), "Admin member polling must skip background-tab network requests");
-requireText(appSource.includes("currentRole==='admin'&&membersOverlay?.classList.contains('show'))void loadMatrixMembers(true)"), "The admin member list must refresh promptly when its open overlay becomes visible again");
+requireText(appSource.includes("currentRole==='admin'&&membersOverlay?.classList.contains('show')){void loadMatrixMembers(true);startMatrixMembersRefreshTimer();}"), "The admin member list must refresh promptly when its open overlay becomes visible again");
 requireText(appSource.includes("let matrixMembersLoadInFlight=false") && appSource.includes("if(!ensureAdmin()||matrixMembersLoadInFlight)return;"), "Admin member list requests must be deduplicated to prevent overlapping refreshes");
 requireText(appSource.includes("wrap.setAttribute('aria-busy','true')") && appSource.includes("wrap.setAttribute('aria-busy','false')"), "The admin member list must expose its loading state to assistive technology");
 requireText(appSource.includes("if(overlay?.classList.contains('show'))renderMatrixMembers(data)"), "Late member-list responses must not repaint a closed administration overlay");
