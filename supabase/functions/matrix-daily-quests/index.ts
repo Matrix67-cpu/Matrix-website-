@@ -342,7 +342,7 @@ Deno.serve(async (req: Request) => {
         rank: progressMap.get(x.user_id)?.rank || rankForXp(x.xp),
         streak: progressMap.get(x.user_id)?.current_streak || 0,
         is_current_user: x.user_id === user.id,
-      })).sort((a: any, b: any) => b.points - a.points || b.xp - a.xp).slice(0, 10);
+      })).sort((a: any, b: any) => b.points - a.points || b.xp - a.xp || b.quests - a.quests || (a.handle < b.handle ? -1 : a.handle > b.handle ? 1 : 0)).slice(0, 10);
       return json({ period, leaders });
     }
 

@@ -357,6 +357,13 @@ requireText(
 );
 const dailyQuestFunction = files["supabase/functions/matrix-daily-quests/index.ts"];
 requireText(
+  dailyQuestFunction.includes("b.points - a.points || b.xp - a.xp || b.quests - a.quests") &&
+  dailyQuestFunction.includes("(a.handle < b.handle ? -1 : a.handle > b.handle ? 1 : 0)"),
+  "MATRIX daily quest leaderboard ties must resolve by completed quests and a stable handle order",
+);
+
+
+requireText(
   dailyQuestFunction.includes('.order("level", { ascending: true }).order("quest_date", { ascending: false }).order("id", { ascending: true })'),
   "MATRIX published daily quests must use a deterministic newest-date-first order within each level",
 );
