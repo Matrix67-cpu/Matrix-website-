@@ -513,6 +513,15 @@ for (const header of [
   requireText(headerRules.includes(header), `Missing baseline HTTP security header: ${header}`);
 }
 
+const examFunctionSource = files["supabase/functions/matrix-exams/index.ts"];
+requireText(
+  examFunctionSource.includes("const pageSize=1000;") &&
+  examFunctionSource.includes(".range(offset,offset+pageSize-1)") &&
+  examFunctionSource.includes("if(batch.length<pageSize)break;") &&
+  !examFunctionSource.includes('.eq("attempt_type","full").order("submitted_at",{ascending:false}).limit(5000)'),
+  "Exam leaderboard must aggregate every full-attempt page instead of silently truncating at 5000 rows",
+);
+
 const dailyQuestSource = files["supabase/functions/matrix-daily-quests/index.ts"];
 requireText(
   dailyQuestSource.includes("const pageSize = 1000;") &&

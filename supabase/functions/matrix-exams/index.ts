@@ -38,12 +38,19 @@ Deno.serve(async(req:Request)=>{
   }
   if(action==="leaderboard"){
    if(!user||!["student","admin"].includes(verifiedRole||""))return json({error:"سجّل الدخول بحساب MATRIX لعرض قائمة المتصدرين."},401);
-   const {data:rows,error}=await service.from("exam_attempts")
-    .select("user_id,exam_id,attempt_type,percentage,exams(show_results_immediately)")
-    .eq("attempt_type","full").order("submitted_at",{ascending:false}).limit(5000);
-   if(error)throw error;
+   const pageSize=1000;
+   const rows: Array<{user_id:string;exam_id:string;attempt_type:string;percentage:number;exams:unknown}> = [];
+   for(let offset=0;;offset+=pageSize){
+    const {data:page,error}=await service.from("exam_attempts")
+     .select("user_id,exam_id,attempt_type,percentage,exams(show_results_immediately)")
+     .eq("attempt_type","full").order("submitted_at",{ascending:false}).range(offset,offset+pageSize-1);
+    if(error)throw error;
+    const batch=page||[];
+    rows.push(...batch);
+    if(batch.length<pageSize)break;
+   }
    const bestByStudent=new Map<string,Map<string,number>>();
-   for(const row of rows||[]){
+   for(const row of rows){
     const exam=Array.isArray(row.exams)?row.exams[0]:(row.exams||{});
     if(exam.show_results_immediately===false)continue;
     const studentId=String(row.user_id||""),examId=String(row.exam_id||""),score=Number(row.percentage);
@@ -57,7 +64,7 @@ Deno.serve(async(req:Request)=>{
     let hash=2166136261;for(let i=0;i<studentId.length;i++)hash=Math.imul(hash^studentId.charCodeAt(i),16777619);
     return {studentId,alias:"طالب "+String((hash>>>0)%9000+1000),average_percentage:Math.round(average*100)/100,exam_count:values.length,tieKey:hash>>>0};
    }).sort((a,b)=>b.average_percentage-a.average_percentage||b.exam_count-a.exam_count||a.tieKey-b.tieKey);
-   return json({leaders:leaders.slice(0,10).map((row,index)=>({rank:index+1,alias:row.alias,average_percentage:row.average_percentage,exam_count:row.exam_count,is_current_user:row.studentId===user!.id})),total_students:leaders.length,limited:(rows||[]).length===5000});
+   return json({leaders:leaders.slice(0,10).map((row,index)=>({rank:index+1,alias:row.alias,average_percentage:row.average_percentage,exam_count:row.exam_count,is_current_user:row.studentId===user!.id})),total_students:leaders.length,limited:false});
   }
   if(action==="history"){
    if(!user||!["student","admin"].includes(verifiedRole||""))return json({error:"سجّل الدخول بحساب MATRIX لعرض سجل محاولاتك."},401);
