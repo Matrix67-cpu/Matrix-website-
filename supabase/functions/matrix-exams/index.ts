@@ -18,13 +18,13 @@ Deno.serve(async(req:Request)=>{
   const body=await req.json(),action=body?.action;
   if(action==="admin-stats"){
    if(!user||verifiedRole!=="admin")return json({error:"هذه الإحصائيات متاحة لإدارة MATRIX فقط."},403);
-   const {data:rows,error}=await service.from("exam_attempts").select("id,exam_id,user_id,correct_count,total_questions,percentage,duration_seconds,submitted_at,exams(title,subject)").order("submitted_at",{ascending:false}).limit(5000);
+   const {data:rows,error}=await service.from("exam_attempts").select("id,exam_id,user_id,correct_count,total_questions,percentage,duration_seconds,submitted_at,exams(title,subject)").order("submitted_at",{ascending:false}).order("id",{ascending:true}).limit(5000);
    if(error)throw error;
    const attempts=rows||[],uniqueStudents=new Set(attempts.map((r:Record<string,unknown>)=>r.user_id)).size;
-   const {data:materialRows,error:materialError}=await service.from("matrix_material_metrics").select("material_id,view_count,download_count,updated_at,materials(title,subject,category)").order("view_count",{ascending:false}).limit(1000);
+   const {data:materialRows,error:materialError}=await service.from("matrix_material_metrics").select("material_id,view_count,download_count,updated_at,materials(title,subject,category)").order("view_count",{ascending:false}).order("material_id",{ascending:true}).limit(1000);
    if(materialError)throw materialError;
    const materialMetrics=(materialRows||[]).map((r:Record<string,unknown>)=>{const material=Array.isArray(r.materials)?r.materials[0]:(r.materials||{});return {material_id:r.material_id,title:String(material.title||"ملف"),subject:String(material.subject||""),category:String(material.category||""),views:Number(r.view_count||0),downloads:Number(r.download_count||0),updated_at:r.updated_at};});
-   const {data:visitorRows,error:visitorError}=await service.from("matrix_site_visitors").select("visitor_id,first_seen_at,last_seen_at,visit_count").order("last_seen_at",{ascending:false}).limit(5000);
+   const {data:visitorRows,error:visitorError}=await service.from("matrix_site_visitors").select("visitor_id,first_seen_at,last_seen_at,visit_count").order("last_seen_at",{ascending:false}).order("visitor_id",{ascending:true}).limit(5000);
    if(visitorError)throw visitorError;
    const visitors=visitorRows||[],weekAgo=Date.now()-7*24*60*60*1000,activeVisitors=visitors.filter((r:Record<string,unknown>)=>new Date(String(r.last_seen_at)).getTime()>=weekAgo).length,newVisitors=visitors.filter((r:Record<string,unknown>)=>new Date(String(r.first_seen_at)).getTime()>=weekAgo).length,totalVisits=visitors.reduce((n:number,r:Record<string,unknown>)=>n+Number(r.visit_count||0),0);
    const totalCorrect=attempts.reduce((n:number,r:Record<string,unknown>)=>n+Number(r.correct_count||0),0);
