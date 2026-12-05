@@ -146,14 +146,25 @@
     .breadcrumbs a:hover,.footer-links a:hover{text-decoration:underline}
     .breadcrumbs [aria-current="page"]{font-weight:800;color:var(--text)}
     .footer-links{margin-top:10px;font-size:.88rem}
+  
+    .skip-link{position:absolute;inset-inline-start:16px;top:12px;z-index:1000;padding:10px 16px;border-radius:10px;background:#e50914;color:#fff;font-weight:800;transform:translateY(-160%);transition:transform .18s ease}
+    .skip-link:focus{transform:translateY(0);outline:3px solid #ff6970;outline-offset:3px}
+    #main-content:focus-visible{outline:2px dashed #ff6970;outline-offset:8px}
+    a:focus-visible{outline:3px solid #ff6970;outline-offset:3px;border-radius:4px}
+    .related-links{margin:28px 0;padding:18px;border:1px solid var(--line);border-radius:16px;background:var(--panel)}
+    .related-links h2{margin:0 0 10px;font-size:1.05rem}
+    .related-links ul{display:flex;flex-wrap:wrap;gap:10px 16px;list-style:none;margin:0;padding:0}
+    .related-links a{color:#ff6970;text-decoration:underline;text-underline-offset:3px}
+  
   </style>
 </head>
 <body>
+  <a class="skip-link" href="#main-content">تجاوز إلى المحتوى الرئيسي</a>
   <header><div class="wrap"><a class="brand" href="./">MATRIX<span>.</span></a><nav aria-label="التنقل"><a href="./">الرئيسية</a><a href="./about.html" aria-current="page">عن المنصة</a><a href="./faq.html">الأسئلة الشائعة</a><a href="./guide.html">دليل الاستخدام</a><a href="./privacy.html">الخصوصية</a></nav></div></header>
-  <main class="wrap">
+  <main class="wrap" id="main-content" tabindex="-1" aria-labelledby="page-title">
     <nav class="breadcrumbs" aria-label="مسار التنقل"><ol><li><a href="./">الرئيسية</a></li><li aria-current="page">عن MATRIX</li></ol></nav>
     <p class="eyebrow">منصتك الدراسية المتكاملة</p>
-    <h1>عن منصة MATRIX التعليمية</h1>
+    <h1 id="page-title">عن منصة MATRIX التعليمية</h1>
     <p class="lead">MATRIX منصة تعليمية عربية للطلاب في مصر، تجمع أدوات المذاكرة والشرح والموارد الدراسية والامتحانات في تجربة واحدة سهلة الوصول من الهاتف أو الكمبيوتر.</p>
     <section aria-labelledby="what-title">
       <h2 id="what-title">ماذا تقدم MATRIX؟</h2>
@@ -171,6 +182,8 @@
       <p>المحتوى الذي تنشره الإدارة للعامة يمكن اكتشافه من الصفحة الرئيسية. أما بيانات الحساب ومحاولات الامتحانات والنتائج والرسائل الإدارية فهي معلومات مرتبطة بالحساب ولا تُعد محتوى عامًا.</p>
     </section>
     <a class="cta" href="./">افتح منصة MATRIX</a>
+  
+    <section class="related-links" aria-labelledby="related-links-title"><h2 id="related-links-title">قد تحتاج أيضًا</h2><ul><li><a href="./faq.html">الأسئلة الشائعة</a></li><li><a href="./guide.html">دليل الاستخدام</a></li><li><a href="./privacy.html">الخصوصية</a></li></ul></section>
   </main>
   <footer><div class="wrap"><p>MATRIX — منصتك الدراسية المتكاملة</p><nav class="footer-links" aria-label="روابط صفحات MATRIX"><ul><li><a href="./">الرئيسية</a></li><li><a href="./faq.html">الأسئلة الشائعة</a></li><li><a href="./guide.html">دليل الاستخدام</a></li><li><a href="./privacy.html">الخصوصية</a></li></ul></nav></div></footer>
 </body>
