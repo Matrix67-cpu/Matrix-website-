@@ -74,6 +74,7 @@ const required = [
   "sw-v134.js",
   "sw-v135.js",
   "sw-v136.js",
+  "sw-v137.js",
   "matrix-exam-studio.js",
   "matrix-exam-studio-v21.js",
   "supabase/functions/matrix-exam-studio/index.ts",
@@ -512,7 +513,7 @@ for (const header of [
 }
 
 const sw = files["sw.js"];
-const activeSw = files["sw-v136.js"];
+const activeSw = files["sw-v137.js"];
 requireText(appSource.includes("matrixUpdatePending = false") && appSource.includes("matrix:exam-overlay-closed") && appSource.includes("matrixExamIsOpen()"), "PWA updates must defer reload while an exam is active");
 requireText(appSource.includes("return Boolean(overlay?.classList.contains('show'));"), "PWA updates must also wait until the submitted-results screen is closed");
 requireText(files["matrix-app.js"].includes("matrix:exam-overlay-closed") && files["matrix-app.js"].includes("'use strict';") && files["matrix-app.js"].length > 200000, "The extracted main app runtime must exist and expose the exam-close lifecycle event");
@@ -532,14 +533,16 @@ requireText(
 );
 
 requireText(
-  activeSw.includes("matrix-app-shell-v136") &&
+  activeSw.includes("matrix-app-shell-v137") &&
   activeSw.includes("'./matrix-app.js'") &&
   !activeSw.includes("caches.match(request, { ignoreSearch: true })") &&
-  indexHtml.includes("navigator.serviceWorker.register('./sw-v136.js', { scope: './', updateViaCache: 'none' })") &&
+  indexHtml.includes("navigator.serviceWorker.register('./sw-v137.js', { scope: './', updateViaCache: 'none' })") &&
   indexHtml.includes("registration.update().catch") &&
   existsSync(resolve(root, "sw-v136.js")) && activeSw.includes("./matrix-study-planner.js") && activeSw.includes("./matrix-study-planner.css") && activeSw.includes("./matrix-daily-quests.js") && activeSw.includes("./matrix-daily-quests.css") && indexHtml.includes('<script src="./matrix-daily-quests.js" defer></script>') && indexHtml.includes('href="./matrix-daily-quests.css"'),
-  "PWA must register service-worker v136, force a fresh update check, and advance the app-shell cache",
+  "PWA must register service-worker v137, force a fresh update check, and advance the app-shell cache",
 );
+requireText(activeSw.includes('<html lang="ar" dir="rtl">') && activeSw.includes("تعذّر الاتصال بـ MATRIX") && activeSw.includes("حاول مرة أخرى") && activeSw.includes('aria-live="polite"'), "Offline recovery page must be Arabic, RTL, accessible, and provide a manual retry action");
+requireText(activeSw.includes("window.addEventListener('online',retry,{once:true})") && activeSw.includes("setTimeout(retry,4500)"), "Offline recovery must retry when connectivity returns and keep the timed recovery fallback");
 const shellMatch = activeSw.match(/const\s+APP_SHELL\s*=\s*(\[[\s\S]*?\]);/);
 if (!shellMatch) {
   errors.push("Service worker APP_SHELL declaration could not be found");
