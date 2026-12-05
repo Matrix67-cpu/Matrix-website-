@@ -297,7 +297,7 @@ Deno.serve(async (req: Request) => {
 
     if (action === "save_answers") {
       if (!validUuid(payload.attempt_id) || !Array.isArray(payload.answers)) return json({ error: "بيانات الإجابات غير صالحة." }, 400);
-      const attempt = await getAttempt(serviceDb, payload.attempt_id, user.id);
+      const attempt = await getAttempt(serviceDb, String(payload.attempt_id), user.id);
       if (!attempt || attempt.status !== "in_progress" || attempt.display_mode !== "all_at_once") return json({ error: "لا يمكن حفظ هذه المحاولة." }, 409);
       if (Date.now() > new Date(attempt.expires_at).getTime()) return json({ error: "انتهى الوقت. أرسل المحاولة الآن." }, 410);
       const questions = await getQuestQuestions(serviceDb, attempt.quest_id);
@@ -318,7 +318,7 @@ Deno.serve(async (req: Request) => {
 
     if (action === "answer") {
       if (!validUuid(payload.attempt_id) || !Number.isInteger(payload.question_index)) return json({ error: "بيانات الإجابة غير صالحة." }, 400);
-      const attempt = await getAttempt(serviceDb, payload.attempt_id, user.id);
+      const attempt = await getAttempt(serviceDb, String(payload.attempt_id), user.id);
       if (!attempt || attempt.status !== "in_progress" || attempt.display_mode !== "one_by_one") return json({ error: "لا يمكن حفظ هذه الإجابة." }, 409);
       if (Date.now() > new Date(attempt.expires_at).getTime()) return json({ error: "انتهى الوقت. أرسل المحاولة الآن." }, 410);
       if (Number(payload.question_index) !== Number(attempt.current_question_index)) return json({ error: "ترتيب السؤال غير متزامن. أعد تحميل المحاولة." }, 409);
@@ -348,12 +348,13 @@ Deno.serve(async (req: Request) => {
 
     if (action === "submit") {
       if (!validUuid(payload.attempt_id)) return json({ error: "معرّف المحاولة غير صالح." }, 400);
-      const result = await finalizeAttempt(serviceDb, payload.attempt_id, user.id);
+      const result = await finalizeAttempt(serviceDb, String(payload.attempt_id), user.id);
       return json({ success: true, result });
     }
 
     if (action === "leaderboard") {
-      const period = ["week", "month", "all_time"].includes(payload.period) ? payload.period : "month";
+      const requestedPeriod = typeof payload.period === "string" ? payload.period : "";
+      const period = ["week", "month", "all_time"].includes(requestedPeriod) ? requestedPeriod : "month";
       const pageSize = 1000;
       const totals: Record<string, any> = {};
       for (let offset = 0; ; offset += pageSize) {
