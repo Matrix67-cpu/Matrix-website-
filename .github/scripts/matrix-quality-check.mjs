@@ -60,6 +60,7 @@ const required = [
   "supabase/migrations/20261205173611_matrix_daily_quest_require_all_exam_sources.sql",
   "supabase/migrations/20261205173706_matrix_daily_quest_atomic_scoring.sql",
   "supabase/migrations/20261205180000_matrix_leaderboard_pagination_indexes.sql",
+  "supabase/migrations/20261205183000_matrix_admin_analytics_order_indexes.sql",
   "sw-v112.js",
   "sw-v113.js",
   "sw-v114.js",
@@ -520,6 +521,17 @@ requireText(
   leaderboardIndexMigration.includes("matrix_quest_point_ledger_created_id_idx") &&
   leaderboardIndexMigration.includes("where attempt_type = 'full'"),
   "MATRIX leaderboard pagination must have matching ordered indexes",
+);
+
+const adminAnalyticsIndexMigration = files["supabase/migrations/20261205183000_matrix_admin_analytics_order_indexes.sql"];
+requireText(
+  adminAnalyticsIndexMigration.includes("exam_attempts_admin_recent_idx") &&
+  adminAnalyticsIndexMigration.includes("matrix_material_metrics_views_idx") &&
+  adminAnalyticsIndexMigration.includes("matrix_site_visitors_last_seen_idx") &&
+  examFunctionSource.includes('.order("submitted_at",{ascending:false}).order("id",{ascending:true}).limit(5000)') &&
+  examFunctionSource.includes('.order("view_count",{ascending:false}).order("material_id",{ascending:true}).limit(1000)') &&
+  examFunctionSource.includes('.order("last_seen_at",{ascending:false}).order("visitor_id",{ascending:true}).limit(5000)'),
+  "MATRIX admin analytics top-N queries must use deterministic order and matching indexes",
 );
 
 const examFunctionSource = files["supabase/functions/matrix-exams/index.ts"];
