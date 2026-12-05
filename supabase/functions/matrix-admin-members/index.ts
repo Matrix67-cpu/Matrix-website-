@@ -64,6 +64,7 @@ Deno.serve(async (req: Request) => {
         const { data, error } = await admin.from("profiles")
           .select("id,role,last_seen_at,is_banned,banned_at,ban_reason,ban_expires_at,force_logout_at")
           .order("created_at", { ascending: true })
+          .order("id", { ascending: true })
           .range(page * 1000, page * 1000 + 999);
         if (error) throw error;
         const rows = data || [];
