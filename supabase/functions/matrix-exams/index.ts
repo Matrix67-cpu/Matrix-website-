@@ -167,6 +167,8 @@ Deno.serve(async(req:Request)=>{
 
   if(action==="answer-feedback"||action==="answer-timeout"||action==="hint"){
    if(!user||!["student","admin"].includes(verifiedRole||""))return json({error:"سجّل الدخول لاستخدام التفاعل الفوري."},401);
+   if((action==="answer-feedback"||action==="answer-timeout")&&(exam.show_results_immediately===false||exam.show_answers===false))
+    return json({error:"الملاحظات والإجابات الفورية غير متاحة قبل إعلان النتائج أو عند إخفاء الإجابات."},403);
    const attemptId=typeof body?.attempt_id==="string"?body.attempt_id:"";
    const questionPosition=Number(body?.question_index);
    if(!/^[0-9a-f-]{36}$/i.test(attemptId)||!Number.isInteger(questionPosition)||questionPosition<0)return json({error:"بيانات السؤال غير صالحة."},400);
@@ -182,12 +184,12 @@ Deno.serve(async(req:Request)=>{
    if(action==="answer-timeout"){
     const correct=Number(q.answerIndex);
     if(!Number.isInteger(correct)||correct<0||correct>=q.options.length)return json({error:"تعذر قراءة مفتاح الإجابة لهذا السؤال."},422);
-    return json({is_correct:false,timed_out:true,correct_answer:String(q.options[correct]||""),explanation:String(q.explanation||q.rationale||""),question:String(q.question||"")});
+    return json({is_correct:false,timed_out:true,correct_answer:String(q.options[correct]||""),...(exam.show_explanations!==false?{explanation:String(q.explanation||q.rationale||"")}:{ }),question:String(q.question||"")});
    }
    if(action==="answer-feedback"){
     const selected=Number(body?.answer_index),correct=Number(q.answerIndex);
     if(!Number.isInteger(selected)||selected<0||selected>=q.options.length||!Number.isInteger(correct)||correct<0||correct>=q.options.length)return json({error:"تعذر التحقق من الإجابة لهذا السؤال."},422);
-    return json({is_correct:selected===correct,correct_answer:selected===correct?null:String(q.options[correct]||""),explanation:String(q.explanation||q.rationale||""),example:String(q.example||q.funnyExample||""),topic:String(q.topic||q.learningObjective||q.chapter||""),question:String(q.question||"")});
+    return json({is_correct:selected===correct,correct_answer:selected===correct?null:String(q.options[correct]||""),...(exam.show_explanations!==false?{explanation:String(q.explanation||q.rationale||"")}:{ }),example:String(q.example||q.funnyExample||""),topic:String(q.topic||q.learningObjective||q.chapter||""),question:String(q.question||"")});
    }
    const sourceContext={subject:String(exam.subject||""),chapter:String(q.chapter||""),topic:String(q.topic||q.learningObjective||""),question:String(q.question||""),options:q.options.map((x:unknown)=>String(x))};
    let hint="";
