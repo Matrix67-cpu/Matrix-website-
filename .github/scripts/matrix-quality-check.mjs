@@ -354,6 +354,10 @@ requireText(
   "Exam comment moderation must use an authenticated admin Edge Function and service-role-only database action",
 );
 const dailyQuestFunction = files["supabase/functions/matrix-daily-quests/index.ts"];
+
+
+
+const dailyQuestClient = files["matrix-daily-quests.js"];
 requireText(
   dailyQuestFunction.includes('.order("started_at", { ascending: false }).order("id", { ascending: true }).limit(1001)') &&
   dailyQuestFunction.includes("reportRows.slice(0, 1000)") &&
@@ -364,8 +368,6 @@ requireText(
   "MATRIX daily quest admin reports must use stable capped results and clearly disclose truncation",
 );
 
-
-const dailyQuestClient = files["matrix-daily-quests.js"];
 const dailyQuestSchema = files["supabase/migrations/20261205172901_matrix_daily_quest_engine.sql"];
 const dailyQuestFkIndexes = files["supabase/migrations/20261205184500_matrix_daily_quest_fk_indexes.sql"];
 requireText(
