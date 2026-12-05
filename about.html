@@ -139,11 +139,19 @@
     .card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:18px}.card p{margin:0;color:var(--muted)}
     .cta{display:inline-flex;background:var(--red);color:white;border-radius:12px;padding:10px 18px;font-weight:800;margin-top:12px}
     footer{border-top:1px solid var(--line);padding:22px 0;color:var(--muted);font-size:.9rem}
+    .breadcrumbs{margin:0 0 18px;font-size:.88rem;color:var(--muted)}
+    .breadcrumbs ol,.footer-links ul{display:flex;gap:10px;flex-wrap:wrap;list-style:none;padding:0;margin:0}
+    .breadcrumbs li+li:before{content:"/";margin-inline-end:10px;color:var(--muted)}
+    .breadcrumbs a,.footer-links a{color:#ff6970;text-decoration:none}
+    .breadcrumbs a:hover,.footer-links a:hover{text-decoration:underline}
+    .breadcrumbs [aria-current="page"]{font-weight:800;color:var(--text)}
+    .footer-links{margin-top:10px;font-size:.88rem}
   </style>
 </head>
 <body>
   <header><div class="wrap"><a class="brand" href="./">MATRIX<span>.</span></a><nav aria-label="التنقل"><a href="./">الرئيسية</a><a href="./about.html" aria-current="page">عن المنصة</a><a href="./faq.html">الأسئلة الشائعة</a><a href="./guide.html">دليل الاستخدام</a><a href="./privacy.html">الخصوصية</a></nav></div></header>
   <main class="wrap">
+    <nav class="breadcrumbs" aria-label="مسار التنقل"><ol><li><a href="./">الرئيسية</a></li><li aria-current="page">عن MATRIX</li></ol></nav>
     <p class="eyebrow">منصتك الدراسية المتكاملة</p>
     <h1>عن منصة MATRIX التعليمية</h1>
     <p class="lead">MATRIX منصة تعليمية عربية للطلاب في مصر، تجمع أدوات المذاكرة والشرح والموارد الدراسية والامتحانات في تجربة واحدة سهلة الوصول من الهاتف أو الكمبيوتر.</p>
@@ -164,6 +172,6 @@
     </section>
     <a class="cta" href="./">افتح منصة MATRIX</a>
   </main>
-  <footer><div class="wrap">MATRIX — منصتك الدراسية المتكاملة</div></footer>
+  <footer><div class="wrap"><p>MATRIX — منصتك الدراسية المتكاملة</p><nav class="footer-links" aria-label="روابط صفحات MATRIX"><ul><li><a href="./">الرئيسية</a></li><li><a href="./faq.html">الأسئلة الشائعة</a></li><li><a href="./guide.html">دليل الاستخدام</a></li><li><a href="./privacy.html">الخصوصية</a></li></ul></nav></div></footer>
 </body>
 </html>

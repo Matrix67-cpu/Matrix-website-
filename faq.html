@@ -135,11 +135,19 @@
     .faq{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px;margin:14px 0}.faq h2{font-size:1.1rem;margin:0 0 8px}.faq p{margin:0;color:var(--muted)}
     .eyebrow{color:#ff626b;font-weight:800;letter-spacing:.08em}.cta{display:inline-flex;background:var(--red);color:white;border-radius:12px;padding:10px 18px;font-weight:800;margin-top:18px}
     footer{border-top:1px solid var(--line);padding:22px 0;color:var(--muted);font-size:.9rem}
+    .breadcrumbs{margin:0 0 18px;font-size:.88rem;color:var(--muted)}
+    .breadcrumbs ol,.footer-links ul{display:flex;gap:10px;flex-wrap:wrap;list-style:none;padding:0;margin:0}
+    .breadcrumbs li+li:before{content:"/";margin-inline-end:10px;color:var(--muted)}
+    .breadcrumbs a,.footer-links a{color:#ff6970;text-decoration:none}
+    .breadcrumbs a:hover,.footer-links a:hover{text-decoration:underline}
+    .breadcrumbs [aria-current="page"]{font-weight:800;color:var(--text)}
+    .footer-links{margin-top:10px;font-size:.88rem}
   </style>
 </head>
 <body>
   <header><div class="wrap"><a class="brand" href="./">MATRIX<span>.</span></a><nav aria-label="التنقل"><a href="./">الرئيسية</a><a href="./about.html">عن المنصة</a><a href="./faq.html" aria-current="page">الأسئلة الشائعة</a></nav></div></header>
   <main class="wrap">
+    <nav class="breadcrumbs" aria-label="مسار التنقل"><ol><li><a href="./">الرئيسية</a></li><li aria-current="page">الأسئلة الشائعة</li></ol></nav>
     <p class="eyebrow">مركز المساعدة</p>
     <h1>الأسئلة الشائعة عن MATRIX</h1>
     <p class="lead">إجابات مختصرة تساعدك على فهم أقسام المنصة وطريقة الوصول إلى الوظائف الدراسية.</p>
@@ -150,6 +158,6 @@
     <section class="faq"><h2>هل بيانات الطلاب ومحاولات الامتحانات عامة؟</h2><p>لا. بيانات الحساب ومحاولات الطالب ونتائجه ورسائله معلومات خاصة بالحساب وليست جزءًا من المحتوى العام المنشور.</p></section>
     <a class="cta" href="./">العودة إلى MATRIX</a>
   </main>
-  <footer><div class="wrap">MATRIX — منصتك الدراسية المتكاملة</div></footer>
+  <footer><div class="wrap"><p>MATRIX — منصتك الدراسية المتكاملة</p><nav class="footer-links" aria-label="روابط صفحات MATRIX"><ul><li><a href="./">الرئيسية</a></li><li><a href="./about.html">عن MATRIX</a></li><li><a href="./guide.html">دليل الاستخدام</a></li><li><a href="./privacy.html">الخصوصية</a></li></ul></nav></div></footer>
 </body>
 </html>

@@ -1308,6 +1308,10 @@ for (const [pagePath, canonicalPath] of [["about.html", "/about.html"], ["faq.ht
   requireText(page.includes('<html lang="ar" dir="rtl">') && pageCanonical === canonicalUrl.replace(/\/$/, "") + canonicalPath, `${pagePath} must expose Arabic RTL content and its own absolute canonical URL`);
   const pageSchema = [...page.matchAll(/<script\s+type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi)];
   requireText(pageSchema.length > 0 && pageSchema.every(block => { try { JSON.parse(block[1]); return true; } catch { return false; } }), `${pagePath} must include valid structured data`);
+  const breadcrumbNav = page.match(/<nav class="breadcrumbs" aria-label="مسار التنقل">([\s\S]*?)<\/nav>/i)?.[1] || "";
+  const footerNav = page.match(/<nav class="footer-links" aria-label="روابط صفحات MATRIX">([\s\S]*?)<\/nav>/i)?.[1] || "";
+  const expectedPublicLinks = ["./", "./about.html", "./faq.html", "./guide.html", "./privacy.html"].filter(link => link !== "./" + pagePath);
+  requireText(Boolean(breadcrumbNav.includes('href="./"') && breadcrumbNav.includes('aria-current="page"') && footerNav && expectedPublicLinks.every(link => footerNav.includes('href="' + link + '"'))), pagePath + " must expose a visible two-level breadcrumb and links to every other public MATRIX page");
   const pageGraph = pageSchema.flatMap(block => { try { const parsed = JSON.parse(block[1]); return parsed["@graph"] || [parsed]; } catch { return []; } });
   if (pagePath === "about.html") {
     const learningSections = pageGraph.find(node => node["@type"] === "ItemList" && node["@id"]?.endsWith("#learning-sections"));
