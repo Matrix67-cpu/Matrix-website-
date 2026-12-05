@@ -68,6 +68,7 @@ main.wrap{max-width:1160px}
 .matrix-hub-stat span{display:block;color:#a8acb9;font-size:.72rem;font-weight:800}
 .matrix-hub-stat strong{display:block;color:#fff;font-size:clamp(1.25rem,3vw,1.85rem);font-weight:950;margin:7px 0 3px;font-variant-numeric:tabular-nums}
 .matrix-hub-stat small{color:#858b99;font-size:.66rem;line-height:1.5}
+.matrix-hub-footnote{margin:10px 0;color:var(--muted,#999);font-size:.78rem;line-height:1.7;padding:9px 12px;border:1px solid rgba(229,9,20,.22);border-radius:12px;background:rgba(229,9,20,.06)}
 .matrix-achievement-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:13px}
 .matrix-achievement{padding:7px 11px;border-radius:99px;border:1px solid rgba(255,207,114,.22);background:rgba(255,190,82,.07);color:#f6cb86;font-size:.7rem;font-weight:850}
 .matrix-hub-columns{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
