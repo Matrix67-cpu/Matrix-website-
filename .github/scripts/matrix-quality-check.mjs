@@ -1344,7 +1344,9 @@ for (const [pagePath, canonicalPath] of [["about.html", "/about.html"], ["faq.ht
   }
   if (pagePath === "faq.html") {
     const faq = pageGraph.find(node => node["@type"] === "FAQPage");
-    requireText(Boolean(faq?.publisher?.["@id"] && faq?.isPartOf?.["@id"] && faq?.about?.["@id"] && faq?.mainEntityOfPage?.["@id"] && faq.mainEntity?.length === 5 && faq.mainEntity.every(question => question.inLanguage === "ar-EG")), "The FAQ structured data must connect its publisher, website, page, and five Arabic questions");
+    requireText(Boolean(faq?.publisher?.["@id"] && faq?.isPartOf?.["@id"] && faq?.about?.["@id"] && faq?.mainEntityOfPage?.["@id"] && faq.mainEntity?.length === 25 && faq.mainEntity.every(question => question.inLanguage === "ar-EG")), "The FAQ structured data must connect its publisher, website, page, and five Arabic questions");
+    const visibleFaqCount = (page.match(/<section class="faq">/g) || []).length;
+    requireText(visibleFaqCount === 25 && faq?.mainEntity?.length === visibleFaqCount, "The FAQ page must keep all visible answers synchronized with its structured questions");
   }
   if (pagePath === "guide.html") {
     const guidePage = pageGraph.find(node => node["@type"] === "WebPage");
