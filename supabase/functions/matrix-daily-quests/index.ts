@@ -264,11 +264,12 @@ Deno.serve(async (req: Request) => {
         attempt = created;
       }
       const questions = await getQuestQuestions(serviceDb, quest.id);
+      const { data: questSettings } = await serviceDb.from("matrix_daily_quest_settings").select("seconds_per_question").eq("id", true).single();
       return json({ success: true, quest, attempt: {
         id: attempt.id, display_mode: attempt.display_mode, status: attempt.status,
         expires_at: attempt.expires_at, current_question_index: attempt.current_question_index,
-        answers: attempt.answers || {},
-      }, questions: sanitizeQuestions(questions) });
+        current_question_started_at: attempt.current_question_started_at, answers: attempt.answers || {},
+      }, seconds_per_question: Number(questSettings?.seconds_per_question || 30), questions: sanitizeQuestions(questions) });
     }
 
     if (action === "save_answers") {
