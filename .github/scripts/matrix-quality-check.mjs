@@ -525,6 +525,17 @@ requireText(
 
 const examFunctionSource = files["supabase/functions/matrix-exams/index.ts"];
 requireText(
+  examFunctionSource.includes(".limit(5001)") &&
+  examFunctionSource.includes(".limit(1001)") &&
+  examFunctionSource.includes("attemptsRaw.length>5000") &&
+  examFunctionSource.includes("materialRowsRaw.length>1000") &&
+  examFunctionSource.includes("visitorsRaw.length>5000") &&
+  examFunctionSource.includes("limited:attemptsLimited||visitorsLimited||materialLimited"),
+  "MATRIX admin analytics must detect truncation with one-row lookahead instead of flagging exact-cap datasets",
+);
+
+
+requireText(
   examFunctionSource.includes('if(action==="history")') &&
   examFunctionSource.includes('.eq("user_id",user.id).order("submitted_at",{ascending:false}).order("id",{ascending:true}).limit(100)'),
   "MATRIX exam history must use a deterministic tie-breaker for equal submission timestamps",
@@ -536,9 +547,9 @@ requireText(
   adminAnalyticsIndexMigration.includes("exam_attempts_admin_recent_idx") &&
   adminAnalyticsIndexMigration.includes("matrix_material_metrics_views_idx") &&
   adminAnalyticsIndexMigration.includes("matrix_site_visitors_last_seen_idx") &&
-  examFunctionSource.includes('.order("submitted_at",{ascending:false}).order("id",{ascending:true}).limit(5000)') &&
-  examFunctionSource.includes('.order("view_count",{ascending:false}).order("material_id",{ascending:true}).limit(1000)') &&
-  examFunctionSource.includes('.order("last_seen_at",{ascending:false}).order("visitor_id",{ascending:true}).limit(5000)'),
+  examFunctionSource.includes('.order("submitted_at",{ascending:false}).order("id",{ascending:true}).limit(5001)') &&
+  examFunctionSource.includes('.order("view_count",{ascending:false}).order("material_id",{ascending:true}).limit(1001)') &&
+  examFunctionSource.includes('.order("last_seen_at",{ascending:false}).order("visitor_id",{ascending:true}).limit(5001)'),
   "MATRIX admin analytics top-N queries must use deterministic order and matching indexes",
 );
 
@@ -651,7 +662,7 @@ const examAnalyticsFunction = files["supabase/functions/matrix-exams/index.ts"];
 requireText(
   examAnalyticsFunction.includes('if(action==="admin-stats")') &&
   examAnalyticsFunction.includes('verifiedRole!=="admin"') &&
-  examAnalyticsFunction.includes('.limit(5000)') &&
+  examAnalyticsFunction.includes('.limit(5001)') &&
   examAnalyticsFunction.includes('matrix_site_visitors') &&
   examAnalyticsFunction.includes('active_visitors_7d') &&
   appSource.includes('id="admin-examstats"') &&
