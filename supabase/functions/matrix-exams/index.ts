@@ -3,7 +3,7 @@ const corsHeaders={"Access-Control-Allow-Origin":"*","Access-Control-Allow-Heade
 function json(body:unknown,status=200){return new Response(JSON.stringify(body),{status,headers:corsHeaders});}
 function readKey(names:string[],mapName:string):string{for(const n of names){const v=Deno.env.get(n);if(v)return v;}const m=Deno.env.get(mapName);if(m){try{const p=JSON.parse(m);if(typeof p.default==="string")return p.default;}catch{/* optional */}}throw new Error("Missing Supabase server configuration.");}
 function sanitizeQuestion(q:Record<string,unknown>){return {question:typeof q.question==="string"?q.question:"",options:Array.isArray(q.options)?q.options:[],...(typeof q.type==="string"?{type:q.type}:{}),...(typeof q.questionType==="string"?{questionType:q.questionType}:{}),...(typeof q.chapter==="string"?{chapter:q.chapter}:{})};}
-async function readBoundedJson(req: Request, maxBytes: number): Promise<{ ok: true; body: Record<string, unknown> } | { ok: false; error: string; status: number }> {
+async function readBoundedJson(req: Request, maxBytes: number): Promise<{ ok: true; body: Record<string, any> } | { ok: false; error: string; status: number }> {
   const declaredLength = Number(req.headers.get("content-length") || 0);
   if (Number.isFinite(declaredLength) && declaredLength > maxBytes) {
     return { ok: false, error: "Request body is too large.", status: 413 };
@@ -34,7 +34,7 @@ async function readBoundedJson(req: Request, maxBytes: number): Promise<{ ok: tr
     if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
       return { ok: false, error: "Invalid JSON object.", status: 400 };
     }
-    return { ok: true, body: parsed as Record<string, unknown> };
+    return { ok: true, body: parsed as Record<string, any> };
   } catch {
     return { ok: false, error: "Invalid JSON body.", status: 400 };
   }
