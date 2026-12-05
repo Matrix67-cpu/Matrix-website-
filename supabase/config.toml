@@ -23,3 +23,6 @@ verify_jwt = true
 
 [functions.matrix-exam-comment-moderation]
 verify_jwt = true
+
+[functions.matrix-daily-quests]
+verify_jwt = true
