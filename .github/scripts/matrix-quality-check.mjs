@@ -1356,6 +1356,21 @@ requireText(jsonLdBlocks.some(block => { try { return JSON.parse(block[1])["@gra
 requireText(jsonLdBlocks.some(block => { try { const graph = JSON.parse(block[1])["@graph"] || []; const org = graph.find(node => node["@type"] === "EducationalOrganization"); const page = graph.find(node => node["@type"] === "WebPage"); return org?.areaServed?.name === "Egypt" && org?.audience?.educationalRole === "student" && page?.mainEntity?.["@id"]?.endsWith("#application"); } catch { return false; } }), "Educational organization schema must identify its Egyptian student audience and main learning application");
 requireText(schemaValid, "The homepage must contain valid JSON-LD structured data");
 requireText(llmsOverview.includes("# MATRIX") && llmsOverview.includes("Canonical website") && llmsOverview.includes("Content and privacy boundaries") && llmsOverview.includes("Do not infer or expose student identities"), "llms.txt must describe only public MATRIX content and explicitly protect student-specific information");
+
+requireText(indexHtml.includes('<a class="skip-link" href="#main-content">') && indexHtml.includes('<main id="main-content"'), "The MATRIX homepage must provide a keyboard skip link and a stable main-content target");
+requireText(indexHtml.includes('id="matrix-a11y-skip-link"') && indexHtml.includes(".skip-link:focus"), "The MATRIX homepage skip link must have a visible keyboard-focus state");
+for (const [pagePath, currentHref] of [["about.html","./about.html"],["faq.html","./faq.html"],["guide.html","./guide.html"],["privacy.html","./privacy.html"]]) {
+  const page = files[pagePath];
+  requireText(page.includes('<a class="skip-link" href="#main-content">') && page.includes('<main id="main-content"'), pagePath + " must provide a keyboard skip link and main-content target");
+  requireText(page.includes(".skip-link:focus"), pagePath + " must visibly reveal its skip link on keyboard focus");
+  requireText(page.includes('<nav aria-label="التنقل">') && ["./","./about.html","./faq.html","./guide.html","./privacy.html"].every(href => page.includes('href="' + href + '"')), pagePath + " must link to all public destinations from its primary navigation");
+  requireText(page.includes('href="' + currentHref + '" aria-current="page"'), pagePath + " must identify the active primary navigation destination");
+}
+const faqDiscoveryQuestions = ["كيف أصل إلى ملف أو محاضرة؟","هل يمكنني حفظ الموارد للرجوع إليها لاحقًا؟","هل تظهر نتائج الامتحانات للزوار؟","هل يجب تثبيت MATRIX لاستخدامها؟"];
+requireText(faqDiscoveryQuestions.every(question => files["faq.html"].includes("<h2>" + question + "</h2>")), "The FAQ must visibly answer four additional student discovery and account questions");
+requireText(faqDiscoveryQuestions.every(question => files["faq.html"].includes('"name": "' + question + '"')), "The four new visible FAQ answers must also exist in structured data");
+requireText(faqDiscoveryQuestions.every(term => files["llms.txt"].includes(term.split("؟")[0].split("؟")[0].slice(0,8)) || files["llms.txt"].includes("Resource discovery") || files["llms.txt"].includes("Favorites") || files["llms.txt"].includes("Exam privacy") || files["llms.txt"].includes("Installation")), "llms.txt must summarize the newly documented public FAQ topics");
+
 const canonicalOrigin = canonicalUrl ? new URL(canonicalUrl).origin : "";
 requireText(Boolean(canonicalOrigin) && llmsOverview.includes(`- ${canonicalUrl}`), "llms.txt must identify the exact canonical homepage URL");
 requireText(Boolean(canonicalOrigin) && llmsOverview.includes(`- Sitemap: ${canonicalOrigin}/sitemap.xml`), "llms.txt must link to the sitemap on the canonical origin");
