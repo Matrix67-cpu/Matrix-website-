@@ -601,6 +601,15 @@ requireText(
 
 const examFunctionSource = files["supabase/functions/matrix-exams/index.ts"];
 requireText(
+  examFunctionSource.includes("const bestByStudent=new Map<string,Map<string,number>>();") &&
+  examFunctionSource.includes("for(const row of batch)") &&
+  !examFunctionSource.includes("rows.push(...batch)") &&
+  !examFunctionSource.includes("const rows: Array<{user_id:string;exam_id:string;percentage:number;exams:unknown}>"),
+  "MATRIX exam leaderboard must aggregate each page in place instead of buffering all attempts in memory",
+);
+
+
+requireText(
   examFunctionSource.includes('.select("user_id,exam_id,percentage,exams(show_results_immediately)")') &&
   !examFunctionSource.includes('.select("user_id,exam_id,attempt_type,percentage,exams(show_results_immediately)")') &&
   dailyQuestFunction.includes('.select("user_id,points,xp")') &&
