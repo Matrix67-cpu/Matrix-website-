@@ -174,17 +174,13 @@ async function finalizeAttempt(serviceDb: any, attemptId: string, userId: string
   return await makeResult(serviceDb, finalAttempt, questions);
 }
 async function notifyQuestForUser(serviceDb: any, userId: string, quest: any) {
-  const { data: existing, error: existingError } = await serviceDb.from("matrix_daily_quest_notifications")
-    .select("id").eq("user_id", userId).eq("quest_id", quest.id).eq("notification_type", "daily_quest").maybeSingle();
-  if (existingError) throw existingError;
-  if (existing) return;
   const { error } = await serviceDb.from("matrix_daily_quest_notifications").insert({
     user_id: userId, quest_id: quest.id, notification_type: "daily_quest",
     title: "مهمة يومية جديدة",
     body: "تحدي اليوم — رتبة " + quest.level + " جاهز. لديك محاولة واحدة.",
     payload: { level: quest.level, quest_date: quest.quest_date },
   });
-  if (error) throw error;
+  if (error && error.code !== "23505") throw error;
 }
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
@@ -215,10 +211,14 @@ Deno.serve(async (req: Request) => {
         .order("level", { ascending: true });
       if (questsError) throw questsError;
       const handle = role === "student" ? await requireHandle(serviceDb, user.id) : null;
-      const { data: attempts, error: attemptsError } = await serviceDb.from("matrix_daily_quest_attempts")
-        .select("id,quest_id,status,started_at,expires_at,submitted_at,percentage,points_awarded,xp_awarded")
-        .eq("user_id", user.id);
-      if (attemptsError) throw attemptsError;
+      let attempts: any[] = [];
+      if (quests?.length) {
+        const { data: attemptRows, error: attemptsError } = await serviceDb.from("matrix_daily_quest_attempts")
+          .select("id,quest_id,status,started_at,expires_at,submitted_at,percentage,points_awarded,xp_awarded")
+          .eq("user_id", user.id).in("quest_id", quests.map((q: any) => q.id));
+        if (attemptsError) throw attemptsError;
+        attempts = attemptRows || [];
+      }
       const { data: progress } = await serviceDb.from("matrix_quest_progress").select("*").eq("user_id", user.id).maybeSingle();
       if (role === "student" && handle && quests?.length) {
         for (const quest of quests) await notifyQuestForUser(serviceDb, user.id, quest);
@@ -293,6 +293,7 @@ Deno.serve(async (req: Request) => {
       if (!validUuid(payload.attempt_id) || !Number.isInteger(payload.question_index)) return json({ error: "بيانات الإجابة غير صالحة." }, 400);
       const attempt = await getAttempt(serviceDb, payload.attempt_id, user.id);
       if (!attempt || attempt.status !== "in_progress" || attempt.display_mode !== "one_by_one") return json({ error: "لا يمكن حفظ هذه الإجابة." }, 409);
+      if (Date.now() > new Date(attempt.expires_at).getTime()) return json({ error: "انتهى الوقت. أرسل المحاولة الآن." }, 410);
       if (Number(payload.question_index) !== Number(attempt.current_question_index)) return json({ error: "ترتيب السؤال غير متزامن. أعد تحميل المحاولة." }, 409);
       const settings = await serviceDb.from("matrix_daily_quest_settings").select("seconds_per_question").eq("id", true).single();
       const seconds = Number(settings.data?.seconds_per_question || 30);
@@ -384,6 +385,66 @@ Deno.serve(async (req: Request) => {
       if (questsError) throw questsError;
       for (const student of students || []) for (const quest of quests || []) await notifyQuestForUser(serviceDb, student.id, quest);
       return json({ success: true, generated: Number(generated || 0), quests: quests || [] });
+    }
+
+    if (action === "admin_reports") {
+      if (role !== "admin") return json({ error: "هذه الصفحة متاحة للإدارة فقط." }, 403);
+      const from = /^\\d{4}-\\d{2}-\\d{2}$/.test(String(payload.date_from || "")) ? String(payload.date_from) : localDate();
+      const to = /^\\d{4}-\\d{2}-\\d{2}$/.test(String(payload.date_to || "")) ? String(payload.date_to) : localDate();
+      const { data: rows, error } = await serviceDb.from("matrix_daily_quest_attempts")
+        .select("id,quest_id,user_id,status,started_at,expires_at,submitted_at,correct_count,total_questions,percentage,points_awarded,xp_awarded,display_mode")
+        .gte("started_at", from + "T00:00:00+02:00")
+        .lt("started_at", to + "T23:59:59.999+02:00")
+        .order("started_at", { ascending: false }).limit(1000);
+      if (error) throw error;
+      const questIds = [...new Set((rows || []).map((x: any) => x.quest_id))];
+      const userIds = [...new Set((rows || []).map((x: any) => x.user_id))];
+      const [questsResult, handlesResult] = await Promise.all([
+        questIds.length ? serviceDb.from("matrix_daily_quests").select("id,quest_date,level,title").in("id", questIds) : Promise.resolve({ data: [], error: null }),
+        userIds.length ? serviceDb.from("matrix_quest_handles").select("user_id,handle").in("user_id", userIds) : Promise.resolve({ data: [], error: null }),
+      ]);
+      if (questsResult.error) throw questsResult.error;
+      if (handlesResult.error) throw handlesResult.error;
+      const questMap = new Map((questsResult.data || []).map((x: any) => [x.id, x]));
+      const handleMap = new Map((handlesResult.data || []).map((x: any) => [x.user_id, x.handle]));
+      const reports = (rows || []).map((x: any) => ({
+        attempt_id: x.id, handle: handleMap.get(x.user_id) || "طالب",
+        quest: questMap.get(x.quest_id) || null, status: x.status,
+        started_at: x.started_at, expires_at: x.expires_at, submitted_at: x.submitted_at,
+        correct_count: x.correct_count, total_questions: x.total_questions,
+        percentage: x.percentage, points_awarded: x.points_awarded, xp_awarded: x.xp_awarded,
+        display_mode: x.display_mode,
+      }));
+      const scored = reports.filter((x: any) => x.percentage !== null);
+      return json({
+        date_from: from, date_to: to, total_attempts: reports.length,
+        completed: reports.filter((x: any) => ["submitted","expired"].includes(x.status)).length,
+        in_progress: reports.filter((x: any) => x.status === "in_progress").length,
+        average_percentage: scored.length ? Math.round(scored.reduce((sum: number, x: any) => sum + Number(x.percentage || 0), 0) / scored.length * 100) / 100 : 0,
+        reports,
+      });
+    }
+
+    if (action === "admin_attempt_detail") {
+      if (role !== "admin") return json({ error: "هذه التفاصيل متاحة للإدارة فقط." }, 403);
+      if (!validUuid(payload.attempt_id)) return json({ error: "معرّف المحاولة غير صالح." }, 400);
+      const { data: attempt, error: attemptError } = await serviceDb.from("matrix_daily_quest_attempts").select("*").eq("id", payload.attempt_id).maybeSingle();
+      if (attemptError) throw attemptError;
+      if (!attempt) return json({ error: "المحاولة غير موجودة." }, 404);
+      const [{ data: handle }, { data: quest }] = await Promise.all([
+        serviceDb.from("matrix_quest_handles").select("handle").eq("user_id", attempt.user_id).maybeSingle(),
+        serviceDb.from("matrix_daily_quests").select("id,quest_date,level,title,question_count,duration_seconds").eq("id", attempt.quest_id).maybeSingle(),
+      ]);
+      const questions = await getQuestQuestions(serviceDb, attempt.quest_id);
+      return json({
+        handle: handle?.handle || "طالب", quest,
+        attempt: {
+          id: attempt.id, status: attempt.status, display_mode: attempt.display_mode,
+          started_at: attempt.started_at, expires_at: attempt.expires_at, submitted_at: attempt.submitted_at,
+          last_activity_at: attempt.last_activity_at,
+        },
+        result: await makeResult(serviceDb, attempt, questions),
+      });
     }
 
     return json({ error: "إجراء غير معروف." }, 400);
