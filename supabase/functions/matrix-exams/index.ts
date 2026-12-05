@@ -67,9 +67,11 @@ Deno.serve(async(req:Request)=>{
   }
   if(action==="history"){
    if(!user||!["student","admin"].includes(verifiedRole||""))return json({error:"سجّل الدخول بحساب MATRIX لعرض سجل محاولاتك."},401);
+   const offset=Number(body?.offset??0);
+   if(!Number.isSafeInteger(offset)||offset<0||offset>50000)return json({error:"موضع سجل المحاولات غير صالح."},400);
    const {data,error}=await service.from("exam_attempts")
     .select("id,exam_id,attempt_type,correct_count,total_questions,percentage,duration_seconds,submitted_at,ai_feedback,exams(title,subject,show_results_immediately)")
-    .eq("user_id",user.id).order("submitted_at",{ascending:false}).order("id",{ascending:true}).limit(101);
+    .eq("user_id",user.id).order("submitted_at",{ascending:false}).order("id",{ascending:true}).range(offset,offset+100);
    if(error)throw error;
    const historyRows=data||[],limited=historyRows.length>100;
    const attempts=historyRows.slice(0,100).map((row:Record<string,any>)=>{
@@ -84,7 +86,7 @@ Deno.serve(async(req:Request)=>{
      })
     };
    });
-   return json({attempts,limited});
+   return json({attempts,limited,has_more:limited,next_offset:limited?offset+attempts.length:null});
   }
 
   const id=typeof body?.exam_id==="string"?body.exam_id:"";
