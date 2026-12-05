@@ -1715,8 +1715,10 @@ header{padding-top:calc(18px + env(safe-area-inset-top,0px))!important;}
 .matrix-leaderboard-menu-copy{display:grid;gap:2px;min-width:0;flex:1}.matrix-leaderboard-menu-copy strong{font-size:.88rem}.matrix-leaderboard-menu-copy small{font-size:.72rem;color:var(--muted,#aaa)}
 </style>
   <link rel="stylesheet" href="./matrix-daily-quests.css">
+  <style id="matrix-home-skip-navigation">.skip-link{position:absolute;top:8px;right:8px;z-index:10000;padding:10px 14px;border-radius:10px;background:#e50914;color:#fff;font-weight:800;transform:translateY(-160%);transition:transform .15s}.skip-link:focus{transform:translateY(0);outline:3px solid #fff;outline-offset:2px}#main-content:focus{outline:3px solid var(--red);outline-offset:6px}</style>
 </head>
 <body>
+  <a class="skip-link" href="#main-content">تجاوز إلى المحتوى الرئيسي</a>
   <div class="matrix-splash" id="matrixSplash" aria-label="MATRIX" role="status"><div class="matrix-splash-inner"><span class="matrix-app-aura" aria-hidden="true"></span><span class="matrix-energy-ring" aria-hidden="true"></span><svg class="matrix-lightning-mark" viewBox="0 0 260 230" role="img" aria-label="MATRIX"><path class="matrix-lightning-path" d="M25 190 L25 48 L78 132 L130 28 L182 132 L235 48 L235 190"/><path class="matrix-lightning-core" d="M25 190 L25 48 L78 132 L130 28 L182 132 L235 48 L235 190"/><path class="matrix-lightning-streak" d="M5 145 Q75 110 130 94 T255 52"/></svg><div class="matrix-splash-word" aria-label="MATRIX"><span style="--letter-index:0">M</span><span style="--letter-index:1">A</span><span style="--letter-index:2">T</span><span style="--letter-index:3">R</span><span style="--letter-index:4">I</span><span style="--letter-index:5">X</span></div><div class="matrix-splash-line"></div></div></div>
   <div class="matrix-update-notice" id="matrixUpdateNotice" role="status" aria-live="assertive" aria-label="MATRIX is updating">
     <div class="matrix-update-card"><div class="matrix-update-ring" aria-hidden="true"></div><div class="matrix-update-title">MATRIX IS UPDATING</div><div class="matrix-update-ar">جاري تحديث MATRIX</div><p class="matrix-update-copy">بنجهّز أحدث نسخة من المنصة. خليك معانا لحظات، الصفحة هتتحدث تلقائيًا.</p><span class="matrix-update-dots" aria-hidden="true"><i></i><i></i><i></i></span></div>
@@ -1822,7 +1824,7 @@ header{padding-top:calc(18px + env(safe-area-inset-top,0px))!important;}
     </div>
   </header>
 
-  <main class="wrap">
+  <main id="main-content" class="wrap" tabindex="-1" aria-labelledby="matrixWelcomeTitle">
     <section class="home-view" id="homeView">
       <div class="matrix-home-hero">
         <div class="matrix-home-hero-copy">
