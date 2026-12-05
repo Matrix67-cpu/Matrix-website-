@@ -16,6 +16,34 @@
 /icons/*
   Cache-Control: public, max-age=86400, stale-while-revalidate=604800
 
+/about.html
+  Content-Language: ar-EG
+  Cache-Control: public, max-age=3600, stale-while-revalidate=86400
+
+/faq.html
+  Content-Language: ar-EG
+  Cache-Control: public, max-age=3600, stale-while-revalidate=86400
+
+/guide.html
+  Content-Language: ar-EG
+  Cache-Control: public, max-age=3600, stale-while-revalidate=86400
+
+/privacy.html
+  Content-Language: ar-EG
+  Cache-Control: public, max-age=3600, stale-while-revalidate=86400
+
+/sitemap.xml
+  Content-Type: application/xml; charset=utf-8
+  Cache-Control: public, max-age=3600, stale-while-revalidate=86400
+
+/robots.txt
+  Content-Type: text/plain; charset=utf-8
+  Cache-Control: public, max-age=3600, stale-while-revalidate=86400
+
+/llms.txt
+  Content-Type: text/plain; charset=utf-8
+  Cache-Control: public, max-age=3600, stale-while-revalidate=86400
+
 /*
   Strict-Transport-Security: max-age=31536000
   X-Content-Type-Options: nosniff
