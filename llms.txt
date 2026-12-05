@@ -9,6 +9,10 @@
 ## Public overview
 - About MATRIX: /about.html — public description of the platform and its study sections.
 - Help and common questions: /faq.html — public guidance about sections, student accounts, exams, and privacy.
+  - Resource discovery: use the study and worksheet sections, then search and filter published materials.
+  - Favorites: signed-in students can save available resources for later reference.
+  - Exam privacy: individual attempts and results remain account-linked and are not public.
+  - Installation: opening MATRIX in a browser works without installing; adding it to a compatible device is optional.
 - Student usage guide: /guide.html — steps for finding materials, using exams, and accessing student features.
 - Privacy overview: /privacy.html — explains the boundary between public resources and account-linked student information.
 
