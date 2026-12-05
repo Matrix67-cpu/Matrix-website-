@@ -61,6 +61,7 @@ const required = [
   "supabase/migrations/20261205173706_matrix_daily_quest_atomic_scoring.sql",
   "supabase/migrations/20261205180000_matrix_leaderboard_pagination_indexes.sql",
   "supabase/migrations/20261205183000_matrix_admin_analytics_order_indexes.sql",
+  "supabase/migrations/20261205184500_matrix_daily_quest_fk_indexes.sql",
   "sw-v112.js",
   "sw-v113.js",
   "sw-v114.js",
@@ -354,6 +355,17 @@ requireText(
 const dailyQuestFunction = files["supabase/functions/matrix-daily-quests/index.ts"];
 const dailyQuestClient = files["matrix-daily-quests.js"];
 const dailyQuestSchema = files["supabase/migrations/20261205172901_matrix_daily_quest_engine.sql"];
+const dailyQuestFkIndexes = files["supabase/migrations/20261205184500_matrix_daily_quest_fk_indexes.sql"];
+requireText(
+  dailyQuestFkIndexes.includes("matrix_daily_quest_notifications_quest_id_idx") &&
+  dailyQuestFkIndexes.includes("matrix_daily_quest_questions_source_exam_id_idx") &&
+  dailyQuestFkIndexes.includes("matrix_daily_quests_created_by_idx") &&
+  dailyQuestFkIndexes.includes("matrix_quest_point_ledger_quest_id_idx") &&
+  dailyQuestFkIndexes.includes("matrix_quest_point_ledger_user_id_idx"),
+  "MATRIX daily quest foreign keys must have covering indexes",
+);
+
+
 const dailyQuestGuards = files["supabase/migrations/20261205173055_matrix_daily_quest_notifications_and_guards.sql"];
 requireText(
   dailyQuestClient.includes("const fresh = unread.find") &&
