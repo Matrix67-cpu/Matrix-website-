@@ -51,7 +51,7 @@ const required = [
   "matrix-study-planner.css",
   "supabase/migrations/20261204070000_matrix_study_planner_and_exam_retry_type.sql",
   "supabase/migrations/20261205171743_matrix_exam_comment_fk_indexes.sql",
-  "supabase/migrations/20261205172500_matrix_secure_exam_comment_moderation.sql",
+  "supabase/migrations/20261205172315_matrix_secure_exam_comment_moderation.sql",
   "sw-v112.js",
   "sw-v113.js",
   "sw-v114.js",
@@ -325,7 +325,7 @@ for (const indexName of [
   requireText(examCommentFkMigration.includes(indexName), `Exam discussion foreign-key index migration is missing ${indexName}`);
 }
 const commentModerationFunction = files["supabase/functions/matrix-exam-comment-moderation/index.ts"];
-const commentModerationMigration = files["supabase/migrations/20261205172500_matrix_secure_exam_comment_moderation.sql"];
+const commentModerationMigration = files["supabase/migrations/20261205172315_matrix_secure_exam_comment_moderation.sql"];
 requireText(
   commentModerationFunction.includes("payload.action==='admin_moderate'") &&
   commentModerationFunction.includes("if(!admin)") &&
