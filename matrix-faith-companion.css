@@ -1,0 +1,387 @@
+
+/* MATRIX Faith Companion — isolated module styles */
+.mfc-menu-row{display:flex;align-items:center;gap:7px;min-width:0}
+.mfc-menu-link{display:flex!important;align-items:center;gap:10px;flex:1;min-width:0;text-align:right!important;text-decoration:none}
+.site-menu-list .mfc-menu-row{display:flex;align-items:center;gap:7px;width:100%;min-width:0}.site-menu-list .mfc-menu-row .mfc-menu-link{width:auto!important;flex:1 1 auto!important;min-width:0!important}.site-menu-list .mfc-menu-row .mfc-quick-switch{width:48px!important;min-width:48px!important;flex:0 0 48px!important}
+.mfc-menu-link .mfc-menu-icon{width:38px;height:38px;flex:0 0 38px;display:grid;place-items:center;border-radius:13px;border:1px solid rgba(255,105,115,.34);background:linear-gradient(145deg,rgba(229,9,20,.2),rgba(229,9,20,.04));color:#ff858d}
+.mfc-menu-link svg{width:21px;height:21px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.mfc-menu-link strong{display:block;font-size:.88rem}.mfc-menu-link small{display:block;color:var(--muted);font-size:.68rem;margin-top:2px}
+.mfc-quick-switch{width:48px;min-width:48px;height:40px;border:1px solid #4b4b55;border-radius:99px;background:#26262d;padding:4px;display:flex;align-items:center;justify-content:flex-start}
+.mfc-quick-switch i{width:28px;height:28px;border-radius:50%;background:#8b8b95;display:block;transition:transform .2s,background .2s}
+.mfc-quick-switch[aria-pressed=true]{justify-content:flex-end;border-color:var(--red);background:color-mix(in srgb,var(--red) 22%,#222)}
+.mfc-quick-switch[aria-pressed=true] i{background:var(--red)}
+body.light-theme .mfc-quick-switch{background:#e7e8ec;border-color:#c9cbd2}
+body.light-theme .mfc-quick-switch[aria-pressed=true]{background:color-mix(in srgb,var(--red) 16%,white)}
+.mfc-shell{position:fixed;inset:0;z-index:10020;display:none;overflow:auto;overscroll-behavior:contain;background:radial-gradient(ellipse at 85% 0%,color-mix(in srgb,var(--red) 17%,transparent),transparent 42%),var(--bg,#09090b);color:var(--text,#f6f6f7);padding:calc(12px + env(safe-area-inset-top)) 0 calc(24px + env(safe-area-inset-bottom));}
+.mfc-shell.is-open{display:block;animation:mfcFadeIn .18s ease both}
+@keyframes mfcFadeIn{from{opacity:0}to{opacity:1}}
+.mfc-container{width:min(1050px,calc(100% - 28px));margin:0 auto}
+.mfc-header{position:sticky;top:0;z-index:5;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0 14px;background:linear-gradient(var(--bg,#09090b) 78%,transparent)}
+.mfc-brand{display:flex;align-items:center;gap:10px;min-width:0}
+.mfc-brand-mark{width:42px;height:42px;display:grid;place-items:center;border-radius:14px;border:1px solid color-mix(in srgb,var(--red) 60%,transparent);color:var(--red);font-weight:950;font-size:1.15rem;box-shadow:0 0 22px color-mix(in srgb,var(--red) 18%,transparent)}
+.mfc-home-brand{display:flex;align-items:center;gap:8px;padding:0;border:0;background:transparent;color:var(--text);font:inherit;cursor:pointer;letter-spacing:.07em}.mfc-home-brand strong{font-size:.9rem;font-weight:950}.mfc-home-brand:focus-visible{outline:2px solid var(--red);outline-offset:4px;border-radius:8px}
+.mfc-brand h1{font-size:1.05rem;margin:0;font-weight:950}.mfc-brand p{font-size:.7rem;color:var(--muted);margin:1px 0 0}
+.mfc-close{width:42px;height:42px;border:1px solid var(--line,#333);border-radius:13px;background:var(--panel,#151519);color:var(--text);font-size:1.35rem}
+.mfc-nav{display:flex;gap:7px;overflow-x:auto;padding:2px 0 13px;scrollbar-width:none}
+.mfc-nav::-webkit-scrollbar{display:none}
+.mfc-tab{flex:0 0 auto;border:1px solid var(--line,#333);border-radius:999px;background:var(--panel,#151519);color:var(--muted);padding:8px 13px;font-size:.78rem;font-weight:850;white-space:nowrap}
+.mfc-tab[aria-selected=true]{background:color-mix(in srgb,var(--red) 17%,var(--panel,#151519));border-color:color-mix(in srgb,var(--red) 65%,transparent);color:var(--text)}
+.mfc-view{display:none;animation:mfcFadeIn .18s ease}.mfc-view.is-active{display:block}
+.mfc-hero{position:relative;overflow:hidden;border:1px solid color-mix(in srgb,var(--red) 26%,var(--line,#333));border-radius:22px;padding:20px;background:linear-gradient(135deg,color-mix(in srgb,var(--red) 13%,var(--panel,#151519)),var(--panel,#151519) 68%);margin-bottom:14px}
+.mfc-eyebrow{font-size:.7rem;color:var(--red);font-weight:900;letter-spacing:.03em}
+.mfc-hero h2{font-size:1.35rem;margin:6px 0 5px;line-height:1.6}.mfc-hero p{font-size:.82rem;color:var(--muted);line-height:1.8;margin:0}
+.mfc-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.mfc-card{min-width:0;border:1px solid var(--line,#333);border-radius:17px;background:var(--panel,#151519);padding:15px}
+.mfc-card h3{font-size:.92rem;margin:0 0 8px}.mfc-muted{color:var(--muted);font-size:.75rem;line-height:1.8}
+.mfc-row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.mfc-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.mfc-btn{border:1px solid var(--line,#333);border-radius:11px;padding:9px 13px;background:var(--panel,#151519);color:var(--text);font:inherit;font-size:.78rem;font-weight:850}
+.mfc-btn.primary{background:var(--red);border-color:var(--red);color:#fff}
+.mfc-btn:disabled{opacity:.45;cursor:not-allowed}
+.mfc-task{border-color:color-mix(in srgb,var(--red) 42%,var(--line,#333));background:linear-gradient(140deg,color-mix(in srgb,var(--red) 9%,var(--panel,#151519)),var(--panel,#151519))}
+.mfc-task-text{font-size:1.03rem;line-height:2;font-weight:850;margin:8px 0}
+.mfc-progress{height:7px;border-radius:99px;background:color-mix(in srgb,var(--muted) 20%,transparent);overflow:hidden;margin:10px 0}
+.mfc-progress span{height:100%;display:block;width:0;background:var(--red);border-radius:inherit;transition:width .2s}
+.mfc-stat{font-size:1.45rem;font-weight:950;font-variant-numeric:tabular-nums}
+.mfc-adhkar-list{display:grid;gap:11px}
+.mfc-adhkar{border:1px solid var(--line,#333);border-radius:17px;padding:16px;background:var(--panel,#151519)}
+.mfc-adhkar-text{font-family:inherit;font-size:1.15rem;line-height:2.15;text-align:center;font-weight:750;margin:8px 0 12px;overflow-wrap:anywhere}
+.mfc-source{font-size:.7rem;color:var(--muted);line-height:1.7}
+.mfc-source a{color:var(--red);text-decoration:underline;text-underline-offset:3px}
+.mfc-counter{display:grid;grid-template-columns:1fr auto;align-items:center;gap:12px}
+.mfc-count{font-size:1.65rem;font-weight:950;font-variant-numeric:tabular-nums}
+.mfc-count-button{width:76px;height:76px;border-radius:50%;border:2px solid color-mix(in srgb,var(--red) 70%,transparent);background:color-mix(in srgb,var(--red) 15%,var(--panel,#151519));color:var(--text);font-size:1.15rem;font-weight:950;box-shadow:0 0 22px color-mix(in srgb,var(--red) 13%,transparent)}
+.mfc-count-button:active{transform:scale(.94)}
+.mfc-prayer-next{font-size:1.4rem;font-weight:950;margin:6px 0}
+.mfc-prayer-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-top:12px}
+.mfc-prayer-time{padding:11px 7px;border:1px solid var(--line,#333);border-radius:13px;background:var(--panel,#151519);text-align:center}
+.mfc-prayer-time.is-next{border-color:var(--red);background:color-mix(in srgb,var(--red) 12%,var(--panel,#151519))}
+.mfc-prayer-time strong{display:block;font-size:.74rem}.mfc-prayer-time span{display:block;font-size:.83rem;font-weight:950;margin-top:5px;font-variant-numeric:tabular-nums}
+.mfc-field{width:100%;border:1px solid var(--line,#333);border-radius:10px;padding:10px 11px;background:var(--bg,#09090b);color:var(--text);font:inherit;font-size:.82rem;margin:5px 0 10px}
+.mfc-switch-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--line,#333)}
+.mfc-switch-row:last-child{border-bottom:0}
+.mfc-switch-row strong{display:block;font-size:.8rem}.mfc-switch-row small{display:block;color:var(--muted);font-size:.68rem;margin-top:3px;line-height:1.6}
+.mfc-switch{width:48px;height:28px;flex:0 0 48px;border:1px solid var(--line,#333);border-radius:99px;background:#4b4b55;padding:3px;display:flex;align-items:center;justify-content:flex-start}
+.mfc-switch i{width:20px;height:20px;border-radius:50%;background:#fff;transition:transform .18s}
+.mfc-switch[aria-pressed=true]{justify-content:flex-end;background:var(--red);border-color:var(--red)}
+.mfc-quran-page{background:var(--panel,#151519);border:1px solid var(--line,#333);border-radius:17px;padding:18px;min-height:280px}
+.mfc-quran-page-head{display:flex;justify-content:space-between;gap:10px;color:var(--muted);font-size:.75rem;margin-bottom:15px}
+.mfc-quran-verses{font-family:serif;font-size:1.23rem;line-height:2.45;text-align:justify;text-align-last:center}
+.mfc-ayah{display:inline}.mfc-ayah-number{display:inline-grid;place-items:center;width:25px;height:25px;margin:0 4px;border:1px solid color-mix(in srgb,var(--red) 35%,var(--line,#333));border-radius:50%;font-family:inherit;font-size:.65rem;color:var(--red);vertical-align:middle}
+.mfc-loading,.mfc-empty{padding:26px;text-align:center;color:var(--muted);font-size:.82rem;line-height:1.8}
+.mfc-dua{border:1px solid var(--line,#333);border-radius:15px;padding:15px;background:var(--panel,#151519);margin-bottom:10px}
+.mfc-dua p{font-size:1.08rem;line-height:2.1;text-align:center;margin:7px 0;font-weight:750}
+.mfc-danger{border-color:#9b3038!important;color:#ff9aa0!important}
+.mfc-note{padding:11px 13px;border:1px solid color-mix(in srgb,#d49a37 42%,var(--line,#333));border-radius:12px;background:color-mix(in srgb,#d49a37 9%,var(--panel,#151519));color:var(--text);font-size:.72rem;line-height:1.8;margin-top:12px}
+.mfc-confirm{position:fixed;inset:0;z-index:10030;background:#000b;display:none;place-items:center;padding:18px}
+.mfc-confirm.is-open{display:grid}
+.mfc-confirm-card{width:min(390px,100%);border:1px solid var(--line,#333);border-radius:18px;background:var(--panel,#151519);padding:20px;box-shadow:0 20px 60px #0008}
+.mfc-confirm-card h3{margin:0 0 8px;font-size:1rem}.mfc-confirm-card p{font-size:.8rem;color:var(--muted);line-height:1.8}
+.matrix-dynamic-island[data-channel="faith"]{width:min(600px,calc(100vw - 22px));max-width:calc(100vw - 22px);align-items:flex-start;border-radius:22px;padding:14px 15px;cursor:pointer;touch-action:pan-y}
+.matrix-dynamic-island[data-channel="faith"] .matrix-dynamic-island-copy strong{font-size:.9rem}
+.matrix-dynamic-island[data-channel="faith"] .matrix-dynamic-island-copy span{font-size:.86rem;line-height:1.85;white-space:normal;overflow-wrap:anywhere}
+.matrix-dynamic-island[data-channel="faith"] .matrix-toast-close{flex:0 0 auto}
+@media(max-width:640px){
+ .mfc-grid{grid-template-columns:1fr}.mfc-prayer-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .mfc-hero{padding:17px;border-radius:18px}.mfc-hero h2{font-size:1.17rem}
+ .mfc-card{padding:13px}.mfc-adhkar-text{font-size:1.06rem}
+ .mfc-quran-verses{font-size:1.08rem;line-height:2.4}
+ .mfc-shell{padding-top:calc(7px + env(safe-area-inset-top))}
+}
+@media(prefers-reduced-motion:reduce){.mfc-shell.is-open,.mfc-view.is-active{animation:none}.mfc-progress span,.mfc-switch i{transition:none}}
+
+/* iOS-inspired Faith Companion refresh — isolated to the companion */
+.mfc-shell{
+ --mfc-glass:color-mix(in srgb,var(--panel,#17171c) 82%,transparent);
+ background:
+  radial-gradient(ellipse at 50% -12%,color-mix(in srgb,var(--red) 15%,transparent),transparent 42%),
+  var(--bg,#09090b);
+ -webkit-font-smoothing:antialiased;
+}
+.mfc-container{width:min(980px,calc(100% - 30px));}
+.mfc-header{padding-top:12px;backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);}
+.mfc-brand-mark{border-radius:15px;background:linear-gradient(145deg,color-mix(in srgb,var(--red) 18%,var(--panel,#17171c)),var(--panel,#17171c));}
+.mfc-close,.mfc-btn,.mfc-tab,.mfc-count-button,.mfc-quick-switch{
+ transition:transform .22s cubic-bezier(.2,.8,.2,1),background .22s,border-color .22s,box-shadow .22s,color .22s;
+ -webkit-tap-highlight-color:transparent;
+}
+.mfc-close{border-radius:50%;width:40px;height:40px;display:grid;place-items:center;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);}
+.mfc-close:active,.mfc-btn:active,.mfc-tab:active{transform:scale(.96);}
+.mfc-nav{position:sticky;top:64px;z-index:4;padding:8px 2px 14px;background:linear-gradient(var(--bg,#09090b) 78%,transparent);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);}
+.mfc-tab{padding:9px 15px;border-radius:999px;box-shadow:0 1px 0 rgba(255,255,255,.035) inset;}
+.mfc-tab[aria-selected=true]{box-shadow:0 0 0 1px color-mix(in srgb,var(--red) 18%,transparent) inset,0 5px 18px color-mix(in srgb,var(--red) 10%,transparent);}
+.mfc-view.is-active{animation:mfcPageIn .34s cubic-bezier(.2,.75,.25,1) both;}
+@keyframes mfcPageIn{from{opacity:0;transform:translateY(9px) scale(.992);filter:blur(3px)}to{opacity:1;transform:none;filter:none}}
+.mfc-card,.mfc-hero,.mfc-adhkar,.mfc-dua{border-radius:22px;box-shadow:0 8px 30px rgba(0,0,0,.045);}
+.mfc-hero{border-radius:26px;padding:23px;background:linear-gradient(145deg,color-mix(in srgb,var(--red) 13%,var(--panel,#17171c)),color-mix(in srgb,var(--panel,#17171c) 94%,transparent));}
+.mfc-btn{border-radius:999px;padding:10px 16px;}
+.mfc-btn.primary{box-shadow:0 7px 18px color-mix(in srgb,var(--red) 20%,transparent);}
+.mfc-count-button{box-shadow:0 8px 24px color-mix(in srgb,var(--red) 16%,transparent),0 0 0 5px color-mix(in srgb,var(--red) 6%,transparent);}
+.mfc-live-island{
+ position:relative;z-index:6;width:max-content;max-width:min(420px,calc(100% - 28px));
+ min-height:48px;margin:0 auto 12px;padding:7px 13px 7px 10px;
+ display:flex;align-items:center;gap:10px;border:1px solid rgba(255,255,255,.09);
+ border-radius:999px;background:rgba(18,18,22,.91);color:#fff;
+ box-shadow:0 9px 28px rgba(0,0,0,.22),0 1px 0 rgba(255,255,255,.07) inset;
+ backdrop-filter:blur(24px) saturate(1.5);-webkit-backdrop-filter:blur(24px) saturate(1.5);
+ animation:mfcIslandIn .55s cubic-bezier(.16,1,.3,1) both;
+}
+.mfc-island-pulse{width:8px;height:8px;flex:0 0 8px;border-radius:50%;background:#69d69a;box-shadow:0 0 0 4px rgba(105,214,154,.13),0 0 12px rgba(105,214,154,.35);animation:mfcPulse 2.4s ease-in-out infinite;}
+.mfc-island-copy{display:grid;gap:1px;min-width:0;}
+.mfc-island-copy strong{font-size:.68rem;font-weight:750;letter-spacing:.01em;white-space:nowrap;}
+.mfc-island-copy span{font-size:.79rem;font-weight:850;font-variant-numeric:tabular-nums;letter-spacing:.045em;}
+.mfc-island-label{margin-inline-start:5px;padding-inline-start:10px;border-inline-start:1px solid rgba(255,255,255,.14);font-size:.56rem;font-weight:900;letter-spacing:.11em;color:rgba(255,255,255,.56);}
+@keyframes mfcIslandIn{from{opacity:0;transform:translateY(-9px) scale(.94)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes mfcPulse{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(.82);opacity:.72}}
+.mfc-prayer-next{font-size:1.55rem;letter-spacing:-.025em;}
+#mfcNextCountdown,#mfcPrayerSummaryCountdown,#mfcLiveIslandCountdown{font-variant-numeric:tabular-nums;font-feature-settings:"tnum";letter-spacing:.035em;}
+body.light-theme .mfc-live-island{background:rgba(24,24,29,.94);border-color:rgba(255,255,255,.12);color:#fff;}
+@media(max-width:640px){
+ .mfc-container{width:calc(100% - 22px);}
+ .mfc-live-island{min-height:46px;margin-bottom:10px;}
+ .mfc-nav{top:58px;gap:6px;}
+ .mfc-tab{padding:8px 13px;font-size:.76rem;}
+ .mfc-hero{padding:19px;border-radius:23px;}
+ .mfc-card,.mfc-adhkar,.mfc-dua{border-radius:19px;}
+}
+@media(prefers-reduced-motion:reduce){
+ .mfc-live-island,.mfc-island-pulse,.mfc-view.is-active{animation:none!important;}
+ .mfc-close,.mfc-btn,.mfc-tab,.mfc-count-button,.mfc-quick-switch{transition:none!important;}
+}
+
+.mfc-menu-monogram{font-size:1.05rem;font-weight:950;letter-spacing:-.08em;background:linear-gradient(145deg,#292a32,#101116)!important;color:#fff!important;border-color:rgba(255,255,255,.13)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 5px 16px rgba(0,0,0,.12);}
+.mfc-dua-tools{position:relative;top:auto;z-index:1;margin:0 0 14px;padding:12px;border:1px solid color-mix(in srgb,var(--text,#fff) 8%,transparent);border-radius:22px;background:color-mix(in srgb,var(--panel,#17171c) 88%,transparent);backdrop-filter:blur(20px) saturate(1.35);-webkit-backdrop-filter:blur(20px) saturate(1.35);box-shadow:0 8px 25px rgba(0,0,0,.06);}
+.mfc-dua-search{display:grid;grid-template-columns:minmax(0,1fr) minmax(135px,.48fr);gap:8px}.mfc-dua-toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:9px}.mfc-dua-toolbar .mfc-muted{margin-inline-end:auto;font-size:.75rem}.mfc-dua-list{display:grid;gap:12px}
+.mfc-dua{padding:18px;border:1px solid color-mix(in srgb,var(--text,#fff) 8%,transparent);background:var(--panel,#17171c);border-radius:22px;box-shadow:0 8px 28px rgba(0,0,0,.045);animation:mfcPageIn .3s ease both}
+.mfc-dua-top{display:flex;align-items:center;justify-content:space-between;gap:10px}.mfc-dua-top h3{margin:0;font-size:1rem}.mfc-dua-tag{flex:0 0 auto;border-radius:999px;padding:5px 9px;font-size:.66rem;color:var(--muted);background:color-mix(in srgb,var(--text,#fff) 6%,transparent)}
+.mfc-dua-text{font-family:system-ui,-apple-system,"Noto Naskh Arabic","Amiri",serif;font-size:1.25rem;line-height:2.05;text-align:center;margin:16px 0;color:var(--text,#f6f6f7)}
+.mfc-dua-detail{margin-top:12px;padding:11px 13px;border-radius:15px;background:color-mix(in srgb,var(--text,#fff) 4%,transparent)}.mfc-dua-detail summary{cursor:pointer;font-size:.83rem;font-weight:750;list-style:none}.mfc-dua-detail summary::-webkit-details-marker{display:none}.mfc-dua-detail summary:after{content:"＋";float:left;color:var(--muted)}.mfc-dua-detail[open] summary:after{content:"−"}.mfc-dua-detail p{font-size:.82rem;line-height:1.8;margin:10px 0 0;color:var(--muted)}.mfc-dua-detail p strong{color:var(--text,#fff)}
+.mfc-dua-actions{margin-top:12px}.mfc-dua-actions .mfc-btn[aria-pressed=true],#mfcDuaFavorites[aria-pressed=true]{border-color:color-mix(in srgb,var(--red) 55%,transparent);background:color-mix(in srgb,var(--red) 13%,var(--panel,#17171c));color:var(--text,#fff)}.mfc-dua-more{justify-content:center;padding:16px 0 4px}#mfcDuaMore[hidden]{display:none}
+@media(max-width:640px){.mfc-dua-tools{top:auto;padding:10px;border-radius:18px}.mfc-dua-search{grid-template-columns:1fr}.mfc-dua{padding:15px;border-radius:19px}.mfc-dua-text{font-size:1.13rem;line-height:1.95}.mfc-dua-toolbar{gap:6px}.mfc-dua-toolbar .mfc-btn{padding:8px 11px;font-size:.74rem}}
+.mfc-daily-dua{background:linear-gradient(145deg,color-mix(in srgb,var(--red) 10%,var(--panel,#17171c)),var(--panel,#17171c));border:1px solid color-mix(in srgb,var(--red) 18%,transparent)}.mfc-daily-dua-text{font-family:system-ui,-apple-system,"Noto Naskh Arabic","Amiri",serif;font-size:1.08rem;line-height:1.9;margin:12px 0;text-align:center}
+/* MATRIX Faith Companion — mobile safe-area and persistent navigation correction.
+   Scoped to the companion so the MATRIX home header and other overlays are untouched. */
+.mfc-shell{box-sizing:border-box;height:100vh;height:100dvh;overflow-x:hidden;overflow-y:auto;padding:0!important;overscroll-behavior-y:contain;-webkit-overflow-scrolling:touch}
+.mfc-shell .mfc-container{box-sizing:border-box;padding:0 0 calc(104px + env(safe-area-inset-bottom,0px))}
+.mfc-shell .mfc-header{position:sticky;top:0;z-index:20;box-sizing:border-box;min-height:calc(64px + env(safe-area-inset-top,0px));padding:calc(10px + env(safe-area-inset-top,0px)) 0 12px!important;margin:0;background:var(--bg,#09090b);background:color-mix(in srgb,var(--bg,#09090b) 96%,transparent);border-bottom:1px solid color-mix(in srgb,var(--text,#fff) 7%,transparent);backdrop-filter:blur(22px) saturate(1.25);-webkit-backdrop-filter:blur(22px) saturate(1.25)}
+.mfc-shell .mfc-brand{min-width:0;flex:1}
+.mfc-shell .mfc-brand>div{min-width:0}
+.mfc-shell .mfc-brand h1,.mfc-shell .mfc-brand p{overflow-wrap:anywhere}
+.mfc-shell .mfc-close{flex:0 0 40px}
+.mfc-shell .mfc-nav{position:fixed;z-index:10025;left:50%;right:auto;top:auto;bottom:0;transform:translateX(-50%);box-sizing:border-box;width:min(980px,calc(100vw - 20px));max-width:calc(100vw - 20px);min-height:58px;display:flex;align-items:center;gap:7px;overflow-x:auto;overflow-y:hidden;padding:8px 9px calc(8px + env(safe-area-inset-bottom,0px));margin:0;border:1px solid color-mix(in srgb,var(--text,#fff) 12%,transparent);border-bottom:0;border-radius:20px 20px 0 0;background:color-mix(in srgb,var(--panel,#17171c) 94%,transparent);box-shadow:0 -8px 28px rgba(0,0,0,.16);backdrop-filter:blur(24px) saturate(1.4);-webkit-backdrop-filter:blur(24px) saturate(1.4);scrollbar-width:none;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}
+.mfc-shell .mfc-nav::-webkit-scrollbar{display:none}
+.mfc-shell .mfc-tab{flex:0 0 auto;min-height:40px;display:inline-flex;align-items:center;justify-content:center;line-height:1.35;padding:9px 13px;margin:0;white-space:nowrap}
+@media(max-width:640px){
+ .mfc-shell .mfc-container{width:calc(100% - 22px);padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))}
+ .mfc-shell .mfc-header{min-height:calc(62px + env(safe-area-inset-top,0px));padding:calc(9px + env(safe-area-inset-top,0px)) 0 10px!important}
+ .mfc-shell .mfc-nav{width:100%;max-width:100%;gap:5px;padding:7px 8px calc(8px + env(safe-area-inset-bottom,0px));border-radius:18px 18px 0 0}
+ .mfc-shell .mfc-tab{min-height:42px;padding:9px 12px;font-size:.76rem}
+}
+@media(prefers-reduced-motion:reduce){.mfc-shell .mfc-nav,.mfc-shell .mfc-tab{scroll-behavior:auto;transition:none!important}}
+
+/* MATRIX Mushaf reader: isolated to the faith companion. */
+.mfc-quran-tools{display:grid;gap:10px;margin-bottom:12px;padding:13px;border:1px solid var(--line,#333);border-radius:18px;background:var(--panel,#151519)}
+.mfc-quran-jump{display:grid;grid-template-columns:auto minmax(110px,1fr) auto minmax(90px,.7fr) auto 88px;align-items:center;gap:7px}.mfc-quran-jump label{font-size:.72rem;color:var(--muted)}.mfc-quran-jump .mfc-field,.mfc-quran-search .mfc-field{margin:0;min-width:0}
+.mfc-quran-search{display:grid;grid-template-columns:1fr auto;gap:8px}.mfc-quran-search-results{display:grid;gap:6px;max-height:220px;overflow:auto}
+.mfc-quran-search-result{text-align:right;border:1px solid var(--line,#333);border-radius:10px;padding:9px 11px;background:var(--bg,#09090b);color:var(--text);font:inherit;font-size:.8rem;line-height:1.8}
+.mfc-quran-reader{overflow:hidden;border:1px solid color-mix(in srgb,#9a7a43 38%,var(--line,#333));border-radius:20px;background:var(--panel,#151519);padding:12px}
+.mfc-quran-reader-toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:3px 3px 12px}.mfc-quran-location{display:grid;gap:3px;min-width:0}.mfc-quran-location strong{font-size:.85rem}.mfc-quran-location small{font-size:.7rem;color:var(--muted)}
+.mfc-quran-toolbar-actions{display:flex;flex-wrap:wrap;gap:5px;justify-content:flex-end}.mfc-quran-toolbar-actions .mfc-btn{padding:7px 9px;font-size:.7rem}.mfc-quran-toolbar-actions [aria-pressed=true]{border-color:var(--red);color:var(--red)}
+.mfc-quran-page{position:relative;min-height:390px;padding:18px 16px 13px;border:1px solid #b99a62;border-radius:8px;background:linear-gradient(135deg,#fff9e9,#f7edcf 48%,#fff8e6);color:#2c2418;box-shadow:inset 0 0 0 4px #fff9e7,inset 0 0 0 5px #b99a62,0 8px 24px #0002;touch-action:pan-y}
+.mfc-quran-page-ornament{position:absolute;top:8px;left:12px;color:#a17a3c}.mfc-quran-page-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:0 12px 12px;padding:5px 8px;border-bottom:1px solid #c8ad79;color:#806337;font-size:.68rem;font-weight:800}
+.mfc-quran-page .mfc-quran-verses{font-family:"Amiri","Noto Naskh Arabic","Traditional Arabic",serif;font-size:calc(1.13rem * var(--mfc-quran-scale,1.15));line-height:2.45;text-align:justify;text-align-last:center;color:#241d13;overflow-wrap:anywhere}
+.mfc-quran-surah-heading{width:100%;margin:8px auto 4px;padding:5px 12px;border:1px solid #b99a62;border-radius:6px;text-align:center;color:#684e28;font-size:1.04em;font-weight:800;background:#f3e5c5}.mfc-quran-basmala{text-align:center;margin:3px 0 8px;font-size:.92em;color:#4b3921}
+.mfc-quran-page .mfc-ayah-number{width:23px;height:23px;border-color:#a98951;color:#765725;background:#f6e9c9}.mfc-quran-page-footer{display:flex;justify-content:space-between;margin:12px 12px 0;padding-top:6px;border-top:1px solid #c8ad79;color:#806337;font-size:.68rem}
+.mfc-quran-page-controls{display:flex;justify-content:space-between;gap:7px;margin-top:10px}.mfc-quran-page-controls .mfc-btn{flex:1;justify-content:center}
+.mfc-quran-progress-track{height:5px;margin-top:13px;border-radius:20px;background:var(--line,#333);overflow:hidden}.mfc-quran-progress-track span{display:block;width:0;height:100%;border-radius:inherit;background:var(--red);transition:width .25s ease}
+.mfc-quran-bookmarks{display:grid;gap:8px;margin-top:13px;padding-top:12px;border-top:1px solid var(--line,#333);font-size:.78rem}.mfc-quran-bookmark-list{display:flex;flex-wrap:wrap;gap:6px}.mfc-quran-bookmark-chip{border:1px solid var(--line,#333);border-radius:20px;padding:6px 10px;background:var(--panel,#151519);color:var(--text);font:inherit;font-size:.72rem}
+.mfc-quran-daily-goal{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}.mfc-quran-daily-goal .mfc-field{margin-bottom:0}
+.mfc-quran-night .mfc-quran-page{background:linear-gradient(135deg,#20201d,#171714 55%,#222019);color:#eee4cf;border-color:#74613d;box-shadow:inset 0 0 0 4px #1b1a17,inset 0 0 0 5px #74613d}
+.mfc-quran-night .mfc-quran-page-head,.mfc-quran-night .mfc-quran-page-footer{border-color:#625337;color:#c5ad7d}.mfc-quran-night .mfc-quran-page .mfc-quran-verses{color:#f0e6d1}.mfc-quran-night .mfc-quran-surah-heading{background:#30291d;border-color:#80683e;color:#e8d3a5}.mfc-quran-night .mfc-quran-basmala{color:#e8d3a5}.mfc-quran-night .mfc-quran-page .mfc-ayah-number{background:#292319;border-color:#80683e;color:#e5c98c}
+@media(max-width:640px){.mfc-quran-tools{padding:10px}.mfc-quran-jump{grid-template-columns:auto 1fr auto 1fr}.mfc-quran-jump label:nth-of-type(3){grid-column:1}.mfc-quran-jump input{grid-column:2}.mfc-quran-reader{padding:8px}.mfc-quran-reader-toolbar{align-items:flex-start;flex-direction:column}.mfc-quran-toolbar-actions{justify-content:flex-start}.mfc-quran-page{min-height:440px;padding:18px 12px 12px}.mfc-quran-page .mfc-quran-verses{line-height:2.35}.mfc-quran-page-controls .mfc-btn{padding:9px 7px;font-size:.72rem}}
+@media(prefers-reduced-motion:reduce){.mfc-quran-progress-track span{transition:none}}
+
+
+/* Quran-only fullscreen: native browser fullscreen when available, isolated fixed-layer fallback otherwise. */
+#mfcQuranReader:fullscreen,
+#mfcQuranReader:-webkit-full-screen{
+ width:100%;height:100%;max-width:none;max-height:none;margin:0;border:0;border-radius:0;
+ padding:max(10px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));
+ overflow-y:auto;overscroll-behavior:contain;background:var(--panel,#151519);box-sizing:border-box;
+}
+#mfcQuranReader:fullscreen .mfc-quran-page,
+#mfcQuranReader:-webkit-full-screen .mfc-quran-page{min-height:calc(100dvh - 190px);margin-bottom:10px}
+#mfcQuranReader:fullscreen .mfc-quran-reader-toolbar,
+#mfcQuranReader:-webkit-full-screen .mfc-quran-reader-toolbar{position:sticky;top:0;z-index:2;background:var(--panel,#151519);padding:8px 3px 12px}
+.mfc-shell.mfc-quran-fullscreen-fallback .mfc-container>.mfc-header,
+.mfc-shell.mfc-quran-fullscreen-fallback .mfc-container>.mfc-live-island,
+.mfc-shell.mfc-quran-fullscreen-fallback .mfc-container>.mfc-nav,
+.mfc-shell.mfc-quran-fullscreen-fallback [data-panel="quran"]>.mfc-quran-hero,
+.mfc-shell.mfc-quran-fullscreen-fallback [data-panel="quran"]>.mfc-quran-tools,
+.mfc-shell.mfc-quran-fullscreen-fallback [data-panel="quran"]>.mfc-note{display:none!important}
+.mfc-shell.mfc-quran-fullscreen-fallback #mfcQuranReader{
+ position:fixed!important;inset:0!important;z-index:10060!important;width:100vw!important;height:100vh!important;height:100dvh!important;
+ max-width:none!important;max-height:none!important;margin:0!important;border:0!important;border-radius:0!important;
+ padding:max(10px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left))!important;
+ overflow-y:auto!important;overscroll-behavior:contain!important;background:var(--panel,#151519)!important;box-sizing:border-box!important;
+}
+.mfc-shell.mfc-quran-fullscreen-fallback #mfcQuranReader .mfc-quran-reader-toolbar{position:sticky;top:0;z-index:2;background:var(--panel,#151519);padding:8px 3px 12px}
+.mfc-shell.mfc-quran-fullscreen-fallback #mfcQuranReader .mfc-quran-page{min-height:calc(100dvh - 190px);margin-bottom:10px}
+@media(max-width:600px){
+ #mfcQuranReader:fullscreen .mfc-quran-toolbar-actions,
+ #mfcQuranReader:-webkit-full-screen .mfc-quran-toolbar-actions{gap:4px}
+ #mfcQuranReader:fullscreen .mfc-quran-toolbar-actions .mfc-btn,
+ #mfcQuranReader:-webkit-full-screen .mfc-quran-toolbar-actions .mfc-btn{padding:7px 8px}
+}
+
+
+/* Quran reading modes and touch-first page interaction. */
+ .mfc-quran-pages{display:block;min-width:0;max-height:none;overflow:visible}
+.mfc-quran-pages.is-webtoon{display:block;max-height:none;overflow:visible;overscroll-behavior:auto;scroll-behavior:auto;padding:4px 4px 18px}
+.mfc-quran-webtoon-page{scroll-margin:12px;content-visibility:auto;contain-intrinsic-size:560px;margin-bottom:14px}
+.mfc-quran-page{user-select:none;-webkit-user-select:none}
+body.mfc-quran-reading-fullscreen{overflow:hidden!important}
+.mfc-shell.mfc-quran-fullscreen-fallback .mfc-container>.mfc-header,
+.mfc-shell.mfc-quran-fullscreen-fallback .mfc-container>.mfc-live-island,
+.mfc-shell.mfc-quran-fullscreen-fallback .mfc-container>.mfc-nav,
+.mfc-shell.mfc-quran-fullscreen-fallback [data-panel="quran"]>.mfc-quran-hero,
+.mfc-shell.mfc-quran-fullscreen-fallback [data-panel="quran"]>.mfc-quran-tools,
+.mfc-shell.mfc-quran-fullscreen-fallback [data-panel="quran"]>.mfc-note{display:none!important}
+.mfc-shell.mfc-quran-fullscreen-fallback #mfcQuranReader{position:fixed!important;inset:0!important;z-index:10060!important;width:100vw!important;height:100vh!important;height:100dvh!important;max-width:none!important;max-height:none!important;margin:0!important;border:0!important;border-radius:0!important;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)!important;overflow:hidden!important;background:var(--panel,#151519)!important;box-sizing:border-box!important;display:block!important}
+.mfc-shell.mfc-quran-fullscreen-fallback #mfcQuranReader .mfc-quran-reader-toolbar,
+.mfc-shell.mfc-quran-fullscreen-fallback #mfcQuranReader .mfc-quran-page-controls,
+.mfc-shell.mfc-quran-fullscreen-fallback #mfcQuranReader .mfc-quran-progress-track,
+.mfc-shell.mfc-quran-fullscreen-fallback #mfcQuranReader #mfcQuranProgress,
+.mfc-shell.mfc-quran-fullscreen-fallback #mfcQuranReader .mfc-quran-bookmarks,
+.mfc-shell.mfc-quran-fullscreen-fallback #mfcQuranReader .mfc-quran-daily-goal{display:none!important}
+.mfc-shell.mfc-quran-fullscreen-fallback #mfcQuranReader .mfc-quran-pages{height:100%;max-height:100%;display:block;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;padding:0}
+.mfc-shell.mfc-quran-fullscreen-fallback #mfcQuranReader .mfc-quran-page{min-height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom));height:auto;margin:0;border:0;border-radius:0;padding:clamp(18px,4vh,42px) clamp(14px,5vw,38px);box-shadow:none;display:flex;flex-direction:column;justify-content:center}
+.mfc-shell.mfc-quran-fullscreen-fallback #mfcQuranReader .mfc-quran-page .mfc-quran-verses{font-size:calc(1.28rem * var(--mfc-quran-scale,1.15));line-height:2.55}
+.mfc-shell.mfc-quran-fullscreen-fallback #mfcQuranReader .mfc-quran-page-footer{margin-top:auto;padding-top:12px}
+@media(max-width:640px){.mfc-shell.mfc-quran-fullscreen-fallback #mfcQuranReader .mfc-quran-page .mfc-quran-verses{font-size:calc(1.18rem * var(--mfc-quran-scale,1.15));line-height:2.45}}
+
+.mfc-quran-hero h2,.mfc-quran-page-head>span:first-child{font-family:'Amiri','Noto Naskh Arabic','Traditional Arabic',serif;font-weight:800;letter-spacing:0;font-size:1.15em}
+.mfc-quran-hero h2{font-size:clamp(1.55rem,4vw,2rem);line-height:1.6}
+
+
+/* MATRIX Faith Companion: accessible dua categories and reliable content fullscreen. */
+.mfc-dua-categories{display:flex;align-items:center;gap:7px;overflow-x:auto;padding:1px 1px 8px;margin-bottom:8px;scrollbar-width:none;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}
+.mfc-dua-categories::-webkit-scrollbar{display:none}
+.mfc-dua-category{flex:0 0 auto;min-height:38px;padding:8px 13px;border:1px solid var(--line,#333);border-radius:999px;background:var(--panel,#151519);color:var(--muted);font:inherit;font-size:.75rem;font-weight:850;white-space:nowrap;cursor:pointer}
+.mfc-dua-category[aria-pressed=true]{border-color:color-mix(in srgb,var(--red) 70%,transparent);background:color-mix(in srgb,var(--red) 15%,var(--panel,#151519));color:var(--text,#fff)}
+.mfc-fullscreen-exit[hidden]{display:none!important}
+.mfc-fullscreen-exit{position:fixed;z-index:10090;top:calc(10px + env(safe-area-inset-top,0px));right:14px;min-height:42px;padding:9px 15px;border:1px solid rgba(255,255,255,.18);border-radius:999px;background:rgba(18,18,22,.94);color:#fff;font:inherit;font-size:.76rem;font-weight:850;box-shadow:0 8px 26px rgba(0,0,0,.28);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
+.mfc-shell.mfc-content-fullscreen>.mfc-container{display:none!important}
+.mfc-shell.mfc-content-fullscreen>.mfc-content-fullscreen-target{position:fixed!important;z-index:10070!important;inset:0!important;width:100vw!important;height:100vh!important;height:100dvh!important;max-width:none!important;max-height:none!important;min-height:100dvh!important;margin:0!important;padding:calc(68px + env(safe-area-inset-top,0px)) 18px calc(28px + env(safe-area-inset-bottom,0px))!important;border:0!important;border-radius:0!important;overflow-x:hidden!important;overflow-y:auto!important;overscroll-behavior:contain!important;box-sizing:border-box!important;background:var(--bg,#09090b)!important}
+.mfc-shell.mfc-content-fullscreen>.mfc-content-fullscreen-target .mfc-dua-text,
+.mfc-shell.mfc-content-fullscreen>.mfc-content-fullscreen-target .mfc-adhkar-text{font-size:clamp(1.15rem,4vw,1.55rem);line-height:2.15}
+.mfc-shell.mfc-quran-fullscreen-fallback .mfc-fullscreen-exit{display:block}
+.mfc-shell.mfc-quran-fullscreen-fallback #mfcQuranReader .mfc-quran-pages:not(.is-webtoon){height:100%;min-height:0;max-height:none;display:block;overflow:hidden!important;overscroll-behavior:none!important}
+.mfc-shell.mfc-quran-fullscreen-fallback #mfcQuranReader .mfc-quran-pages:not(.is-webtoon) .mfc-quran-page{height:100%;min-height:0;overflow:hidden;box-sizing:border-box}
+.mfc-shell.mfc-quran-fullscreen-fallback #mfcQuranReader .mfc-quran-pages:not(.is-webtoon) .mfc-quran-verses{font-size:calc(1.12rem * var(--mfc-quran-scale,1.05));line-height:2.15}
+@media(max-width:640px){.mfc-dua-categories{gap:6px}.mfc-dua-category{padding:8px 11px;font-size:.72rem}.mfc-fullscreen-exit{right:10px;top:calc(8px + env(safe-area-inset-top,0px))}}
+@media(prefers-reduced-motion:reduce){.mfc-view.is-active{animation:none!important}}
+
+/* Keep faith reminders clear of the fixed companion navigation on small screens. */
+.matrix-dynamic-island[data-channel="faith"]{bottom:calc(76px + env(safe-area-inset-bottom,0px))!important;max-height:min(42vh,260px);overflow-y:auto;overscroll-behavior:contain}
+
+/* Keep Faith Companion notifications clear of MATRIX's fixed bottom navigation. */
+.matrix-dynamic-island[data-channel="faith"]{
+  bottom:calc(76px + env(safe-area-inset-bottom,0px))!important;
+  max-height:min(42vh,260px);
+  overflow-y:auto;
+  overscroll-behavior:contain;
+}
+
+
+/* MATRIX Quran: explicit immersive Webtoon reading mode. */
+.mfc-shell.mfc-quran-fullscreen-fallback #mfcQuranReader .mfc-quran-reader-toolbar,
+.mfc-shell.mfc-quran-fullscreen-fallback #mfcQuranReader .mfc-quran-page-controls,
+.mfc-shell.mfc-quran-fullscreen-fallback #mfcQuranReader .mfc-quran-progress-track,
+.mfc-shell.mfc-quran-fullscreen-fallback #mfcQuranReader #mfcQuranProgress,
+.mfc-shell.mfc-quran-fullscreen-fallback #mfcQuranReader .mfc-quran-bookmarks,
+.mfc-shell.mfc-quran-fullscreen-fallback #mfcQuranReader .mfc-quran-daily-goal{display:none!important}
+.mfc-shell.mfc-quran-fullscreen-fallback #mfcQuranReader{padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)!important;background:var(--bg,#09090b)!important;overflow-x:hidden!important;overflow-y:auto!important;overscroll-behavior-y:contain!important;touch-action:pan-y!important}
+.mfc-shell.mfc-quran-fullscreen-fallback #mfcQuranReader .mfc-quran-pages{display:block!important;max-height:none!important;overflow:visible!important;padding:10px 12px 24px!important}
+.mfc-shell.mfc-quran-fullscreen-fallback #mfcQuranReader .mfc-quran-page{min-height:0!important;margin:0 auto 16px!important;border-radius:0!important;border-left:0!important;border-right:0!important;background:transparent!important;padding:18px 10px!important}
+.mfc-shell.mfc-quran-fullscreen-fallback #mfcQuranReader .mfc-quran-verses{font-size:calc(1.28rem * var(--mfc-quran-scale,1.15));line-height:2.45}
+.mfc-shell.mfc-quran-fullscreen-fallback #mfcQuranReader .mfc-quran-page-ornament{display:none!important}
+.mfc-shell.mfc-quran-fullscreen-fallback #mfcQuranReader .mfc-quran-page-head,
+.mfc-shell.mfc-quran-fullscreen-fallback #mfcQuranReader .mfc-quran-page-footer{opacity:.5}
+.mfc-quran-toolbar-actions [data-action="quran-fullscreen"]{white-space:nowrap}
+.mfc-quran-toolbar-actions [data-action="quran-reset-progress"]{min-width:38px;padding-inline:9px;font-size:1.1rem}
+
+
+.mfc-shell.mfc-quran-fullscreen-fallback #mfcQuranReader{background:#292520!important;color:#30271f!important;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)!important;overflow-x:hidden!important;overflow-y:auto!important;overscroll-behavior-y:contain!important;touch-action:pan-y!important;-webkit-overflow-scrolling:touch!important}
+.mfc-shell.mfc-quran-fullscreen-fallback #mfcQuranReader .mfc-quran-pages{display:block!important;max-height:none!important;overflow:visible!important;padding:12px 0 26px!important}
+.mfc-shell.mfc-quran-fullscreen-fallback #mfcQuranReader .mfc-quran-page{box-sizing:border-box!important;width:100%!important;max-width:920px!important;min-height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom))!important;height:auto!important;margin:0 auto 14px!important;padding:clamp(24px,5vh,48px) clamp(18px,6vw,42px)!important;border:1px solid #d6c5a4!important;border-radius:5px!important;background:#f1e7d3!important;color:#30271f!important;box-shadow:0 8px 26px rgba(0,0,0,.22)!important;display:flex!important;flex-direction:column!important;justify-content:center!important}
+.mfc-shell.mfc-quran-fullscreen-fallback #mfcQuranReader .mfc-quran-page-head,.mfc-shell.mfc-quran-fullscreen-fallback #mfcQuranReader .mfc-quran-page-footer{display:flex!important;color:#79664a!important;opacity:1!important;font-family:'Amiri','Noto Naskh Arabic','Traditional Arabic',serif!important;font-size:.78rem!important;font-weight:700!important}
+.mfc-shell.mfc-quran-fullscreen-fallback #mfcQuranReader .mfc-quran-page-head{justify-content:space-between!important;border-bottom:1px solid #d8c8aa!important;padding-bottom:12px!important;margin:0 0 20px!important}
+.mfc-shell.mfc-quran-fullscreen-fallback #mfcQuranReader .mfc-quran-page-footer{justify-content:space-between!important;border-top:1px solid #d8c8aa!important;padding-top:12px!important;margin:22px 0 0!important}
+.mfc-shell.mfc-quran-fullscreen-fallback #mfcQuranReader .mfc-quran-verses{color:#30271f!important;font-family:'Amiri','Noto Naskh Arabic','Traditional Arabic',serif!important;font-size:clamp(1.28rem,4.7vw,1.68rem)!important;font-weight:500!important;line-height:2.5!important;text-align:justify!important;text-align-last:center!important;direction:rtl!important;overflow-wrap:normal!important}
+.mfc-shell.mfc-quran-fullscreen-fallback #mfcQuranReader .mfc-quran-surah-heading,.mfc-shell.mfc-quran-fullscreen-fallback #mfcQuranReader .mfc-quran-basmala{color:#654b2d!important;font-family:'Amiri','Noto Naskh Arabic','Traditional Arabic',serif!important;font-weight:800!important}
+.mfc-shell.mfc-quran-fullscreen-fallback #mfcQuranReader .mfc-ayah-number{background:#e7d8b9!important;border-color:#b69a68!important;color:#624923!important}
+.mfc-shell.mfc-quran-fullscreen-fallback #mfcQuranReader .mfc-quran-page-ornament{color:#a88c5c!important;opacity:.7!important}
+@media(max-width:640px){.mfc-shell.mfc-quran-fullscreen-fallback #mfcQuranReader .mfc-quran-page{padding:22px 17px!important}.mfc-shell.mfc-quran-fullscreen-fallback #mfcQuranReader .mfc-quran-verses{font-size:clamp(1.18rem,5vw,1.42rem)!important;line-height:2.42!important}}
+
+
+/* Keep the Quran pages out of the normal panel: configure first, open the reader only on demand. */
+.mfc-shell:not(.mfc-quran-fullscreen-fallback) [data-panel="quran"] #mfcQuranPages{display:none!important}
+.mfc-shell:not(.mfc-quran-fullscreen-fallback) [data-panel="quran"] .mfc-quran-page-controls{display:none!important}
+.mfc-shell [data-panel="quran"]>.mfc-quran-daily-goal{margin:12px 0 14px}
+.mfc-shell.mfc-quran-fullscreen-fallback [data-panel="quran"]>.mfc-quran-daily-goal{display:none!important}
+.mfc-shell:not(.mfc-quran-fullscreen-fallback) #mfcQuranReader .mfc-quran-reader-toolbar{position:relative;top:auto}
+
+/* Quran reader controls: a compact, always-reachable return bubble and optional page batches. */
+.mfc-shell:not(.mfc-quran-fullscreen-fallback) [data-panel="quran"]>.mfc-quran-daily-goal{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0 14px}
+.mfc-shell [data-panel="quran"] .mfc-quran-batch-setting{display:flex;flex-direction:column;gap:6px;min-width:0}
+.mfc-shell [data-panel="quran"] .mfc-quran-batch-setting [hidden]{display:none!important}
+.mfc-shell.mfc-quran-fullscreen-fallback [data-panel="quran"]>.mfc-quran-daily-goal{display:none!important}
+.mfc-quran-exit-bubble,.mfc-quran-next-bubble{position:fixed;z-index:10090;bottom:max(14px,env(safe-area-inset-bottom));display:grid;place-items:center;border:1px solid rgba(255,255,255,.24);background:rgba(26,28,34,.48);color:#fff;backdrop-filter:blur(18px) saturate(1.5);-webkit-backdrop-filter:blur(18px) saturate(1.5);box-shadow:0 5px 22px rgba(0,0,0,.28);cursor:pointer;transition:transform .18s ease,background .18s ease,opacity .18s ease}
+.mfc-quran-exit-bubble{left:max(14px,env(safe-area-inset-left));width:42px;height:42px;border-radius:50%;padding:0}
+.mfc-quran-exit-bubble svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.mfc-quran-next-bubble{right:max(14px,env(safe-area-inset-right));min-width:76px;height:40px;padding:0 16px;border-radius:22px;font-family:inherit;font-weight:700;font-size:.82rem;line-height:1;background:rgba(128,22,38,.72);border-color:rgba(255,145,160,.34)}
+.mfc-quran-exit-bubble:active,.mfc-quran-next-bubble:active{transform:scale(.94)}
+.mfc-quran-exit-bubble[hidden],.mfc-quran-next-bubble[hidden]{display:none!important}
+@media(max-width:640px){.mfc-shell:not(.mfc-quran-fullscreen-fallback) [data-panel="quran"]>.mfc-quran-daily-goal{grid-template-columns:1fr}}
+
+/* Keep Quran text and page markup absent from the normal Quran control screen. */
+.mfc-shell:not(.mfc-quran-fullscreen-fallback) [data-panel="quran"] #mfcQuranPages{display:none!important}
+.mfc-quran-start-reading{grid-column:1/-1;width:100%;min-height:46px}
+.mfc-shell.mfc-quran-fullscreen-fallback [data-panel="quran"] #mfcQuranPages{display:block!important}
+
+
+/* Faith Companion header — stable centered layout.
+   Keep the header in the same centered content rail as the companion body.
+   Do not use viewport breakout, positional offsets, or horizontal transforms. */
+.mfc-shell .mfc-container>.mfc-header{
+  position:sticky!important;
+  inset-block-start:0!important;
+  inset-inline:auto!important;
+  z-index:20!important;
+  display:flex!important;
+  box-sizing:border-box!important;
+  width:100%!important;
+  min-width:0!important;
+  max-width:100%!important;
+  margin:0!important;
+  padding:calc(10px + env(safe-area-inset-top,0px)) 16px 12px!important;
+  transform:none!important;
+  translate:none!important;
+  justify-content:space-between!important;
+  align-items:center!important;
+  overflow:visible!important;
+  border-radius:0 0 18px 18px!important;
+}
+.mfc-shell .mfc-container>.mfc-header>*{min-width:0}
+.mfc-shell .mfc-container>.mfc-header .mfc-brand{flex:1 1 auto;min-width:0}
+.mfc-shell .mfc-container>.mfc-header .mfc-close{flex:0 0 40px}
+@media(max-width:640px){
+  .mfc-shell .mfc-container>.mfc-header{
+    width:100%!important;
+    min-width:0!important;
+    max-width:100%!important;
+    padding-inline:12px!important;
+    border-radius:0 0 16px 16px!important;
+  }
+}

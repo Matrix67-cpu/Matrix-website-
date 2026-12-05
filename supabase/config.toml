@@ -1,0 +1,22 @@
+project_id = "zlsmtkesrwwibhgmmmta"
+
+[functions.matrix-admin-students]
+verify_jwt = true
+
+[functions.matrix-admin-members]
+verify_jwt = true
+
+[functions.matrix-assistant]
+verify_jwt = true
+
+[functions.matrix-exams]
+verify_jwt = false
+
+[functions.matrix-material-events]
+verify_jwt = false
+
+[functions.matrix-site-visits]
+verify_jwt = false
+
+[functions.matrix-exam-studio]
+verify_jwt = true

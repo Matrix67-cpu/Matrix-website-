@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://shiny-truth-4b38.mohammedsamianwer.workers.dev/sitemap.xml
