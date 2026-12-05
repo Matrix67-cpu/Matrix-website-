@@ -39,6 +39,8 @@ const required = [
   "index.html",
   "about.html",
   "faq.html",
+  "guide.html",
+  "privacy.html",
   "robots.txt",
   "sitemap.xml",
   "llms.txt",
@@ -1284,14 +1286,16 @@ for (const block of jsonLdBlocks) {
 }
 requireText(publicH1Count === 1, "The public MATRIX homepage must expose exactly one primary H1 heading");
 requireText(Boolean(canonicalUrl) && canonicalUrl === sitemapLocation, "The homepage canonical URL and sitemap location must match exactly");
-for (const [pagePath, canonicalPath] of [["about.html", "/about.html"], ["faq.html", "/faq.html"]]) {
+for (const [pagePath, canonicalPath] of [["about.html", "/about.html"], ["faq.html", "/faq.html"], ["guide.html", "/guide.html"], ["privacy.html", "/privacy.html"]]) {
   const page = files[pagePath];
   const pageCanonical = (page.match(/<link\s+rel=["']canonical["']\s+href=["']([^"']+)["']/i) || [])[1] || "";
   requireText(page.includes('<html lang="ar" dir="rtl">') && pageCanonical === canonicalUrl.replace(/\/$/, "") + canonicalPath, `${pagePath} must expose Arabic RTL content and its own absolute canonical URL`);
   const pageSchema = [...page.matchAll(/<script\s+type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi)];
   requireText(pageSchema.length > 0 && pageSchema.every(block => { try { JSON.parse(block[1]); return true; } catch { return false; } }), `${pagePath} must include valid structured data`);
 }
-requireText(["/about.html", "/faq.html"].every(path => seoSitemap.includes((canonicalUrl ? new URL(canonicalUrl).origin : "") + path) && llmsOverview.includes(path)), "Public about and FAQ pages must be discoverable through both sitemap and llms.txt");
+requireText(["/about.html", "/faq.html", "/guide.html", "/privacy.html"].every(path => seoSitemap.includes((canonicalUrl ? new URL(canonicalUrl).origin : "") + path) && llmsOverview.includes(path)), "All public information pages must be discoverable through both sitemap and llms.txt");
+requireText(files["guide.html"].includes("استخدم البحث والتصفية") && files["guide.html"].includes("الامتحانات التفاعلية") && files["guide.html"].includes("تثبيت MATRIX"), "The public student guide must explain real navigation and study workflows");
+requireText(files["privacy.html"].includes("محاولات الامتحانات والنتائج") && files["privacy.html"].includes("المحتوى المنشور للعامة") && files["privacy.html"].includes("إحصاءات الاستخدام"), "The privacy overview must distinguish public resources, student records, and usage metrics");
 requireText(seoRobots.includes("User-agent: *") && seoRobots.includes("Allow: /") && seoRobots.includes("/sitemap.xml"), "robots.txt must allow public crawling and point to the current sitemap");
 requireText(Boolean(indexHtml.match(/<title>[^<]+<\/title>/i)) && Boolean(indexHtml.match(/<meta\s+name=["']description["']\s+content=["'][^"']+["']/i)), "The public homepage must have a title and a non-empty meta description");
 requireText(indexHtml.includes('property="og:image:alt"') && indexHtml.includes('name="twitter:image:alt"') && indexHtml.includes('rel="alternate" type="text/plain" href="/llms.txt"'), "Social previews must include image alternatives and the public AI overview link");
