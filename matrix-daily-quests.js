@@ -209,6 +209,7 @@
   function renderNotifications() {
     const rows = state.data?.notifications || [];
     let html = '<div class="matrix-dq-intro"><div><small>MATRIX NOTIFICATION CENTER</small><h3>مركز الإشعارات</h3><p>الإشعارات تظل محفوظة هنا حتى بعد اختفاء التنبيه المنبثق.</p></div><span class="matrix-dq-intro-mark">♢</span></div>';
+    if (state.data?.notifications_limited) html += '<p class="matrix-dq-footnote" role="status">يتم عرض أحدث 50 إشعارًا فقط؛ قد توجد إشعارات أقدم محفوظة.</p>';
     if (!rows.length) html += '<div class="matrix-dq-empty"><strong>لا توجد إشعارات</strong><p>ستظهر هنا تنبيهات المهام اليومية والتحديثات.</p></div>';
     rows.forEach(function (item) {
       html += '<article class="matrix-dq-notification ' + (item.read_at ? '' : 'unread') + '"><span class="matrix-dq-notification-dot"></span><div><strong>' + escapeHtml(item.title) + '</strong><p>' + escapeHtml(item.body) + '</p><small>' + new Date(item.created_at).toLocaleString('ar-EG') + '</small></div>' + (item.read_at ? '' : '<button type="button" data-dq-action="read" data-id="' + escapeHtml(item.id) + '">تمت القراءة</button>') + '</article>';
