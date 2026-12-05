@@ -34,7 +34,6 @@
     function setCloudStatus(online,message){document.getElementById('cloudDot').classList.toggle('online',online);document.getElementById('cloudStatus').textContent=message;}
     function safeText(value){return String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
     function safeHttpUrl(value){try{const parsed=new URL(String(value||''),window.location.href);if(!['https:','http:'].includes(parsed.protocol)||parsed.username||parsed.password)return '';return parsed.href;}catch{return '';}}
-    function safeHttpUrl(value){try{const parsed=new URL(String(value||''),window.location.href);if(!['https:','http:'].includes(parsed.protocol)||parsed.username||parsed.password)return '';return parsed.href;}catch{return '';}}
     function getMatrixCategories(){
       const saved=Array.isArray(siteSettings.matrixCategories)?siteSettings.matrixCategories:[];
       const defaults=MATRIX_DEFAULT_CATEGORIES.map(base=>{const override=saved.find(item=>item.key===base.key)||{};return {...base,...override,key:base.key,core:true,visible:override.visible!==false};});
