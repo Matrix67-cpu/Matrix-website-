@@ -202,11 +202,14 @@ Deno.serve(async (req: Request) => {
         attempts = attemptRows || [];
       }
       const { data: progress } = await serviceDb.from("matrix_quest_progress").select("*").eq("user_id", user.id).maybeSingle();
-      const { data: notifications, error: notificationsError } = await serviceDb.from("matrix_daily_quest_notifications")
+      const { data: notificationRows, error: notificationsError } = await serviceDb.from("matrix_daily_quest_notifications")
         .select("id,quest_id,notification_type,title,body,payload,created_at,read_at")
-        .eq("user_id", user.id).order("created_at", { ascending: false }).limit(50);
+        .eq("user_id", user.id).order("created_at", { ascending: false }).order("id", { ascending: true }).limit(51);
       if (notificationsError) throw notificationsError;
-      return json({ quests: quests || [], attempts: attempts || [], handle, handle_required: role === "student" && !handle, progress: progress || null, notifications: notifications || [] });
+      const notificationRowsRaw = notificationRows || [];
+      const notificationsLimited = notificationRowsRaw.length > 50;
+      const notifications = notificationRowsRaw.slice(0, 50);
+      return json({ quests: quests || [], attempts: attempts || [], handle, handle_required: role === "student" && !handle, progress: progress || null, notifications, notifications_limited: notificationsLimited });
     }
 
     if (action === "start") {
@@ -354,9 +357,10 @@ Deno.serve(async (req: Request) => {
     if (action === "notifications") {
       const { data, error } = await serviceDb.from("matrix_daily_quest_notifications")
         .select("id,quest_id,notification_type,title,body,payload,created_at,read_at")
-        .eq("user_id", user.id).order("created_at", { ascending: false }).limit(50);
+        .eq("user_id", user.id).order("created_at", { ascending: false }).order("id", { ascending: true }).limit(51);
       if (error) throw error;
-      return json({ notifications: data || [] });
+      const rows = data || [];
+      return json({ notifications: rows.slice(0, 50), limited: rows.length > 50 });
     }
 
     if (action === "mark_read") {
