@@ -577,7 +577,7 @@ requireText(
 
 requireText(
   examFunctionSource.includes('if(action==="history")') &&
-  examFunctionSource.includes('.eq("user_id",user.id).order("submitted_at",{ascending:false}).order("id",{ascending:true}).limit(100)'),
+  examFunctionSource.includes('.eq("user_id",user.id).order("submitted_at",{ascending:false}).order("id",{ascending:true}).limit(101)'),
   "MATRIX exam history must use a deterministic tie-breaker for equal submission timestamps",
 );
 
