@@ -93,6 +93,11 @@
       if (event.key === 'Escape' && overlay.classList.contains('show')) closeMatrixDailyQuests();
     });
   }
+  function unreadNotificationCount(data) {
+    const count = Number(data && data.unread_notifications);
+    if (Number.isFinite(count) && count >= 0) return count;
+    return (data && data.notifications || []).filter(function (x) { return !x.read_at; }).length;
+  }
   function setBadge(count) {
     const n = Number(count || 0);
     if (badge) { badge.textContent = n > 9 ? '9+' : String(n); badge.hidden = n < 1; }
@@ -113,7 +118,7 @@
     const data = await api('list');
     state.data = data;
     const unread = (data.notifications || []).filter(function (x) { return !x.read_at; });
-    setBadge(unread.length);
+    setBadge(unreadNotificationCount(data));
     try {
       const seenKey = 'matrix_daily_quest_seen_notifications_v1';
       const seen = new Set(JSON.parse(localStorage.getItem(seenKey) || '[]'));
@@ -359,7 +364,7 @@
       const data = await api('submit', { attempt_id: state.attempt.id });
       renderResult(data.result);
       state.data = await api('list');
-      setBadge((state.data.notifications || []).filter(function (x) { return !x.read_at; }).length);
+      setBadge(unreadNotificationCount(state.data));
     } catch (error) { renderError(error.message); }
   }
   function renderResult(result) {
@@ -431,7 +436,7 @@
   window.addEventListener('DOMContentLoaded', function () {
     ensureUi();
     setTimeout(function () {
-      if (user()) loadData().then(function () { if (state.data) setBadge((state.data.notifications || []).filter(function (x) { return !x.read_at; }).length); }).catch(function () {});
+      if (user()) loadData().then(function () { if (state.data) setBadge(unreadNotificationCount(state.data)); }).catch(function () {});
     }, 1400);
   });
 })();
