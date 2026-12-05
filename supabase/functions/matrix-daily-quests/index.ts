@@ -203,7 +203,7 @@ Deno.serve(async (req: Request) => {
       }
       const { data: progress } = await serviceDb.from("matrix_quest_progress").select("*").eq("user_id", user.id).maybeSingle();
       const { data: notificationRows, error: notificationsError } = await serviceDb.from("matrix_daily_quest_notifications")
-        .select("id,quest_id,notification_type,title,body,payload,created_at,read_at")
+        .select("id,title,body,created_at,read_at")
         .eq("user_id", user.id).order("created_at", { ascending: false }).order("id", { ascending: true }).limit(51);
       if (notificationsError) throw notificationsError;
       const notificationRowsRaw = notificationRows || [];
@@ -356,7 +356,7 @@ Deno.serve(async (req: Request) => {
 
     if (action === "notifications") {
       const { data, error } = await serviceDb.from("matrix_daily_quest_notifications")
-        .select("id,quest_id,notification_type,title,body,payload,created_at,read_at")
+        .select("id,title,body,created_at,read_at")
         .eq("user_id", user.id).order("created_at", { ascending: false }).order("id", { ascending: true }).limit(51);
       if (error) throw error;
       const rows = data || [];
