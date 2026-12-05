@@ -1306,6 +1306,26 @@ for (const [pagePath, canonicalPath] of [["about.html", "/about.html"], ["faq.ht
   const page = files[pagePath];
   const pageCanonical = (page.match(/<link\s+rel=["']canonical["']\s+href=["']([^"']+)["']/i) || [])[1] || "";
   requireText(page.includes('<html lang="ar" dir="rtl">') && pageCanonical === canonicalUrl.replace(/\/$/, "") + canonicalPath, `${pagePath} must expose Arabic RTL content and its own absolute canonical URL`);
+
+  const expectedPath = canonicalPath;
+  const pageLabel = ({"/about.html":"عن المنصة","/faq.html":"الأسئلة الشائعة","/guide.html":"دليل الاستخدام","/privacy.html":"الخصوصية"})[expectedPath];
+  const navHtml = (page.match(/<nav aria-label="التنقل">([\\s\\S]*?)<\\/nav>/) || [])[1] || "";
+  const navHrefs = [...navHtml.matchAll(/<a href="([^"]+)"/g)].map(match => match[1]);
+  const activeNav = [...navHtml.matchAll(/<a href="([^"]+)" aria-current="page">/g)].map(match => match[1]);
+  const footerHtml = (page.match(/<nav class="footer-links" aria-label="روابط صفحات MATRIX">([\\s\\S]*?)<\\/nav>/) || [])[1] || "";
+  const footerHrefs = [...footerHtml.matchAll(/<a href="([^"]+)"/g)].map(match => match[1]);
+  const relatedHtml = (page.match(/<section class="related-links" aria-labelledby="related-links-title">([\\s\\S]*?)<\\/section>/) || [])[1] || "";
+  const relatedHrefs = [...relatedHtml.matchAll(/<a href="([^"]+)"/g)].map(match => match[1]);
+  requireText(page.includes('<a class="skip-link" href="#main-content">'), pagePath + " must provide a keyboard skip link to the main content");
+  requireText(page.includes('<main class="wrap" id="main-content" tabindex="-1">'), pagePath + " must expose a focusable main landmark");
+  requireText(page.includes('<nav class="breadcrumbs" aria-label="مسار التنقل"><ol>'), pagePath + " must provide a semantic visible breadcrumb trail");
+  requireText(page.includes('<li><a href="./">الرئيسية</a></li>'), pagePath + " breadcrumb must link to the homepage");
+  requireText(page.includes('<li aria-current="page">' + pageLabel + '</li>'), pagePath + " breadcrumb must identify the current page");
+  requireText(navHrefs.length === 5 && ["./","./about.html","./faq.html","./guide.html","./privacy.html"].every(href => navHrefs.includes(href)), pagePath + " navigation must link to every public information page");
+  requireText(activeNav.length === 1 && activeNav[0] === expectedPath.replace("/","./"), pagePath + " navigation must mark only its own page as current");
+  requireText(footerHrefs.length === 5 && ["./","./about.html","./faq.html","./guide.html","./privacy.html"].every(href => footerHrefs.includes(href)), pagePath + " footer must provide a complete internal navigation set");
+  requireText(relatedHrefs.length === 3 && relatedHrefs.every(href => ["./about.html","./faq.html","./guide.html","./privacy.html"].includes(href) && href !== expectedPath.replace("/","./")), pagePath + " must provide three relevant cross-links to other public pages");
+  requireText(page.includes(".skip-link:focus{top:12px") && page.includes("a:focus-visible{outline:"), pagePath + " must expose visible keyboard focus styling");
   const pageSchema = [...page.matchAll(/<script\s+type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi)];
   requireText(pageSchema.length > 0 && pageSchema.every(block => { try { JSON.parse(block[1]); return true; } catch { return false; } }), `${pagePath} must include valid structured data`);
   const pageGraph = pageSchema.flatMap(block => { try { const parsed = JSON.parse(block[1]); return parsed["@graph"] || [parsed]; } catch { return []; } });
