@@ -81,7 +81,7 @@ Deno.serve(async(req:Request)=>{
      id:row.id,exam_id:row.exam_id,attempt_type:row.attempt_type,
      submitted_at:row.submitted_at,duration_seconds:row.duration_seconds,
      exams:{title:exam.title,subject:exam.subject},
-     ...(released?{correct_count:row.correct_count,total_questions:row.total_questions,percentage:row.percentage,ai_feedback:row.ai_feedback}:{
+     ...(released?{correct_count:row.correct_count,total_questions:row.total_questions,percentage:row.percentage,ai_feedback:row.ai_feedback&&typeof row.ai_feedback.summary==="string"?{summary:row.ai_feedback.summary}:null}:{
       results_released:false
      })
     };

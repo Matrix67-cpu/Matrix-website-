@@ -574,6 +574,13 @@ requireText(
 );
 
 const examFunctionSource = files["supabase/functions/matrix-exams/index.ts"];
+requireText(
+  examFunctionSource.includes('ai_feedback:row.ai_feedback&&typeof row.ai_feedback.summary==="string"?{summary:row.ai_feedback.summary}:null') &&
+  !examFunctionSource.includes("ai_feedback:row.ai_feedback}"),
+  "MATRIX exam history must return only the AI feedback summary currently used by the student UI",
+);
+
+
 const examAttemptCountIndexMigration = files["supabase/migrations/20261205195000_matrix_exam_attempt_count_index.sql"];
 requireText(
   examAttemptCountIndexMigration.includes("exam_attempts_full_exam_user_count_idx") &&
