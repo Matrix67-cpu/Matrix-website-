@@ -1066,7 +1066,7 @@
       if(matrixFavoritesLoading&&matrixFavoritesOwnerId===owner)return matrixFavoritesLoading;
       matrixFavoritesOwnerId=owner;matrixStudentFavorites=new Set();
       const task=(async()=>{
-        const {data,error}=await db.from('matrix_student_favorites').select('material_id').eq('user_id',owner).order('created_at',{ascending:false}).order('id',{ascending:true}).limit(1000);
+        const {data,error}=await db.from('matrix_student_favorites').select('material_id').eq('user_id',owner).order('created_at',{ascending:false}).order('material_id',{ascending:true}).limit(1000);
         if(error)throw error;
         if(currentUser?.id!==owner||!canUseMatrixStudentWorkspace())return false;
         matrixStudentFavorites=new Set((data||[]).map(row=>row.material_id).filter(Boolean));
