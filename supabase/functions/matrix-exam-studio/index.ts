@@ -13,6 +13,44 @@ function json(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), { status, headers: corsHeaders });
 }
 
+
+async function readBoundedJson(req: Request, maxBytes: number): Promise<{ ok: true; body: Record<string, any> } | { ok: false; error: string; status: number }> {
+  const declaredLength = Number(req.headers.get("content-length") || 0);
+  if (Number.isFinite(declaredLength) && declaredLength > maxBytes) {
+    return { ok: false, error: "حجم الطلب أكبر من الحد المسموح.", status: 413 };
+  }
+  if (!req.body) return { ok: true, body: {} };
+  const reader = req.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > maxBytes) {
+        await reader.cancel().catch(() => {});
+        return { ok: false, error: "حجم الطلب أكبر من الحد المسموح.", status: 413 };
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+  const bytes = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.byteLength; }
+  try {
+    const parsed: unknown = JSON.parse(new TextDecoder().decode(bytes));
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+      return { ok: false, error: "بيانات الطلب غير صالحة.", status: 400 };
+    }
+    return { ok: true, body: parsed as Record<string, any> };
+  } catch {
+    return { ok: false, error: "تعذر قراءة بيانات الطلب.", status: 400 };
+  }
+}
+
 function readKey(names: string[], mapName: string): string {
   for (const name of names) {
     const value = Deno.env.get(name);
@@ -434,8 +472,10 @@ Deno.serve(async (req: Request) => {
     const auth = await verifyAdmin(req);
     if ("error" in auth) return auth.error;
     const { service, user } = auth;
-    const body = await req.json();
-    const action = safeText(body?.action, 60);
+    const parsedBody = await readBoundedJson(req, 16 * 1024 * 1024);
+    if (!parsedBody.ok) return json({ error: parsedBody.error }, parsedBody.status);
+    const body = parsedBody.body;
+    const action = safeText(body.action, 60);
 
     if (action === "capabilities") {
       return json({
