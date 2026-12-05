@@ -2505,21 +2505,38 @@ async function submitExam(autoSubmit=false){
   box.innerHTML='<div class="empty"><strong>تعذر تسليم الامتحان</strong>'+safeText(error.message||'حاول مرة أخرى.')+'<div class="exam-controls"><button class="btn btn-red" onclick="renderExamQuestion()">العودة للأسئلة</button></div></div>';
  }
 }
+function renderExamHistoryCards(rows){
+ return rows.map(row=>{
+  const exam=Array.isArray(row.exams)?row.exams[0]:row.exams||{};
+  const result=row.results_released===false?'تم حفظ المحاولة — النتيجة لم تُعلن بعد':('النتيجة: '+Number(row.correct_count||0)+' / '+Number(row.total_questions||0)+' — '+Number(row.percentage||0)+'%');
+  const type=['wrong_retry','wrong_questions'].includes(row.attempt_type)?'إعادة الأسئلة الخاطئة':'محاولة كاملة';
+  const feedback=row.ai_feedback&&row.ai_feedback.summary?'<p class="hint">'+safeText(row.ai_feedback.summary)+'</p>':'';
+  return '<article class="collection-card"><h3>'+safeText(exam.title||'امتحان')+'</h3><div class="collection-meta">'+safeText(exam.subject||'')+' • '+type+' • '+new Date(row.submitted_at).toLocaleString('ar-EG')+'</div><div class="collection-body">'+result+'<br>المدة: '+Number(row.duration_seconds||0)+' ثانية</div>'+feedback+'</article>';
+ }).join('');
+}
 async function loadExamHistory(){
  if(!currentUser||!db||!['student','admin'].includes(currentRole)){alert('سجّل الدخول بحساب MATRIX لعرض سجل محاولاتك.');return;}
  showMatrixOverlay('examOverlay');const box=document.getElementById('examRunner');box.innerHTML='<div class="empty"><strong>جارٍ تحميل سجل المحاولات</strong></div>';
  try{
-  const {data,error}=await db.functions.invoke('matrix-exams',{body:{action:'history'}});if(error)throw error;const rows=Array.isArray(data?.attempts)?data.attempts:[];const historyLimited=Boolean(data?.limited);
-  const cards=rows.map(row=>{
-   const exam=Array.isArray(row.exams)?row.exams[0]:row.exams||{};
-   const result=row.results_released===false?'تم حفظ المحاولة — النتيجة لم تُعلن بعد':('النتيجة: '+Number(row.correct_count||0)+' / '+Number(row.total_questions||0)+' — '+Number(row.percentage||0)+'%');
-   const type=['wrong_retry','wrong_questions'].includes(row.attempt_type)?'إعادة الأسئلة الخاطئة':'محاولة كاملة';
-   const feedback=row.ai_feedback&&row.ai_feedback.summary?'<p class="hint">'+safeText(row.ai_feedback.summary)+'</p>':'';
-   return '<article class="collection-card"><h3>'+safeText(exam.title||'امتحان')+'</h3><div class="collection-meta">'+safeText(exam.subject||'')+' • '+type+' • '+new Date(row.submitted_at).toLocaleString('ar-EG')+'</div><div class="collection-body">'+result+'<br>المدة: '+Number(row.duration_seconds||0)+' ثانية</div>'+feedback+'</article>';
-  }).join('');
-  box.innerHTML='<h3 style="font-size:1rem;margin:0 0 12px">سجل محاولاتك</h3>'+(historyLimited?'<p class="matrix-hub-footnote" role="status">يتم عرض أحدث 100 محاولة فقط؛ قد توجد محاولات أقدم غير ظاهرة هنا.</p>':'')+(rows.length?'<div class="collection-list">'+cards+'</div>':'<div class="empty"><strong>لا توجد محاولات محفوظة بعد</strong>حل امتحانًا تفاعليًا بعد تسجيل الدخول وستظهر نتيجتك هنا.</div>')+'<div class="exam-controls"><button class="btn btn-ghost" onclick="closeOverlay(&quot;examOverlay&quot;)">إغلاق</button></div>';
+  const {data,error}=await db.functions.invoke('matrix-exams',{body:{action:'history',offset:0}});if(error)throw error;
+  const rows=Array.isArray(data?.attempts)?data.attempts:[];
+  const hasMore=Boolean(data?.has_more);
+  box.innerHTML='<h3 style="font-size:1rem;margin:0 0 12px">سجل محاولاتك</h3>'+(hasMore?'<p class="matrix-hub-footnote" role="status">يتم عرض السجل على دفعات من 100 محاولة. يمكنك تحميل المحاولات الأقدم.</p>':'')+(rows.length?'<div id="matrixExamHistoryList" class="collection-list">'+renderExamHistoryCards(rows)+'</div>':'<div class="empty"><strong>لا توجد محاولات محفوظة بعد</strong>حل امتحانًا تفاعليًا بعد تسجيل الدخول وستظهر نتيجتك هنا.</div>')+(hasMore?'<div class="exam-controls"><button type="button" id="matrixExamHistoryMore" class="btn btn-ghost" onclick="loadExamHistoryMore('+Number(data.next_offset||100)+')">تحميل محاولات أقدم</button></div>':'')+'<div class="exam-controls"><button class="btn btn-ghost" onclick="closeOverlay(&quot;examOverlay&quot;)">إغلاق</button></div>';
  }catch(error){box.innerHTML='<div class="empty"><strong>تعذر تحميل السجل</strong>'+safeText(error.message||'حاول مرة أخرى.')+'</div>';}
 }
+async function loadExamHistoryMore(offset){
+ const button=document.getElementById('matrixExamHistoryMore'),list=document.getElementById('matrixExamHistoryList');
+ if(!button||!list||button.disabled)return;
+ button.disabled=true;button.textContent='جارٍ تحميل المحاولات...';
+ try{
+  const {data,error}=await db.functions.invoke('matrix-exams',{body:{action:'history',offset:Number(offset||0)}});if(error)throw error;
+  const rows=Array.isArray(data?.attempts)?data.attempts:[];
+  if(rows.length)list.insertAdjacentHTML('beforeend',renderExamHistoryCards(rows));
+  if(data?.has_more){button.disabled=false;button.textContent='تحميل محاولات أقدم';button.onclick=function(){loadExamHistoryMore(Number(data.next_offset||0));};}
+  else button.remove();
+ }catch(error){button.disabled=false;button.textContent='إعادة المحاولة';button.onclick=function(){loadExamHistoryMore(Number(offset||0));};}
+}
+window.loadExamHistoryMore=loadExamHistoryMore;
 
 async function loadAdminExamStats(){
  if(!ensureAdmin())return;
