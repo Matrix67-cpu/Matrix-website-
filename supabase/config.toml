@@ -20,3 +20,6 @@ verify_jwt = false
 
 [functions.matrix-exam-studio]
 verify_jwt = true
+
+[functions.matrix-exam-comment-moderation]
+verify_jwt = true

@@ -176,6 +176,23 @@ Deno.serve(async (req: Request) => {
     if(!/^[0-9a-f-]{36}$/i.test(commentId))return json({error:'معرّف التعليق غير صالح.'},400);
     const admin=profile.role==='admin';
     const serviceDb=createClient(url,serviceKey,{auth:{autoRefreshToken:false,persistSession:false}});
+    if(payload.action==='admin_moderate'){
+      if(!admin)return json({error:'هذه العملية متاحة للإدارة فقط.'},403);
+      const moderationAction=String(payload.moderation_action||'');
+      if(!['approve','reject','ban'].includes(moderationAction))return json({error:'إجراء المراجعة غير صالح.'},400);
+      const hours=Number.isInteger(payload.hours)?payload.hours:24;
+      const {data:moderationResult,error:moderationError}=await serviceDb.rpc('matrix_admin_moderate_exam_comment',{
+        p_comment_id:commentId,p_action:moderationAction,p_actor_id:user.id,p_hours:hours
+      });
+      if(moderationError)throw moderationError;
+      let aiReply=null;
+      if(moderationAction==='approve'){
+        const {data:approvedComment,error:approvedCommentError}=await serviceDb.from('matrix_exam_post_comments').select('id,user_id,body,moderation_status,parent_id').eq('id',commentId).maybeSingle();
+        if(approvedCommentError)throw approvedCommentError;
+        if(approvedComment)aiReply=await createPrivateStudentReply(serviceDb,approvedComment);
+      }
+      return json({success:true,action:moderationAction,banned_until:moderationResult?.banned_until||null,ai_reply:aiReply?.body||null});
+    }
     const {data:comment,error:commentError}=await serviceDb.from('matrix_exam_post_comments').select('id,user_id,body,moderation_status,parent_id').eq('id',commentId).maybeSingle();
     if(commentError)throw commentError;
     if(!comment)return json({error:'التعليق غير موجود.'},404);
