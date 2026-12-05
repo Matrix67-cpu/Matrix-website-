@@ -4,7 +4,7 @@
 
 ## Canonical website
 
-- https://shiny-truth-4b38.mohammedsamianwer.workers.dev/
+- https://matrix.mohammedsamianwer.workers.dev/
 
 ## Public overview
 
@@ -27,8 +27,8 @@
 
 ## Discovery
 
-- Sitemap: https://shiny-truth-4b38.mohammedsamianwer.workers.dev/sitemap.xml
-- Crawler instructions: https://shiny-truth-4b38.mohammedsamianwer.workers.dev/robots.txt
+- Sitemap: https://matrix.mohammedsamianwer.workers.dev/sitemap.xml
+- Crawler instructions: https://matrix.mohammedsamianwer.workers.dev/robots.txt
 
 ## URL structure
 
