@@ -72,16 +72,16 @@
     }
     overlay = document.createElement('section');
     overlay.id = 'matrixDailyQuestOverlay';
-    overlay.className = 'matrix-dq-overlay';
+    overlay.className = 'overlay matrix-dq-overlay';
     overlay.setAttribute('aria-hidden', 'true');
-    overlay.innerHTML = '<div class="matrix-dq-backdrop" data-dq-close></div><div class="matrix-dq-panel" role="dialog" aria-modal="true" aria-labelledby="matrixDQTitle"><header class="matrix-dq-header"><div><small>MATRIX SYSTEM</small><h2 id="matrixDQTitle">المهام اليومية</h2><p>تحدياتك اليومية تبدأ من هنا</p></div><button type="button" class="matrix-dq-close" data-dq-close aria-label="إغلاق">×</button></header><nav class="matrix-dq-tabs"><button type="button" data-dq-tab="quests" class="active">المهام</button><button type="button" data-dq-tab="notifications">الإشعارات <span id="matrixDQUnreadTab" hidden>0</span></button><button type="button" data-dq-tab="leaderboard">لوحة الشرف</button><button type="button" data-dq-tab="admin" id="matrixDQAdminTab" hidden>الإدارة</button></nav><div class="matrix-dq-content" id="matrixDailyQuestContent"></div></div>';
+    overlay.innerHTML = '<div class="matrix-dq-backdrop" data-dq-close></div><div class="matrix-dq-panel" role="region" aria-labelledby="matrixDQTitle"><header class="matrix-dq-header"><button type="button" class="matrix-dq-brand" data-dq-action="home" aria-label="العودة إلى الصفحة الرئيسية">MATRIX</button><div class="matrix-dq-page-title"><small>MATRIX SYSTEM</small><h2 id="matrixDQTitle">المهام اليومية</h2><p>مساحتك الشخصية للمهام والتنبيهات والإنجازات</p></div><button type="button" class="matrix-dq-close" data-dq-close aria-label="إغلاق">×</button></header><nav class="matrix-dq-tabs"><button type="button" data-dq-tab="quests" class="active">المهام</button><button type="button" data-dq-tab="notifications">الإشعارات <span id="matrixDQUnreadTab" hidden>0</span></button><button type="button" data-dq-tab="leaderboard">لوحة الشرف</button><button type="button" data-dq-tab="admin" id="matrixDQAdminTab" hidden>الإدارة</button></nav><div class="matrix-dq-content" id="matrixDailyQuestContent"></div></div>';
     document.body.appendChild(overlay);
     content = overlay.querySelector('#matrixDailyQuestContent');
     overlay.addEventListener('click', function (event) {
       const close = event.target.closest('[data-dq-close]');
       if (close) closeMatrixDailyQuests();
       const tab = event.target.closest('[data-dq-tab]');
-      if (tab) { state.tab = tab.dataset.dqTab; render(); }
+      if (tab) { state.tab = tab.dataset.dqTab; history.pushState({ ...(history.state || {}), matrixDQ: true, matrixDQTab: state.tab }, '', location.pathname + location.search + '#matrix-' + state.tab); render(); }
       const action = event.target.closest('[data-dq-action]');
       if (action) handleAction(action);
     });
@@ -91,6 +91,11 @@
     });
     document.addEventListener('keydown', function (event) {
       if (event.key === 'Escape' && overlay.classList.contains('show')) closeMatrixDailyQuests();
+    });
+    window.addEventListener('popstate', function (event) {
+      if (!overlay) return;
+      if (event.state?.matrixDQ) { state.tab = ['quests','notifications','leaderboard'].includes(event.state.matrixDQTab) ? event.state.matrixDQTab : 'quests'; overlay.classList.add('show'); overlay.setAttribute('aria-hidden', 'false'); render(); }
+      else if (overlay.classList.contains('show')) { overlay.classList.remove('show'); overlay.setAttribute('aria-hidden', 'true'); stopTimer(); }
     });
   }
   function unreadNotificationCount(data) {
@@ -133,6 +138,7 @@
   }
   function openMatrixDailyQuests() {
     ensureUi();
+    history.pushState({ ...(history.state || {}), matrixDQ: true, matrixDQTab: 'quests' }, '', location.pathname + location.search + '#matrix-quests');
     if (!overlay) return;
     stopTimer();
     state.tab = 'quests';
@@ -144,6 +150,7 @@
   }
   function openMatrixNotifications() {
     ensureUi();
+    history.pushState({ ...(history.state || {}), matrixDQ: true, matrixDQTab: 'notifications' }, '', location.pathname + location.search + '#matrix-notifications');
     if (!overlay) return;
     stopTimer();
     state.tab = 'notifications';
@@ -155,6 +162,7 @@
   }
   function closeMatrixDailyQuests() {
     if (!overlay) return;
+    if (location.hash.startsWith('#matrix-')) history.replaceState({ matrixView: 'home' }, '', location.pathname + location.search);
     stopTimer();
     overlay.classList.remove('show');
     overlay.setAttribute('aria-hidden', 'true');
@@ -209,6 +217,7 @@
     });
     html += '</div>';
     html += '<div class="matrix-dq-footnote">الأسئلة مأخوذة من بنوك الامتحانات المنشورة. لا تظهر الإجابات أو التفسيرات إلا بعد التسليم وفق إعدادات المصدر.</div>';
+    if (!admin()) html += '<div class="matrix-dq-reset-area"><button type="button" class="matrix-dq-reset-trigger" data-dq-action="reset-progress">إعادة المستوى إلى الصفر ومسح إنجازاتي</button><p>يمكنك بدء رحلتك من جديد. سيُطلب منك تأكيد صريح قبل مسح نقاطك ومحاولاتك وسجل إنجازاتك.</p></div>';
     content.innerHTML = html;
   }
   function renderNotifications() {
@@ -397,6 +406,19 @@
     const action = button.dataset.dqAction;
     try {
       if (action === 'close') return closeMatrixDailyQuests();
+      if (action === 'home') { closeMatrixDailyQuests(); if (typeof window.goHome === 'function') window.goHome(); else { history.replaceState({ matrixView: 'home' }, '', location.pathname + location.search); window.scrollTo({ top: 0, behavior: 'smooth' }); } return; }
+      if (action === 'reset-progress') {
+        const old = content.querySelector('.matrix-dq-reset-confirm'); if (old) old.remove();
+        content.insertAdjacentHTML('beforeend', '<div class="matrix-dq-reset-confirm" role="dialog" aria-modal="true" aria-labelledby="matrixDQResetTitle"><div class="matrix-dq-reset-card"><span class="matrix-dq-reset-warning">!</span><h3 id="matrixDQResetTitle">تأكيد إعادة المستوى للصفر</h3><p>سيتم مسح نقاطك وخبرتك ورتبتك وسلسلة أيامك ومحاولاتك ونتائجك وإشعارات المهام. اسم المنافسة سيظل محفوظًا. هذا الإجراء لا يمكن التراجع عنه.</p><label for="matrixDQResetWord">اكتب كلمة <strong>تأكيد</strong> للمتابعة</label><input id="matrixDQResetWord" autocomplete="off" maxlength="5" placeholder="اكتب تأكيد"><div><button type="button" data-dq-action="cancel-reset">إلغاء</button><button type="button" data-dq-action="confirm-reset" disabled>تأكيد المسح وإعادة المستوى</button></div></div></div>');
+        const word = content.querySelector('#matrixDQResetWord'), confirm = content.querySelector('[data-dq-action="confirm-reset"]');
+        word?.addEventListener('input', () => { confirm.disabled = word.value.trim() !== 'تأكيد'; }); word?.focus(); return;
+      }
+      if (action === 'cancel-reset') { content.querySelector('.matrix-dq-reset-confirm')?.remove(); return; }
+      if (action === 'confirm-reset') {
+        if (content.querySelector('#matrixDQResetWord')?.value.trim() !== 'تأكيد') return notify('اكتب كلمة تأكيد كما هي للمتابعة.', 'error');
+        button.disabled = true; button.textContent = 'جارٍ إعادة ضبط المستوى...';
+        await api('reset_progress', { confirmation: 'تأكيد' }); state.data = await loadData(); render(); notify('تمت إعادة المستوى إلى الصفر بنجاح.', 'success'); return;
+      }
       if (action === 'reload') { renderLoading(); state.data = await loadData(); return render(); }
       if (action === 'back') { state.tab = 'quests'; state.data = await loadData(); return render(); }
       if (action === 'choose-mode') return showModePicker(button.dataset.quest);

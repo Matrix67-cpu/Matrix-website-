@@ -213,6 +213,14 @@ Deno.serve(async (req: Request) => {
     const payload = parsedBody.body;
     const action = String(payload.action || "list");
 
+    if (action === "reset_progress") {
+      if (role !== "student") return json({ error: "إعادة ضبط التقدم متاحة لحساب الطالب فقط." }, 403);
+      if (payload.confirmation !== "تأكيد") return json({ error: "يجب تأكيد إعادة ضبط المستوى." }, 400);
+      const { data: resetResult, error: resetError } = await serviceDb.rpc("matrix_reset_daily_quest_progress", { p_user_id: user.id });
+      if (resetError) throw resetError;
+      return json({ success: true, reset: resetResult });
+    }
+
     if (action === "claim_handle") {
       if (role !== "student") return json({ error: "اختيار اسم المنافسة مخصص للطلاب." }, 403);
       const handle = String(payload.handle || "").normalize("NFKC").trim();
