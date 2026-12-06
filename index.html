@@ -2806,6 +2806,9 @@ body.matrix-menu-open > .site-menu-list {
   opacity:1!important;
   pointer-events:auto!important;
   transform:none!important;
+  /* Override older, more-specific drawer keyframes: keep one stable render on open. */
+  animation:none!important;
+  transition:opacity .16s ease,visibility .16s ease!important;
 }
 body > .site-menu-list > * {
   flex-shrink:0!important;
