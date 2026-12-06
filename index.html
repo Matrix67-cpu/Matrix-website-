@@ -1733,49 +1733,110 @@ header{padding-top:calc(18px + env(safe-area-inset-top,0px))!important;}
 </style>
   <link rel="stylesheet" href="./matrix-daily-quests.css">
   <style id="matrix-home-skip-navigation">.skip-link{position:absolute;top:8px;right:8px;z-index:10000;padding:10px 14px;border-radius:10px;background:#e50914;color:#fff;font-weight:800;transform:translateY(-160%);transition:transform .15s}.skip-link:focus{transform:translateY(0);outline:3px solid #fff;outline-offset:2px}#main-content:focus{outline:none!important;outline-offset:0!important}</style>
-  <style id="matrix-persistent-menu-controls-fix">
-/* Keep appearance palette and sign-in action mounted and visible in the detached mobile drawer. */
-body>.site-menu-list.matrix-menu-controls-ready,
-body>.site-menu-list{isolation:isolate}
-body>.site-menu-list>.accent-picker,
-body>.site-menu-list .accent-picker{
-  display:grid!important;visibility:visible!important;opacity:1!important;
-  position:relative!important;flex:0 0 auto!important;order:98!important;
-  width:100%!important;height:auto!important;min-height:128px!important;
-  max-height:none!important;overflow:visible!important;clip:auto!important;
-  pointer-events:auto!important;transform:none!important;
+  <style id="matrix-mobile-responsive-and-drawer-fix">
+/* MATRIX mobile layout: preserve the original markup order and RTL direction. */
+html,body{max-width:100%;overflow-x:hidden}
+html{direction:rtl}
+body{overflow-x:hidden}
+*,*::before,*::after{box-sizing:border-box}
+img,video,iframe,canvas,svg{max-width:100%}
+.wrap,main,header,footer,.home-view,.section-view,.content-panel,.dialog{max-width:100%;min-width:0}
+.home-grid,.category-grid,.resource-grid,.exam-grid,.admin-stats-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr))}
+.home-card,.category-card,.resource,.exam-card,.collection-card,.admin-stat,.content-panel{min-width:0;max-width:100%}
+p,h1,h2,h3,h4,small,strong,a,button{overflow-wrap:anywhere}
+input,select,textarea{max-width:100%;min-width:0}
+table{max-width:100%}
+.countdown-table-wrap,.admin-stats-scroll,.bulk-preview{max-width:100%;overflow-x:auto;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}
+.matrix-dq-overlay,.matrix-dq-panel,.matrix-dq-content{max-width:100%;min-width:0}
+.matrix-dq-panel{width:min(900px,100%);max-height:calc(100dvh - 24px)}
+.matrix-dq-tabs{display:flex;flex-wrap:nowrap;max-width:100%;min-width:0;overflow-x:auto;overflow-y:hidden;white-space:nowrap;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}
+.matrix-dq-tabs button{flex:0 0 auto;white-space:nowrap}
+.matrix-dq-content{overflow:auto;min-width:0;overscroll-behavior:contain}
+@media(max-width:768px){
+  .wrap{width:calc(100% - 22px);max-width:100%}
+  .home-grid,.category-grid,.resource-grid,.exam-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .home-card,.category-card,.resource,.exam-card,.collection-card{min-width:0}
+  .content-panel{padding:13px}
+  .content-head,.section-toolbar{min-width:0;flex-wrap:wrap}
+  .tools{width:100%;min-width:0;flex-wrap:wrap}
+  .tools>*{min-width:0;max-width:100%}
+  .matrix-dq-panel{border-radius:18px}
+  .matrix-dq-header{min-width:0;flex-wrap:wrap;padding:15px}
+  .matrix-dq-tabs{padding:10px 12px;gap:6px}
+  .matrix-dq-tabs button{padding:8px 10px}
+  .matrix-dq-analysis{grid-template-columns:1fr}
 }
-body>.site-menu-list .accent-swatches{
-  display:flex!important;visibility:visible!important;opacity:1!important;
-  flex:0 0 auto!important;align-items:center!important;gap:12px!important;
-  width:100%!important;height:auto!important;min-height:52px!important;
-  max-height:none!important;overflow-x:auto!important;overflow-y:visible!important;
-}
-body>.site-menu-list .accent-swatch{
-  display:block!important;visibility:visible!important;opacity:1!important;
-  flex:0 0 34px!important;width:34px!important;height:34px!important;
-  min-width:34px!important;min-height:34px!important;max-height:34px!important;
-  padding:0!important;border-radius:50%!important;pointer-events:auto!important;
-  background:var(--swatch)!important;
-}
-body>.site-menu-list .accent-hint{display:block!important;visibility:visible!important;opacity:1!important}
-body>.site-menu-list .menu-account-area,
-body>.site-menu-list #menuAuthAction{
-  display:flex!important;visibility:visible!important;opacity:1!important;
-  position:relative!important;flex:0 0 auto!important;order:100!important;
-  width:100%!important;min-height:48px!important;max-height:none!important;
-  overflow:visible!important;pointer-events:auto!important;
-}
-body>.site-menu-list .menu-account-area{flex-direction:column!important;gap:8px!important}
-body>.site-menu-list #menuAuthAction{align-items:center!important;justify-content:center!important;gap:10px!important}
-body>.site-menu-list #menuAuthAction[hidden],
-body>.site-menu-list .accent-picker[hidden],
-body>.site-menu-list .accent-swatch[hidden]{display:flex!important;visibility:visible!important}
-body.light-theme>.site-menu-list .accent-picker{background:#f4f4f7!important;color:#202127!important}
 @media(max-width:420px){
- body>.site-menu-list>.accent-picker{min-height:132px!important;padding:12px 10px!important}
- body>.site-menu-list .accent-swatches{min-height:52px!important;gap:10px!important}
+  .home-grid,.category-grid,.resource-grid,.exam-grid{grid-template-columns:minmax(0,1fr)}
+  .home-card.countdown-home{grid-column:auto}
+  .matrix-dq-header h2{font-size:19px}
 }
+
+/* Detached drawer is a scrollable, full-height left-side panel on mobile.
+   Restore the DOM's original order: appearance, accent palette, info links,
+   install, then the existing account/contact block. */
+body> .site-menu-list{
+  position:fixed!important;top:0!important;bottom:0!important;left:0!important;right:auto!important;
+  width:min(86vw,360px)!important;max-width:360px!important;min-width:0!important;
+  height:100vh!important;height:100dvh!important;max-height:100dvh!important;
+  display:flex!important;flex-direction:column!important;align-items:stretch!important;
+  overflow-x:hidden!important;overflow-y:auto!important;overscroll-behavior:contain!important;
+  -webkit-overflow-scrolling:touch!important;touch-action:pan-y!important;
+  padding:calc(16px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom))!important;
+  gap:6px!important;align-content:initial!important;
+}
+body> .site-menu-list>*{order:0!important;flex-shrink:0}
+body.matrix-menu-open> .site-menu-list{visibility:visible!important;pointer-events:auto!important}
+.site-menu-list>.theme-toggle,
+.site-menu-list>.accent-picker,
+.site-menu-list>.menu-separator,
+.site-menu-list>#installMatrixButton,
+.site-menu-list>.menu-account-area{order:0!important}
+.site-menu-list>.theme-toggle{margin-top:0!important}
+.site-menu-list>.accent-picker{
+  display:grid!important;visibility:visible!important;opacity:1!important;
+  position:relative!important;width:100%!important;height:auto!important;min-height:0!important;
+  max-height:none!important;overflow:visible!important;flex:0 0 auto!important;
+  padding:13px 12px!important;margin:0!important;gap:9px!important;
+}
+.site-menu-list .accent-swatches{
+  display:flex!important;visibility:visible!important;opacity:1!important;
+  align-items:center!important;justify-content:flex-start!important;flex-wrap:nowrap!important;
+  width:100%!important;height:auto!important;min-height:44px!important;max-height:none!important;
+  overflow-x:auto!important;overflow-y:visible!important;gap:12px!important;
+  padding:5px 3px!important;margin:0!important;-webkit-overflow-scrolling:touch!important;
+}
+.site-menu-list .accent-swatch{
+  display:block!important;visibility:visible!important;opacity:1!important;
+  flex:0 0 32px!important;width:32px!important;height:32px!important;
+  min-width:32px!important;min-height:32px!important;max-height:32px!important;
+  padding:0!important;border-radius:50%!important;background:var(--swatch)!important;
+  pointer-events:auto!important;overflow:visible!important;
+}
+.site-menu-list .accent-hint{display:block!important;visibility:visible!important;opacity:1!important;margin:0!important}
+.site-menu-list>.menu-account-area{
+  display:grid!important;visibility:visible!important;opacity:1!important;
+  position:relative!important;flex:0 0 auto!important;width:100%!important;
+  height:auto!important;max-height:none!important;overflow:visible!important;
+  margin:12px 0 0!important;padding:14px 4px calc(10px + env(safe-area-inset-bottom))!important;
+  gap:9px!important;
+}
+.site-menu-list #menuAuthAction{
+  display:flex!important;visibility:visible!important;opacity:1!important;
+  position:relative!important;flex:0 0 auto!important;width:100%!important;
+  min-height:48px!important;height:auto!important;max-height:none!important;
+  align-items:center!important;justify-content:center!important;overflow:visible!important;
+}
+.site-menu-list .suggestion-menu,
+.site-menu-list .assistant-menu-link{display:block!important;visibility:visible!important;opacity:1!important;flex:0 0 auto!important}
+.site-menu-list .assistant-menu-link{display:flex!important}
+@media(max-height:650px){
+  body>.site-menu-list{gap:4px!important;padding-top:calc(10px + env(safe-area-inset-top))!important}
+  .site-menu-list>.site-menu-close{min-height:42px!important;margin-bottom:4px!important}
+  .site-menu-list>.menu-account-area{margin-top:8px!important}
+}
+body.light-theme>.site-menu-list{background:#fff!important;color:#202127!important}
+body.light-theme>.site-menu-list .accent-picker{background:#f7f7f9!important;color:#202127!important}
 </style>
 </head>
 <body>
