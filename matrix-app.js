@@ -276,7 +276,7 @@
       const ownerUrl='tel:'+ownerPhone;
       const ownerLink=document.getElementById('contactOwnerLink');const ownerName=document.getElementById('contactOwnerName');
       [ownerLink,ownerName].forEach(link=>{if(link){link.href=ownerUrl;link.removeAttribute('target');link.removeAttribute('rel');}});
-      const ownerInput=document.getElementById('settingsOwnerPhone');if(ownerInput)ownerInput.value=siteSettings.ownerPhone||'01000194770';const zoneInput=document.getElementById('matrixClockZoneInput');if(zoneInput)zoneInput.value=siteSettings.timeZone||'Africa/Cairo';const cityInput=document.getElementById('matrixClockCityInput');if(cityInput)cityInput.value=siteSettings.timeCity||'Cairo · Egypt';
+      const ownerInput=document.getElementById('settingsOwnerPhone');if(ownerInput)ownerInput.value=siteSettings.ownerPhone||'01000194770';const contactOwnerModal=document.getElementById('matrixContactOwnerLink');if(contactOwnerModal)contactOwnerModal.href=ownerUrl;const zoneInput=document.getElementById('matrixClockZoneInput');if(zoneInput)zoneInput.value=siteSettings.timeZone||'Africa/Cairo';const cityInput=document.getElementById('matrixClockCityInput');if(cityInput)cityInput.value=siteSettings.timeCity||'Cairo · Egypt';
       const phoneBoxes=[document.getElementById('publicWhatsappPhones'),document.getElementById('publicWhatsappPhonesMenu')].filter(Boolean);
       const phones=getWhatsappPhones().filter(item=>item.name&&String(item.phone||'').replace(/\D/g,'').length>=10);
       const phoneMarkup=phones.map(item=>{const normalized=normalizeWhatsappPhone(item.phone);return '<a class="menu-whatsapp-contact" href="https://wa.me/'+safeText(normalized)+'" target="_blank" rel="noopener noreferrer"><strong>'+safeText(item.name)+'</strong><span aria-hidden="true">◉</span></a>';}).join('')||'<span class="menu-empty">لا توجد أرقام مضافة حاليًا</span>';
@@ -438,17 +438,14 @@
     async function removeContactLinkRow(index){if(!ensureAdmin())return;const rows=[...document.querySelectorAll('[data-contact-link-name]')].map(input=>({name:input.value.trim(),url:document.querySelector('[data-contact-link-url="'+input.dataset.contactLinkName+'"]')?.value.trim()||''}));if(rows.length)siteSettings.contactLinks=rows.filter(item=>item.name||item.url);else siteSettings.contactLinks=Array.isArray(siteSettings.contactLinks)?siteSettings.contactLinks:[];siteSettings.contactLinks.splice(index,1);if(await persistContactLists())renderContactLinkEditor();}
     async function saveContactSettings(){
       if(!ensureAdmin())return;clearMessage('contactSettingsMessage');
-      const ownerPhone=document.getElementById('settingsOwnerPhone').value.trim();
-      const timeZone=document.getElementById('matrixClockZoneInput')?.value.trim()||'Africa/Cairo';const timeCity=document.getElementById('matrixClockCityInput')?.value.trim()||'Cairo · Egypt';try{new Intl.DateTimeFormat('ar-EG',{timeZone}).format(new Date());}catch(_){showMessage('contactSettingsMessage','المنطقة الزمنية غير صحيحة. استخدم صيغة مثل Africa/Cairo.','error');return;}
+      const ownerPhone=document.getElementById('settingsOwnerPhone')?.value.trim()||'';
+      const timeZone=document.getElementById('matrixClockZoneInput')?.value.trim()||'Africa/Cairo';
+      const timeCity=document.getElementById('matrixClockCityInput')?.value.trim()||'Cairo · Egypt';
+      try{new Intl.DateTimeFormat('ar-EG',{timeZone}).format(new Date());}catch(_){showMessage('contactSettingsMessage','المنطقة الزمنية غير صحيحة. استخدم صيغة مثل Africa/Cairo.','error');return;}
       if(ownerPhone.replace(/\D/g,'').length<10){showMessage('contactSettingsMessage','تأكد من كتابة رقم «تواصل معنا» بشكل صحيح.','error');return;}
-      const phoneRows=[...document.querySelectorAll('[data-phone-name]')].map(input=>{const i=Number(input.dataset.phoneName);const number=document.querySelector('[data-phone-number="'+i+'"]')?.value.trim()||'';return {name:input.value.trim(),phone:number};}).filter(item=>item.name||item.phone);
-      if(phoneRows.some(item=>!item.name||item.phone.replace(/\D/g,'').length<10)){showMessage('contactSettingsMessage','أكمل الاسم ورقم واتساب صحيحًا لكل جهة تواصل.','error');return;}
-      const groupRows=[...document.querySelectorAll('[data-group-name]')].map(input=>{const i=Number(input.dataset.groupName);const urlInput=document.querySelector('[data-group-url="'+i+'"]');return {name:input.value.trim(),url:(urlInput?.value||'').trim()};}).filter(g=>g.name||g.url);
-      if(groupRows.some(g=>!g.name||!/^https:\/\//i.test(g.url))){showMessage('contactSettingsMessage','أكمل اسم ورابط كل جروب، ويجب أن يبدأ الرابط بـ https://','error');return;}
       const contactLinkRows=[...document.querySelectorAll('[data-contact-link-name]')].map(input=>{const i=Number(input.dataset.contactLinkName);return {name:input.value.trim(),url:document.querySelector('[data-contact-link-url="'+i+'"]')?.value.trim()||''};}).filter(item=>item.name||item.url);
       if(contactLinkRows.some(item=>!item.name||!/^https?:\/\//i.test(item.url))){showMessage('contactSettingsMessage','أكمل اسم ورابط كل عنصر، ويجب أن يبدأ الرابط بـ http:// أو https://','error');return;}
-      if(!phoneRows.length){showMessage('contactSettingsMessage','أضف رقم واتساب واحدًا على الأقل لقسم «اقترح علينا».','error');return;}
-      try{const settings={...siteSettings,phone:phoneRows[0].phone,phones:phoneRows,ownerPhone,groups:groupRows,contactLinks:contactLinkRows,timeZone,timeCity};const {error}=await db.from('site_settings').upsert({id:true,settings},{onConflict:'id'});if(error)throw error;siteSettings=settings;renderContactSettings();showMessage('contactSettingsMessage','تم حفظ أرقام وجروبات وروابط التواصل وإعدادات الساعة بنجاح.');}
+      try{const settings={...siteSettings,ownerPhone,contactLinks:contactLinkRows,timeZone,timeCity};const {error}=await db.from('site_settings').upsert({id:true,settings},{onConflict:'id'});if(error)throw error;siteSettings=settings;renderContactSettings();showMessage('contactSettingsMessage','تم حفظ بيانات «تواصل معنا» وروابط التواصل الإضافية وإعدادات الساعة بنجاح.');}
       catch(error){showMessage('contactSettingsMessage','تعذر حفظ الإعدادات: '+error.message,'error');}
     }
     async function loadPagedPublicTable(table,columns){

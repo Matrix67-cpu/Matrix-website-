@@ -1896,11 +1896,6 @@ body>.site-menu-backdrop{
             <button type="button" class="matrix-guardian-menu-link" onclick="openMatrixGuardian();closeSiteMenu()"><span aria-hidden="true">🛡️</span> MATRIX Guardian</button>
             <button type="button" onclick="openLatestUpdates();closeSiteMenu()"><span>🔔</span> آخر التحديثات</button>
             <button type="button" onclick="openQuickSearch();closeSiteMenu()"><span>⌕</span> البحث في MATRIX</button>
-            <details class="menu-submenu suggestion-menu" id="matrixSuggestionMenu">
-              <summary class="menu-suggestion-link"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.2 11.7a8.2 8.2 0 0 1-12 7.2L3 20l1.2-5.1a8.2 8.2 0 1 1 16-3.2Z"/><path d="M9 8.4c.2 2.7 2.3 4.8 5 5l1.1-1.1 2 .8c-.2 1.2-1.1 2-2.4 2-3.5-.2-6.5-3.2-6.7-6.7 0-1.3.8-2.2 2-2.4l.8 2Z"/></svg><span>اقترح علينا</span></summary>
-              <div class="menu-submenu-panel"><div class="menu-submenu-inner"><div class="suggestion-list-heading">تواصل عبر واتساب</div><div id="publicWhatsappPhonesMenu"><span class="menu-empty">لا توجد أرقام مضافة حاليًا</span></div></div></div>
-            </details>
-
             
             <button type="button" class="theme-toggle" id="matrixAppearanceToggle" onclick="toggleTheme()" aria-label="تبديل الوضع الفاتح والداكن" aria-pressed="false">
               <span class="theme-toggle-caption">المظهر</span>
@@ -1948,10 +1943,6 @@ body>.site-menu-backdrop{
           <button class="quick-card" type="button" onclick="openStudyDuas()">
             <span class="quick-card-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 20v-7M12 13C7 13 5 10 5 6c4 0 7 2 7 7ZM12 13c0-4 2-7 7-7 0 4-2 7-7 7Z"/><path d="M8 20h8"/></svg></span>
             <span class="quick-card-copy"><strong>أدعية المذاكرة والامتحانات</strong><small>أدعية قبل المذاكرة وأثناءها ويوم الامتحان</small></span>
-          </button>
-          <button class="quick-card" type="button" onclick="openSuggestionWhatsApp()">
-            <span class="quick-card-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M20 11.5a7.5 7.5 0 0 1-11 6.6L4 20l1.8-4.7A7.5 7.5 0 1 1 20 11.5Z"/><path d="M9 9c.7 2 2 3.3 4 4"/></svg></span>
-            <span class="quick-card-copy"><strong>اقترح علينا</strong><small>اختَر جهة التواصل المناسبة وشاركنا أفكارك</small></span>
           </button>
 
           <button class="quick-card" type="button" onclick="openLatestUpdates()">
@@ -2194,12 +2185,8 @@ https://...
       </div>
       <div class="admin-view" id="admin-contact">
         <h3 style="margin-top:0">بيانات التواصل</h3>
-        <label class="field-label" for="settingsOwnerPhone">رقم الهاتف «تواصل معنا»</label><input class="field" id="settingsOwnerPhone" type="tel" value="01000194770" placeholder="01000194770"><p class="hint">رقم الاتصال المباشر عند الضغط على «تواصل معنا» — يظل منفصلًا عن أرقام الاقتراحات.</p>
+        <label class="field-label" for="settingsOwnerPhone">رقم الهاتف «تواصل معنا»</label><input class="field" id="settingsOwnerPhone" type="tel" value="01000194770" placeholder="01000194770"><p class="hint">رقم الاتصال المباشر الذي يظهر للطلاب عند اختيار «تواصل معنا».</p>
         <section class="contact-admin-section matrix-clock-admin"><h3 style="margin:0">ساعة قائمة MATRIX</h3><p class="hint">الساعة والتاريخ يظهران للطلاب حسب المنطقة الزمنية التي تختارها الإدارة.</p><label class="field-label" for="matrixClockCityInput">اسم المدينة / البلد الظاهر</label><input class="field" id="matrixClockCityInput" value="Cairo · Egypt" maxlength="60"><label class="field-label" for="matrixClockZoneInput">المنطقة الزمنية</label><input class="field" id="matrixClockZoneInput" value="Africa/Cairo" placeholder="Africa/Cairo" maxlength="80"><small class="hint">مثال: Africa/Cairo أو Asia/Riyadh أو Europe/London</small></section>
-        <hr style="border:0;border-top:1px solid #333;margin:16px 0">
-        <section class="contact-admin-section"><div class="admin-top"><h3 style="margin:0">أرقام واتساب «اقترح علينا»</h3><button class="contact-add-button" type="button" onclick="addWhatsappPhoneRow()" aria-label="إضافة رقم واتساب">＋</button></div><p class="hint">أضف أكثر من رقم، واكتب الاسم الذي سيظهر للطلاب بجوار كل رقم.</p><div id="whatsappPhoneEditor"></div></section>
-        <hr style="border:0;border-top:1px solid #333;margin:16px 0">
-        <section class="contact-admin-section"><div class="admin-top"><h3 style="margin:0">جروبات الواتساب</h3><button class="contact-add-button" type="button" onclick="addWhatsappGroupRow()" aria-label="إضافة جروب واتساب">＋</button></div><p class="hint">أضف اسم كل جروب ورابط الدعوة. تقدر تعدّل الاسم والرابط أو تحذف الجروب في أي وقت.</p><div id="whatsappGroupEditor"></div></section>
         <hr style="border:0;border-top:1px solid #333;margin:16px 0">
         <section class="contact-admin-section"><div class="admin-top"><h3 style="margin:0">روابط التواصل والمصادر الإضافية</h3><button class="contact-add-button" type="button" onclick="addContactLinkRow()" aria-label="إضافة رابط">＋</button></div><p class="hint">أضف أي رابط خارجي، واكتب الاسم الذي سيظهر للطلاب. يمكنك التعديل أو الحذف في أي وقت.</p><div id="contactLinkEditor"></div></section>
         <button class="btn btn-red" onclick="saveContactSettings()">حفظ التعديلات</button><div id="contactSettingsMessage" aria-live="polite"></div>
@@ -2220,7 +2207,7 @@ https://...
 <div class="matrix-members-toolbar"><input id="matrixMembersSearch" class="field" type="search" placeholder="ابحث بالاسم أو البريد الإلكتروني" oninput="renderMatrixMembers()"><button class="btn btn-ghost btn-small" id="matrixMembersRefresh" onclick="loadMatrixMembers()">تحديث</button></div><div id="matrixMembersMessage" class="hint" aria-live="polite">جارٍ تحميل الأعضاء...</div><div id="matrixMembersTableWrap" class="matrix-members-table-wrap" aria-busy="false"></div><div class="matrix-members-footnote">الزائر يُحتسب كمعرّف متصفح فريد، وقد يتغير العدد عند مسح بيانات المتصفح أو استخدام جهاز آخر.</div><div class="matrix-member-action-sheet" id="matrixMemberActionSheet" hidden></div></div></div>
 <div class="overlay matrix-leaderboard-overlay" id="matrixLeaderboardOverlay" role="dialog" aria-modal="true" aria-labelledby="matrixLeaderboardTitle"><div class="dialog" style="width:min(760px,calc(100% - 24px));max-height:min(88dvh,900px);overflow:auto"><div class="dialog-head"><div><h2 id="matrixLeaderboardTitle">قائمة المتصدرين</h2><p class="matrix-leaderboard-intro">الترتيب يعتمد على أفضل نتيجة لكل امتحان بعد إعلانها. أسماء الطلاب مستعارة حفاظًا على الخصوصية.</p></div><button class="close" onclick="closeOverlay('matrixLeaderboardOverlay')" aria-label="إغلاق">×</button></div><div class="content-head" style="justify-content:flex-end"><button type="button" class="btn btn-ghost btn-small" id="matrixLeaderboardRefresh" onclick="loadMatrixLeaderboard()">تحديث الترتيب</button></div><div id="matrixLeaderboardContent" aria-live="polite"><div class="empty">سجّل الدخول لعرض قائمة المتصدرين.</div></div></div></div>
 <div class="overlay" id="infoOverlay" role="dialog" aria-modal="true" aria-labelledby="infoTitle"><div class="dialog"><div class="dialog-head"><h2 id="infoTitle">MATRIX</h2><button class="close" onclick="closeOverlay('infoOverlay')" aria-label="إغلاق">×</button></div><div id="infoContent" class="policy-copy"></div></div></div>
-<div class="overlay matrix-contact-overlay" id="matrixContactOverlay" role="dialog" aria-modal="true" aria-labelledby="matrixContactTitle"><div class="dialog matrix-contact-dialog"><div class="dialog-head"><div><span class="matrix-contact-eyebrow">MATRIX</span><h2 id="matrixContactTitle">قائمة التواصل MATRIX</h2></div><button class="close" onclick="closeOverlay('matrixContactOverlay')" aria-label="إغلاق">×</button></div><p class="matrix-contact-intro">اختار طريقة التواصل المناسبة ليك.</p><div class="matrix-contact-options"><details class="matrix-contact-option"><summary><span class="matrix-contact-option-icon whatsapp" aria-hidden="true">◉</span><span class="matrix-contact-option-copy"><strong>انضم إلى جروباتنا على الواتساب</strong><small>الجروبات والروابط المتاحة</small></span><span class="matrix-contact-chevron" aria-hidden="true">⌄</span></summary><div class="matrix-contact-option-content"><div id="publicWhatsappGroups"><span class="menu-empty">لا توجد جروبات مضافة حاليًا</span></div></div></details><details class="matrix-contact-option"><summary><span class="matrix-contact-option-icon suggestion" aria-hidden="true">✎</span><span class="matrix-contact-option-copy"><strong>اقترح علينا</strong><small>شاركنا أفكارك لتطوير MATRIX</small></span><span class="matrix-contact-chevron" aria-hidden="true">⌄</span></summary><div class="matrix-contact-option-content"><div class="suggestion-list-heading">تواصل عبر واتساب</div><div id="publicWhatsappPhones"><span class="menu-empty">لا توجد أرقام مضافة حاليًا</span></div></div></details><details class="matrix-contact-option"><summary><span class="matrix-contact-option-icon suggestion" aria-hidden="true">↗</span><span class="matrix-contact-option-copy"><strong>روابط أخرى</strong><small>روابط ومصادر أضافتها الإدارة</small></span><span class="matrix-contact-chevron" aria-hidden="true">⌄</span></summary><div class="matrix-contact-option-content"><div id="publicContactLinks"><span class="menu-empty">لا توجد روابط مضافة حاليًا</span></div></div></details></div></div></div>
+<div class="overlay matrix-contact-overlay" id="matrixContactOverlay" role="dialog" aria-modal="true" aria-labelledby="matrixContactTitle"><div class="dialog matrix-contact-dialog"><div class="dialog-head"><div><span class="matrix-contact-eyebrow">MATRIX</span><h2 id="matrixContactTitle">تواصل معنا</h2></div><button class="close" onclick="closeOverlay('matrixContactOverlay')" aria-label="إغلاق">×</button></div><p class="matrix-contact-intro">يسعدنا تواصلك معنا.</p><div class="matrix-contact-options"><a class="matrix-contact-option matrix-contact-owner-option" id="matrixContactOwnerLink" href="tel:01000194770"><span class="matrix-contact-option-icon whatsapp" aria-hidden="true">☎</span><span class="matrix-contact-option-copy"><strong>تواصل معنا</strong><small>محمد سامي أنور إسماعيل</small></span><span class="matrix-contact-chevron" aria-hidden="true">‹</span></a><details class="matrix-contact-option"><summary><span class="matrix-contact-option-icon suggestion" aria-hidden="true">↗</span><span class="matrix-contact-option-copy"><strong>روابط التواصل الإضافية</strong><small>روابط ومصادر أضافتها الإدارة</small></span><span class="matrix-contact-chevron" aria-hidden="true">⌄</span></summary><div class="matrix-contact-option-content"><div id="publicContactLinks"><span class="menu-empty">لا توجد روابط مضافة حاليًا</span></div></div></details></div></div></div>
   
 
   <script src="config.js"></script>
@@ -2356,7 +2343,6 @@ if ('serviceWorker' in navigator) {
     'تواصل معنا':'Contact us',
     'أدعية المذاكرة والامتحانات':'Study & Exam Duas',
     'أدعية قبل المذاكرة وأثناءها ويوم الامتحان':'Duas before studying, during study and on exam day',
-    'اقترح علينا':'Suggest an idea',
     'Dragon · شاركنا أفكارك لتطوير MATRIX':'Dragon · Share ideas to improve MATRIX',
     'آخر التحديثات':'Latest updates',
     'ابحث في MATRIX':'Search MATRIX',
@@ -2368,7 +2354,6 @@ if ('serviceWorker' in navigator) {
     'الامتحانات':'Exams',
     'جدول الامتحانات':'Exam Schedule',
     'البحث في MATRIX':'Search MATRIX',
-    'انضم إلى جروباتنا على الواتساب':'Join our WhatsApp groups',
     'قائمة التواصل MATRIX':'MATRIX Contact Menu',
     'الوضع الفاتح / الداكن':'Light / Dark mode',
     'داكن':'Dark',
