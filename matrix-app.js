@@ -401,6 +401,14 @@
       document.getElementById('infoContent').innerHTML=html;
       showMatrixOverlay('infoOverlay');
     }
+
+    function openMatrixContactMenu(){
+      closeSiteMenu(true);
+      renderContactSettings();
+      document.querySelectorAll('#matrixContactOverlay .matrix-contact-option[open]').forEach(item=>item.open=false);
+      showMatrixOverlay('matrixContactOverlay');
+    }
+
     function openSuggestionWhatsApp(){const menu=document.querySelector('.site-menu');const trigger=menu?.querySelector('summary');if(menu&&!menu.open)trigger?.click();const list=document.querySelector('.suggestion-menu');if(list){list.open=true;requestAnimationFrame(()=>list.scrollIntoView({block:'nearest',behavior:'smooth'}));}}
     function toggleContactEditor(button){const card=button.closest('.contact-editor-card');if(!card)return;const fields=card.querySelectorAll('input');const enable=[...fields].some(field=>field.disabled);fields.forEach(field=>field.disabled=!enable);button.textContent=enable?'✓ تم':'✎ تعديل';}
     function renderWhatsappPhoneEditor(){
