@@ -1981,6 +1981,107 @@ body>.site-menu-list #matrixAppearanceToggle{
   animation:none!important;
 }
 </style>
+
+  <style id="matrix-drawer-no-scroll-repaint-final">
+    /* Stable drawer rendering: no lazy rendering, fade/visibility effects, or compositing hints while scrolling. */
+    body>.site-menu-list,
+    body.matrix-menu-open>.site-menu-list{
+      transform:none!important;
+      -webkit-transform:none!important;
+      animation:none!important;
+      transition:none!important;
+      contain:none!important;
+      content-visibility:visible!important;
+      opacity:1!important;
+      visibility:visible!important;
+      will-change:auto!important;
+      filter:none!important;
+      -webkit-filter:none!important;
+      backdrop-filter:none!important;
+      -webkit-backdrop-filter:none!important;
+      padding-bottom:calc(80px + env(safe-area-inset-bottom, 0px))!important;
+      scroll-padding-bottom:calc(80px + env(safe-area-inset-bottom, 0px))!important;
+      box-sizing:border-box!important;
+    }
+    body>.site-menu-list *,
+    body.matrix-menu-open>.site-menu-list *{
+      content-visibility:visible!important;
+      contain:none!important;
+      opacity:1!important;
+      visibility:visible!important;
+      will-change:auto!important;
+      filter:none!important;
+      -webkit-filter:none!important;
+      backdrop-filter:none!important;
+      -webkit-backdrop-filter:none!important;
+      animation:none!important;
+      transition:none!important;
+    }
+    body>.site-menu-list .accent-picker,
+    body>.site-menu-list .accent-swatches,
+    body>.site-menu-list .theme-toggle,
+    body>.site-menu-list #matrixAppearanceToggle,
+    body>.site-menu-list .theme-switch-track,
+    body>.site-menu-list .menu-submenu,
+    body>.site-menu-list .menu-submenu-panel,
+    body>.site-menu-list .menu-submenu-inner,
+    body.matrix-menu-open>.site-menu-list .accent-picker,
+    body.matrix-menu-open>.site-menu-list .accent-swatches,
+    body.matrix-menu-open>.site-menu-list .theme-toggle,
+    body.matrix-menu-open>.site-menu-list #matrixAppearanceToggle,
+    body.matrix-menu-open>.site-menu-list .theme-switch-track,
+    body.matrix-menu-open>.site-menu-list .menu-submenu,
+    body.matrix-menu-open>.site-menu-list .menu-submenu-panel,
+    body.matrix-menu-open>.site-menu-list .menu-submenu-inner{
+      transform:none!important;
+      -webkit-transform:none!important;
+      contain:none!important;
+      content-visibility:visible!important;
+      filter:none!important;
+      -webkit-filter:none!important;
+      backdrop-filter:none!important;
+      -webkit-backdrop-filter:none!important;
+      will-change:auto!important;
+    }
+    body>.site-menu-list .accent-picker,
+    body.matrix-menu-open>.site-menu-list .accent-picker{
+      display:block!important;
+      flex:0 0 auto!important;
+      min-height:132px!important;
+      height:auto!important;
+      max-height:none!important;
+      overflow:visible!important;
+    }
+    body>.site-menu-list .accent-swatches,
+    body.matrix-menu-open>.site-menu-list .accent-swatches{
+      display:flex!important;
+      min-height:52px!important;
+      height:auto!important;
+      overflow-x:auto!important;
+      overflow-y:visible!important;
+    }
+    body>.site-menu-list>#matrixAppearanceToggle,
+    body.matrix-menu-open>.site-menu-list>#matrixAppearanceToggle{
+      display:grid!important;
+      flex:0 0 auto!important;
+      min-height:64px!important;
+      height:auto!important;
+      overflow:visible!important;
+    }
+    body>.site-menu-list .menu-account-area,
+    body.matrix-menu-open>.site-menu-list .menu-account-area{
+      flex:0 0 auto!important;
+      margin-bottom:0!important;
+      padding-bottom:12px!important;
+    }
+    body>.site-menu-list #menuAuthAction,
+    body.matrix-menu-open>.site-menu-list #menuAuthAction{
+      flex:0 0 auto!important;
+      margin-bottom:8px!important;
+      min-height:48px!important;
+    }
+  </style>
+
 </head>
 <body>
   <a class="skip-link" href="#main-content">تجاوز إلى المحتوى الرئيسي</a>
