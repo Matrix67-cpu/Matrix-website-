@@ -442,9 +442,9 @@
       const timeZone=document.getElementById('matrixClockZoneInput')?.value.trim()||'Africa/Cairo';
       const timeCity=document.getElementById('matrixClockCityInput')?.value.trim()||'Cairo · Egypt';
       try{new Intl.DateTimeFormat('ar-EG',{timeZone}).format(new Date());}catch(_){showMessage('contactSettingsMessage','المنطقة الزمنية غير صحيحة. استخدم صيغة مثل Africa/Cairo.','error');return;}
-      if(ownerPhone.replace(/\\D/g,'').length<10){showMessage('contactSettingsMessage','تأكد من كتابة رقم «تواصل معنا» بشكل صحيح.','error');return;}
+      if(ownerPhone.replace(/\D/g,'').length<10){showMessage('contactSettingsMessage','تأكد من كتابة رقم «تواصل معنا» بشكل صحيح.','error');return;}
       const contactLinkRows=[...document.querySelectorAll('[data-contact-link-name]')].map(input=>{const i=Number(input.dataset.contactLinkName);return {name:input.value.trim(),url:document.querySelector('[data-contact-link-url="'+i+'"]')?.value.trim()||''};}).filter(item=>item.name||item.url);
-      if(contactLinkRows.some(item=>!item.name||!/^https?:\\/\\//i.test(item.url))){showMessage('contactSettingsMessage','أكمل اسم ورابط كل عنصر، ويجب أن يبدأ الرابط بـ http:// أو https://','error');return;}
+      if(contactLinkRows.some(item=>!item.name||!/^https?:\/\//i.test(item.url))){showMessage('contactSettingsMessage','أكمل اسم ورابط كل عنصر، ويجب أن يبدأ الرابط بـ http:// أو https://','error');return;}
       try{const settings={...siteSettings,ownerPhone,contactLinks:contactLinkRows,timeZone,timeCity};const {error}=await db.from('site_settings').upsert({id:true,settings},{onConflict:'id'});if(error)throw error;siteSettings=settings;renderContactSettings();showMessage('contactSettingsMessage','تم حفظ بيانات «تواصل معنا» وروابط التواصل الإضافية وإعدادات الساعة بنجاح.');}
       catch(error){showMessage('contactSettingsMessage','تعذر حفظ الإعدادات: '+error.message,'error');}
     }
