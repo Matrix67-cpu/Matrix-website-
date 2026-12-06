@@ -1303,7 +1303,7 @@ body>.site-menu-list .site-menu-close>span:last-child{
   display:grid!important;place-items:center!important;flex:0 0 38px!important;
   width:38px!important;height:38px!important;white-space:nowrap!important;
 }
-body>.site-menu-list{touch-action:pan-y!important;will-change:transform!important}
+body>.site-menu-list{touch-action:pan-y!important;will-change:auto!important}
 body>.site-menu-list button,
 body>.site-menu-list a,
 body>.site-menu-list .menu-submenu>summary{
@@ -2764,6 +2764,81 @@ main:focus,main:focus-within,main:active,main:target,
 }
 /* Suppress only pointer-generated focus rings globally; retain keyboard-visible focus. */
 *:focus:not(:focus-visible){outline:none!important}
+</style>
+
+<style id="matrix-android-drawer-scroll-stability-v1">
+/* Keep the detached drawer on the normal compositor layer while it scrolls on Android.
+   Animate visibility/opacity only; transforming the fixed scroll surface can drop its children. */
+body > .site-menu-list {
+  display:flex!important;
+  flex-direction:column!important;
+  align-items:stretch!important;
+  position:fixed!important;
+  top:0!important;
+  bottom:0!important;
+  left:0!important;
+  right:auto!important;
+  width:min(86vw,360px)!important;
+  max-width:360px!important;
+  height:100vh!important;
+  height:100dvh!important;
+  max-height:100dvh!important;
+  overflow-x:hidden!important;
+  overflow-y:auto!important;
+  overscroll-behavior-y:contain!important;
+  -webkit-overflow-scrolling:touch!important;
+  touch-action:pan-y!important;
+  transform:none!important;
+  animation:none!important;
+  transition:opacity .16s ease,visibility .16s ease!important;
+  will-change:auto!important;
+  contain:none!important;
+  backface-visibility:visible!important;
+  -webkit-backface-visibility:visible!important;
+}
+body:not(.matrix-menu-open) > .site-menu-list {
+  visibility:hidden!important;
+  opacity:0!important;
+  pointer-events:none!important;
+}
+body.matrix-menu-open > .site-menu-list {
+  visibility:visible!important;
+  opacity:1!important;
+  pointer-events:auto!important;
+  transform:none!important;
+}
+body > .site-menu-list > * {
+  flex-shrink:0!important;
+}
+body > .site-menu-list .theme-toggle {
+  display:flex!important;
+  flex:0 0 auto!important;
+  flex-shrink:0!important;
+  position:relative!important;
+  z-index:2!important;
+  visibility:visible!important;
+  opacity:1!important;
+  transform:none!important;
+  contain:none!important;
+  backface-visibility:visible!important;
+  -webkit-backface-visibility:visible!important;
+}
+body > .site-menu-list .theme-toggle-caption,
+body > .site-menu-list .theme-switch-track,
+body > .site-menu-list .theme-state {
+  visibility:visible!important;
+  opacity:1!important;
+  position:relative!important;
+  flex-shrink:0!important;
+}
+body > .site-menu-list .theme-toggle-caption,
+body > .site-menu-list .theme-state {
+  display:inline-flex!important;
+  align-items:center!important;
+}
+@media(prefers-reduced-motion:reduce) {
+  body > .site-menu-list {transition:none!important}
+}
 </style>
 </body>
 </html>
