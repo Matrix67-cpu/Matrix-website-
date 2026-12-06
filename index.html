@@ -1838,6 +1838,149 @@ body.matrix-menu-open> .site-menu-list{visibility:visible!important;pointer-even
 body.light-theme>.site-menu-list{background:#fff!important;color:#202127!important}
 body.light-theme>.site-menu-list .accent-picker{background:#f7f7f9!important;color:#202127!important}
 </style>
+  <style id="matrix-android-chrome-drawer-compositing-fix">
+/* Android Chrome: keep the drawer in one stable scrolling/compositing layer. */
+body>.site-menu-list{
+  position:fixed!important;
+  transform:translateZ(0)!important;
+  -webkit-transform:translateZ(0)!important;
+  -webkit-overflow-scrolling:touch!important;
+  overflow-x:hidden!important;
+  overflow-y:auto!important;
+  overscroll-behavior-y:contain!important;
+  isolation:isolate!important;
+  backface-visibility:hidden!important;
+  -webkit-backface-visibility:hidden!important;
+  perspective:none!important;
+  -webkit-perspective:none!important;
+  will-change:auto!important;
+  contain:paint style!important;
+  scroll-behavior:auto!important;
+}
+/* Remove expensive blur/filter and speculative GPU hints from drawer content. */
+body>.site-menu-list,
+body>.site-menu-list *{
+  -webkit-backdrop-filter:none!important;
+  backdrop-filter:none!important;
+  will-change:auto!important;
+}
+body>.site-menu-list .accent-picker{
+  isolation:auto!important;
+  filter:none!important;
+  transform:none!important;
+  contain:none!important;
+  overflow:visible!important;
+  box-shadow:0 8px 20px rgba(0,0,0,.12)!important;
+}
+body>.site-menu-list .accent-picker::before,
+body>.site-menu-list .accent-picker::after{
+  content:none!important;
+  display:none!important;
+  filter:none!important;
+}
+body>.site-menu-list .accent-swatches{
+  transform:translateZ(0)!important;
+  -webkit-transform:translateZ(0)!important;
+  -webkit-overflow-scrolling:touch!important;
+  contain:none!important;
+}
+body>.site-menu-list .accent-swatch{
+  backface-visibility:hidden!important;
+  -webkit-backface-visibility:hidden!important;
+  filter:none!important;
+}
+body>.site-menu-list .accent-hint,
+body>.site-menu-list .menu-submenu,
+body>.site-menu-list .menu-submenu>summary,
+body>.site-menu-list .menu-submenu-panel,
+body>.site-menu-list .menu-submenu-inner,
+body>.site-menu-list #publicWhatsappGroups{
+  position:relative!important;
+  opacity:1!important;
+  visibility:visible!important;
+  filter:none!important;
+  -webkit-filter:none!important;
+  transform:none!important;
+  -webkit-transform:none!important;
+  text-shadow:none!important;
+  backface-visibility:visible!important;
+  -webkit-backface-visibility:visible!important;
+}
+/* Keep the original four-part theme control intact; do not let the track/icons shrink. */
+body>.site-menu-list>#matrixAppearanceToggle{
+  display:grid!important;
+  grid-template-columns:minmax(0,1fr) 78px auto!important;
+  align-items:center!important;
+  flex:0 0 auto!important;
+  flex-shrink:0!important;
+  width:100%!important;
+  min-width:0!important;
+  min-height:64px!important;
+  height:auto!important;
+  overflow:visible!important;
+  transform:none!important;
+  filter:none!important;
+}
+body>.site-menu-list>#matrixAppearanceToggle .theme-toggle-caption,
+body>.site-menu-list>#matrixAppearanceToggle .theme-state{
+  min-width:0!important;
+  flex-shrink:0!important;
+  white-space:nowrap!important;
+}
+body>.site-menu-list>#matrixAppearanceToggle .theme-switch-track{
+  display:flex!important;
+  position:relative!important;
+  flex:0 0 78px!important;
+  flex-shrink:0!important;
+  width:78px!important;
+  min-width:78px!important;
+  height:38px!important;
+  min-height:38px!important;
+  overflow:hidden!important;
+  align-items:center!important;
+  justify-content:space-between!important;
+  transform:translateZ(0)!important;
+  -webkit-transform:translateZ(0)!important;
+  backface-visibility:hidden!important;
+  -webkit-backface-visibility:hidden!important;
+}
+body>.site-menu-list>#matrixAppearanceToggle .theme-switch-sun,
+body>.site-menu-list>#matrixAppearanceToggle .theme-switch-moon{
+  display:block!important;
+  position:relative!important;
+  flex:0 0 auto!important;
+  z-index:2!important;
+  line-height:1!important;
+}
+body>.site-menu-list>#matrixAppearanceToggle .theme-switch-thumb{
+  display:block!important;
+  position:absolute!important;
+  z-index:3!important;
+  flex:0 0 30px!important;
+  width:30px!important;
+  height:30px!important;
+  backface-visibility:hidden!important;
+  -webkit-backface-visibility:hidden!important;
+}
+@media(max-width:390px){
+  body>.site-menu-list>#matrixAppearanceToggle{
+    grid-template-columns:minmax(0,1fr) 70px auto!important;
+  }
+  body>.site-menu-list>#matrixAppearanceToggle .theme-switch-track{
+    flex-basis:70px!important;width:70px!important;min-width:70px!important;
+  }
+}
+/* Disable transitions on scrolling text/control surfaces to avoid Chrome repaint blanks. */
+body>.site-menu-list .accent-picker,
+body>.site-menu-list .accent-hint,
+body>.site-menu-list .menu-submenu,
+body>.site-menu-list .menu-submenu>summary,
+body>.site-menu-list .menu-submenu-panel,
+body>.site-menu-list #matrixAppearanceToggle{
+  transition:none!important;
+  animation:none!important;
+}
+</style>
 </head>
 <body>
   <a class="skip-link" href="#main-content">تجاوز إلى المحتوى الرئيسي</a>
