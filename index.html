@@ -1733,6 +1733,50 @@ header{padding-top:calc(18px + env(safe-area-inset-top,0px))!important;}
 </style>
   <link rel="stylesheet" href="./matrix-daily-quests.css">
   <style id="matrix-home-skip-navigation">.skip-link{position:absolute;top:8px;right:8px;z-index:10000;padding:10px 14px;border-radius:10px;background:#e50914;color:#fff;font-weight:800;transform:translateY(-160%);transition:transform .15s}.skip-link:focus{transform:translateY(0);outline:3px solid #fff;outline-offset:2px}#main-content:focus{outline:none!important;outline-offset:0!important}</style>
+  <style id="matrix-persistent-menu-controls-fix">
+/* Keep appearance palette and sign-in action mounted and visible in the detached mobile drawer. */
+body>.site-menu-list.matrix-menu-controls-ready,
+body>.site-menu-list{isolation:isolate}
+body>.site-menu-list>.accent-picker,
+body>.site-menu-list .accent-picker{
+  display:grid!important;visibility:visible!important;opacity:1!important;
+  position:relative!important;flex:0 0 auto!important;order:98!important;
+  width:100%!important;height:auto!important;min-height:128px!important;
+  max-height:none!important;overflow:visible!important;clip:auto!important;
+  pointer-events:auto!important;transform:none!important;
+}
+body>.site-menu-list .accent-swatches{
+  display:flex!important;visibility:visible!important;opacity:1!important;
+  flex:0 0 auto!important;align-items:center!important;gap:12px!important;
+  width:100%!important;height:auto!important;min-height:52px!important;
+  max-height:none!important;overflow-x:auto!important;overflow-y:visible!important;
+}
+body>.site-menu-list .accent-swatch{
+  display:block!important;visibility:visible!important;opacity:1!important;
+  flex:0 0 34px!important;width:34px!important;height:34px!important;
+  min-width:34px!important;min-height:34px!important;max-height:34px!important;
+  padding:0!important;border-radius:50%!important;pointer-events:auto!important;
+  background:var(--swatch)!important;
+}
+body>.site-menu-list .accent-hint{display:block!important;visibility:visible!important;opacity:1!important}
+body>.site-menu-list .menu-account-area,
+body>.site-menu-list #menuAuthAction{
+  display:flex!important;visibility:visible!important;opacity:1!important;
+  position:relative!important;flex:0 0 auto!important;order:100!important;
+  width:100%!important;min-height:48px!important;max-height:none!important;
+  overflow:visible!important;pointer-events:auto!important;
+}
+body>.site-menu-list .menu-account-area{flex-direction:column!important;gap:8px!important}
+body>.site-menu-list #menuAuthAction{align-items:center!important;justify-content:center!important;gap:10px!important}
+body>.site-menu-list #menuAuthAction[hidden],
+body>.site-menu-list .accent-picker[hidden],
+body>.site-menu-list .accent-swatch[hidden]{display:flex!important;visibility:visible!important}
+body.light-theme>.site-menu-list .accent-picker{background:#f4f4f7!important;color:#202127!important}
+@media(max-width:420px){
+ body>.site-menu-list>.accent-picker{min-height:132px!important;padding:12px 10px!important}
+ body>.site-menu-list .accent-swatches{min-height:52px!important;gap:10px!important}
+}
+</style>
 </head>
 <body>
   <a class="skip-link" href="#main-content">تجاوز إلى المحتوى الرئيسي</a>
