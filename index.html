@@ -2787,5 +2787,90 @@ body>.site-menu-list{
   overflow-wrap:anywhere!important;
 }
 </style>
+
+<style id="matrix-drawer-flow-and-paint-fix-v2">
+/* Keep the drawer's lower controls in the normal scroll flow on Android. */
+.site-menu-list,
+body>.site-menu-list{
+  backface-visibility:visible!important;
+  -webkit-backface-visibility:visible!important;
+  transform-style:flat!important;
+  contain:none!important;
+  -webkit-overflow-scrolling:touch!important;
+  overflow-anchor:auto!important;
+}
+.site-menu-list>*{
+  flex-shrink:0!important;
+  min-width:0!important;
+}
+.site-menu-list>.theme-toggle{
+  order:98!important;
+  flex:0 0 auto!important;
+  margin:4px 0 0!important;
+}
+.site-menu-list>.accent-picker{
+  order:99!important;
+  flex:0 0 auto!important;
+  margin:4px 0 8px!important;
+}
+.site-menu-list .accent-swatches,
+.site-menu-list .accent-swatch{
+  flex-shrink:0!important;
+  visibility:visible!important;
+  opacity:1!important;
+  backface-visibility:visible!important;
+  -webkit-backface-visibility:visible!important;
+}
+/* Animate the WhatsApp disclosure by expanding its own row, not by overlaying text. */
+.site-menu-list>.menu-submenu{
+  display:block!important;
+  position:relative!important;
+  flex:0 0 auto!important;
+  height:auto!important;
+  min-height:0!important;
+  overflow:visible!important;
+}
+.site-menu-list>.menu-submenu>.menu-submenu-panel{
+  display:grid!important;
+  grid-template-rows:0fr!important;
+  min-height:0!important;
+  height:auto!important;
+  overflow:hidden!important;
+  transition:grid-template-rows .28s cubic-bezier(.22,.8,.25,1)!important;
+}
+.site-menu-list>.menu-submenu[open]>.menu-submenu-panel{
+  grid-template-rows:1fr!important;
+}
+.site-menu-list>.menu-submenu>.menu-submenu-panel>.menu-submenu-inner{
+  display:block!important;
+  min-height:0!important;
+  height:auto!important;
+  overflow:hidden!important;
+  padding:0 10px!important;
+}
+.site-menu-list #publicWhatsappGroups{
+  display:grid!important;
+  gap:8px!important;
+  min-width:0!important;
+  margin:0!important;
+  padding:8px 0 10px!important;
+}
+.site-menu-list #publicWhatsappGroups>.menu-empty,
+.site-menu-list #publicWhatsappGroups>.menu-group-link{
+  position:static!important;
+  display:block!important;
+  width:100%!important;
+  height:auto!important;
+  min-height:0!important;
+  margin:0!important;
+  white-space:normal!important;
+  overflow-wrap:anywhere!important;
+  line-height:1.7!important;
+}
+@media(prefers-reduced-motion:reduce){
+  .site-menu-list>.menu-submenu>.menu-submenu-panel{transition:none!important}
+}
+</style>
+
 </body>
 </html>
