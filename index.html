@@ -1838,7 +1838,88 @@ body.matrix-menu-open> .site-menu-list{visibility:visible!important;pointer-even
 body.light-theme>.site-menu-list{background:#fff!important;color:#202127!important}
 body.light-theme>.site-menu-list .accent-picker{background:#f7f7f9!important;color:#202127!important}
 </style>
-    </head>
+    
+<style id="matrix-drawer-scroll-stability-v3">
+/* Android Chrome drawer repaint fix: preserve the drawer's own open/close transform,
+   but keep its frequently painted controls free of nested compositing effects. */
+body>.site-menu-list{will-change:auto!important}
+body>.site-menu-list .menu-submenu>summary,
+body>.site-menu-list .menu-submenu-panel,
+body>.site-menu-list #publicWhatsappGroups,
+body>.site-menu-list .theme-toggle,
+body>.site-menu-list .theme-switch-track,
+body>.site-menu-list .accent-picker,
+body>.site-menu-list .accent-swatches,
+body>.site-menu-list .mfc-menu-row,
+body>.site-menu-list .mfc-quick-switch,
+body>.site-menu-list .mfc-quick-switch i{
+  filter:none!important;
+  -webkit-backdrop-filter:none!important;
+  backdrop-filter:none!important;
+  will-change:auto!important;
+  contain:none!important;
+}
+body>.site-menu-list .menu-submenu>summary:active,
+body>.site-menu-list .theme-toggle:active,
+body>.site-menu-list .mfc-quick-switch:active{
+  transform:none!important;
+}
+body>.site-menu-list .accent-picker{overflow:visible!important}
+body>.site-menu-list .accent-picker::before,
+body>.site-menu-list .accent-picker::after{content:none!important;display:none!important}
+body>.site-menu-list .accent-picker>strong{
+  background:none!important;
+  -webkit-background-clip:border-box!important;
+  background-clip:border-box!important;
+  color:var(--matrix-accent,#e50914)!important;
+}
+body>.site-menu-list .accent-swatches{
+  display:flex!important;
+  flex-wrap:wrap!important;
+  justify-content:flex-start!important;
+  overflow:visible!important;
+  scroll-snap-type:none!important;
+  -webkit-overflow-scrolling:auto!important;
+}
+body>.site-menu-list .accent-swatch{
+  transform:none!important;
+  transition:none!important;
+  filter:none!important;
+  flex-shrink:0!important;
+}
+body>.site-menu-list .theme-switch-thumb{
+  transition:left .25s ease,right .25s ease,background-color .25s ease!important;
+}
+body.light-theme>.site-menu-list .theme-switch-thumb{
+  right:auto!important;
+  left:3px!important;
+  transform:none!important;
+}
+body:not(.light-theme)>.site-menu-list .theme-switch-thumb{
+  left:auto!important;
+  right:3px!important;
+  transform:none!important;
+}
+body>.site-menu-list .theme-switch-sun,
+body>.site-menu-list .theme-switch-moon{
+  transform:none!important;
+  transition:opacity .2s ease!important;
+}
+body>.site-menu-list .mfc-quick-switch[aria-pressed="true"] i{
+  background:#e50914!important;
+  opacity:1!important;
+  filter:none!important;
+  transition:none!important;
+}
+body>.site-menu-list .mfc-quick-switch[aria-pressed="false"] i{
+  background:#8b8b95!important;
+  opacity:1!important;
+  filter:none!important;
+  transition:none!important;
+}
+</style>
+
+</head>
 <body>
   <a class="skip-link" href="#main-content">تجاوز إلى المحتوى الرئيسي</a>
   <div class="matrix-splash" id="matrixSplash" aria-label="MATRIX" role="status"><div class="matrix-splash-inner"><span class="matrix-app-aura" aria-hidden="true"></span><span class="matrix-energy-ring" aria-hidden="true"></span><svg class="matrix-lightning-mark" viewBox="0 0 260 230" role="img" aria-label="MATRIX"><path class="matrix-lightning-path" d="M25 190 L25 48 L78 132 L130 28 L182 132 L235 48 L235 190"/><path class="matrix-lightning-core" d="M25 190 L25 48 L78 132 L130 28 L182 132 L235 48 L235 190"/><path class="matrix-lightning-streak" d="M5 145 Q75 110 130 94 T255 52"/></svg><div class="matrix-splash-word" aria-label="MATRIX"><span style="--letter-index:0">M</span><span style="--letter-index:1">A</span><span style="--letter-index:2">T</span><span style="--letter-index:3">R</span><span style="--letter-index:4">I</span><span style="--letter-index:5">X</span></div><div class="matrix-splash-line"></div></div></div>
