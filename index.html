@@ -1838,7 +1838,31 @@ body.matrix-menu-open> .site-menu-list{visibility:visible!important;pointer-even
 body.light-theme>.site-menu-list{background:#fff!important;color:#202127!important}
 body.light-theme>.site-menu-list .accent-picker{background:#f7f7f9!important;color:#202127!important}
 </style>
-    </head>
+    <style id="matrix-mobile-drawer-render-fix">
+/* Android drawer scroll: avoid backface compositing on the scrolling surface and its controls. */
+body>.site-menu-list{
+  backface-visibility:visible!important;
+  -webkit-backface-visibility:visible!important;
+  will-change:auto!important;
+  -webkit-overflow-scrolling:touch!important;
+}
+body>.site-menu-list .theme-toggle,
+body>.site-menu-list .accent-picker,
+body>.site-menu-list .accent-swatches,
+body>.site-menu-list .accent-swatch{
+  visibility:visible!important;
+  opacity:1!important;
+  backface-visibility:visible!important;
+  -webkit-backface-visibility:visible!important;
+}
+body>.site-menu-backdrop{
+  backdrop-filter:none!important;
+  -webkit-backdrop-filter:none!important;
+}
+#publicWhatsappPhonesMenu{display:grid;gap:8px;min-width:0;padding:7px 4px 2px}
+#publicWhatsappPhonesMenu .menu-whatsapp-contact{display:flex;min-height:42px;align-items:center;justify-content:space-between}
+</style>
+</head>
 <body>
   <a class="skip-link" href="#main-content">تجاوز إلى المحتوى الرئيسي</a>
   <div class="matrix-splash" id="matrixSplash" aria-label="MATRIX" role="status"><div class="matrix-splash-inner"><span class="matrix-app-aura" aria-hidden="true"></span><span class="matrix-energy-ring" aria-hidden="true"></span><svg class="matrix-lightning-mark" viewBox="0 0 260 230" role="img" aria-label="MATRIX"><path class="matrix-lightning-path" d="M25 190 L25 48 L78 132 L130 28 L182 132 L235 48 L235 190"/><path class="matrix-lightning-core" d="M25 190 L25 48 L78 132 L130 28 L182 132 L235 48 L235 190"/><path class="matrix-lightning-streak" d="M5 145 Q75 110 130 94 T255 52"/></svg><div class="matrix-splash-word" aria-label="MATRIX"><span style="--letter-index:0">M</span><span style="--letter-index:1">A</span><span style="--letter-index:2">T</span><span style="--letter-index:3">R</span><span style="--letter-index:4">I</span><span style="--letter-index:5">X</span></div><div class="matrix-splash-line"></div></div></div>
@@ -1872,6 +1896,10 @@ body.light-theme>.site-menu-list .accent-picker{background:#f7f7f9!important;col
             <button type="button" class="matrix-guardian-menu-link" onclick="openMatrixGuardian();closeSiteMenu()"><span aria-hidden="true">🛡️</span> MATRIX Guardian</button>
             <button type="button" onclick="openLatestUpdates();closeSiteMenu()"><span>🔔</span> آخر التحديثات</button>
             <button type="button" onclick="openQuickSearch();closeSiteMenu()"><span>⌕</span> البحث في MATRIX</button>
+            <details class="menu-submenu suggestion-menu" id="matrixSuggestionMenu">
+              <summary class="menu-suggestion-link"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.2 11.7a8.2 8.2 0 0 1-12 7.2L3 20l1.2-5.1a8.2 8.2 0 1 1 16-3.2Z"/><path d="M9 8.4c.2 2.7 2.3 4.8 5 5l1.1-1.1 2 .8c-.2 1.2-1.1 2-2.4 2-3.5-.2-6.5-3.2-6.7-6.7 0-1.3.8-2.2 2-2.4l.8 2Z"/></svg><span>اقترح علينا</span></summary>
+              <div class="menu-submenu-panel"><div class="menu-submenu-inner"><div class="suggestion-list-heading">تواصل عبر واتساب</div><div id="publicWhatsappPhonesMenu"><span class="menu-empty">لا توجد أرقام مضافة حاليًا</span></div></div></div>
+            </details>
             <button type="button" class="matrix-contact-menu-link" onclick="openMatrixContactMenu()" aria-haspopup="dialog" aria-controls="matrixContactOverlay"><span class="matrix-contact-menu-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v9a2.5 2.5 0 0 1-2.5 2.5H10l-5 4v-4.7A2.5 2.5 0 0 1 4 14.5z"/><path d="M8 8h8M8 12h5"/></svg></span><span>قائمة التواصل MATRIX</span><span class="matrix-contact-menu-arrow" aria-hidden="true">‹</span></button>
             
             <button type="button" class="theme-toggle" id="matrixAppearanceToggle" onclick="toggleTheme()" aria-label="تبديل الوضع الفاتح والداكن" aria-pressed="false">
