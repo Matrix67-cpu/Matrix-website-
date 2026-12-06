@@ -406,7 +406,7 @@
     const action = button.dataset.dqAction;
     try {
       if (action === 'close') return closeMatrixDailyQuests();
-      if (action === 'home') { closeMatrixDailyQuests(); if (typeof window.goHome === 'function') window.goHome(); else { history.replaceState({ matrixView: 'home' }, '', location.pathname + location.search); window.scrollTo({ top: 0, behavior: 'smooth' }); } return; }
+      if (action === 'home') { closeMatrixDailyQuests(); const homeButton = document.querySelector('.matrix-topbar .brand'); if (homeButton) homeButton.click(); else { history.replaceState({ matrixView: 'home' }, '', location.pathname + location.search); window.scrollTo({ top: 0, behavior: 'smooth' }); } return; }
       if (action === 'reset-progress') {
         const old = content.querySelector('.matrix-dq-reset-confirm'); if (old) old.remove();
         content.insertAdjacentHTML('beforeend', '<div class="matrix-dq-reset-confirm" role="dialog" aria-modal="true" aria-labelledby="matrixDQResetTitle"><div class="matrix-dq-reset-card"><span class="matrix-dq-reset-warning">!</span><h3 id="matrixDQResetTitle">تأكيد إعادة المستوى للصفر</h3><p>سيتم مسح نقاطك وخبرتك ورتبتك وسلسلة أيامك ومحاولاتك ونتائجك وإشعارات المهام. اسم المنافسة سيظل محفوظًا. هذا الإجراء لا يمكن التراجع عنه.</p><label for="matrixDQResetWord">اكتب كلمة <strong>تأكيد</strong> للمتابعة</label><input id="matrixDQResetWord" autocomplete="off" maxlength="5" placeholder="اكتب تأكيد"><div><button type="button" data-dq-action="cancel-reset">إلغاء</button><button type="button" data-dq-action="confirm-reset" disabled>تأكيد المسح وإعادة المستوى</button></div></div></div>');
