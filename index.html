@@ -1862,6 +1862,42 @@ body>.site-menu-backdrop{
 #publicWhatsappPhonesMenu{display:grid;gap:8px;min-width:0;padding:7px 4px 2px}
 #publicWhatsappPhonesMenu .menu-whatsapp-contact{display:flex;min-height:42px;align-items:center;justify-content:space-between}
 </style>
+
+<style id="matrix-drawer-visibility-stability">
+/* Keep every real drawer item painted after the drawer is reparented under body. */
+body > .site-menu-list {
+  content-visibility: visible !important;
+  contain: none !important;
+  backface-visibility: visible !important;
+  -webkit-backface-visibility: visible !important;
+}
+body.matrix-menu-open > .site-menu-list {
+  visibility: visible !important;
+  opacity: 1 !important;
+  pointer-events: auto !important;
+}
+body > .site-menu-list > :not([hidden]) {
+  visibility: visible !important;
+  opacity: 1 !important;
+  content-visibility: visible !important;
+  contain: none !important;
+  backface-visibility: visible !important;
+  -webkit-backface-visibility: visible !important;
+  animation: none !important;
+  transition: none !important;
+  flex-shrink: 0 !important;
+}
+body > .site-menu-list [hidden] { display: none !important; }
+body > .site-menu-list .theme-toggle,
+body > .site-menu-list .menu-separator,
+body > .site-menu-list .menu-account-area,
+body > .site-menu-list .menu-account-area > *:not([hidden]) {
+  visibility: visible !important;
+  opacity: 1 !important;
+  content-visibility: visible !important;
+  contain: none !important;
+}
+</style>
 </head>
 <body>
   <a class="skip-link" href="#main-content">تجاوز إلى المحتوى الرئيسي</a>
