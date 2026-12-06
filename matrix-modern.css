@@ -495,3 +495,40 @@ body.light-theme .matrix-exam-mode{background:linear-gradient(145deg,rgba(229,9,
 .matrix-private-ai-reply p{margin:7px 0 0;color:var(--text,#eee);font-size:.82rem;line-height:1.7;white-space:pre-wrap;overflow-wrap:anywhere}
 @keyframes matrixPrivateAiIn{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
 @media(prefers-reduced-motion:reduce){.matrix-private-ai-reply{animation:none}}
+
+
+/* MATRIX contact menu: dedicated, scroll-safe page and non-overlapping accordions */
+.matrix-contact-menu-link{display:flex!important;align-items:center!important;gap:11px!important;width:100%!important;min-height:50px!important;padding:10px 13px!important;border:1px solid #3b2529!important;border-radius:13px!important;background:linear-gradient(135deg,#211216,#141417)!important;color:var(--text,#f5f5f6)!important;text-align:right!important;font:inherit!important;font-weight:800!important;cursor:pointer!important}
+.matrix-contact-menu-icon{display:grid;place-items:center;flex:0 0 34px;width:34px;height:34px;border-radius:10px;background:#e509141c;color:#ff777d}
+.matrix-contact-menu-icon svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.matrix-contact-menu-arrow{margin-inline-start:auto;color:#ff858a;font-size:1.35rem;line-height:1}
+.matrix-contact-overlay{padding:clamp(10px,3vw,22px)!important}
+.matrix-contact-dialog{width:min(620px,100%)!important;max-height:min(88dvh,820px)!important;overflow:auto!important;padding:clamp(16px,4vw,24px)!important;border-radius:22px!important;overscroll-behavior:contain}
+.matrix-contact-dialog .dialog-head{align-items:center!important;margin-bottom:8px!important;gap:12px!important}
+.matrix-contact-dialog .dialog-head>div{min-width:0}
+.matrix-contact-dialog h2{margin:2px 0 0!important;font-size:clamp(1.05rem,4vw,1.3rem)!important;line-height:1.55!important;overflow-wrap:anywhere}
+.matrix-contact-eyebrow{color:#ff777d;font-size:.72rem;font-weight:900;letter-spacing:1.5px}
+.matrix-contact-intro{margin:0 0 16px;color:var(--muted,#a4a4ad);font-size:.88rem;line-height:1.8}
+.matrix-contact-options{display:grid;gap:12px;min-width:0}
+.matrix-contact-option{min-width:0;border:1px solid var(--line,#34343c);border-radius:16px;background:var(--panel2,#17171c);overflow:hidden}
+.matrix-contact-option>summary{display:flex;align-items:center;gap:11px;min-height:68px;padding:12px 14px;cursor:pointer;list-style:none;min-width:0}
+.matrix-contact-option>summary::-webkit-details-marker{display:none}
+.matrix-contact-option-icon{display:grid;place-items:center;flex:0 0 38px;width:38px;height:38px;border-radius:12px;font-size:1.1rem;font-weight:900}
+.matrix-contact-option-icon.whatsapp{background:#123b27;color:#5de08d}
+.matrix-contact-option-icon.suggestion{background:#321a20;color:#ff858a}
+.matrix-contact-option-copy{display:grid;gap:3px;min-width:0;flex:1}
+.matrix-contact-option-copy strong{font-size:.91rem;line-height:1.65;overflow-wrap:anywhere}
+.matrix-contact-option-copy small{color:var(--muted,#a4a4ad);font-size:.74rem;line-height:1.55;overflow-wrap:anywhere}
+.matrix-contact-chevron{flex:0 0 auto;color:#ff858a;font-size:1.2rem;transition:transform .2s ease}
+.matrix-contact-option[open] .matrix-contact-chevron{transform:rotate(180deg)}
+.matrix-contact-option-content{min-width:0;padding:0 14px 14px;border-top:1px solid var(--line,#34343c)}
+.matrix-contact-option:not([open]) .matrix-contact-option-content{display:none}
+.matrix-contact-option-content #publicWhatsappGroups,.matrix-contact-option-content #publicWhatsappPhones{display:grid;gap:9px;min-width:0;padding-top:12px}
+.matrix-contact-option-content .menu-group-link,.matrix-contact-option-content .menu-whatsapp-contact{display:flex;align-items:center;justify-content:space-between;gap:10px;min-width:0;width:100%;padding:11px 12px;border:1px solid var(--line,#34343c);border-radius:12px;background:var(--panel,#111114);color:var(--text,#f5f5f6);font-size:.88rem;line-height:1.65;text-decoration:none;overflow-wrap:anywhere;white-space:normal}
+.matrix-contact-option-content .menu-group-link:hover,.matrix-contact-option-content .menu-whatsapp-contact:hover{border-color:#e50914}
+.matrix-contact-option-content .suggestion-list-heading{padding:12px 2px 2px;line-height:1.6}
+.matrix-contact-option-content .menu-empty{display:block;padding:12px 2px;color:var(--muted,#a4a4ad);font-size:.82rem;line-height:1.7;overflow-wrap:anywhere}
+body.light-theme .matrix-contact-menu-link{background:linear-gradient(135deg,#fff1f2,#fff)!important;color:#202127!important;border-color:#ecc9cc!important}
+body.light-theme .matrix-contact-option{background:#fff;border-color:#dfe1e6}
+body.light-theme .matrix-contact-option-content .menu-group-link,body.light-theme .matrix-contact-option-content .menu-whatsapp-contact{background:#f8f8fa;color:#202127;border-color:#dfe1e6}
+@media(max-width:420px){.matrix-contact-dialog{padding:14px!important;border-radius:18px!important}.matrix-contact-option>summary{padding:10px 11px;gap:9px}.matrix-contact-option-copy strong{font-size:.84rem}}
