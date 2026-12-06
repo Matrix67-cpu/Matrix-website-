@@ -1,5 +1,5 @@
 MATRIX — دليل الحالة والتشغيل الحالي
-آخر مراجعة: 05-12-2026
+آخر مراجعة: 06-12-2026
 
 المشروع المعتمد
 - المستودع: Matrix67-cpu/Matrix-website- — الفرع الإنتاجي main.
@@ -14,9 +14,9 @@ MATRIX — دليل الحالة والتشغيل الحالي
 - GitHub Actions يشغّل بوابة الجودة عند Pull Request وpush إلى main.
 - فحص Pull Request لا ينشر إلى الإنتاج. بعد الدمج، ينشر push إلى main Worker matrix ثم Worker التحويل القديم باستخدام Wrangler.
 - لا يُعتبر النشر ناجحًا إلا بعد نجاح Quality Gate وظهور Cloudflare deployment جديد بنسبة 100%.
-- آخر main commit متحقق منه: 6773c627600a8eb7b5a9526e368de2a24aa4e226.
-- آخر نشر Worker matrix المتحقق منه: 2026-12-05 17:25:32 UTC، deployment 78b079d9-7d9d-4e68-a6dd-90e04fc5a2d2، version 64c31e12-7321-4be5-a4e9-6d717b519ad6 بنسبة 100%.
-- آخر نشر Worker التحويل المتحقق منه: 2026-12-05 17:25:36 UTC، deployment 12a9059f-7ce8-4d37-b4f0-9fa54ea96519، version f9e124d4-eee5-4284-80d9-66850e184aed بنسبة 100%.
+- آخر main commit متحقق منه: fb5f5f4f4381db6217c5c7872817b4ffd500cd16.
+- آخر نشر Worker matrix المتحقق منه: 2026-12-06 01:31:22 UTC، deployment 15341b8e-84b5-4e43-b1d7-ad496bacd360، version 1fb79544-03fd-4a14-8c71-41bbe19eb162 بنسبة 100%.
+- آخر نشر Worker التحويل المتحقق منه: 2026-12-06 01:32:27 UTC، deployment b7937cbc-888d-44f6-90d3-06e122d7c9b8، version 2ec1baa8-1d6d-4b4e-9965-eb8b5a5c7785 بنسبة 100%.
 - تعذر التحقق من فتح الصفحة الحية آليًا في هذه الجلسة؛ بيانات Cloudflare وGitHub تثبت نجاح النشر، لكنها لا تثبت اختبار كل تفاعل داخل متصفح مستخدم.
 
 الوظائف الحالية
@@ -27,14 +27,14 @@ MATRIX — دليل الحالة والتشغيل الحالي
 - المفضلة المتزامنة عبر matrix_student_favorites مع RLS على صفوف المستخدم.
 - قائمة المتصدرين: endpoint server-side وترتيب مستعار يحمي هوية الطلاب. يوجد ربط للزر في الواجهة واختبارات regression ثابتة؛ يلزم اختبار يدوي على جهاز طالب للتأكد من التفاعل الفعلي.
 - Faith Companion، MATRIX Guardian، قائمة MATRIX، إدارة الأعضاء، الوضع الفاتح والداكن.
-- PWA: Service Worker v136، وApp Shell لا يخزن جلسات أو بيانات API/مصادقة أو بيانات شخصية دون تصميم أمني مستقل.
+- PWA: Service Worker v143، وApp Shell لا يخزن جلسات أو بيانات API/مصادقة أو بيانات شخصية دون تصميم أمني مستقل.
 
 أمان التعليقات
 - خدمة matrix-exam-comment-moderation تتطلب JWT صالحًا، وتتحقق من دور الحساب.
 - اعتماد التعليق والحظر الإداري يمران عبر Edge Function.
 - RPCs القديمة matrix_admin_review_exam_comment وmatrix_admin_ban_exam_comment_author لم تعد قابلة للتنفيذ من authenticated أو anon.
 - RPC الجديد matrix_admin_moderate_exam_comment قابل للتنفيذ من service_role فقط، ويعيد التحقق من دور actor الإداري.
-- تم نشر Edge Function بإصدار 8 مع verify_jwt=true.
+- تم نشر Edge Function بإصدار 9 مع verify_jwt=true.
 - فحص Supabase لم يعد يعرض تحذيرات SECURITY DEFINER لهاتين الدالتين.
 
 قاعدة البيانات والأداء
