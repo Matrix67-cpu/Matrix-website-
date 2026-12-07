@@ -48,7 +48,7 @@ const required = [
   "matrix-exam-id.js",
   "matrix-exam-id-regular.json",
   "matrix-exam-id-affiliation.json",
-  "sw-v147.js",
+  "sw-v148.js",
   "matrix-modern.css",
   "matrix-agency-redesign.css",
   "matrix-faith-companion.js",
@@ -140,7 +140,7 @@ const required = [
 ];
 const files = Object.fromEntries(required.map((path) => [path, read(path)]));
 
-for (const path of ["config.js", "sw.js", "sw-v121.js", "sw-v112.js", "sw-v113.js", "sw-v114.js", "sw-v116.js", "sw-v129.js", "sw-v130.js", "sw-v131.js", "sw-v134.js", "sw-v135.js", "sw-v136.js", "sw-v137.js", "sw-v138.js", "sw-v139.js", "matrix-app.js", "matrix-faith-companion.js", "matrix-exam-studio.js", "matrix-exam-studio-v21.js", "matrix-study-planner.js", "matrix-daily-quests.js", "matrix-exam-id.js", "sw-v147.js"]) {
+for (const path of ["config.js", "sw.js", "sw-v121.js", "sw-v112.js", "sw-v113.js", "sw-v114.js", "sw-v116.js", "sw-v129.js", "sw-v130.js", "sw-v131.js", "sw-v134.js", "sw-v135.js", "sw-v136.js", "sw-v137.js", "sw-v138.js", "sw-v139.js", "matrix-app.js", "matrix-faith-companion.js", "matrix-exam-studio.js", "matrix-exam-studio-v21.js", "matrix-study-planner.js", "matrix-daily-quests.js", "matrix-exam-id.js", "sw-v148.js"]) {
   if (files[path]) syntaxCheck(files[path], path);
 }
 
@@ -802,7 +802,7 @@ requireText(
 );
 
 const sw = files["sw.js"];
-const activeSw = files["sw-v147.js"];
+const activeSw = files["sw-v148.js"];
 requireText(
   activeSw.includes("const networkResponse = fetch(request);") &&
   activeSw.includes("event.waitUntil(cacheWrite.catch(() => {}));") &&
@@ -833,9 +833,9 @@ requireText(
   activeSw.includes("matrix-app-shell-v147") &&
   activeSw.includes("'./matrix-app.js'") &&
   !activeSw.includes("caches.match(request, { ignoreSearch: true })") &&
-  indexHtml.includes("navigator.serviceWorker.register('./sw-v147.js', { scope: './', updateViaCache: 'none' })") &&
+  indexHtml.includes("navigator.serviceWorker.register('./sw-v148.js', { scope: './', updateViaCache: 'none' })") &&
   indexHtml.includes("registration.update().catch") &&
-  existsSync(resolve(root, "sw-v147.js")) && activeSw.includes("./matrix-study-planner.js") && activeSw.includes("./matrix-study-planner.css") && activeSw.includes("./matrix-daily-quests.js") && activeSw.includes("./matrix-daily-quests.css") && indexHtml.includes('<script src="./matrix-daily-quests.js" defer></script>') && indexHtml.includes('href="./matrix-daily-quests.css"'),
+  existsSync(resolve(root, "sw-v148.js")) && activeSw.includes("./matrix-study-planner.js") && activeSw.includes("./matrix-study-planner.css") && activeSw.includes("./matrix-daily-quests.js") && activeSw.includes("./matrix-daily-quests.css") && indexHtml.includes('<script src="./matrix-daily-quests.js" defer></script>') && indexHtml.includes('href="./matrix-daily-quests.css"'),
   "PWA must register service-worker v147, force a fresh update check, and advance the app-shell cache",
 );
 requireText(activeSw.includes('<html lang="ar" dir="rtl">') && activeSw.includes("تعذّر الاتصال بـ MATRIX") && activeSw.includes("حاول مرة أخرى") && activeSw.includes('aria-live="polite"'), "Offline recovery page must be Arabic, RTL, accessible, and provide a manual retry action");
@@ -884,7 +884,7 @@ const pwaPage = files["index.html"];
 for (const [condition, message] of [
   [pwaPage.includes("window.addEventListener('beforeinstallprompt'") && pwaPage.includes("event.preventDefault()"), "MATRIX must capture the browser's native install prompt"],
   [pwaPage.includes("window.addEventListener('appinstalled'"), "MATRIX must detect successful app installation"],
-  [(pwaPage.includes("navigator.serviceWorker.register('./sw.js'") || pwaPage.includes("navigator.serviceWorker.register('./sw-v147.js'")) && pwaPage.includes("registration.update()"), "MATRIX must register its service worker and check for published updates"],
+  [(pwaPage.includes("navigator.serviceWorker.register('./sw.js'") || pwaPage.includes("navigator.serviceWorker.register('./sw-v148.js'")) && pwaPage.includes("registration.update()"), "MATRIX must register its service worker and check for published updates"],
   [pwaPage.includes("registration.addEventListener('updatefound'") && pwaPage.includes("navigator.serviceWorker.addEventListener('controllerchange'"), "MATRIX must handle service-worker updates without leaving the installed app stale"],
 ]) requireText(condition, message);
 requireText(
@@ -1439,6 +1439,11 @@ requireText(Boolean(canonicalOrigin) && llmsOverview.includes(`- ${canonicalUrl}
 requireText(Boolean(canonicalOrigin) && llmsOverview.includes(`- Sitemap: ${canonicalOrigin}/sitemap.xml`), "llms.txt must link to the sitemap on the canonical origin");
 requireText(Boolean(canonicalOrigin) && llmsOverview.includes(`- Crawler instructions: ${canonicalOrigin}/robots.txt`), "llms.txt must link to crawler instructions on the canonical origin");
 requireText(!llmsOverview.includes("shiny-truth-4b38.mohammedsamianwer.workers.dev"), "llms.txt must not advertise the retired MATRIX hostname");
+
+const examSearchSource = files["matrix-exam-id.js"];
+requireText(examSearchSource.includes('id="matrixExamIdForm"') && examSearchSource.includes('type="submit"') && examSearchSource.includes("searchForm.addEventListener('submit'"), "Exam ID lookup must run only after explicit form submission");
+requireText(!/input\.addEventListener\(['"](?:input|change)['"][\s\S]{0,240}renderResults\(/.test(examSearchSource), "Exam ID lookup must not execute while the student is typing");
+requireText(examSearchSource.includes("اضغط «بحث عن بياناتي» بعد الانتهاء من كتابة الاسم.") && examSearchSource.includes("input.addEventListener('input'"), "Exam ID input must retain native typing and explain the explicit search action");
 
 if (errors.length) {
   console.error(`MATRIX pre-deploy checks failed (${errors.length} issue(s), ${checks} checks):`);
