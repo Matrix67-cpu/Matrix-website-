@@ -34,21 +34,21 @@ function ensureModal(){
  const style=document.createElement('style');
  style.id='matrix-exam-id-styles';
  style.textContent=`
- .matrix-exam-id-launch-wrap{margin:26px 0 4px;padding-top:4px;display:flex;justify-content:center}
- .matrix-exam-id-launch{width:min(100%,560px);min-height:64px;display:flex;align-items:center;justify-content:center;gap:12px;text-align:center;padding:15px 24px;border-radius:999px;border:1px solid #ff5964a8;background:linear-gradient(120deg,#e50914e8,#9f0710e8);color:#fff;box-shadow:0 9px 28px #e5091430,inset 0 1px 0 #ffffff55;backdrop-filter:blur(18px) saturate(150%);-webkit-backdrop-filter:blur(18px) saturate(150%);cursor:pointer;font:inherit;font-weight:800;letter-spacing:.01em;transition:transform .22s ease,border-color .22s ease,box-shadow .22s ease,filter .22s ease;will-change:transform}
- .matrix-exam-id-launch:hover{transform:translateY(-2px);border-color:#ff9ba1;box-shadow:0 13px 34px #e5091450,inset 0 1px 0 #ffffff66;filter:saturate(1.08)}.matrix-exam-id-launch:active{transform:scale(.985)}.matrix-exam-id-launch:focus-visible{outline:3px solid #ff7b83;outline-offset:4px}
- .matrix-exam-id-launch-icon{width:30px;height:30px;flex:0 0 30px;display:grid;place-items:center;border-radius:50%;background:#ffffff24;color:#fff;font-size:17px}
- .matrix-exam-id-launch-copy{display:grid;gap:0;min-width:0}.matrix-exam-id-launch-copy strong{font-size:.98rem;white-space:nowrap}.matrix-exam-id-launch-arrow{font-size:20px;color:#fff;opacity:.9}
+ .matrix-exam-id-launch-wrap{margin:14px 0 2px;padding-top:2px;display:flex;justify-content:center}
+ .matrix-exam-id-launch{width:min(100%,460px)!important;min-height:56px!important;display:flex;align-items:center;justify-content:center;gap:12px;text-align:center;padding:12px 20px!important;border-radius:999px!important;border:1px solid #75404a!important;background:linear-gradient(120deg,#28151b 0%,#171216 58%,#101014 100%)!important;color:#f4e9eb!important;box-shadow:0 7px 22px #0006,0 0 0 1px #4b202a55,inset 0 1px 0 #ffffff16!important;backdrop-filter:blur(18px) saturate(150%);-webkit-backdrop-filter:blur(18px) saturate(150%);cursor:pointer;font:inherit;font-weight:800;letter-spacing:.01em;transition:transform .22s ease,border-color .22s ease,box-shadow .22s ease,filter .22s ease;will-change:transform}
+ .matrix-exam-id-launch:hover{transform:translateY(-1px);border-color:#a45b66!important;box-shadow:0 10px 25px #0007,0 0 0 1px #7c354255,inset 0 1px 0 #ffffff20!important}.matrix-exam-id-launch:active{transform:scale(.985)}.matrix-exam-id-launch:focus-visible{outline:3px solid #ff7b83;outline-offset:4px}
+ .matrix-exam-id-launch-icon{width:29px;height:29px;flex:0 0 29px;display:grid;place-items:center;border-radius:50%;background:linear-gradient(145deg,#43212a,#211419);border:1px solid #77404a;color:#d9a0a7;font-size:15px}
+ .matrix-exam-id-launch-copy{display:grid;gap:0;min-width:0}.matrix-exam-id-launch-copy strong{font-size:.94rem;white-space:nowrap}.matrix-exam-id-launch-arrow{font-size:18px;color:#c78b94;opacity:.9}
  .matrix-exam-id-overlay{position:fixed;inset:0;z-index:10050;display:flex;align-items:center;justify-content:center;padding:14px;background:#050507c9;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);opacity:0;visibility:hidden;pointer-events:none;transition:opacity .22s ease,visibility .22s ease}
  .matrix-exam-id-overlay.is-open{opacity:1;visibility:visible;pointer-events:auto}
  .matrix-exam-id-dialog{transform:translateY(12px) scale(.985);opacity:.98;transition:transform .24s cubic-bezier(.2,.8,.2,1),opacity .2s ease}.matrix-exam-id-overlay.is-open .matrix-exam-id-dialog{transform:translateY(0) scale(1);opacity:1}
- .matrix-exam-id-dialog{width:min(100%,720px);max-height:min(90dvh,900px);display:flex;flex-direction:column;overflow:hidden;border:1px solid #a52b36;border-radius:25px;background:var(--panel,#111115);color:var(--text,#fff);box-shadow:0 28px 90px #000b,0 0 35px #e5091422}
+ .matrix-exam-id-dialog{width:min(100%,720px);max-height:min(calc(var(--matrix-visual-height, 100dvh) - 20px),900px);display:flex;flex-direction:column;overflow:hidden;border:1px solid #a52b36;border-radius:25px;background:var(--panel,#111115);color:var(--text,#fff);box-shadow:0 28px 90px #000b,0 0 35px #e5091422}
  .matrix-exam-id-head{padding:19px 20px 15px;background:linear-gradient(120deg,#2a1017,#111115 80%);border-bottom:1px solid #ffffff18;display:flex;align-items:center;justify-content:space-between;gap:12px}
  .matrix-exam-id-head h2{font-size:1.12rem;margin:0}.matrix-exam-id-head p{margin:5px 0 0;color:#c7b9bd;font-size:.78rem}
  .matrix-exam-id-close{border:1px solid #ffffff30;background:#ffffff10;color:#fff;border-radius:12px;width:39px;height:39px;font-size:23px;cursor:pointer}
  .matrix-exam-id-body{padding:17px;overflow:auto;overscroll-behavior:contain}
  .matrix-exam-id-search-label{display:block;font-size:.84rem;font-weight:800;margin:0 0 8px}
- .matrix-exam-id-search{width:100%;padding:15px 16px;border-radius:14px;border:1px solid var(--line,#444);background:var(--bg,#09090c);color:var(--text,#fff);font:inherit;font-size:16px;outline:none}
+ .matrix-exam-id-search{display:block;width:100%;min-width:0;max-width:100%;padding:15px 16px;border-radius:14px;border:1px solid var(--line,#444);background:var(--bg,#09090c);color:var(--text,#fff);font-family:inherit;font-size:16px;line-height:1.5;direction:rtl;text-align:right;unicode-bidi:plaintext;outline:none;appearance:none;-webkit-appearance:none}
  .matrix-exam-id-search:focus{border-color:var(--matrix-accent,#e50914);box-shadow:0 0 0 3px #e5091428}
  .matrix-exam-id-hint{margin:8px 2px 14px;color:var(--muted,#aaa);font-size:.75rem;line-height:1.6}
  .matrix-exam-id-status{font-size:.82rem;color:var(--muted,#aaa);margin:10px 2px}
@@ -67,17 +67,17 @@ function ensureModal(){
  .matrix-exam-id-actions button.primary{background:var(--matrix-accent,#e50914);border-color:var(--matrix-accent,#e50914);color:#fff}
  .matrix-exam-id-duplicate{margin-top:10px;color:#d99b35;font-size:.72rem;line-height:1.5}
  .matrix-exam-id-empty{padding:25px 15px;text-align:center;border:1px dashed var(--line,#444);border-radius:15px;color:var(--muted,#aaa);line-height:1.8}
- @media(max-width:520px){.matrix-exam-id-overlay{padding:8px;align-items:flex-end}.matrix-exam-id-dialog{max-height:94dvh;border-radius:22px 22px 14px 14px}.matrix-exam-id-body{padding:13px}.matrix-exam-id-head{padding:16px}.matrix-exam-id-fields{gap:10px}.matrix-exam-id-field strong{font-size:.9rem}}
+ @media(max-width:520px){.matrix-exam-id-overlay{padding:8px;align-items:center}.matrix-exam-id-dialog{max-height:calc(var(--matrix-visual-height, 100dvh) - 16px);border-radius:22px}.matrix-exam-id-body{padding:13px}.matrix-exam-id-head{padding:16px}.matrix-exam-id-fields{gap:10px}.matrix-exam-id-field strong{font-size:.9rem}}
  @media print{body>*:not(.matrix-exam-id-overlay){display:none!important}.matrix-exam-id-overlay{position:static!important;display:block!important;background:#fff!important;padding:0!important}.matrix-exam-id-dialog{max-height:none!important;box-shadow:none!important;border:0!important;background:#fff!important;color:#111!important}.matrix-exam-id-head,.matrix-exam-id-search-label,.matrix-exam-id-search,.matrix-exam-id-hint,.matrix-exam-id-status,.matrix-exam-id-actions,.matrix-exam-id-close{display:none!important}.matrix-exam-id-body{overflow:visible!important;padding:0!important}.matrix-exam-id-card{break-inside:avoid;background:#fff!important;color:#111!important}.matrix-exam-id-card-top{background:#222!important;print-color-adjust:exact;-webkit-print-color-adjust:exact}.matrix-exam-id-field strong{color:#111!important}}
  `;
  document.head.appendChild(style);
  modal=document.createElement('div');modal.className='matrix-exam-id-overlay';modal.id='matrixExamIdOverlay';modal.setAttribute('role','presentation');
- modal.innerHTML='<section class="matrix-exam-id-dialog" role="dialog" aria-modal="true" aria-labelledby="matrixExamIdTitle"><header class="matrix-exam-id-head"><div><h2 id="matrixExamIdTitle">بياناتك في الامتحان</h2><p>MATRIX EXAM ID · استعلام رقم الجلوس واللجنة</p></div><button type="button" class="matrix-exam-id-close" aria-label="إغلاق">×</button></header><div class="matrix-exam-id-body"><label class="matrix-exam-id-search-label" for="matrixExamIdSearch">اكتب اسمك</label><input id="matrixExamIdSearch" class="matrix-exam-id-search" type="search" inputmode="search" autocomplete="off" placeholder="اكتب اسمك"><p class="matrix-exam-id-hint">اكتب اسمك كما تتذكره للبحث في كشوف الامتحانات.</p><div class="matrix-exam-id-status" id="matrixExamIdStatus" aria-live="polite">اكتب اسمك للبحث عن بياناتك.</div><div class="matrix-exam-id-results" id="matrixExamIdResults" aria-live="polite"></div></div></section>';
+ modal.innerHTML='<section class="matrix-exam-id-dialog" role="dialog" aria-modal="true" aria-labelledby="matrixExamIdTitle"><header class="matrix-exam-id-head"><div><h2 id="matrixExamIdTitle">بياناتك في الامتحان</h2><p>MATRIX EXAM ID · استعلام رقم الجلوس واللجنة</p></div><button type="button" class="matrix-exam-id-close" aria-label="إغلاق">×</button></header><div class="matrix-exam-id-body"><label class="matrix-exam-id-search-label" for="matrixExamIdSearch">اكتب اسمك</label><input id="matrixExamIdSearch" class="matrix-exam-id-search" type="text" dir="rtl" inputmode="text" enterkeyhint="search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="اكتب اسمك"><p class="matrix-exam-id-hint">اكتب اسمك كما تتذكره للبحث في كشوف الامتحانات.</p><div class="matrix-exam-id-status" id="matrixExamIdStatus" aria-live="polite">اكتب اسمك للبحث عن بياناتك.</div><div class="matrix-exam-id-results" id="matrixExamIdResults" aria-live="polite"></div></div></section>';
  document.body.appendChild(modal);
  input=modal.querySelector('#matrixExamIdSearch');resultsBox=modal.querySelector('#matrixExamIdResults');statusBox=modal.querySelector('#matrixExamIdStatus');
  modal.querySelector('.matrix-exam-id-close').addEventListener('click',closeMatrixExamId);
  modal.addEventListener('click',e=>{if(e.target===modal)closeMatrixExamId();});
- input.addEventListener('input',renderResults);
+ let composing=false,searchFrame=0; input.addEventListener('compositionstart',()=>{composing=true;}); input.addEventListener('compositionend',()=>{composing=false;renderResults();}); input.addEventListener('input',()=>{if(composing)return;if(searchFrame)cancelAnimationFrame(searchFrame);searchFrame=requestAnimationFrame(()=>{searchFrame=0;renderResults();});});
  resultsBox.addEventListener('click',handleCardAction);
  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&modal.classList.contains('is-open'))closeMatrixExamId();});
 }
@@ -124,6 +124,8 @@ function closeMatrixExamId(fromHistory){
  }
  if(lastFocus&&lastFocus.focus)lastFocus.focus({preventScroll:true});
 }
+function syncExamViewport(){const vv=window.visualViewport;const h=vv&&vv.height?vv.height:window.innerHeight;document.documentElement.style.setProperty('--matrix-visual-height',Math.round(h)+'px');}
+if(window.visualViewport){window.visualViewport.addEventListener('resize',syncExamViewport);window.visualViewport.addEventListener('scroll',syncExamViewport);}window.addEventListener('resize',syncExamViewport);
 function matrixKeyboardVisible(){
  if(!window.visualViewport)return false;
  return window.innerHeight-window.visualViewport.height>140;
@@ -171,5 +173,7 @@ async function handleCardAction(event){
  catch(e){const area=document.createElement('textarea');area.value=value;area.style.position='fixed';area.style.opacity='0';document.body.appendChild(area);area.select();document.execCommand('copy');area.remove();}
  const old=button.textContent;button.textContent='تم النسخ';setTimeout(()=>button.textContent=old,1300);
 }
+syncExamViewport();
+ensureModal();
 window.openMatrixExamId=openMatrixExamId;
 })();
