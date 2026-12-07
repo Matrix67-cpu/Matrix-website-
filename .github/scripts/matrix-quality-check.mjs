@@ -816,8 +816,10 @@ const activeSw = files["sw-v150.js"];
 requireText(
   activeSw.includes("const networkResponse = fetch(request);") &&
   activeSw.includes("event.waitUntil(cacheWrite.catch(() => {}));") &&
-  activeSw.includes("cache.put(pageKey, response.clone())"),
-  "MATRIX navigation cache writes must extend the service-worker event lifetime",
+  activeSw.includes("cache.put(pageKey, response.clone())") &&
+  activeSw.includes("const isAppShellDocument = pageUrl.pathname === new URL('./index.html', self.location.href).pathname;") &&
+  !activeSw.includes("\\n        pageUrl.pathname === new URL('./index.html', self.location.href).pathname;"),
+  "MATRIX navigation cache writes must extend the service-worker event lifetime and define the app-shell cache policy correctly",
 );
 
 
