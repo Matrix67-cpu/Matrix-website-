@@ -197,6 +197,27 @@
     else if (state.tab === 'admin' && isAdmin) renderAdmin();
     else { state.tab = 'quests'; renderQuests(); }
   }
+  function renderAchievements(progress) {
+    const xp = Math.max(0, Number(progress.total_xp || 0));
+    const streak = Math.max(0, Number(progress.best_streak || 0), Number(progress.current_streak || 0));
+    const milestones = [
+      { title: 'شرارة البداية', detail: 'اجمع 100 نقطة خبرة', icon: '⚡', value: xp, target: 100 },
+      { title: 'صاحب العزيمة', detail: 'اجمع 500 نقطة خبرة', icon: '🔥', value: xp, target: 500 },
+      { title: 'المتقدم', detail: 'اجمع 1000 نقطة خبرة', icon: '◆', value: xp, target: 1000 },
+      { title: 'رتبة النخبة', detail: 'اجمع 1500 نقطة خبرة', icon: '♛', value: xp, target: 1500 },
+      { title: 'ثبات 3 أيام', detail: 'حافظ على سلسلة 3 أيام', icon: '◷', value: streak, target: 3 },
+      { title: 'أسبوع من الالتزام', detail: 'حافظ على سلسلة 7 أيام', icon: '✦', value: streak, target: 7 },
+      { title: 'نصف شهر', detail: 'حافظ على سلسلة 14 يومًا', icon: '✧', value: streak, target: 14 },
+      { title: 'أسطورة MATRIX', detail: 'حافظ على سلسلة 30 يومًا', icon: '♜', value: streak, target: 30 }
+    ];
+    const unlocked = milestones.filter(item => item.value >= item.target).length;
+    const cards = milestones.map(item => {
+      const percentage = Math.min(100, Math.round(item.value / item.target * 100));
+      const earned = item.value >= item.target;
+      return '<article class="matrix-dq-achievement ' + (earned ? 'earned' : 'locked') + '"><span class="matrix-dq-achievement-icon" aria-hidden="true">' + item.icon + '</span><div class="matrix-dq-achievement-copy"><strong>' + item.title + '</strong><small>' + item.detail + '</small><div class="matrix-dq-achievement-progress"><i style="width:' + percentage + '%"></i></div><small class="matrix-dq-achievement-count">' + Math.min(item.value, item.target).toLocaleString('en-US') + ' / ' + item.target.toLocaleString('en-US') + (earned ? ' · مكتمل' : '') + '</small></div></article>';
+    }).join('');
+    return '<section class="matrix-dq-achievements" aria-label="أوسمة الإنجاز"><div class="matrix-dq-achievements-heading"><div><small>MATRIX ACHIEVEMENTS</small><h3>أوسمة الإنجاز</h3><p>تُفتح تلقائيًا حسب خبرتك وأفضل سلسلة أيام، دون التأثير على نقاطك أو محاولاتك.</p></div><strong>' + unlocked + ' / ' + milestones.length + '</strong></div><div class="matrix-dq-achievement-grid">' + cards + '</div></section>';
+  }
   function renderQuests() {
     if (!user()) { content.innerHTML = '<div class="matrix-dq-empty"><strong>سجّل الدخول أولًا</strong><p>المهام اليومية متاحة للطلاب المسجلين في MATRIX.</p><button type="button" data-dq-action="close">إغلاق</button></div>'; return; }
     const data = state.data || {};
@@ -214,6 +235,7 @@
     const quests = data.quests || [];
     const progress = data.progress || {};
     let html = '<div class="matrix-dq-profile"><div><small>YOUR MATRIX RANK</small><strong>' + escapeHtml(progress.rank || 'E') + '</strong></div><div><small>XP</small><strong>' + Number(progress.total_xp || 0).toLocaleString('en-US') + '</strong></div><div><small>STREAK</small><strong>' + Number(progress.current_streak || 0) + ' يوم</strong></div><div><small>POINTS</small><strong>' + Number(progress.total_points || 0).toLocaleString('en-US') + '</strong></div></div>';
+    html += renderAchievements(progress);
     html += '<div class="matrix-dq-intro"><div><small>DAILY QUESTS · ' + escapeHtml(quests[0]?.quest_date || 'TODAY') + '</small><h3>اختر مستوى التحدي</h3><p>محاولة واحدة لكل مهمة. الوقت محسوب من خادم MATRIX.</p></div><span class="matrix-dq-intro-mark">⚔</span></div>';
     if (!quests.length) html += '<div class="matrix-dq-empty"><strong>لا توجد مهمة منشورة حاليًا</strong><p>سيتم تجهيز التحديات تلقائيًا عند موعد النشر اليومي.</p></div>';
     html += '<div class="matrix-dq-quest-grid">';

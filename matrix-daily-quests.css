@@ -158,3 +158,26 @@
 .matrix-dq-notification-body{flex:1;min-width:0}
 .matrix-dq-notification-actions{flex:0 0 auto}
 @media(max-width:620px){.matrix-dq-notification-tools{align-items:flex-start}.matrix-dq-notification-tools>div{width:100%}.matrix-dq-notification-tools button{flex:1}.matrix-dq-notification{gap:8px}.matrix-dq-notification-actions{width:100%;justify-content:flex-end}.matrix-dq-notification{flex-wrap:wrap}.matrix-dq-notification-body{flex:1 1 calc(100% - 44px)}}
+
+
+/* MATRIX achievement milestones — derived from existing XP and best streak data. */
+.matrix-dq-achievements{margin:16px 0;padding:16px;border:1px solid var(--matrix-dq-line,#34343d);border-radius:18px;background:linear-gradient(145deg,rgba(111,20,34,.13),rgba(20,20,26,.72));}
+.matrix-dq-achievements-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px;}
+.matrix-dq-achievements-heading small{display:block;color:var(--matrix-dq-muted,#a5a5af);font-size:.68rem;font-weight:800;letter-spacing:.09em;}
+.matrix-dq-achievements-heading h3{margin:4px 0;font-size:1rem;}
+.matrix-dq-achievements-heading p{margin:0;color:var(--matrix-dq-muted,#a5a5af);font-size:.76rem;line-height:1.7;}
+.matrix-dq-achievements-heading>strong{flex:0 0 auto;padding:7px 10px;border:1px solid rgba(210,55,73,.4);border-radius:12px;color:#ffb3bc;font-size:.85rem;}
+.matrix-dq-achievement-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;}
+.matrix-dq-achievement{display:flex;align-items:center;gap:10px;min-width:0;padding:11px;border:1px solid var(--matrix-dq-line,#34343d);border-radius:13px;background:rgba(8,8,12,.3);}
+.matrix-dq-achievement.locked{opacity:.72;}
+.matrix-dq-achievement.earned{border-color:rgba(208,63,79,.65);background:linear-gradient(130deg,rgba(118,24,39,.24),rgba(8,8,12,.25));}
+.matrix-dq-achievement-icon{flex:0 0 38px;width:38px;height:38px;display:grid;place-items:center;border-radius:12px;background:rgba(128,38,52,.2);color:#ffb2bc;font-size:1.2rem;}
+.matrix-dq-achievement-copy{display:grid;gap:3px;min-width:0;flex:1;}
+.matrix-dq-achievement-copy strong{font-size:.82rem;}
+.matrix-dq-achievement-copy small{color:var(--matrix-dq-muted,#a5a5af);font-size:.68rem;line-height:1.5;}
+.matrix-dq-achievement-progress{height:5px;margin-top:3px;overflow:hidden;border-radius:9px;background:rgba(150,150,160,.18);}
+.matrix-dq-achievement-progress i{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,#8f1d2d,#ef4054);}
+.matrix-dq-achievement-count{font-variant-numeric:tabular-nums;}
+body.light-theme .matrix-dq-achievements{background:linear-gradient(145deg,#fff5f6,#fff);}
+body.light-theme .matrix-dq-achievement{background:#fff;}
+@media(max-width:560px){.matrix-dq-achievement-grid{grid-template-columns:1fr}.matrix-dq-achievements{padding:13px}.matrix-dq-achievement{padding:10px;}}
