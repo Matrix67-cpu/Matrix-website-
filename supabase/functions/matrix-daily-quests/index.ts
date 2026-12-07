@@ -427,6 +427,38 @@ Deno.serve(async (req: Request) => {
       return json({ success: true });
     }
 
+    if (action === "mark_all_read") {
+      const { error } = await serviceDb.from("matrix_daily_quest_notifications")
+        .update({ read_at: new Date().toISOString() }).eq("user_id", user.id).is("read_at", null);
+      if (error) throw error;
+      return json({ success: true });
+    }
+
+    if (action === "delete_notification") {
+      if (!validUuid(payload.notification_id)) return json({ error: "الإشعار غير صالح." }, 400);
+      const { error } = await serviceDb.from("matrix_daily_quest_notifications")
+        .delete().eq("id", payload.notification_id).eq("user_id", user.id);
+      if (error) throw error;
+      return json({ success: true });
+    }
+
+    if (action === "delete_notifications") {
+      if (payload.delete_all === true) {
+        const { error } = await serviceDb.from("matrix_daily_quest_notifications")
+          .delete().eq("user_id", user.id);
+        if (error) throw error;
+        return json({ success: true, deleted_all: true });
+      }
+      const ids = Array.isArray(payload.notification_ids) ? payload.notification_ids : [];
+      if (!ids.length || ids.length > 50 || !ids.every((id: unknown) => validUuid(id))) {
+        return json({ error: "حدد من إشعار واحد إلى 50 إشعارًا صالحًا." }, 400);
+      }
+      const { error } = await serviceDb.from("matrix_daily_quest_notifications")
+        .delete().eq("user_id", user.id).in("id", ids);
+      if (error) throw error;
+      return json({ success: true, deleted_count: ids.length });
+    }
+
     if (action === "admin_generate") {
       if (role !== "admin") return json({ error: "هذه العملية متاحة للإدارة فقط." }, 403);
       const date = /^\d{4}-\d{2}-\d{2}$/.test(String(payload.quest_date || "")) ? String(payload.quest_date) : localDate();
