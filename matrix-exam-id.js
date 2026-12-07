@@ -1,7 +1,7 @@
 (function(){
 'use strict';
 const DATA_FILES=['./matrix-exam-id-regular.json','./matrix-exam-id-affiliation.json'];
-let records=null, loading=null, modal=null, input=null, resultsBox=null, statusBox=null, lastFocus=null;
+let records=null, loading=null, modal=null, input=null, resultsBox=null, statusBox=null, lastFocus=null, scrollYBeforeModal=0, historyEntryActive=false, closingFromHistory=false;
 const escapeHTML=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function normalizeArabic(value){
  return String(value||'').normalize('NFKD')
@@ -34,13 +34,14 @@ function ensureModal(){
  const style=document.createElement('style');
  style.id='matrix-exam-id-styles';
  style.textContent=`
- .matrix-exam-id-launch-wrap{margin:24px 0 8px}
- .matrix-exam-id-launch{width:100%;display:flex;align-items:center;gap:14px;text-align:right;padding:18px 17px;border-radius:20px;border:1px solid color-mix(in srgb,var(--matrix-accent,#e50914) 55%,#555);background:linear-gradient(115deg,color-mix(in srgb,var(--matrix-accent,#e50914) 17%,#171116),var(--panel,#121216) 72%);color:var(--text,#fff);box-shadow:0 12px 30px #0003;cursor:pointer;transition:transform .2s,border-color .2s,box-shadow .2s}
- .matrix-exam-id-launch:hover{transform:translateY(-2px);border-color:var(--matrix-accent,#e50914);box-shadow:0 15px 34px #0005}
- .matrix-exam-id-launch-icon{width:48px;height:48px;flex:0 0 48px;display:grid;place-items:center;border-radius:15px;background:var(--matrix-accent,#e50914);color:#fff;font-size:25px}
- .matrix-exam-id-launch-copy{display:grid;gap:5px;flex:1;min-width:0}.matrix-exam-id-launch-copy strong{font-size:1rem}.matrix-exam-id-launch-copy small{font-size:.78rem;color:var(--muted,#aaa);line-height:1.5}.matrix-exam-id-launch-arrow{font-size:24px;color:var(--matrix-accent,#e50914)}
- .matrix-exam-id-overlay{position:fixed;inset:0;z-index:10050;display:none;align-items:center;justify-content:center;padding:14px;background:#050507c9;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
- .matrix-exam-id-overlay.is-open{display:flex}
+ .matrix-exam-id-launch-wrap{margin:26px 0 4px;padding-top:4px;display:flex;justify-content:center}
+ .matrix-exam-id-launch{width:min(100%,560px);min-height:64px;display:flex;align-items:center;justify-content:center;gap:12px;text-align:center;padding:15px 24px;border-radius:999px;border:1px solid #ff5964a8;background:linear-gradient(120deg,#e50914e8,#9f0710e8);color:#fff;box-shadow:0 9px 28px #e5091430,inset 0 1px 0 #ffffff55;backdrop-filter:blur(18px) saturate(150%);-webkit-backdrop-filter:blur(18px) saturate(150%);cursor:pointer;font:inherit;font-weight:800;letter-spacing:.01em;transition:transform .22s ease,border-color .22s ease,box-shadow .22s ease,filter .22s ease;will-change:transform}
+ .matrix-exam-id-launch:hover{transform:translateY(-2px);border-color:#ff9ba1;box-shadow:0 13px 34px #e5091450,inset 0 1px 0 #ffffff66;filter:saturate(1.08)}.matrix-exam-id-launch:active{transform:scale(.985)}.matrix-exam-id-launch:focus-visible{outline:3px solid #ff7b83;outline-offset:4px}
+ .matrix-exam-id-launch-icon{width:30px;height:30px;flex:0 0 30px;display:grid;place-items:center;border-radius:50%;background:#ffffff24;color:#fff;font-size:17px}
+ .matrix-exam-id-launch-copy{display:grid;gap:0;min-width:0}.matrix-exam-id-launch-copy strong{font-size:.98rem;white-space:nowrap}.matrix-exam-id-launch-arrow{font-size:20px;color:#fff;opacity:.9}
+ .matrix-exam-id-overlay{position:fixed;inset:0;z-index:10050;display:flex;align-items:center;justify-content:center;padding:14px;background:#050507c9;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);opacity:0;visibility:hidden;pointer-events:none;transition:opacity .22s ease,visibility .22s ease}
+ .matrix-exam-id-overlay.is-open{opacity:1;visibility:visible;pointer-events:auto}
+ .matrix-exam-id-dialog{transform:translateY(12px) scale(.985);opacity:.98;transition:transform .24s cubic-bezier(.2,.8,.2,1),opacity .2s ease}.matrix-exam-id-overlay.is-open .matrix-exam-id-dialog{transform:translateY(0) scale(1);opacity:1}
  .matrix-exam-id-dialog{width:min(100%,720px);max-height:min(90dvh,900px);display:flex;flex-direction:column;overflow:hidden;border:1px solid #a52b36;border-radius:25px;background:var(--panel,#111115);color:var(--text,#fff);box-shadow:0 28px 90px #000b,0 0 35px #e5091422}
  .matrix-exam-id-head{padding:19px 20px 15px;background:linear-gradient(120deg,#2a1017,#111115 80%);border-bottom:1px solid #ffffff18;display:flex;align-items:center;justify-content:space-between;gap:12px}
  .matrix-exam-id-head h2{font-size:1.12rem;margin:0}.matrix-exam-id-head p{margin:5px 0 0;color:#c7b9bd;font-size:.78rem}
@@ -71,7 +72,7 @@ function ensureModal(){
  `;
  document.head.appendChild(style);
  modal=document.createElement('div');modal.className='matrix-exam-id-overlay';modal.id='matrixExamIdOverlay';modal.setAttribute('role','presentation');
- modal.innerHTML='<section class="matrix-exam-id-dialog" role="dialog" aria-modal="true" aria-labelledby="matrixExamIdTitle"><header class="matrix-exam-id-head"><div><h2 id="matrixExamIdTitle">بياناتك في الامتحان</h2><p>MATRIX EXAM ID · استعلام رقم الجلوس واللجنة</p></div><button type="button" class="matrix-exam-id-close" aria-label="إغلاق">×</button></header><div class="matrix-exam-id-body"><label class="matrix-exam-id-search-label" for="matrixExamIdSearch">اكتب اسمك بالكامل أو جزءًا منه</label><input id="matrixExamIdSearch" class="matrix-exam-id-search" type="search" inputmode="search" autocomplete="off" placeholder="مثال: أحمد إبراهيم أو أحمد إبراهيم محمد"><p class="matrix-exam-id-hint">اكتب الاسم الثنائي أو الثلاثي أو الرباعي. سيعرض النظام جميع الأسماء المطابقة من كشفي الانتظام والانتساب.</p><div class="matrix-exam-id-status" id="matrixExamIdStatus" aria-live="polite">ابدأ بكتابة حرفين على الأقل للبحث.</div><div class="matrix-exam-id-results" id="matrixExamIdResults" aria-live="polite"></div></div></section>';
+ modal.innerHTML='<section class="matrix-exam-id-dialog" role="dialog" aria-modal="true" aria-labelledby="matrixExamIdTitle"><header class="matrix-exam-id-head"><div><h2 id="matrixExamIdTitle">بياناتك في الامتحان</h2><p>MATRIX EXAM ID · استعلام رقم الجلوس واللجنة</p></div><button type="button" class="matrix-exam-id-close" aria-label="إغلاق">×</button></header><div class="matrix-exam-id-body"><label class="matrix-exam-id-search-label" for="matrixExamIdSearch">اكتب اسمك</label><input id="matrixExamIdSearch" class="matrix-exam-id-search" type="search" inputmode="search" autocomplete="off" placeholder="اكتب اسمك"><p class="matrix-exam-id-hint">اكتب اسمك كما تتذكره للبحث في كشوف الامتحانات.</p><div class="matrix-exam-id-status" id="matrixExamIdStatus" aria-live="polite">اكتب اسمك للبحث عن بياناتك.</div><div class="matrix-exam-id-results" id="matrixExamIdResults" aria-live="polite"></div></div></section>';
  document.body.appendChild(modal);
  input=modal.querySelector('#matrixExamIdSearch');resultsBox=modal.querySelector('#matrixExamIdResults');statusBox=modal.querySelector('#matrixExamIdStatus');
  modal.querySelector('.matrix-exam-id-close').addEventListener('click',closeMatrixExamId);
@@ -81,10 +82,63 @@ function ensureModal(){
  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&modal.classList.contains('is-open'))closeMatrixExamId();});
 }
 function openMatrixExamId(){
- ensureModal();lastFocus=document.activeElement;modal.classList.add('is-open');document.body.style.overflow='hidden';input.value='';resultsBox.innerHTML='';statusBox.textContent='جارٍ تجهيز قاعدة بيانات الطلاب...';setTimeout(()=>input.focus(),60);
- loadRecords().then(()=>{if(!input.value)statusBox.textContent='اكتب اسمك الثنائي أو الثلاثي أو الرباعي للعثور على بياناتك.';}).catch(error=>{statusBox.textContent=error.message||'تعذر تحميل البيانات. حاول مرة أخرى.';});
+ ensureModal();
+ if(modal.classList.contains('is-open'))return;
+ lastFocus=document.activeElement;
+ scrollYBeforeModal=window.scrollY||window.pageYOffset||0;
+ modal.classList.add('is-open');
+ document.body.style.position='fixed';
+ document.body.style.top=(-scrollYBeforeModal)+'px';
+ document.body.style.left='0';
+ document.body.style.right='0';
+ document.body.style.width='100%';
+ input.value='';
+ resultsBox.innerHTML='';
+ statusBox.textContent='جارٍ تجهيز البحث...';
+ if(!historyEntryActive){
+  history.pushState({matrixExamId:true},'',window.location.href);
+  historyEntryActive=true;
+ }
+ requestAnimationFrame(()=>{if(modal&&modal.classList.contains('is-open'))input.focus({preventScroll:true});});
+ loadRecords().then(()=>{if(!input.value)statusBox.textContent='اكتب اسمك للعثور على بياناتك.';}).catch(error=>{statusBox.textContent=error.message||'تعذر تحميل البيانات. حاول مرة أخرى.';});
 }
-function closeMatrixExamId(){if(!modal)return;modal.classList.remove('is-open');document.body.style.overflow='';if(lastFocus&&lastFocus.focus)lastFocus.focus();}
+function restorePageScroll(){
+ document.body.style.position='';
+ document.body.style.top='';
+ document.body.style.left='';
+ document.body.style.right='';
+ document.body.style.width='';
+ window.scrollTo(0,scrollYBeforeModal);
+}
+function closeMatrixExamId(fromHistory){
+ if(!modal||!modal.classList.contains('is-open'))return;
+ modal.classList.remove('is-open');
+ if(input&&input.blur)input.blur();
+ restorePageScroll();
+ if(historyEntryActive&&!fromHistory&&!closingFromHistory){
+  closingFromHistory=true;
+  history.back();
+ }else{
+  historyEntryActive=false;
+  closingFromHistory=false;
+ }
+ if(lastFocus&&lastFocus.focus)lastFocus.focus({preventScroll:true});
+}
+function matrixKeyboardVisible(){
+ if(!window.visualViewport)return false;
+ return window.innerHeight-window.visualViewport.height>140;
+}
+window.addEventListener('popstate',()=>{
+ if(!modal||!modal.classList.contains('is-open')){historyEntryActive=false;closingFromHistory=false;return;}
+ if(matrixKeyboardVisible()){
+  history.pushState({matrixExamId:true},'',window.location.href);
+  input.blur();
+  historyEntryActive=true;
+  return;
+ }
+ closeMatrixExamId(true);
+});
+
 function renderResults(){
  const query=normalizeArabic(input.value);
  resultsBox.innerHTML='';
