@@ -172,10 +172,10 @@ button:active,.btn:active,.matrix-icon-button:active,.matrix-favorite-button:act
 .home-view .home-card:focus-visible,.quick-card:focus-visible,.matrix-favorite-button:focus-visible{
   outline:2px solid #ff8990;outline-offset:4px;
 }
-.matrix-topbar>.brand{animation:matrixWordReveal 480ms var(--matrix-motion-enter) both}
-.matrix-topbar>.brand .brand-mark{animation:matrixBrandReveal 620ms var(--matrix-motion-enter) both}
-@keyframes matrixWordReveal{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
-@keyframes matrixBrandReveal{0%{opacity:0;transform:translateY(8px) scale(.88) rotate(-8deg)}65%{opacity:1;transform:translateY(-1px) scale(1.025) rotate(2deg)}100%{opacity:1;transform:translateY(0) scale(1) rotate(0)}}
+/* Keep the wordmark stable: entrance transforms conflict with the button's press transform on touch devices. */
+.matrix-topbar>.brand{animation:none!important;transform:none!important}
+.matrix-topbar>.brand .brand-mark{animation:none!important;transform:none!important}
+.matrix-topbar>.brand:active{transform:none!important}
 .overlay.show{animation:matrixOverlayIn 170ms var(--matrix-motion-enter) both}
 .overlay.show .dialog{animation:matrixDialogIn 210ms var(--matrix-motion-enter) both}
 @keyframes matrixOverlayIn{from{opacity:0}to{opacity:1}}
