@@ -1930,7 +1930,7 @@ body > .site-menu-list .menu-account-area > *:not([hidden]) {
             <button type="button" class="matrix-journey-menu-link" onclick="openMatrixJourney()"><span class="matrix-journey-menu-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 19.5V4.8A1.8 1.8 0 0 1 5.8 3H20v17H5.8A1.8 1.8 0 0 0 4 21"/><path d="M8 7h8M8 11h5M8 15h7"/><path d="m15.5 18 2 2 3.5-4"/></svg></span><span>رحلتك الدراسية</span><span class="matrix-journey-menu-arrow" aria-hidden="true">‹</span></button>
             <button type="button" onclick="openSection('countdown');closeSiteMenu()"><span>⏳</span> جدول الامتحانات</button>
             <button type="button" class="matrix-guardian-menu-link" onclick="openMatrixGuardian();closeSiteMenu()"><span aria-hidden="true">🛡️</span> MATRIX Guardian</button>
-            <button type="button" onclick="openLatestUpdates();closeSiteMenu()"><span>🔔</span> آخر التحديثات</button>
+            <button type="button" onclick="openLatestUpdates();closeSiteMenu()"><span style="position:relative;display:inline-flex">🔔<span id="matrixMenuNotificationBadge" hidden style="position:absolute;top:-7px;right:-9px;min-width:17px;height:17px;padding:0 3px;border-radius:999px;background:#762d38;color:#fff;border:1px solid #b66a74;font:700 9px/15px system-ui;text-align:center"></span></span> آخر التحديثات</button>
             <button type="button" onclick="openQuickSearch();closeSiteMenu()"><span>⌕</span> البحث في MATRIX</button>
             
             <button type="button" class="theme-toggle" id="matrixAppearanceToggle" onclick="toggleTheme()" aria-label="تبديل الوضع الفاتح والداكن" aria-pressed="false">
@@ -1971,7 +1971,7 @@ body > .site-menu-list .menu-account-area > *:not([hidden]) {
           </button>
 
           <button class="quick-card" type="button" onclick="openLatestUpdates()">
-            <span class="quick-card-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9ZM10 21h4"/></svg></span>
+            <span class="quick-card-icon" aria-hidden="true" style="position:relative"><svg viewBox="0 0 24 24"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9ZM10 21h4"/></svg><span id="matrixNotificationBadge" hidden style="position:absolute;top:-7px;right:-8px;min-width:18px;height:18px;padding:0 4px;border-radius:999px;background:#762d38;color:#fff;border:1px solid #b66a74;font:700 10px/16px system-ui;text-align:center;box-shadow:0 2px 8px #0008"></span></span>
             <span class="quick-card-copy"><strong>آخر التحديثات</strong><small>أحدث الملفات والاختبارات</small></span>
           </button>
           <button class="quick-card" type="button" onclick="openQuickSearch()">
