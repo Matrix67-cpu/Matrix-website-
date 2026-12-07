@@ -2057,6 +2057,13 @@ body > .site-menu-list .menu-account-area > *:not([hidden]) {
       <div class="countdown-table-wrap"><table class="countdown-table"><thead><tr><th>SUBJECT</th><th>DAY &amp; DATE</th><th>EXAM TIME</th><th>COUNTDOWN</th></tr></thead><tbody id="countdownRows"><tr><td colspan="4">لا توجد مواعيد منشورة حاليًا.</td></tr></tbody></table></div>
 
       <div class="hint" style="margin-top:10px">مواعيد العد التنازلي تعتمد على توقيت مصر.</div>
+      <div class="matrix-exam-id-launch-wrap">
+        <button type="button" class="matrix-exam-id-launch" onclick="openMatrixExamId()" aria-haspopup="dialog">
+          <span class="matrix-exam-id-launch-icon" aria-hidden="true">▣</span>
+          <span class="matrix-exam-id-launch-copy"><strong>بياناتك في الامتحان</strong><small>اعرف رقم جلوسك ورقم لجنتك والمسلسل ومكان اللجنة</small></span>
+          <span class="matrix-exam-id-launch-arrow" aria-hidden="true">←</span>
+        </button>
+      </div>
     </section>
   </main>
   <button class="matrix-ai-fab" id="matrixAIFloatingButton" type="button" onclick="openMatrixAIEntry()" aria-label="اسأل مساعد MATRIX"><span class="matrix-ai-fab-icon" aria-hidden="true">✦</span><span>اسأل MATRIX AI</span></button>
@@ -2561,6 +2568,7 @@ if ('serviceWorker' in navigator) {
 <script src="./matrix-exam-studio-v21.js" defer></script>
 <script src="./matrix-study-planner.js" defer></script>
 <script src="./matrix-daily-quests.js" defer></script>
+<script src="./matrix-exam-id.js" defer></script>
 
 <style id="matrix-theme-light-restore-and-picker-fix">
 /* Restore MATRIX's earlier clean light palette; keep the current animated switch untouched. */
