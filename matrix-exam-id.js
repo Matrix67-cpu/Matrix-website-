@@ -1,7 +1,7 @@
 (function(){
 'use strict';
 const DATA_FILES=['./matrix-exam-id-regular.json','./matrix-exam-id-affiliation.json'];
-let records=null, loading=null, modal=null, input=null, resultsBox=null, statusBox=null, lastFocus=null, scrollYBeforeModal=0, historyEntryActive=false, closingFromHistory=false;
+let records=null, loading=null, modal=null, input=null, resultsBox=null, statusBox=null, lastFocus=null, scrollYBeforeModal=0, historyEntryActive=false, closingFromHistory=false, htmlOverflowBefore='', bodyOverflowBefore='';
 const escapeHTML=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function normalizeArabic(value){
  return String(value||'').normalize('NFKD')
@@ -48,7 +48,7 @@ function ensureModal(){
  .matrix-exam-id-close{border:1px solid #ffffff30;background:#ffffff10;color:#fff;border-radius:12px;width:39px;height:39px;font-size:23px;cursor:pointer}
  .matrix-exam-id-body{padding:17px;overflow:auto;overscroll-behavior:contain}
  .matrix-exam-id-search-label{display:block;font-size:.84rem;font-weight:800;margin:0 0 8px}
- .matrix-exam-id-search{display:block;width:100%;min-width:0;max-width:100%;padding:15px 16px;border-radius:14px;border:1px solid var(--line,#444);background:var(--bg,#09090c);color:var(--text,#fff);font-family:inherit;font-size:16px;line-height:1.5;direction:rtl;text-align:right;unicode-bidi:plaintext;outline:none;appearance:none;-webkit-appearance:none}
+ .matrix-exam-id-search{display:block;width:100%;min-width:0;max-width:100%;padding:15px 16px;border-radius:14px;border:1px solid var(--line,#444);background:var(--bg,#09090c);color:var(--text,#fff);font-family:inherit;font-size:16px;line-height:1.5;direction:rtl;text-align:right;outline:none;appearance:none;-webkit-appearance:none}
  .matrix-exam-id-search:focus{border-color:var(--matrix-accent,#e50914);box-shadow:0 0 0 3px #e5091428}
  .matrix-exam-id-hint{margin:8px 2px 14px;color:var(--muted,#aaa);font-size:.75rem;line-height:1.6}
  .matrix-exam-id-status{font-size:.82rem;color:var(--muted,#aaa);margin:10px 2px}
@@ -77,7 +77,12 @@ function ensureModal(){
  input=modal.querySelector('#matrixExamIdSearch');resultsBox=modal.querySelector('#matrixExamIdResults');statusBox=modal.querySelector('#matrixExamIdStatus');
  modal.querySelector('.matrix-exam-id-close').addEventListener('click',closeMatrixExamId);
  modal.addEventListener('click',e=>{if(e.target===modal)closeMatrixExamId();});
- let composing=false,searchFrame=0; input.addEventListener('compositionstart',()=>{composing=true;}); input.addEventListener('compositionend',()=>{composing=false;renderResults();}); input.addEventListener('input',()=>{if(composing)return;if(searchFrame)cancelAnimationFrame(searchFrame);searchFrame=requestAnimationFrame(()=>{searchFrame=0;renderResults();});});
+ let composing=false,searchTimer=0;
+ const scheduleExamSearch=()=>{if(searchTimer)clearTimeout(searchTimer);searchTimer=setTimeout(()=>{searchTimer=0;if(!composing&&modal&&modal.classList.contains('is-open'))renderResults();},320);};
+ input.addEventListener('compositionstart',()=>{composing=true;if(searchTimer){clearTimeout(searchTimer);searchTimer=0;}});
+ input.addEventListener('compositionend',()=>{composing=false;scheduleExamSearch();});
+ input.addEventListener('input',()=>{if(composing)return;scheduleExamSearch();});
+ input.addEventListener('change',()=>{if(!composing)scheduleExamSearch();});
  resultsBox.addEventListener('click',handleCardAction);
  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&modal.classList.contains('is-open'))closeMatrixExamId();});
 }
@@ -87,11 +92,10 @@ function openMatrixExamId(){
  lastFocus=document.activeElement;
  scrollYBeforeModal=window.scrollY||window.pageYOffset||0;
  modal.classList.add('is-open');
- document.body.style.position='fixed';
- document.body.style.top=(-scrollYBeforeModal)+'px';
- document.body.style.left='0';
- document.body.style.right='0';
- document.body.style.width='100%';
+ htmlOverflowBefore=document.documentElement.style.overflow;
+ bodyOverflowBefore=document.body.style.overflow;
+ document.documentElement.style.overflow='hidden';
+ document.body.style.overflow='hidden';
  input.value='';
  resultsBox.innerHTML='';
  statusBox.textContent='جارٍ تجهيز البحث...';
@@ -103,11 +107,8 @@ function openMatrixExamId(){
  loadRecords().then(()=>{if(!input.value)statusBox.textContent='اكتب اسمك للعثور على بياناتك.';}).catch(error=>{statusBox.textContent=error.message||'تعذر تحميل البيانات. حاول مرة أخرى.';});
 }
 function restorePageScroll(){
- document.body.style.position='';
- document.body.style.top='';
- document.body.style.left='';
- document.body.style.right='';
- document.body.style.width='';
+ document.documentElement.style.overflow=htmlOverflowBefore;
+ document.body.style.overflow=bodyOverflowBefore;
  window.scrollTo(0,scrollYBeforeModal);
 }
 function closeMatrixExamId(fromHistory){
@@ -125,7 +126,7 @@ function closeMatrixExamId(fromHistory){
  if(lastFocus&&lastFocus.focus)lastFocus.focus({preventScroll:true});
 }
 function syncExamViewport(){const vv=window.visualViewport;const h=vv&&vv.height?vv.height:window.innerHeight;document.documentElement.style.setProperty('--matrix-visual-height',Math.round(h)+'px');}
-if(window.visualViewport){window.visualViewport.addEventListener('resize',syncExamViewport);window.visualViewport.addEventListener('scroll',syncExamViewport);}window.addEventListener('resize',syncExamViewport);
+if(window.visualViewport){window.visualViewport.addEventListener('resize',syncExamViewport);}window.addEventListener('resize',syncExamViewport);
 function matrixKeyboardVisible(){
  if(!window.visualViewport)return false;
  return window.innerHeight-window.visualViewport.height>140;
