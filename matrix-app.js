@@ -418,13 +418,36 @@
     function matrixNotificationsStorageKey(){
       return 'matrix-notifications-cleared-v1:'+String(currentUser?.id||'guest')+':'+matrixNotificationDayKey();
     }
+    function matrixNotificationsDismissedStorageKey(){
+      return 'matrix-notifications-dismissed-v1:'+String(currentUser?.id||'guest')+':'+matrixNotificationDayKey();
+    }
+    function matrixNotificationsDismissed(){
+      try{
+        const value=JSON.parse(localStorage.getItem(matrixNotificationsDismissedStorageKey())||'[]');
+        return new Set(Array.isArray(value)?value.filter(item=>typeof item==='string'):[]);
+      }catch(_){return new Set();}
+    }
+    function matrixVisibleTodayNotifications(){
+      const dismissed=matrixNotificationsDismissed();
+      return matrixTodayNotifications().filter(item=>!dismissed.has(item.id));
+    }
     function matrixNotificationsCleared(){
       try{return localStorage.getItem(matrixNotificationsStorageKey())==='1';}catch(_){return false;}
+    }
+    function dismissMatrixNotification(id){
+      const notificationId=String(id||'');
+      if(!notificationId||!matrixTodayNotifications().some(item=>item.id===notificationId))return;
+      const dismissed=matrixNotificationsDismissed();
+      dismissed.add(notificationId);
+      try{localStorage.setItem(matrixNotificationsDismissedStorageKey(),JSON.stringify(Array.from(dismissed).slice(-30)));}
+      catch(error){if(window.MATRIXNotify)window.MATRIXNotify('تعذر حفظ حالة الإشعار على هذا الجهاز.','error');return;}
+      openLatestUpdates();
+      if(window.MATRIXNotify)window.MATRIXNotify('تم إخفاء الإشعار من هذا الجهاز فقط.','success',{pin:false,duration:1800});
     }
     function refreshMatrixNotificationBadge(){
       const badge=document.getElementById('matrixNotificationBadge');
       const menuBadge=document.getElementById('matrixMenuNotificationBadge');
-      const count=matrixNotificationsCleared()?0:matrixTodayNotifications().length;
+      const count=matrixNotificationsCleared()?0:matrixVisibleTodayNotifications().length;
       [badge,menuBadge].forEach(node=>{
         if(!node)return;
         node.textContent=count>9?'9+':String(count);
@@ -433,7 +456,7 @@
       });
     }
     function clearMatrixNotificationsToday(){
-      const rows=matrixTodayNotifications();
+      const rows=matrixVisibleTodayNotifications();
       if(!rows.length||matrixNotificationsCleared())return;
       if(!confirm('مسح كل إشعارات اليوم؟ لن تُحذف الملفات أو الامتحانات من MATRIX، وستظهر إشعارات اليوم الجديد تلقائيًا.'))return;
       try{localStorage.setItem(matrixNotificationsStorageKey(),'1');}
@@ -442,12 +465,12 @@
       if(window.MATRIXNotify)window.MATRIXNotify('تم مسح كل إشعارات اليوم.','success',{pin:false,duration:2200});
     }
     function openLatestUpdates(){
-      const rows=matrixTodayNotifications();
+      const rows=matrixVisibleTodayNotifications();
       const cleared=matrixNotificationsCleared();
       const trash='<button type="button" class="matrix-notification-clear" onclick="clearMatrixNotificationsToday()" aria-label="مسح كل إشعارات اليوم" title="مسح كل الإشعارات"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3m3 0-.8 13H6.8L6 7m4 4v5m4-5v5"/></svg></button>';
       let html='<div class="matrix-notifications-toolbar" style="display:flex;align-items:center;justify-content:space-between;gap:12px"><p class="hint" style="margin:0">الإشعارات الجديدة المنشورة اليوم حسب توقيت مصر.</p>'+(rows.length&&!cleared?trash.replace('<button ','<button style="flex:0 0 42px;width:42px;height:42px;display:grid;place-items:center;border:1px solid #75404a;border-radius:14px;background:linear-gradient(145deg,#24151a,#101014);color:#d5a0a7;cursor:pointer" ').replace('<svg viewBox="0 0 24 24" aria-hidden="true">','<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'):'')+'</div>';
       html+=cleared?'<div class="empty">تم مسح إشعارات اليوم. ستبدأ الإشعارات الجديدة تلقائيًا مع بداية يوم جديد.</div>':
-        rows.length?'<div class="updates-list">'+rows.map(item=>`<article class="update-item"><span class="update-kind">${safeText(item.kind)}</span><strong>${safeText(item.title)}</strong><small>${safeText(item.sub)}${item.date?' • '+new Date(item.date).toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit',timeZone:'Africa/Cairo'}):''}</small></article>`).join('')+'</div>':
+        rows.length?'<div class="updates-list">'+rows.map(item=>`<article class="update-item" style="display:flex;align-items:center;justify-content:space-between;gap:12px"><div style="min-width:0;display:grid;gap:5px"><span class="update-kind">${safeText(item.kind)}</span><strong>${safeText(item.title)}</strong><small>${safeText(item.sub)}${item.date?' • '+new Date(item.date).toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit',timeZone:'Africa/Cairo'}):''}</small></div><button type="button" data-dismiss-matrix-notification="${safeText(item.id)}" aria-label="إخفاء هذا الإشعار" title="إخفاء هذا الإشعار" style="flex:0 0 40px;width:40px;height:40px;display:grid;place-items:center;border:1px solid #75404a;border-radius:12px;background:transparent;color:#d5a0a7;cursor:pointer"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3m3 0-.8 13H6.8L6 7m4 4v5m4-5v5"/></svg></button></article>`).join('')+'</div>':
         '<div class="empty">لا توجد إشعارات جديدة اليوم. ستظهر هنا الملفات والاختبارات التي تُنشر لاحقًا.</div>';
       document.getElementById('infoTitle').textContent='إشعارات MATRIX';
       document.getElementById('infoContent').innerHTML=html;
@@ -455,7 +478,13 @@
       showMatrixOverlay('infoOverlay');
     }
 
-    window.addEventListener('storage',event=>{if(event.key&&event.key.startsWith('matrix-notifications-cleared-v1:'))refreshMatrixNotificationBadge();});
+    document.addEventListener('click',event=>{
+      const button=event.target.closest('[data-dismiss-matrix-notification]');
+      if(button)dismissMatrixNotification(button.getAttribute('data-dismiss-matrix-notification'));
+    });
+    window.addEventListener('storage',event=>{
+      if(event.key&&(event.key.startsWith('matrix-notifications-cleared-v1:')||event.key.startsWith('matrix-notifications-dismissed-v1:')))refreshMatrixNotificationBadge();
+    });
     function openMatrixContactMenu(){
       closeSiteMenu(true);
       renderContactSettings();
