@@ -212,7 +212,7 @@ for (const [path, expectedBranch, minimum] of [["matrix-exam-id-regular.json","Ø
     const data = JSON.parse(files[path]);
     requireText(data.branch === expectedBranch, `Wrong branch label in ${path}`);
     requireText(Array.isArray(data.records) && data.records.length >= minimum, `Exam ID dataset is incomplete: ${path}`);
-    requireText(data.records.every((row) => Array.isArray(row) && row.length === 5 && /^\\d{6,9}$/.test(String(row[1])) && /^\\d+$/.test(String(row[2])) && /^\\d+$/.test(String(row[3]))), `Exam ID dataset contains malformed records: ${path}`);
+    requireText(data.records.every((row) => Array.isArray(row) && row.length === 5 && /^\d{6,9}$/.test(String(row[1])) && /^\d+$/.test(String(row[2])) && /^\d+$/.test(String(row[3]))), `Exam ID dataset contains malformed records: ${path}`);
     checks += 1;
   } catch (error) {
     errors.push(`Invalid exam ID dataset ${path}: ${error.message}`);
