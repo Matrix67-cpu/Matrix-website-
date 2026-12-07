@@ -142,3 +142,19 @@
 @keyframes matrixDqPageIn{from{opacity:.65;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
 @media(max-width:700px){.matrix-dq-header{grid-template-columns:auto minmax(0,1fr) auto;padding-left:14px;padding-right:14px}.matrix-dq-brand{font-size:16px}.matrix-dq-tabs{justify-content:stretch;gap:6px;padding:10px 12px}.matrix-dq-tabs button{flex:1;min-width:0;padding:10px 7px;font-size:11px}.matrix-dq-content{padding:15px 14px calc(24px + env(safe-area-inset-bottom))}.matrix-dq-profile{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(prefers-reduced-motion:reduce){.matrix-dq-panel{animation:none!important}}
+
+/* Notification center controls */
+.matrix-dq-notification-tools{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:12px 0 8px;padding:12px;border:1px solid var(--matrix-dq-line);border-radius:14px;background:rgba(130,130,140,.045)}
+.matrix-dq-notification-tools>label{display:flex;align-items:center;gap:7px;font-size:11px;font-weight:800}
+.matrix-dq-notification-tools input,.matrix-dq-notification-pick input{accent-color:var(--matrix-dq-red)}
+.matrix-dq-notification-tools>span{color:var(--matrix-dq-muted);font-size:10px}
+.matrix-dq-notification-tools>div,.matrix-dq-notification-actions{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.matrix-dq-notification-tools button,.matrix-dq-notification-actions button{padding:7px 9px;border:1px solid var(--matrix-dq-line);border-radius:9px;background:transparent;color:inherit;font-size:10px;font-weight:800;cursor:pointer}
+.matrix-dq-notification-tools button:disabled{opacity:.42;cursor:not-allowed}
+.matrix-dq-notification-tools button.danger,.matrix-dq-notification-actions button.danger{border-color:rgba(229,9,20,.35);color:#ff5963}
+.matrix-dq-notification{align-items:flex-start}
+.matrix-dq-notification.selected{background:rgba(229,9,20,.055)}
+.matrix-dq-notification-pick{display:flex;align-items:center;gap:8px;padding-top:4px;cursor:pointer}
+.matrix-dq-notification-body{flex:1;min-width:0}
+.matrix-dq-notification-actions{flex:0 0 auto}
+@media(max-width:620px){.matrix-dq-notification-tools{align-items:flex-start}.matrix-dq-notification-tools>div{width:100%}.matrix-dq-notification-tools button{flex:1}.matrix-dq-notification{gap:8px}.matrix-dq-notification-actions{width:100%;justify-content:flex-end}.matrix-dq-notification{flex-wrap:wrap}.matrix-dq-notification-body{flex:1 1 calc(100% - 44px)}}
