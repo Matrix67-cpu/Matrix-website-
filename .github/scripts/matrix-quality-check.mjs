@@ -789,7 +789,7 @@ requireText(
   !examLookupSource.includes("document.body.style.position='fixed'") &&
   examLookupSource.includes('id="matrixExamIdForm"') &&
   examLookupSource.includes("searchForm.addEventListener('submit'") &&
-  !/input\\.addEventListener\\(['"](?:input|change)['"][\\s\\S]{0,240}renderResults\\(/.test(examLookupSource),
+  !examLookupSource.includes("scheduleExamSearch"),
   "Exam lookup must preserve Android IME composition and avoid fixed-body locking while the keyboard is active",
 );
 requireText(
