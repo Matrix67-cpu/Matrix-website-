@@ -1,0 +1,121 @@
+(function(){
+'use strict';
+const DATA_FILES=['./matrix-exam-id-regular.json','./matrix-exam-id-affiliation.json'];
+let records=null, loading=null, modal=null, input=null, resultsBox=null, statusBox=null, lastFocus=null;
+const escapeHTML=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function normalizeArabic(value){
+ return String(value||'').normalize('NFKD')
+  .replace(/[\u064B-\u065F\u0670\u0640]/g,'')
+  .replace(/[أإآٱ]/g,'ا').replace(/[ى]/g,'ي').replace(/[ة]/g,'ه')
+  .replace(/[ؤ]/g,'و').replace(/[ئ]/g,'ي')
+  .replace(/[ًٌ]/g,'').replace(/ـ/g,'')
+  .replace(/\s+/g,' ').trim().toLowerCase();
+}
+async function loadRecords(){
+ if(records)return records;
+ if(loading)return loading;
+ loading=Promise.all(DATA_FILES.map(async url=>{
+  const response=await fetch(url,{cache:'force-cache'});
+  if(!response.ok)throw new Error('تعذر تحميل ملف بيانات الطلاب ('+response.status+')');
+  return response.json();
+ })).then(files=>{
+  const all=[];
+  files.forEach(file=>(file.records||[]).forEach(row=>all.push({
+   name:row[0],seat:row[1],committee:row[2],serial:row[3],room:row[4]||'',branch:file.branch,
+   searchName:normalizeArabic(row[0])
+  })));
+  records=all;
+  return records;
+ }).catch(error=>{loading=null;throw error;});
+ return loading;
+}
+function ensureModal(){
+ if(modal)return;
+ const style=document.createElement('style');
+ style.id='matrix-exam-id-styles';
+ style.textContent=`
+ .matrix-exam-id-launch-wrap{margin:24px 0 8px}
+ .matrix-exam-id-launch{width:100%;display:flex;align-items:center;gap:14px;text-align:right;padding:18px 17px;border-radius:20px;border:1px solid color-mix(in srgb,var(--matrix-accent,#e50914) 55%,#555);background:linear-gradient(115deg,color-mix(in srgb,var(--matrix-accent,#e50914) 17%,#171116),var(--panel,#121216) 72%);color:var(--text,#fff);box-shadow:0 12px 30px #0003;cursor:pointer;transition:transform .2s,border-color .2s,box-shadow .2s}
+ .matrix-exam-id-launch:hover{transform:translateY(-2px);border-color:var(--matrix-accent,#e50914);box-shadow:0 15px 34px #0005}
+ .matrix-exam-id-launch-icon{width:48px;height:48px;flex:0 0 48px;display:grid;place-items:center;border-radius:15px;background:var(--matrix-accent,#e50914);color:#fff;font-size:25px}
+ .matrix-exam-id-launch-copy{display:grid;gap:5px;flex:1;min-width:0}.matrix-exam-id-launch-copy strong{font-size:1rem}.matrix-exam-id-launch-copy small{font-size:.78rem;color:var(--muted,#aaa);line-height:1.5}.matrix-exam-id-launch-arrow{font-size:24px;color:var(--matrix-accent,#e50914)}
+ .matrix-exam-id-overlay{position:fixed;inset:0;z-index:10050;display:none;align-items:center;justify-content:center;padding:14px;background:#050507c9;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+ .matrix-exam-id-overlay.is-open{display:flex}
+ .matrix-exam-id-dialog{width:min(100%,720px);max-height:min(90dvh,900px);display:flex;flex-direction:column;overflow:hidden;border:1px solid #a52b36;border-radius:25px;background:var(--panel,#111115);color:var(--text,#fff);box-shadow:0 28px 90px #000b,0 0 35px #e5091422}
+ .matrix-exam-id-head{padding:19px 20px 15px;background:linear-gradient(120deg,#2a1017,#111115 80%);border-bottom:1px solid #ffffff18;display:flex;align-items:center;justify-content:space-between;gap:12px}
+ .matrix-exam-id-head h2{font-size:1.12rem;margin:0}.matrix-exam-id-head p{margin:5px 0 0;color:#c7b9bd;font-size:.78rem}
+ .matrix-exam-id-close{border:1px solid #ffffff30;background:#ffffff10;color:#fff;border-radius:12px;width:39px;height:39px;font-size:23px;cursor:pointer}
+ .matrix-exam-id-body{padding:17px;overflow:auto;overscroll-behavior:contain}
+ .matrix-exam-id-search-label{display:block;font-size:.84rem;font-weight:800;margin:0 0 8px}
+ .matrix-exam-id-search{width:100%;padding:15px 16px;border-radius:14px;border:1px solid var(--line,#444);background:var(--bg,#09090c);color:var(--text,#fff);font:inherit;font-size:16px;outline:none}
+ .matrix-exam-id-search:focus{border-color:var(--matrix-accent,#e50914);box-shadow:0 0 0 3px #e5091428}
+ .matrix-exam-id-hint{margin:8px 2px 14px;color:var(--muted,#aaa);font-size:.75rem;line-height:1.6}
+ .matrix-exam-id-status{font-size:.82rem;color:var(--muted,#aaa);margin:10px 2px}
+ .matrix-exam-id-results{display:grid;gap:12px}
+ .matrix-exam-id-card{border:1px solid color-mix(in srgb,var(--matrix-accent,#e50914) 45%,#555);border-radius:19px;overflow:hidden;background:linear-gradient(145deg,var(--panel2,#19191f),var(--panel,#101014));box-shadow:0 8px 24px #0002}
+ .matrix-exam-id-card-top{padding:14px 16px;background:linear-gradient(115deg,#281117,#171217);color:#fff}
+ .matrix-exam-id-brand{display:flex;align-items:center;justify-content:space-between;gap:10px;color:#ff9ba1;font-size:.68rem;font-weight:900;letter-spacing:.12em}
+ .matrix-exam-id-student{font-size:1.05rem;font-weight:900;margin-top:9px;line-height:1.55;overflow-wrap:anywhere}
+ .matrix-exam-id-card-body{padding:14px 16px}
+ .matrix-exam-id-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
+ .matrix-exam-id-field small{display:block;color:var(--muted,#aaa);font-size:.7rem;margin-bottom:4px}
+ .matrix-exam-id-field strong{display:block;font-size:.96rem;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+ .matrix-exam-id-room{margin-top:13px;padding-top:11px;border-top:1px solid var(--line,#444);font-size:.8rem}
+ .matrix-exam-id-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+ .matrix-exam-id-actions button{border:1px solid var(--line,#444);border-radius:10px;padding:8px 11px;background:var(--bg,#09090c);color:var(--text,#fff);font:inherit;font-size:.75rem;cursor:pointer}
+ .matrix-exam-id-actions button.primary{background:var(--matrix-accent,#e50914);border-color:var(--matrix-accent,#e50914);color:#fff}
+ .matrix-exam-id-duplicate{margin-top:10px;color:#d99b35;font-size:.72rem;line-height:1.5}
+ .matrix-exam-id-empty{padding:25px 15px;text-align:center;border:1px dashed var(--line,#444);border-radius:15px;color:var(--muted,#aaa);line-height:1.8}
+ @media(max-width:520px){.matrix-exam-id-overlay{padding:8px;align-items:flex-end}.matrix-exam-id-dialog{max-height:94dvh;border-radius:22px 22px 14px 14px}.matrix-exam-id-body{padding:13px}.matrix-exam-id-head{padding:16px}.matrix-exam-id-fields{gap:10px}.matrix-exam-id-field strong{font-size:.9rem}}
+ @media print{body>*:not(.matrix-exam-id-overlay){display:none!important}.matrix-exam-id-overlay{position:static!important;display:block!important;background:#fff!important;padding:0!important}.matrix-exam-id-dialog{max-height:none!important;box-shadow:none!important;border:0!important;background:#fff!important;color:#111!important}.matrix-exam-id-head,.matrix-exam-id-search-label,.matrix-exam-id-search,.matrix-exam-id-hint,.matrix-exam-id-status,.matrix-exam-id-actions,.matrix-exam-id-close{display:none!important}.matrix-exam-id-body{overflow:visible!important;padding:0!important}.matrix-exam-id-card{break-inside:avoid;background:#fff!important;color:#111!important}.matrix-exam-id-card-top{background:#222!important;print-color-adjust:exact;-webkit-print-color-adjust:exact}.matrix-exam-id-field strong{color:#111!important}}
+ `;
+ document.head.appendChild(style);
+ modal=document.createElement('div');modal.className='matrix-exam-id-overlay';modal.id='matrixExamIdOverlay';modal.setAttribute('role','presentation');
+ modal.innerHTML='<section class="matrix-exam-id-dialog" role="dialog" aria-modal="true" aria-labelledby="matrixExamIdTitle"><header class="matrix-exam-id-head"><div><h2 id="matrixExamIdTitle">بياناتك في الامتحان</h2><p>MATRIX EXAM ID · استعلام رقم الجلوس واللجنة</p></div><button type="button" class="matrix-exam-id-close" aria-label="إغلاق">×</button></header><div class="matrix-exam-id-body"><label class="matrix-exam-id-search-label" for="matrixExamIdSearch">اكتب اسمك بالكامل أو جزءًا منه</label><input id="matrixExamIdSearch" class="matrix-exam-id-search" type="search" inputmode="search" autocomplete="off" placeholder="مثال: أحمد إبراهيم أو أحمد إبراهيم محمد"><p class="matrix-exam-id-hint">اكتب الاسم الثنائي أو الثلاثي أو الرباعي. سيعرض النظام جميع الأسماء المطابقة من كشفي الانتظام والانتساب.</p><div class="matrix-exam-id-status" id="matrixExamIdStatus" aria-live="polite">ابدأ بكتابة حرفين على الأقل للبحث.</div><div class="matrix-exam-id-results" id="matrixExamIdResults" aria-live="polite"></div></div></section>';
+ document.body.appendChild(modal);
+ input=modal.querySelector('#matrixExamIdSearch');resultsBox=modal.querySelector('#matrixExamIdResults');statusBox=modal.querySelector('#matrixExamIdStatus');
+ modal.querySelector('.matrix-exam-id-close').addEventListener('click',closeMatrixExamId);
+ modal.addEventListener('click',e=>{if(e.target===modal)closeMatrixExamId();});
+ input.addEventListener('input',renderResults);
+ resultsBox.addEventListener('click',handleCardAction);
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&modal.classList.contains('is-open'))closeMatrixExamId();});
+}
+function openMatrixExamId(){
+ ensureModal();lastFocus=document.activeElement;modal.classList.add('is-open');document.body.style.overflow='hidden';input.value='';resultsBox.innerHTML='';statusBox.textContent='جارٍ تجهيز قاعدة بيانات الطلاب...';setTimeout(()=>input.focus(),60);
+ loadRecords().then(()=>{if(!input.value)statusBox.textContent='اكتب اسمك الثنائي أو الثلاثي أو الرباعي للعثور على بياناتك.';}).catch(error=>{statusBox.textContent=error.message||'تعذر تحميل البيانات. حاول مرة أخرى.';});
+}
+function closeMatrixExamId(){if(!modal)return;modal.classList.remove('is-open');document.body.style.overflow='';if(lastFocus&&lastFocus.focus)lastFocus.focus();}
+function renderResults(){
+ const query=normalizeArabic(input.value);
+ resultsBox.innerHTML='';
+ if(query.length<2){statusBox.textContent='ابدأ بكتابة حرفين على الأقل للبحث.';return;}
+ if(!records){statusBox.textContent='جارٍ تحميل قاعدة البيانات...';return;}
+ const tokens=query.split(' ').filter(Boolean);
+ const found=records.filter(r=>tokens.every(token=>r.searchName.includes(token)));
+ found.sort((a,b)=>{
+  const ae=a.searchName===query?0:a.searchName.startsWith(query)?1:2;
+  const be=b.searchName===query?0:b.searchName.startsWith(query)?1:2;
+  return ae-be||a.name.localeCompare(b.name,'ar');
+ });
+ statusBox.textContent=found.length?('تم العثور على '+found.length.toLocaleString('ar-EG')+' نتيجة مطابقة'):'لم نعثر على اسم مطابق. جرّب كتابة الاسم بطريقة أخرى.';
+ if(!found.length){resultsBox.innerHTML='<div class="matrix-exam-id-empty">لم نعثر على نتائج بهذا الاسم.<br>جرّب حذف اسم العائلة أو كتابة الاسم الأول والثاني.</div>';return;}
+ const duplicateSeats=new Set(['202310201']);
+ resultsBox.innerHTML=found.map((r,i)=>{
+  const details=[r.name,r.seat,'لجنة '+r.committee,'المسلسل '+r.serial,r.branch,r.room].filter(Boolean).join(' | ');
+  return '<article class="matrix-exam-id-card" data-copy="'+escapeHTML(details)+'"><div class="matrix-exam-id-card-top"><div class="matrix-exam-id-brand"><span>MATRIX</span><span>EXAM ID · '+escapeHTML(r.branch)+'</span></div><div class="matrix-exam-id-student">'+escapeHTML(r.name)+'</div></div><div class="matrix-exam-id-card-body"><div class="matrix-exam-id-fields"><div class="matrix-exam-id-field"><small>رقم الجلوس</small><strong>'+escapeHTML(r.seat)+'</strong></div><div class="matrix-exam-id-field"><small>رقم اللجنة</small><strong>'+escapeHTML(r.committee)+'</strong></div><div class="matrix-exam-id-field"><small>المسلسل</small><strong>'+escapeHTML(r.serial)+'</strong></div><div class="matrix-exam-id-field"><small>الشعبة</small><strong>'+escapeHTML(r.branch)+'</strong></div></div>'+(r.room?'<div class="matrix-exam-id-room"><b>مكان اللجنة:</b> '+escapeHTML(r.room)+'</div>':'')+(duplicateSeats.has(r.seat)?'<div class="matrix-exam-id-duplicate">تنبيه: رقم الجلوس هذا مكرر في كشف المصدر باسمين مختلفين؛ يرجى مراجعة الكلية للتأكد.</div>':'')+'<div class="matrix-exam-id-actions"><button type="button" class="primary" data-action="copy">نسخ البيانات</button><button type="button" data-action="share">مشاركة</button><button type="button" data-action="print">طباعة / حفظ PDF</button></div></div></article>';
+ }).join('');
+}
+async function handleCardAction(event){
+ const button=event.target.closest('button[data-action]');if(!button)return;
+ const card=button.closest('.matrix-exam-id-card');if(!card)return;
+ const value=card.getAttribute('data-copy')||'';
+ if(button.dataset.action==='print'){window.print();return;}
+ if(button.dataset.action==='share'){
+  if(navigator.share){try{await navigator.share({title:'بيانات الامتحان - MATRIX',text:value});return;}catch(e){if(e.name==='AbortError')return;}}
+ }
+ try{if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(value);}else throw new Error('clipboard unavailable');}
+ catch(e){const area=document.createElement('textarea');area.value=value;area.style.position='fixed';area.style.opacity='0';document.body.appendChild(area);area.select();document.execCommand('copy');area.remove();}
+ const old=button.textContent;button.textContent='تم النسخ';setTimeout(()=>button.textContent=old,1300);
+}
+window.openMatrixExamId=openMatrixExamId;
+})();
