@@ -395,18 +395,66 @@
       if(query)url.searchParams.set('q',query);else url.searchParams.delete('q');
       window.history.replaceState(window.history.state,document.title,url.pathname+url.search+url.hash);
     }
-    function openLatestUpdates(){
+    function matrixNotificationDayKey(){
+      const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Cairo',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());
+      const value=type=>parts.find(part=>part.type===type)?.value||'00';
+      return value('year')+'-'+value('month')+'-'+value('day');
+    }
+    function matrixTodayNotifications(){
+      const day=matrixNotificationDayKey();
       const rows=[
-        ...resources.map(item=>({date:item.created_at,title:item.title,sub:item.subject||'ملف دراسي',kind:'ملف جديد'})),
-        ...examBanks.map(item=>({date:item.created_at,title:item.title,sub:item.subject||'اختبار',kind:'اختبار جديد'}))
-      ].filter(item=>item.title).sort((a,b)=>new Date(b.date||0)-new Date(a.date||0)).slice(0,8);
-      let html='<p class="hint">أحدث الملفات والاختبارات المنشورة في MATRIX.</p>';
-      html+=rows.length?'<div class="updates-list">'+rows.map(item=>`<article class="update-item"><span class="update-kind">${safeText(item.kind)}</span><strong>${safeText(item.title)}</strong><small>${safeText(item.sub)}${item.date?' • '+new Date(item.date).toLocaleDateString('ar-EG'):''}</small></article>`).join('')+'</div>':'<div class="empty">لا توجد تحديثات منشورة بعد. ستظهر الملفات والاختبارات الجديدة هنا تلقائيًا.</div>';
-      document.getElementById('infoTitle').textContent='آخر تحديثات MATRIX';
+        ...resources.map(item=>({id:'material:'+String(item.id||item.title),date:item.created_at,title:item.title,sub:item.subject||'ملف دراسي',kind:'ملف جديد'})),
+        ...examBanks.map(item=>({id:'exam:'+String(item.id||item.title),date:item.created_at,title:item.title,sub:item.subject||'اختبار',kind:'اختبار جديد'}))
+      ].filter(item=>item.title&&item.date&&matrixNotificationDayKeyForDate(item.date)===day)
+       .sort((a,b)=>new Date(b.date)-new Date(a.date)).slice(0,30);
+      return rows;
+    }
+    function matrixNotificationDayKeyForDate(date){
+      const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Cairo',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date(date));
+      const value=type=>parts.find(part=>part.type===type)?.value||'00';
+      return value('year')+'-'+value('month')+'-'+value('day');
+    }
+    function matrixNotificationsStorageKey(){
+      return 'matrix-notifications-cleared-v1:'+String(currentUser?.id||'guest')+':'+matrixNotificationDayKey();
+    }
+    function matrixNotificationsCleared(){
+      try{return localStorage.getItem(matrixNotificationsStorageKey())==='1';}catch(_){return false;}
+    }
+    function refreshMatrixNotificationBadge(){
+      const badge=document.getElementById('matrixNotificationBadge');
+      const menuBadge=document.getElementById('matrixMenuNotificationBadge');
+      const count=matrixNotificationsCleared()?0:matrixTodayNotifications().length;
+      [badge,menuBadge].forEach(node=>{
+        if(!node)return;
+        node.textContent=count>9?'9+':String(count);
+        node.hidden=count===0;
+        node.setAttribute('aria-label',count+' إشعارات جديدة');
+      });
+    }
+    function clearMatrixNotificationsToday(){
+      const rows=matrixTodayNotifications();
+      if(!rows.length||matrixNotificationsCleared())return;
+      if(!confirm('مسح كل إشعارات اليوم؟ لن تُحذف الملفات أو الامتحانات من MATRIX، وستظهر إشعارات اليوم الجديد تلقائيًا.'))return;
+      try{localStorage.setItem(matrixNotificationsStorageKey(),'1');}
+      catch(error){if(window.MATRIXNotify)window.MATRIXNotify('تعذر حفظ حالة مسح الإشعارات على هذا الجهاز.','error');return;}
+      openLatestUpdates();
+      if(window.MATRIXNotify)window.MATRIXNotify('تم مسح كل إشعارات اليوم.','success',{pin:false,duration:2200});
+    }
+    function openLatestUpdates(){
+      const rows=matrixTodayNotifications();
+      const cleared=matrixNotificationsCleared();
+      const trash='<button type="button" class="matrix-notification-clear" onclick="clearMatrixNotificationsToday()" aria-label="مسح كل إشعارات اليوم" title="مسح كل الإشعارات"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3m3 0-.8 13H6.8L6 7m4 4v5m4-5v5"/></svg></button>';
+      let html='<div class="matrix-notifications-toolbar"><p class="hint">الإشعارات الجديدة المنشورة اليوم حسب توقيت مصر.</p>'+(rows.length&&!cleared?trash:'')+'</div>';
+      html+=cleared?'<div class="empty">تم مسح إشعارات اليوم. ستبدأ الإشعارات الجديدة تلقائيًا مع بداية يوم جديد.</div>':
+        rows.length?'<div class="updates-list">'+rows.map(item=>`<article class="update-item"><span class="update-kind">${safeText(item.kind)}</span><strong>${safeText(item.title)}</strong><small>${safeText(item.sub)}${item.date?' • '+new Date(item.date).toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit',timeZone:'Africa/Cairo'}):''}</small></article>`).join('')+'</div>':
+        '<div class="empty">لا توجد إشعارات جديدة اليوم. ستظهر هنا الملفات والاختبارات التي تُنشر لاحقًا.</div>';
+      document.getElementById('infoTitle').textContent='إشعارات MATRIX';
       document.getElementById('infoContent').innerHTML=html;
+      refreshMatrixNotificationBadge();
       showMatrixOverlay('infoOverlay');
     }
 
+    window.addEventListener('storage',event=>{if(event.key&&event.key.startsWith('matrix-notifications-cleared-v1:'))refreshMatrixNotificationBadge();});
     function openMatrixContactMenu(){
       closeSiteMenu(true);
       renderContactSettings();
