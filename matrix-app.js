@@ -1415,6 +1415,7 @@
         matrixMembersCache=[];
       }
       updateMatrixWelcome();
+      if(typeof refreshMatrixNotificationBadge==='function')refreshMatrixNotificationBadge();
     }
     function handleMenuAuthAction(){
       closeSiteMenu(true);
