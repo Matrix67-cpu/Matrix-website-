@@ -1900,6 +1900,7 @@ body > .site-menu-list .menu-account-area > *:not([hidden]) {
 </style>
 </head>
 <body>
+  <script id="matrix-theme-bootstrap">try{if(localStorage.getItem("matrix-theme")==="light")document.body.classList.add("light-theme");}catch(_){}</script>
   <a class="skip-link" href="#main-content">تجاوز إلى المحتوى الرئيسي</a>
   <div class="matrix-splash" id="matrixSplash" aria-label="MATRIX" role="status"><div class="matrix-splash-inner"><span class="matrix-app-aura" aria-hidden="true"></span><span class="matrix-energy-ring" aria-hidden="true"></span><svg class="matrix-lightning-mark" viewBox="0 0 260 230" role="img" aria-label="MATRIX"><path class="matrix-lightning-path" d="M25 190 L25 48 L78 132 L130 28 L182 132 L235 48 L235 190"/><path class="matrix-lightning-core" d="M25 190 L25 48 L78 132 L130 28 L182 132 L235 48 L235 190"/><path class="matrix-lightning-streak" d="M5 145 Q75 110 130 94 T255 52"/></svg><div class="matrix-splash-word" aria-label="MATRIX"><span style="--letter-index:0">M</span><span style="--letter-index:1">A</span><span style="--letter-index:2">T</span><span style="--letter-index:3">R</span><span style="--letter-index:4">I</span><span style="--letter-index:5">X</span></div><div class="matrix-splash-line"></div></div></div>
   <div class="matrix-update-notice" id="matrixUpdateNotice" role="status" aria-live="assertive" aria-label="MATRIX is updating">
@@ -2325,7 +2326,7 @@ if ('serviceWorker' in navigator) {
   });
   window.addEventListener('matrix:exam-overlay-closed', applyMatrixUpdateWhenSafe);
   window.addEventListener('load', function () {
-    navigator.serviceWorker.register('./sw-v149.js', { scope: './', updateViaCache: 'none' }).then(function (registration) {
+    navigator.serviceWorker.register('./sw-v150.js', { scope: './', updateViaCache: 'none' }).then(function (registration) {
       if (hadMatrixController && registration.waiting) {
         matrixUpdatePending = true;
         applyMatrixUpdateWhenSafe();
