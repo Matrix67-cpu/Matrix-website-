@@ -75,8 +75,7 @@ self.addEventListener('fetch', (event) => {
       const contentType = response.headers.get('content-type') || '';
       const cacheControl = response.headers.get('cache-control') || '';
       if (!contentType.toLowerCase().includes('text/html')) return;
-        pageUrl.pathname === new URL('./index.html', self.location.href).pathname;
-      if (!contentType.toLowerCase().includes('text/html')) return;
+      const isAppShellDocument = pageUrl.pathname === new URL('./index.html', self.location.href).pathname;
       if (!isAppShellDocument && /(?:no-store|private)/i.test(cacheControl)) return;
       return caches.open(CACHE_NAME).then((cache) => cache.put(pageKey, response.clone()));
     });
