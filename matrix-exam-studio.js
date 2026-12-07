@@ -745,10 +745,10 @@ async function refresh(){
   var pd=await api("list-material-post-drafts");state.postDrafts=pd.drafts||[];
   var host=$("mxAiSources");if(host){
    host.innerHTML=state.sources.length?state.sources.map(function(source){
-    var draft=source.draft||{},updatedAt=Date.parse(source.updated_at||source.created_at||""),stalled=source.processing_status==="processing"&&Number.isFinite(updatedAt)&&Date.now()-updatedAt>10*60*1000;
-    var label=stalled?"متوقف — يحتاج استكمالًا":({queued:"في انتظار التحليل",processing:"قيد التحليل",needs_review:"جاهز للمراجعة",ready:"تم النشر",failed:"تعذرت المعالجة"})[source.processing_status]||source.processing_status;
+    var draft=source.draft||{},updatedAt=Date.parse(source.updated_at||source.created_at||""),pending=["processing","queued","uploaded"].includes(source.processing_status)&&Number.isFinite(updatedAt)&&Date.now()-updatedAt>10*60*1000;
+    var label=pending?(source.processing_status==="processing"?"متوقف — يحتاج استكمالًا":"لم تبدأ المعالجة بعد"):({queued:"في انتظار التحليل",processing:"قيد التحليل",needs_review:"جاهز للمراجعة",ready:"تم النشر",failed:"تعذرت المعالجة"})[source.processing_status]||source.processing_status;
     var linked=state.postDrafts.filter(function(p){return p.source_id===source.id;}).sort(function(a,b){return String(b.updated_at||"").localeCompare(String(a.updated_at||""));})[0];
-    return '<div class="mx-ai-source"><label class="mx-ai-select-item"><input type="checkbox" data-mx-ai-select-draft value="'+esc(draft.id||"")+'" '+(draft.id?"":"disabled")+' aria-label="تحديد مسودة الامتحان"></label><div><strong>'+esc(source.title)+'</strong><small'+(stalled?' style="color:#ff9aa5;font-weight:800"':'')+'>'+esc(source.subject)+" · "+esc(label)+" · "+Number(source.processed_chunk_count||0)+"/"+Number(source.chunk_count||0)+" جزء"+(linked?" · منشور: "+esc(linked.status):"")+'</small></div><div class="mx-ai-actions">'+(draft.id?'<button class="mx-ai-btn" onclick="matrixAiOpenDraft(\''+esc(draft.id)+'\')">فتح المسودة</button>':'')+'<button class="mx-ai-btn primary" onclick="matrixAiComposePost(\''+esc(source.id)+'\')">اقتراح منشور للطالب</button></div></div>';
+    return '<div class="mx-ai-source"><label class="mx-ai-select-item"><input type="checkbox" data-mx-ai-select-draft value="'+esc(draft.id||"")+'" '+(draft.id?"":"disabled")+' aria-label="تحديد مسودة الامتحان"></label><div><strong>'+esc(source.title)+'</strong><small'+(pending?' style="color:#ff9aa5;font-weight:800"':'')+'>'+esc(source.subject)+" · "+esc(label)+" · "+Number(source.processed_chunk_count||0)+"/"+Number(source.chunk_count||0)+" جزء"+(linked?" · منشور: "+esc(linked.status):"")+'</small></div><div class="mx-ai-actions">'+(draft.id?'<button class="mx-ai-btn" onclick="matrixAiOpenDraft(\''+esc(draft.id)+'\')">فتح المسودة</button>':'')+'<button class="mx-ai-btn primary" onclick="matrixAiComposePost(\''+esc(source.id)+'\')">اقتراح منشور للطالب</button></div></div>';
    }).join(""):'لا توجد مصادر بعد. أضف كتابًا أو محاضرة ثم اطلب اقتراح منشور.';
   }
   if(host)host.querySelectorAll(".mx-ai-source").forEach(function(row,index){
@@ -756,8 +756,8 @@ async function refresh(){
    if(!source||source.processing_status==="ready"||source.processing_status==="needs_review")return;
    var actions=row.querySelector(".mx-ai-actions");if(!actions)return;
    var button=document.createElement("button");button.type="button";button.className="mx-ai-btn";
-   var updatedAt=Date.parse(source.updated_at||source.created_at||""),stalled=source.processing_status==="processing"&&Number.isFinite(updatedAt)&&Date.now()-updatedAt>10*60*1000;
-   button.textContent=Number(source.chunk_count||0)===0&&source.storage_path?"إعادة قراءة الملف المحفوظ":stalled?"استكمال المعالجة المتوقفة":"استكمال التحليل";
+   var updatedAt=Date.parse(source.updated_at||source.created_at||""),pending=["processing","queued","uploaded"].includes(source.processing_status)&&Number.isFinite(updatedAt)&&Date.now()-updatedAt>10*60*1000;
+   button.textContent=Number(source.chunk_count||0)===0&&source.storage_path?"إعادة قراءة الملف المحفوظ":pending?(source.processing_status==="processing"?"استكمال المعالجة المتوقفة":"بدء المعالجة الآن"):"استكمال التحليل";
    button.addEventListener("click",function(){if(Number(source.chunk_count||0)===0&&source.storage_path)readSavedSource(source.id);else resumeSource(source.id);});actions.insertBefore(button,actions.firstChild);
   });
   if(host)host.querySelectorAll(".mx-ai-source").forEach(function(row,index){
