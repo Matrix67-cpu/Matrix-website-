@@ -1,6 +1,6 @@
 'use strict';
 (function () {
-  const state = { data: null, tab: 'quests', quest: null, attempt: null, questions: [], secondsPerQuestion: 30, timer: null, saveTimer: null, answers: [], answerPending: false, mode: 'one_by_one' };
+  const state = { data: null, tab: 'quests', quest: null, attempt: null, questions: [], secondsPerQuestion: 30, timer: null, saveTimer: null, answers: [], answerPending: false, mode: 'one_by_one', selectedNotifications: new Set() };
   let overlay, content, badge, toastTimer;
 
   function user() { return typeof currentUser !== 'undefined' && currentUser ? currentUser : null; }
@@ -87,7 +87,20 @@
     });
     overlay.addEventListener('change', function (event) {
       const choice = event.target.closest('[data-dq-choice]');
-      if (choice) updateAllAtOnceAnswer(choice);
+      if (choice) { updateAllAtOnceAnswer(choice); return; }
+      const selectAll = event.target.closest('[data-dq-notification-select-all]');
+      if (selectAll) {
+        const ids = (state.data?.notifications || []).map(function (item) { return item.id; });
+        state.selectedNotifications = new Set(selectAll.checked ? ids : []);
+        syncNotificationSelectionUi();
+        return;
+      }
+      const selected = event.target.closest('[data-dq-notification-select]');
+      if (selected) {
+        if (selected.checked) state.selectedNotifications.add(selected.dataset.id);
+        else state.selectedNotifications.delete(selected.dataset.id);
+        syncNotificationSelectionUi();
+      }
     });
     document.addEventListener('keydown', function (event) {
       if (event.key === 'Escape' && overlay.classList.contains('show')) closeMatrixDailyQuests();
@@ -154,6 +167,7 @@
     if (!overlay) return;
     stopTimer();
     state.tab = 'notifications';
+    state.selectedNotifications.clear();
     overlay.classList.add('show');
     overlay.setAttribute('aria-hidden', 'false');
     if (!user()) { state.data = null; render(); return; }
@@ -222,13 +236,39 @@
   }
   function renderNotifications() {
     const rows = state.data?.notifications || [];
-    let html = '<div class="matrix-dq-intro"><div><small>MATRIX NOTIFICATION CENTER</small><h3>مركز الإشعارات</h3><p>الإشعارات تظل محفوظة هنا حتى بعد اختفاء التنبيه المنبثق.</p></div><span class="matrix-dq-intro-mark">♢</span></div>';
-    if (state.data?.notifications_limited) html += '<p class="matrix-dq-footnote" role="status">يتم عرض أحدث 50 إشعارًا فقط؛ قد توجد إشعارات أقدم محفوظة.</p>';
+    const visibleIds = new Set(rows.map(function (item) { return item.id; }));
+    state.selectedNotifications = new Set(Array.from(state.selectedNotifications).filter(function (id) { return visibleIds.has(id); }));
+    let html = '<div class="matrix-dq-intro"><div><small>MATRIX NOTIFICATION CENTER</small><h3>مركز الإشعارات</h3><p>فتح المركز لا يغيّر حالة الإشعار؛ أنت تختار متى تقرأه أو تحذفه.</p></div><span class="matrix-dq-intro-mark">♢</span></div>';
+    if (state.data?.notifications_limited) html += '<p class="matrix-dq-footnote" role="status">يتم عرض أحدث 50 إشعارًا فقط؛ قد توجد إشعارات أقدم محفوظة. زر حذف الكل يشمل السجل بالكامل.</p>';
+    if (rows.length) {
+      html += '<div class="matrix-dq-notification-tools"><label><input type="checkbox" data-dq-notification-select-all> تحديد الكل المعروض</label><span id="matrixDQSelectedCount">0 محدد</span><div><button type="button" data-dq-action="mark-all-read">تعليم الكل كمقروء</button><button type="button" data-dq-action="delete-selected" disabled>حذف المحدد</button><button type="button" class="danger" data-dq-action="delete-all-notifications">حذف الكل</button></div></div>';
+    }
     if (!rows.length) html += '<div class="matrix-dq-empty"><strong>لا توجد إشعارات</strong><p>ستظهر هنا تنبيهات المهام اليومية والتحديثات.</p></div>';
     rows.forEach(function (item) {
-      html += '<article class="matrix-dq-notification ' + (item.read_at ? '' : 'unread') + '"><span class="matrix-dq-notification-dot"></span><div><strong>' + escapeHtml(item.title) + '</strong><p>' + escapeHtml(item.body) + '</p><small>' + new Date(item.created_at).toLocaleString('ar-EG') + '</small></div>' + (item.read_at ? '' : '<button type="button" data-dq-action="read" data-id="' + escapeHtml(item.id) + '">تمت القراءة</button>') + '</article>';
+      const id = escapeHtml(item.id);
+      const selected = state.selectedNotifications.has(item.id);
+      html += '<article class="matrix-dq-notification ' + (item.read_at ? '' : 'unread') + (selected ? ' selected' : '') + '" data-notification-row="' + id + '"><label class="matrix-dq-notification-pick"><input type="checkbox" data-dq-notification-select data-id="' + id + '"' + (selected ? ' checked' : '') + ' aria-label="تحديد الإشعار"><span class="matrix-dq-notification-dot"></span></label><div class="matrix-dq-notification-body"><strong>' + escapeHtml(item.title) + '</strong><p>' + escapeHtml(item.body) + '</p><small>' + new Date(item.created_at).toLocaleString('ar-EG') + '</small></div><div class="matrix-dq-notification-actions">' + (item.read_at ? '' : '<button type="button" data-dq-action="read" data-id="' + id + '">تمت القراءة</button>') + '<button type="button" class="danger" data-dq-action="delete-notification" data-id="' + id + '">حذف</button></div></article>';
     });
     content.innerHTML = html;
+    syncNotificationSelectionUi();
+  }
+  function syncNotificationSelectionUi() {
+    if (!content) return;
+    const visibleIds = (state.data?.notifications || []).map(function (item) { return item.id; });
+    const selectedCount = visibleIds.filter(function (id) { return state.selectedNotifications.has(id); }).length;
+    const selectAll = content.querySelector('[data-dq-notification-select-all]');
+    const selectedLabel = content.querySelector('#matrixDQSelectedCount');
+    const deleteSelected = content.querySelector('[data-dq-action="delete-selected"]');
+    if (selectedLabel) selectedLabel.textContent = selectedCount + ' محدد';
+    if (deleteSelected) deleteSelected.disabled = selectedCount === 0;
+    if (selectAll) {
+      selectAll.checked = visibleIds.length > 0 && selectedCount === visibleIds.length;
+      selectAll.indeterminate = selectedCount > 0 && selectedCount < visibleIds.length;
+    }
+    content.querySelectorAll('[data-notification-row]').forEach(function (row) {
+      const checkbox = row.querySelector('[data-dq-notification-select]');
+      row.classList.toggle('selected', !!checkbox?.checked);
+    });
   }
   async function renderLeaderboard(period) {
     period = period || 'month';
@@ -434,6 +474,30 @@
       if (action === 'read') {
         await api('mark_read', { notification_id: button.dataset.id });
         state.data = await loadData(); return renderNotifications();
+      }
+      if (action === 'mark-all-read') {
+        await api('mark_all_read', {});
+        state.data = await loadData(); state.selectedNotifications.clear(); renderNotifications();
+        notify('تم تعليم الإشعارات كمقروءة.', 'success'); return;
+      }
+      if (action === 'delete-notification') {
+        await api('delete_notification', { notification_id: button.dataset.id });
+        state.selectedNotifications.delete(button.dataset.id);
+        state.data = await loadData(); renderNotifications();
+        notify('تم حذف الإشعار.', 'success'); return;
+      }
+      if (action === 'delete-selected') {
+        const ids = Array.from(state.selectedNotifications);
+        if (!ids.length) return;
+        await api('delete_notifications', { notification_ids: ids });
+        state.selectedNotifications.clear(); state.data = await loadData(); renderNotifications();
+        notify('تم حذف الإشعارات المحددة.', 'success'); return;
+      }
+      if (action === 'delete-all-notifications') {
+        if (!window.confirm('سيتم حذف جميع إشعاراتك نهائيًا. هل تريد المتابعة؟')) return;
+        await api('delete_notifications', { delete_all: true });
+        state.selectedNotifications.clear(); state.data = await loadData(); renderNotifications();
+        notify('تم حذف جميع الإشعارات.', 'success'); return;
       }
       if (action === 'generate') {
         const box = document.getElementById('matrixDQAdminResults');
