@@ -45,6 +45,10 @@ const required = [
   "sitemap.xml",
   "llms.txt",
   "matrix-app.js",
+  "matrix-exam-id.js",
+  "matrix-exam-id-regular.json",
+  "matrix-exam-id-affiliation.json",
+  "sw-v144.js",
   "matrix-modern.css",
   "matrix-agency-redesign.css",
   "matrix-faith-companion.js",
@@ -137,7 +141,7 @@ const required = [
 ];
 const files = Object.fromEntries(required.map((path) => [path, read(path)]));
 
-for (const path of ["config.js", "sw.js", "sw-v121.js", "sw-v112.js", "sw-v113.js", "sw-v114.js", "sw-v116.js", "sw-v129.js", "sw-v130.js", "sw-v131.js", "sw-v134.js", "sw-v135.js", "sw-v136.js", "sw-v137.js", "sw-v138.js", "sw-v139.js", "matrix-app.js", "matrix-faith-companion.js", "matrix-exam-studio.js", "matrix-exam-studio-v21.js", "matrix-study-planner.js", "matrix-daily-quests.js"]) {
+for (const path of ["config.js", "sw.js", "sw-v121.js", "sw-v112.js", "sw-v113.js", "sw-v114.js", "sw-v116.js", "sw-v129.js", "sw-v130.js", "sw-v131.js", "sw-v134.js", "sw-v135.js", "sw-v136.js", "sw-v137.js", "sw-v138.js", "sw-v139.js", "matrix-app.js", "matrix-faith-companion.js", "matrix-exam-studio.js", "matrix-exam-studio-v21.js", "matrix-study-planner.js", "matrix-daily-quests.js", "matrix-exam-id.js", "sw-v144.js"]) {
   if (files[path]) syntaxCheck(files[path], path);
 }
 
@@ -202,6 +206,18 @@ try {
   }
 } catch (error) {
   errors.push(`Invalid manifest.webmanifest: ${error.message}`);
+}
+
+for (const [path, expectedBranch, minimum] of [["matrix-exam-id-regular.json","انتظام",6000],["matrix-exam-id-affiliation.json","انتساب",3000]]) {
+  try {
+    const data = JSON.parse(files[path]);
+    requireText(data.branch === expectedBranch, `Wrong branch label in ${path}`);
+    requireText(Array.isArray(data.records) && data.records.length >= minimum, `Exam ID dataset is incomplete: ${path}`);
+    requireText(data.records.every((row) => Array.isArray(row) && row.length === 5 && /^\\d{6,9}$/.test(String(row[1])) && /^\\d+$/.test(String(row[2])) && /^\\d+$/.test(String(row[3]))), `Exam ID dataset contains malformed records: ${path}`);
+    checks += 1;
+  } catch (error) {
+    errors.push(`Invalid exam ID dataset ${path}: ${error.message}`);
+  }
 }
 
 try {
