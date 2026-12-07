@@ -1470,9 +1470,12 @@ requireText(
 );
 
 requireText(
+  files["matrix-exam-studio.js"].includes('pending=["processing","queued","uploaded"]') &&
   files["matrix-exam-studio.js"].includes("Date.now()-updatedAt>10*60*1000") &&
   files["matrix-exam-studio.js"].includes("متوقف — يحتاج استكمالًا") &&
-  files["matrix-exam-studio.js"].includes("استكمال المعالجة المتوقفة"),
+  files["matrix-exam-studio.js"].includes("لم تبدأ المعالجة بعد") &&
+  files["matrix-exam-studio.js"].includes("استكمال المعالجة المتوقفة") &&
+  files["matrix-exam-studio.js"].includes("بدء المعالجة الآن"),
   "Exam source processing that has been idle for more than ten minutes must be visibly flagged and expose the existing safe resume action",
 );
 
