@@ -1469,6 +1469,7 @@ requireText(
   "Daily quest achievements must derive from existing XP and best-streak data and support both themes",
 );
 
+// Keep the AI source queue actionable when uploads are waiting or processing stalls.
 requireText(
   files["matrix-exam-studio.js"].includes('pending=["processing","queued","uploaded"]') &&
   files["matrix-exam-studio.js"].includes("Date.now()-updatedAt>10*60*1000") &&
