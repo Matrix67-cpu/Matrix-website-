@@ -263,6 +263,7 @@
         document.getElementById('loginSetupWarning').textContent='لم يتم ربط Supabase بعد. أكمل خطوات ملف تعليمات التشغيل، ثم ضع بيانات المشروع في config.js لتفعيل رفع الملفات وحساب المدير.';
       }
       if(db)initMatrixVisitorTracking();
+      if(typeof refreshMatrixNotificationBadge==='function')refreshMatrixNotificationBadge();
     }
     async function loadSiteSettings(){
       if(!db)return;
@@ -444,7 +445,7 @@
       const rows=matrixTodayNotifications();
       const cleared=matrixNotificationsCleared();
       const trash='<button type="button" class="matrix-notification-clear" onclick="clearMatrixNotificationsToday()" aria-label="مسح كل إشعارات اليوم" title="مسح كل الإشعارات"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3m3 0-.8 13H6.8L6 7m4 4v5m4-5v5"/></svg></button>';
-      let html='<div class="matrix-notifications-toolbar"><p class="hint">الإشعارات الجديدة المنشورة اليوم حسب توقيت مصر.</p>'+(rows.length&&!cleared?trash:'')+'</div>';
+      let html='<div class="matrix-notifications-toolbar" style="display:flex;align-items:center;justify-content:space-between;gap:12px"><p class="hint" style="margin:0">الإشعارات الجديدة المنشورة اليوم حسب توقيت مصر.</p>'+(rows.length&&!cleared?trash.replace('<button ','<button style="flex:0 0 42px;width:42px;height:42px;display:grid;place-items:center;border:1px solid #75404a;border-radius:14px;background:linear-gradient(145deg,#24151a,#101014);color:#d5a0a7;cursor:pointer" ').replace('<svg viewBox="0 0 24 24" aria-hidden="true">','<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'):'')+'</div>';
       html+=cleared?'<div class="empty">تم مسح إشعارات اليوم. ستبدأ الإشعارات الجديدة تلقائيًا مع بداية يوم جديد.</div>':
         rows.length?'<div class="updates-list">'+rows.map(item=>`<article class="update-item"><span class="update-kind">${safeText(item.kind)}</span><strong>${safeText(item.title)}</strong><small>${safeText(item.sub)}${item.date?' • '+new Date(item.date).toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit',timeZone:'Africa/Cairo'}):''}</small></article>`).join('')+'</div>':
         '<div class="empty">لا توجد إشعارات جديدة اليوم. ستظهر هنا الملفات والاختبارات التي تُنشر لاحقًا.</div>';
@@ -813,6 +814,7 @@
       }
       if(isAdmin)area.insertAdjacentHTML('beforeend',`<button class="matrix-admin-add" type="button" onclick="openQuickAdd('${activeCategory}')"><span class="plus">＋</span><strong>إضافة محتوى جديد هنا</strong></button>`);
       updateCounts();
+      if(typeof refreshMatrixNotificationBadge==='function')refreshMatrixNotificationBadge();
     }
 
     function renderMatrixExamPost(exam,pill,detail,aiAction,admin,fresh,opensExternal,isBaron){
