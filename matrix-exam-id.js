@@ -49,7 +49,8 @@ function ensureModal(){
  .matrix-exam-id-body{padding:17px;overflow:auto;overscroll-behavior:contain}
  .matrix-exam-id-search-label{display:block;font-size:.84rem;font-weight:800;margin:0 0 8px}
  .matrix-exam-id-search{display:block;width:100%;min-width:0;max-width:100%;padding:15px 16px;border-radius:14px;border:1px solid var(--line,#444);background:var(--bg,#09090c);color:var(--text,#fff);font-family:inherit;font-size:16px;line-height:1.5;direction:rtl;text-align:right;outline:none;appearance:none;-webkit-appearance:none}
- .matrix-exam-id-search:focus{border-color:var(--matrix-accent,#e50914);box-shadow:0 0 0 3px #e5091428}
+ .matrix-exam-id-search:focus{border-color:#98515c;box-shadow:0 0 0 3px #71303a30}
+ .matrix-exam-id-form{display:grid;gap:10px}.matrix-exam-id-submit{width:100%;min-height:49px;border:1px solid #75404a;border-radius:14px;background:linear-gradient(120deg,#51232c,#29171d 65%,#171419);color:#f5e9eb;font:inherit;font-weight:850;cursor:pointer;box-shadow:0 5px 16px #0003,inset 0 1px #ffffff16;transition:transform .16s ease,border-color .16s ease,filter .16s ease}.matrix-exam-id-submit:active{transform:scale(.99)}.matrix-exam-id-submit:focus-visible{outline:2px solid #bd7882;outline-offset:3px}
  .matrix-exam-id-hint{margin:8px 2px 14px;color:var(--muted,#aaa);font-size:.75rem;line-height:1.6}
  .matrix-exam-id-status{font-size:.82rem;color:var(--muted,#aaa);margin:10px 2px}
  .matrix-exam-id-results{display:grid;gap:12px}
@@ -72,17 +73,14 @@ function ensureModal(){
  `;
  document.head.appendChild(style);
  modal=document.createElement('div');modal.className='matrix-exam-id-overlay';modal.id='matrixExamIdOverlay';modal.setAttribute('role','presentation');
- modal.innerHTML='<section class="matrix-exam-id-dialog" role="dialog" aria-modal="true" aria-labelledby="matrixExamIdTitle"><header class="matrix-exam-id-head"><div><h2 id="matrixExamIdTitle">بياناتك في الامتحان</h2><p>MATRIX EXAM ID · استعلام رقم الجلوس واللجنة</p></div><button type="button" class="matrix-exam-id-close" aria-label="إغلاق">×</button></header><div class="matrix-exam-id-body"><label class="matrix-exam-id-search-label" for="matrixExamIdSearch">اكتب اسمك</label><input id="matrixExamIdSearch" class="matrix-exam-id-search" type="text" dir="rtl" inputmode="text" enterkeyhint="search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="اكتب اسمك"><p class="matrix-exam-id-hint">اكتب اسمك كما تتذكره للبحث في كشوف الامتحانات.</p><div class="matrix-exam-id-status" id="matrixExamIdStatus" aria-live="polite">اكتب اسمك للبحث عن بياناتك.</div><div class="matrix-exam-id-results" id="matrixExamIdResults" aria-live="polite"></div></div></section>';
+ modal.innerHTML='<section class="matrix-exam-id-dialog" role="dialog" aria-modal="true" aria-labelledby="matrixExamIdTitle"><header class="matrix-exam-id-head"><div><h2 id="matrixExamIdTitle">بياناتك في الامتحان</h2><p>MATRIX EXAM ID · استعلام رقم الجلوس واللجنة</p></div><button type="button" class="matrix-exam-id-close" aria-label="إغلاق">×</button></header><div class="matrix-exam-id-body"><form class="matrix-exam-id-form" id="matrixExamIdForm" novalidate><label class="matrix-exam-id-search-label" for="matrixExamIdSearch">اكتب اسمك بالكامل</label><input id="matrixExamIdSearch" class="matrix-exam-id-search" type="text" dir="rtl" inputmode="text" enterkeyhint="search" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="اكتب اسمك هنا"><button class="matrix-exam-id-submit" type="submit"><span aria-hidden="true">⌕</span> بحث عن بياناتي</button></form><p class="matrix-exam-id-hint">اكتب الاسم أولًا، ثم اضغط بحث لعرض بياناتك.</p><div class="matrix-exam-id-status" id="matrixExamIdStatus" aria-live="polite">بانتظار كتابة الاسم والضغط على بحث.</div><div class="matrix-exam-id-results" id="matrixExamIdResults" aria-live="polite"></div></div></section>';
  document.body.appendChild(modal);
  input=modal.querySelector('#matrixExamIdSearch');resultsBox=modal.querySelector('#matrixExamIdResults');statusBox=modal.querySelector('#matrixExamIdStatus');
  modal.querySelector('.matrix-exam-id-close').addEventListener('click',closeMatrixExamId);
  modal.addEventListener('click',e=>{if(e.target===modal)closeMatrixExamId();});
- let composing=false,searchTimer=0;
- const scheduleExamSearch=()=>{if(searchTimer)clearTimeout(searchTimer);searchTimer=setTimeout(()=>{searchTimer=0;if(!composing&&modal&&modal.classList.contains('is-open'))renderResults();},320);};
- input.addEventListener('compositionstart',()=>{composing=true;if(searchTimer){clearTimeout(searchTimer);searchTimer=0;}});
- input.addEventListener('compositionend',()=>{composing=false;scheduleExamSearch();});
- input.addEventListener('input',()=>{if(composing)return;scheduleExamSearch();});
- input.addEventListener('change',()=>{if(!composing)scheduleExamSearch();});
+ const searchForm=modal.querySelector('#matrixExamIdForm');
+ searchForm.addEventListener('submit',event=>{event.preventDefault();renderResults();});
+ input.addEventListener('input',()=>{resultsBox.innerHTML='';statusBox.textContent='اضغط «بحث عن بياناتي» بعد الانتهاء من كتابة الاسم.';});
  resultsBox.addEventListener('click',handleCardAction);
  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&modal.classList.contains('is-open'))closeMatrixExamId();});
 }
@@ -145,7 +143,7 @@ window.addEventListener('popstate',()=>{
 function renderResults(){
  const query=normalizeArabic(input.value);
  resultsBox.innerHTML='';
- if(query.length<2){statusBox.textContent='ابدأ بكتابة حرفين على الأقل للبحث.';return;}
+ if(query.length<2){statusBox.textContent='اكتب حرفين على الأقل، ثم اضغط بحث.';return;}
  if(!records){statusBox.textContent='جارٍ تحميل قاعدة البيانات...';return;}
  const tokens=query.split(' ').filter(Boolean);
  const found=records.filter(r=>tokens.every(token=>r.searchName.includes(token)));
