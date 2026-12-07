@@ -1445,6 +1445,9 @@ requireText(examSearchSource.includes('id="matrixExamIdForm"') && examSearchSour
 requireText(!/input\.addEventListener\(['"](?:input|change)['"][\s\S]{0,240}renderResults\(/.test(examSearchSource), "Exam ID lookup must not execute while the student is typing");
 requireText(examSearchSource.includes("اضغط «بحث عن بياناتي» بعد الانتهاء من كتابة الاسم.") && examSearchSource.includes("input.addEventListener('input'"), "Exam ID input must retain native typing and explain the explicit search action");
 
+const menuMotionCss = files["matrix-agency-redesign.css"];
+requireText(menuMotionCss.includes("body.matrix-menu-open .site-menu-list{transform:translateX(0)!important;visibility:visible!important}") && menuMotionCss.includes("body.matrix-menu-open .site-menu-backdrop{opacity:1!important;visibility:visible!important}"), "Detached MATRIX drawer and backdrop must use the body-level open state after portal mounting");
+
 if (errors.length) {
   console.error(`MATRIX pre-deploy checks failed (${errors.length} issue(s), ${checks} checks):`);
   for (const error of errors) console.error(` - ${error}`);
