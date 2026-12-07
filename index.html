@@ -2326,7 +2326,7 @@ if ('serviceWorker' in navigator) {
   });
   window.addEventListener('matrix:exam-overlay-closed', applyMatrixUpdateWhenSafe);
   window.addEventListener('load', function () {
-    navigator.serviceWorker.register('./sw-v152.js', { scope: './', updateViaCache: 'none' }).then(function (registration) {
+    navigator.serviceWorker.register('./sw-v153.js', { scope: './', updateViaCache: 'none' }).then(function (registration) {
       if (hadMatrixController && registration.waiting) {
         matrixUpdatePending = true;
         applyMatrixUpdateWhenSafe();
