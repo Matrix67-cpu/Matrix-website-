@@ -1,5 +1,5 @@
 MATRIX — دليل الحالة والتشغيل الحالي
-آخر مراجعة: 05-12-2026
+آخر مراجعة: 09-12-2026
 
 المشروع المعتمد
 - المستودع: Matrix67-cpu/Matrix-website- — الفرع الإنتاجي main.
@@ -14,9 +14,9 @@ MATRIX — دليل الحالة والتشغيل الحالي
 - GitHub Actions يشغّل بوابة الجودة عند Pull Request وpush إلى main.
 - فحص Pull Request لا ينشر إلى الإنتاج. بعد الدمج، ينشر push إلى main Worker matrix ثم Worker التحويل القديم باستخدام Wrangler.
 - لا يُعتبر النشر ناجحًا إلا بعد نجاح Quality Gate وظهور Cloudflare deployment جديد بنسبة 100%.
-- آخر main commit متحقق منه: 6773c627600a8eb7b5a9526e368de2a24aa4e226.
-- آخر نشر Worker matrix المتحقق منه: 2026-12-05 17:25:32 UTC، deployment 78b079d9-7d9d-4e68-a6dd-90e04fc5a2d2، version 64c31e12-7321-4be5-a4e9-6d717b519ad6 بنسبة 100%.
-- آخر نشر Worker التحويل المتحقق منه: 2026-12-05 17:25:36 UTC، deployment 12a9059f-7ce8-4d37-b4f0-9fa54ea96519، version f9e124d4-eee5-4284-80d9-66850e184aed بنسبة 100%.
+- آخر main commit متحقق منه: 25a6d97eb11b54cc5c14aa138887dcc50f6dc4cb.
+- آخر نشر Worker matrix المتحقق منه: 2026-12-07 10:48:47 UTC، deployment ce29c808-bd47-464b-a8a9-3265179758fc، version 5cecbfa2-9818-430c-b3ab-3ae9f0cc21a1 بنسبة 100%.
+- آخر نشر Worker التحويل المتحقق منه: 2026-12-07 10:48:51 UTC، deployment dfe01001-f1fa-41c8-aaf3-ac85e145edf5، version 4e0c6650-7df0-46b0-9d05-46aebafd5a8b بنسبة 100%.
 - تعذر التحقق من فتح الصفحة الحية آليًا في هذه الجلسة؛ بيانات Cloudflare وGitHub تثبت نجاح النشر، لكنها لا تثبت اختبار كل تفاعل داخل متصفح مستخدم.
 
 الوظائف الحالية
