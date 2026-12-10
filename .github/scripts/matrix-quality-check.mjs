@@ -1018,6 +1018,12 @@ requireText(
   appSource.includes("extractMatrixAssistantHtmlText"),
   "Word, PowerPoint and HTML attachments must be extracted or sanitized locally before submission",
 );
+requireText(
+  files["matrix-app.js"].includes("function ensureMatrixJSZip()") &&
+  files["matrix-app.js"].includes("await ensureMatrixJSZip()") &&
+  !files["index.html"].includes("jszip@3.10.1/dist/jszip.min.js"),
+  "ZIP tooling must load only when an admin uploads a ZIP exam, not during every student's initial page load",
+);
 
 
 const examApi = files["supabase/functions/matrix-exams/index.ts"];
