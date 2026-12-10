@@ -2136,13 +2136,13 @@ body > .site-menu-list .menu-account-area > *:not([hidden]) {
         <div class="form-grid">
           <div><label class="field-label" for="fileCategory">القسم الافتراضي للملفات</label><select class="field" id="fileCategory" onchange="renderBatchFileRows()"><option value="summaries">المذاكرة والشرح</option><option value="solutions">حل الشيتات</option><option value="library">تجميعات الاختبارات</option><option value="exams">الامتحانات</option></select></div>
           <div><label class="field-label" for="fileSubject">المادة الافتراضية (اختياري)</label><input class="field" id="fileSubject" placeholder="مثال: مادة الفرد"></div>
-          <div><label class="field-label" for="fileUpload">اختر عدة ملفات دفعة واحدة</label><input class="field" id="fileUpload" type="file" multiple accept=".pdf,.doc,.docx,.ppt,.pptx,.jpg,.jpeg,.png" ></div>
+          <div><label class="field-label" for="fileUpload">اختر عدة ملفات دفعة واحدة</label><input class="field" id="fileUpload" type="file" multiple accept=".pdf,.doc,.docx,.ppt,.pptx,.jpg,.jpeg,.png" onchange="window.MATRIXBatchFileSelection(this)"></div>
         </div>
         <div class="hint">يمكنك تحديد أي عدد من الملفات. الحد الأقصى 50 ميجابايت لكل ملف. سيُحفظ كل ملف باسمه الأصلي للعرض، مع استخدام اسم آمن لمسار التخزين.</div>
-        <div class="batch-toolbar"><span id="batchFileCount" class="hint"></span><button class="btn btn-ghost btn-small" type="button" id="suggestBatchClassificationButton">اقتراح تصنيف تلقائي من أسماء الملفات</button></div>
+        <div class="batch-toolbar"><span id="batchFileCount" class="hint"></span><button class="btn btn-ghost btn-small" type="button" id="suggestBatchClassificationButton" onclick="window.MATRIXBatchSuggest(event)">اقتراح تصنيف تلقائي من أسماء الملفات</button></div>
         <div id="batchFileRows" class="batch-file-list"><div class="empty">لم يتم اختيار ملفات بعد.</div></div>
         <label class="field-label" for="fileDescription">وصف عام للدفعة (اختياري)</label><textarea class="area" id="fileDescription" style="min-height:75px" placeholder="تفاصيل بسيطة عن الملفات"></textarea>
-        <button class="btn btn-red" id="uploadButton" >رفع ونشر الملفات المحددة</button><div class="matrix-progress" id="fileUploadProgress"><span></span></div><div id="uploadMessage" aria-live="polite"></div>
+        <button class="btn btn-red" id="uploadButton" type="button" onclick="window.MATRIXBatchUpload(event)">رفع ونشر الملفات المحددة</button><div class="matrix-progress" id="fileUploadProgress"><span></span></div><div id="uploadMessage" aria-live="polite"></div>
         <hr style="border:0;border-top:1px solid #333;margin:18px 0">
         <label class="field-label" for="externalUrl">أو أضف رابط ملف موجود على الإنترنت</label><input class="field" id="externalUrl" type="url" placeholder="https://...">
         <button class="btn btn-ghost" onclick="addExternalResource()">إضافة الرابط</button>
@@ -2249,7 +2249,7 @@ https://...
   <script src="config.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   
-  <script src="./matrix-app.js"></script>
+  <script src="./matrix-app.js" defer></script>
   <script src="./matrix-faith-companion.js" defer></script>
 
 <script>
