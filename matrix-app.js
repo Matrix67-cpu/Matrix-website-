@@ -2957,13 +2957,34 @@ function initMatrixVisitorTracking(){
       try{openMatrixLeaderboard();closeSiteMenu(true);}
       catch(error){console.error('تعذر فتح قائمة المتصدرين:',error);const box=document.getElementById('matrixLeaderboardContent');if(box)box.innerHTML='<div class="empty"><strong>تعذر فتح قائمة المتصدرين</strong>أعد المحاولة بعد تحديث الصفحة.</div>';if(window.MATRIXNotify)window.MATRIXNotify('تعذر فتح قائمة المتصدرين. أعد المحاولة.','error');}
     },true);
-    function bindMatrixBatchUploadControls(){
-      const input=document.getElementById('fileUpload');
-      const suggest=document.getElementById('suggestBatchClassificationButton');
-      const upload=document.getElementById('uploadButton');
-      if(input){input.removeAttribute('onchange');input.addEventListener('change',()=>{try{handleBatchFileSelection(input);}catch(error){console.error('MATRIX file selection failed:',error);showMessage('uploadMessage','تعذر قراءة الملفات المختارة: '+(error.message||'خطأ غير معروف'),'error');}});}
-      if(suggest){suggest.removeAttribute('onclick');suggest.addEventListener('click',event=>{event.preventDefault();try{suggestBatchClassification();}catch(error){console.error('MATRIX classification suggestion failed:',error);showMessage('uploadMessage','تعذر اقتراح التصنيف: '+(error.message||'خطأ غير معروف'),'error');}});}
-      if(upload){upload.removeAttribute('onclick');upload.addEventListener('click',event=>{event.preventDefault();uploadResource().catch(error=>{console.error('MATRIX batch upload crashed:',error);showMessage('uploadMessage','توقف رفع الملفات بسبب خطأ: '+(error.message||'خطأ غير معروف'),'error');const button=document.getElementById('uploadButton');if(button){button.disabled=false;button.textContent='رفع ونشر الملفات المحددة';}});});}
+    // Delegated listeners survive admin-panel re-renders and do not depend on DOMContentLoaded timing.
+    if(!window.__MATRIX_BATCH_UPLOAD_EVENTS_BOUND){
+      window.__MATRIX_BATCH_UPLOAD_EVENTS_BOUND=true;
+      document.addEventListener('change',event=>{
+        if(event.target?.id!=='fileUpload')return;
+        try{handleBatchFileSelection(event.target);}
+        catch(error){console.error('MATRIX file selection failed:',error);showMessage('uploadMessage','تعذر قراءة الملفات المختارة: '+(error.message||'خطأ غير معروف'),'error');}
+      },true);
+      document.addEventListener('click',event=>{
+        const suggest=event.target?.closest?.('#suggestBatchClassificationButton');
+        const upload=event.target?.closest?.('#uploadButton');
+        if(!suggest&&!upload)return;
+        event.preventDefault();
+        if(suggest){
+          try{suggestBatchClassification();}
+          catch(error){console.error('MATRIX classification suggestion failed:',error);showMessage('uploadMessage','تعذر اقتراح التصنيف: '+(error.message||'خطأ غير معروف'),'error');}
+          return;
+        }
+        uploadResource().catch(error=>{
+          console.error('MATRIX batch upload crashed:',error);
+          showMessage('uploadMessage','توقف رفع الملفات بسبب خطأ: '+(error.message||'خطأ غير معروف'),'error');
+          const button=document.getElementById('uploadButton');
+          if(button){button.disabled=false;button.textContent='رفع ونشر الملفات المحددة';}
+        });
+      },true);
     }
-    window.addEventListener('DOMContentLoaded',()=>{bindMatrixBatchUploadControls();history.replaceState({matrixView:'home'},'',window.location.href);init();startCountdownTicker();initQuickCarousel();updateAccountButton();document.addEventListener('keydown',matrixGlobalShortcuts);});
+    window.MATRIXBatchFileSelection=input=>handleBatchFileSelection(input);
+    window.MATRIXBatchSuggest=event=>{event?.preventDefault?.();suggestBatchClassification();};
+    window.MATRIXBatchUpload=event=>{event?.preventDefault?.();return uploadResource();};
+    window.addEventListener('DOMContentLoaded',()=>{history.replaceState({matrixView:'home'},'',window.location.href);init();startCountdownTicker();initQuickCarousel();updateAccountButton();document.addEventListener('keydown',matrixGlobalShortcuts);});
   
