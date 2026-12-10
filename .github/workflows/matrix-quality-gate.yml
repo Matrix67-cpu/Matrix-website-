@@ -29,7 +29,7 @@ jobs:
         with:
           deno-version: v2.x
       - name: Type-check authenticated AI, member, exam and material Edge Functions
-        run: deno check supabase/database.types.ts supabase/functions/matrix-assistant/index.ts supabase/functions/matrix-admin-members/index.ts supabase/functions/matrix-admin-students/index.ts supabase/functions/matrix-exam-comment-moderation/index.ts supabase/functions/matrix-exam-studio/index.ts supabase/functions/matrix-exams/index.ts supabase/functions/matrix-material-events/index.ts supabase/functions/matrix-site-visits/index.ts supabase/functions/matrix-daily-quests/index.ts
+        run: deno check supabase/database.types.ts supabase/functions/matrix-assistant/index.ts supabase/functions/matrix-admin-members/index.ts supabase/functions/matrix-admin-students/index.ts supabase/functions/matrix-exam-comment-moderation/index.ts supabase/functions/matrix-exam-studio/index.ts supabase/functions/matrix-exams/index.ts supabase/functions/matrix-material-events/index.ts supabase/functions/matrix-site-visits/index.ts supabase/functions/matrix-daily-quests/index.ts supabase/functions/matrix-exam-id-lookup/index.ts
       - name: Deploy production Worker to Cloudflare
         if: github.event_name == 'push' && env.CLOUDFLARE_API_TOKEN != ''
         run: npx wrangler deploy --config wrangler.jsonc
