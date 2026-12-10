@@ -2962,6 +2962,7 @@ function initMatrixVisitorTracking(){
       window.__MATRIX_BATCH_UPLOAD_EVENTS_BOUND=true;
       document.addEventListener('change',event=>{
         if(event.target?.id!=='fileUpload')return;
+        event.stopImmediatePropagation();
         try{handleBatchFileSelection(event.target);}
         catch(error){console.error('MATRIX file selection failed:',error);showMessage('uploadMessage','تعذر قراءة الملفات المختارة: '+(error.message||'خطأ غير معروف'),'error');}
       },true);
@@ -2970,6 +2971,7 @@ function initMatrixVisitorTracking(){
         const upload=event.target?.closest?.('#uploadButton');
         if(!suggest&&!upload)return;
         event.preventDefault();
+        event.stopImmediatePropagation();
         if(suggest){
           try{suggestBatchClassification();}
           catch(error){console.error('MATRIX classification suggestion failed:',error);showMessage('uploadMessage','تعذر اقتراح التصنيف: '+(error.message||'خطأ غير معروف'),'error');}
