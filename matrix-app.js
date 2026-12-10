@@ -2138,6 +2138,20 @@
     }
     function ensureAdmin(){if(!db||!currentUser||!isAdmin||currentRole!=='admin'){alert('سجّل الدخول بحساب أدمن MATRIX أولًا.');return false;}return true;}
     function safeFileName(name){return String(name||'document').normalize('NFC').replace(/[^\p{L}\p{N}._-]+/gu,'_').replace(/^_+|_+$/g,'').slice(-100)||'document';}
+    let matrixJSZipLoadPromise=null;
+    function ensureMatrixJSZip(){
+      if(window.JSZip)return Promise.resolve(window.JSZip);
+      if(matrixJSZipLoadPromise)return matrixJSZipLoadPromise;
+      matrixJSZipLoadPromise=new Promise((resolve,reject)=>{
+        const script=document.createElement('script');
+        script.src='https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js';
+        script.async=true;
+        script.onload=()=>window.JSZip?resolve(window.JSZip):reject(new Error('تعذر تجهيز أداة ZIP.'));
+        script.onerror=()=>{matrixJSZipLoadPromise=null;reject(new Error('تعذر تحميل أداة ZIP. تأكد من اتصال الإنترنت ثم أعد المحاولة.'));};
+        document.head.appendChild(script);
+      });
+      return matrixJSZipLoadPromise;
+    }
     async function uploadResource(){
       if(!ensureAdmin())return;clearMessage('uploadMessage');
       const category=document.getElementById('fileCategory').value,subject=document.getElementById('fileSubject').value.trim(),title=document.getElementById('fileTitle').value.trim(),file=document.getElementById('fileUpload').files[0],description=document.getElementById('fileDescription').value.trim();
@@ -2218,7 +2232,7 @@
             const file=document.getElementById('examHtmlFile').files[0];if(!file||!file.name.toLowerCase().endsWith('.html'))throw new Error('اختر ملف HTML صحيحًا.');if(file.size>20*1024*1024)throw new Error('حجم ملف HTML أكبر من 20 ميجابايت.');
             entryPath=base+'index.html';const up=await bucket.upload(entryPath,file,{cacheControl:'3600',upsert:false,contentType:'text/html'});if(up.error)throw up.error;uploadedPaths.push(entryPath);assets=[entryPath];
           }else{
-            const zipFile=document.getElementById('examZipFile').files[0];if(!zipFile||!zipFile.name.toLowerCase().endsWith('.zip'))throw new Error('اختر ملف ZIP صحيحًا.');if(zipFile.size>30*1024*1024)throw new Error('حجم ملف ZIP أكبر من 30 ميجابايت.');if(!window.JSZip)throw new Error('تعذر تحميل أداة فك ZIP. تأكد من اتصال الإنترنت ثم أعد المحاولة.');
+            const zipFile=document.getElementById('examZipFile').files[0];if(!zipFile||!zipFile.name.toLowerCase().endsWith('.zip'))throw new Error('اختر ملف ZIP صحيحًا.');if(zipFile.size>30*1024*1024)throw new Error('حجم ملف ZIP أكبر من 30 ميجابايت.');await ensureMatrixJSZip();if(!window.JSZip)throw new Error('تعذر تحميل أداة فك ZIP. تأكد من اتصال الإنترنت ثم أعد المحاولة.');
             const archive=await JSZip.loadAsync(zipFile);const files=Object.values(archive.files).filter(f=>!f.dir);if(!files.length||files.length>500)throw new Error('ملف ZIP فارغ أو يحتوي على أكثر من 500 ملف.');
             const htmlFiles=files.filter(f=>f.name.split('/').pop().toLowerCase()==='index.html');if(!htmlFiles.length)throw new Error('لم أجد ملف index.html داخل ZIP.');const entry=htmlFiles.find(f=>f.name.split('/').length===1)||htmlFiles[0];const entryName=cleanExamPath(entry.name);entryPath=base+entryName;
             const archivePaths=new Set();const normalizedFiles=files.map(file=>{const rel=cleanExamPath(file.name),key=rel.normalize('NFC').toLocaleLowerCase('en-US');if(archivePaths.has(key))throw new Error('ملف ZIP يحتوي على مسارات مكررة أو متعارضة.');archivePaths.add(key);return {file,rel};});let total=0;for(const entry of normalizedFiles){const f=entry.file,rel=entry.rel;const blob=await f.async('blob');total+=blob.size;if(total>100*1024*1024)throw new Error('حجم الملفات بعد فك الضغط تجاوز 100 ميجابايت.');if(blob.size>25*1024*1024)throw new Error('يوجد ملف داخل ZIP أكبر من 25 ميجابايت.');const path=base+rel;const ext=rel.split('.').pop().toLowerCase();const mime=({html:'text/html',htm:'text/html',css:'text/css',js:'application/javascript',json:'application/json',png:'image/png',jpg:'image/jpeg',jpeg:'image/jpeg',gif:'image/gif',svg:'image/svg+xml',webp:'image/webp',woff:'font/woff',woff2:'font/woff2',ttf:'font/ttf',mp3:'audio/mpeg',mp4:'video/mp4'})[ext]||'application/octet-stream';const up=await bucket.upload(path,blob,{cacheControl:'3600',upsert:false,contentType:mime});if(up.error)throw up.error;uploadedPaths.push(path);assets.push(path);}
