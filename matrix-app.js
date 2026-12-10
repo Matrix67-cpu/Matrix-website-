@@ -2153,6 +2153,16 @@
       return matrixJSZipLoadPromise;
     }
     let matrixBatchFiles=[];
+    let matrixBatchUploadInProgress=false;
+    function matrixBatchSubjectCatalog(){
+      const saved=Array.isArray(siteSettings.matrixSubjects)?siteSettings.matrixSubjects:[];
+      const fromResources=resources.map(item=>String(item.subject||'').trim()).filter(Boolean);
+      return [...new Set([...saved,...fromResources].map(x=>String(x).trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ar'));
+    }
+    function matrixBatchMeta(file){
+      if(!file.__matrixMeta)file.__matrixMeta={category:document.getElementById('fileCategory')?.value||'summaries',subject:inferMaterialSubject(file.name),title:file.name.replace(/\\.[^.]+$/,'')};
+      return file.__matrixMeta;
+    }
     function inferMaterialSubject(fileName){
       const name=String(fileName||'').toLowerCase();
       const rules=[[/الجماع|جماعه|جماعة|group|groups/,'مادة الجماعة'],[/الطب|الطبي|طبي|medical|medicine/,'مادة الطبي'],[/الادار|الإدار|اداره|إدارة|management/,'مادة الإدارة'],[/الفرد|individual/,'مادة الفرد']];
@@ -2161,54 +2171,109 @@
     }
     function renderBatchFileRows(){
       const box=document.getElementById('batchFileRows');if(!box)return;
-      const category=document.getElementById('fileCategory').value;
+      const categories=getMatrixCategories().filter(item=>item.visible!==false);
+      const subjects=matrixBatchSubjectCatalog();
       if(!matrixBatchFiles.length){box.innerHTML='<div class="empty">لم يتم اختيار ملفات بعد.</div>';return;}
       box.innerHTML=matrixBatchFiles.map((file,index)=>{
-        const subject=inferMaterialSubject(file.name),base=file.name.replace(/\.[^.]+$/,'');
-        return '<div class="batch-file-row" data-index="'+index+'"><div class="batch-file-name">'+safeText(file.name)+' <small>('+Math.max(1,Math.round(file.size/1024))+' KB)</small></div><div class="form-grid"><div><label class="field-label">القسم</label><select class="field batch-category"><option value="summaries" '+(category==='summaries'?'selected':'')+'>المذاكرة والشرح</option><option value="solutions" '+(category==='solutions'?'selected':'')+'>حل الشيتات</option><option value="library" '+(category==='library'?'selected':'')+'>تجميعات الاختبارات</option><option value="exams" '+(category==='exams'?'selected':'')+'>الامتحانات</option></select></div><div><label class="field-label">المادة</label><input class="field batch-subject" value="'+safeText(subject)+'" placeholder="مثال: مادة الفرد"></div><div><label class="field-label">عنوان الملف</label><input class="field batch-title" value="'+safeText(base)+'" placeholder="عنوان الملف"></div></div></div>';
+        const meta=matrixBatchMeta(file);
+        const duplicate=matrixBatchFiles.some((other,i)=>i!==index&&other.name===file.name&&other.size===file.size&&other.lastModified===file.lastModified)||resources.some(item=>item.file_name===file.name);
+        file.__matrixDuplicate=duplicate;
+        const categoryOptions=categories.map(item=>'<option value="'+safeText(item.key)+'" '+(meta.category===item.key?'selected':'')+'>'+safeText(item.label)+'</option>').join('');
+        const subjectOptions='<option value="">اختر مادة من المواد المتاحة</option>'+subjects.map(subject=>'<option value="'+safeText(subject)+'" '+(meta.subject===subject?'selected':'')+'>'+safeText(subject)+'</option>').join('');
+        return '<article class="batch-file-row" data-index="'+index+'" style="padding:14px;margin:10px 0;border:1px solid var(--line,#333);border-radius:14px"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><div class="batch-file-name" style="overflow-wrap:anywhere">'+safeText(file.name)+' <small>('+Math.max(1,Math.round(file.size/1024))+' KB)</small></div><button class="btn btn-ghost btn-small" type="button" onclick="matrixBatchRemoveFile('+index+')">إزالة الملف</button></div><div class="form-grid" style="margin-top:10px"><div><label class="field-label">القسم</label><select class="field batch-category" onchange="matrixBatchSetMeta('+index+',\'category\',this.value)">'+categoryOptions+'</select></div><div><label class="field-label">اختيار مادة موجودة</label><select class="field batch-subject-select" onchange="matrixBatchSetSubject('+index+',this.value)">'+subjectOptions+'</select></div><div><label class="field-label">المادة (يمكن تعديلها أو كتابة مادة جديدة)</label><input class="field batch-subject" value="'+safeText(meta.subject)+'" oninput="matrixBatchSetMeta('+index+',\'subject\',this.value)" placeholder="اسم المادة"></div><div><label class="field-label">عنوان الملف</label><input class="field batch-title" value="'+safeText(meta.title)+'" oninput="matrixBatchSetMeta('+index+',\'title\',this.value)" placeholder="عنوان الملف"></div></div><div class="hint" style="margin-top:7px">'+(duplicate?'<span style="color:#e7ad4b">تنبيه: يوجد ملف بالاسم نفسه ضمن الاختيار أو الملفات المنشورة؛ راجع التكرار قبل الرفع.</span>':'سيتم رفع هذا الملف إلى المادة والقسم المحددين أعلاه.')+'</div><div class="hint batch-file-status" aria-live="polite">الحالة: في انتظار المراجعة</div></article>';
       }).join('');
+      const count=document.getElementById('batchFileCount');
+      if(count)count.textContent='تم اختيار '+matrixBatchFiles.length+' ملف. راجع القسم والمادة والعنوان لكل ملف.';
+    }
+    function matrixBatchSetMeta(index,key,value){const file=matrixBatchFiles[index];if(!file)return;const meta=matrixBatchMeta(file);meta[key]=value;}
+    function matrixBatchSetSubject(index,value){const file=matrixBatchFiles[index];if(!file)return;matrixBatchMeta(file).subject=value;const row=document.querySelector('#batchFileRows .batch-file-row[data-index="'+index+'"]');const input=row?.querySelector('.batch-subject');if(input)input.value=value;}
+    function matrixBatchRemoveFile(index){if(matrixBatchUploadInProgress)return;matrixBatchFiles.splice(index,1);renderBatchFileRows();}
+    async function matrixBatchPersistSubjects(next){
+      if(!ensureAdmin())return false;
+      const settings={...siteSettings,matrixSubjects:[...new Set(next.map(x=>String(x||'').trim()).filter(Boolean))]};
+      const {error}=await db.from('site_settings').upsert({id:true,settings},{onConflict:'id'});
+      if(error)throw error;
+      siteSettings=settings;renderBatchFileRows();return true;
+    }
+    async function matrixBatchAddSubject(){
+      if(!ensureAdmin())return;
+      const name=prompt('اكتب اسم المادة الجديدة:');if(name===null)return;
+      const clean=name.trim();if(!clean){alert('اسم المادة مطلوب.');return;}
+      const current=matrixBatchSubjectCatalog();if(current.some(x=>x.toLocaleLowerCase('ar')===clean.toLocaleLowerCase('ar'))){alert('المادة موجودة بالفعل.');return;}
+      try{await matrixBatchPersistSubjects([...current,clean]);showMessage('uploadMessage','تمت إضافة المادة إلى قائمة المواد المتاحة.');}
+      catch(error){showMessage('uploadMessage','تعذرت إضافة المادة: '+(error.message||'خطأ غير معروف'),'error');}
+    }
+    async function matrixBatchRemoveSubject(){
+      if(!ensureAdmin())return;
+      const current=matrixBatchSubjectCatalog();if(!current.length){showMessage('uploadMessage','لا توجد مواد لإزالتها.','error');return;}
+      const name=prompt('اكتب اسم المادة التي تريد إزالتها من القائمة:');if(name===null)return;
+      const clean=name.trim(),exists=current.some(x=>x===clean);
+      if(!exists){showMessage('uploadMessage','لم يتم العثور على المادة في القائمة.','error');return;}
+      if(resources.some(item=>String(item.subject||'').trim()===clean)){showMessage('uploadMessage','هذه المادة مرتبطة بملفات منشورة. غيّر مادة الملفات من إدارة المحتوى أولًا حتى لا نفقد ارتباطاتها.','error');return;}
+      if(!confirm('إزالة «'+clean+'» من قائمة المواد المتاحة؟ لن يتم حذف أي ملف.'))return;
+      try{await matrixBatchPersistSubjects(current.filter(x=>x!==clean));showMessage('uploadMessage','تمت إزالة المادة من القائمة دون حذف أي ملفات.');}
+      catch(error){showMessage('uploadMessage','تعذرت إزالة المادة: '+(error.message||'خطأ غير معروف'),'error');}
     }
     function handleBatchFileSelection(input){
-      matrixBatchFiles=Array.from(input?.files||[]);renderBatchFileRows();
-      const msg=document.getElementById('batchFileCount');if(msg)msg.textContent=matrixBatchFiles.length?'تم اختيار '+matrixBatchFiles.length+' ملف. راجع تصنيف كل ملف قبل الرفع.':'';
+      matrixBatchFiles=Array.from(input?.files||[]);
+      matrixBatchFiles.forEach(file=>{file.__matrixMeta={category:document.getElementById('fileCategory')?.value||'summaries',subject:inferMaterialSubject(file.name),title:file.name.replace(/\\.[^.]+$/,'')};});
+      renderBatchFileRows();
+      if(!matrixBatchFiles.length)showMessage('uploadMessage','لم يتم اختيار ملفات.','error');
+      else clearMessage('uploadMessage');
     }
     function suggestBatchClassification(){
       if(!matrixBatchFiles.length){showMessage('uploadMessage','اختر الملفات أولًا.','error');return;}
+      matrixBatchFiles.forEach(file=>{const guessed=inferMaterialSubject(file.name);if(guessed)matrixBatchMeta(file).subject=guessed;});
       renderBatchFileRows();
-      showMessage('uploadMessage','تم اقتراح المادة من أسماء الملفات. هذه اقتراحات تلقائية وليست تحليلًا لمحتوى PDF؛ راجعها وعدّلها قبل النشر.');
+      showMessage('uploadMessage','تم تجهيز اقتراحات المواد من أسماء الملفات. راجع كل ملف واختر مادته قبل الرفع.');
     }
     async function uploadResource(){
-      if(!ensureAdmin())return;clearMessage('uploadMessage');
-      const files=matrixBatchFiles.slice(),description=document.getElementById('fileDescription').value.trim();
+      if(matrixBatchUploadInProgress)return;
+      if(!ensureAdmin())return;
+      clearMessage('uploadMessage');
+      const files=matrixBatchFiles.slice();
       if(!files.length){showMessage('uploadMessage','اختر ملفًا واحدًا على الأقل.','error');return;}
       const oversized=files.filter(file=>file.size>50*1024*1024);
       if(oversized.length){showMessage('uploadMessage','توجد ملفات أكبر من 50 ميجابايت: '+oversized.map(file=>file.name).join('، '),'error');return;}
-      const rows=[...document.querySelectorAll('#batchFileRows .batch-file-row')];
-      if(rows.length!==files.length){showMessage('uploadMessage','قائمة الملفات غير مكتملة. أعد اختيار الملفات.','error');return;}
-      const records=rows.map((row,index)=>({file:files[index],category:row.querySelector('.batch-category').value,subject:row.querySelector('.batch-subject').value.trim(),title:row.querySelector('.batch-title').value.trim()}));
-      if(records.some(item=>!item.subject||!item.title)){showMessage('uploadMessage','أكمل المادة وعنوان كل ملف قبل الرفع.','error');return;}
-      const btn=document.getElementById('uploadButton'),progress=document.getElementById('fileUploadProgress'),bar=progress.querySelector('span');
-      btn.disabled=true;btn.textContent='جارٍ رفع الدفعة...';progress.classList.add('show');bar.style.width='0%';
+      const records=files.map(file=>({file,...matrixBatchMeta(file)}));
+      if(records.some(item=>!item.subject.trim()||!item.title.trim())){showMessage('uploadMessage','أكمل المادة وعنوان كل ملف قبل الرفع.','error');return;}
+      const duplicate=records.filter(item=>item.file.__matrixDuplicate);
+      if(duplicate.length&&!confirm('يوجد '+duplicate.length+' ملف يحتمل أنه مكرر. هل تريد المتابعة بعد مراجعة القائمة؟'))return;
+      const btn=document.getElementById('uploadButton'),progress=document.getElementById('fileUploadProgress'),bar=progress?.querySelector('span');
+      if(!btn||!progress||!bar){showMessage('uploadMessage','واجهة الرفع غير مكتملة. حدّث الصفحة وأعد المحاولة.','error');return;}
+      matrixBatchUploadInProgress=true;btn.disabled=true;btn.textContent='جارٍ رفع الملفات...';progress.classList.add('show');bar.style.width='0%';
       const results=[];
-      for(let index=0;index<records.length;index++){
-        const item=records[index],token=window.crypto?.randomUUID?crypto.randomUUID():'f'+Math.random().toString(36).slice(2);
-        const path=`${currentUser.id}/${Date.now()}_${index}_${token}_${safeFileName(item.file.name)}`;
-        try{
-          const uploaded=await db.storage.from('matrix-files').upload(path,item.file,{cacheControl:'3600',upsert:false,contentType:item.file.type||'application/octet-stream'});
-          if(uploaded.error)throw uploaded.error;
-          const {data:publicData}=db.storage.from('matrix-files').getPublicUrl(path);
-          const inserted=await db.from('materials').insert({title:item.title,subject:item.subject,category:item.category,description,file_name:item.file.name,storage_path:path,file_url:publicData.publicUrl,created_by:currentUser.id});
-          if(inserted.error){await db.storage.from('matrix-files').remove([path]);throw inserted.error;}
-          results.push({ok:true,name:item.file.name});
-        }catch(error){console.error('MATRIX batch upload failed:',item.file.name,error);results.push({ok:false,name:item.file.name,error:error.message||'خطأ غير معروف'});}
-        bar.style.width=Math.round(((index+1)/records.length)*100)+'%';
-        showMessage('uploadMessage','تمت معالجة '+(index+1)+' من '+records.length+' ملفات. نجح '+results.filter(x=>x.ok).length+'، فشل '+results.filter(x=>!x.ok).length+'.');
+      try{
+        for(let index=0;index<records.length;index++){
+          const item=records[index],row=document.querySelector('#batchFileRows .batch-file-row[data-index="'+index+'"]'),status=row?.querySelector('.batch-file-status');
+          if(status)status.textContent='الحالة: جارٍ الرفع...';
+          const token=window.crypto?.randomUUID?crypto.randomUUID():'f'+Math.random().toString(36).slice(2);
+          const path=currentUser.id+'/'+Date.now()+'_'+index+'_'+token+'_'+safeFileName(item.file.name);
+          try{
+            const uploaded=await db.storage.from('matrix-files').upload(path,item.file,{cacheControl:'3600',upsert:false,contentType:item.file.type||'application/octet-stream'});
+            if(uploaded.error)throw uploaded.error;
+            const {data:publicData}=db.storage.from('matrix-files').getPublicUrl(path);
+            const inserted=await db.from('materials').insert({title:item.title,subject:item.subject,category:item.category,description:document.getElementById('fileDescription')?.value.trim()||'',file_name:item.file.name,storage_path:path,file_url:publicData.publicUrl,created_by:currentUser.id});
+            if(inserted.error){await db.storage.from('matrix-files').remove([path]);throw inserted.error;}
+            results.push({ok:true,name:item.file.name,index});
+            if(status)status.textContent='الحالة: تم الرفع والنشر بنجاح';
+          }catch(error){
+            console.error('MATRIX batch upload failed:',item.file.name,error);
+            results.push({ok:false,name:item.file.name,index,error:error.message||'خطأ غير معروف'});
+            if(status)status.textContent='الحالة: فشل الرفع — '+(error.message||'خطأ غير معروف');
+          }
+          bar.style.width=Math.round(((index+1)/records.length)*100)+'%';
+          showMessage('uploadMessage','تمت معالجة '+(index+1)+' من '+records.length+' ملفات. نجح '+results.filter(x=>x.ok).length+'، فشل '+results.filter(x=>!x.ok).length+'.');
+        }
+        const succeeded=results.filter(x=>x.ok),failed=results.filter(x=>!x.ok);
+        const report=document.getElementById('uploadMessage');
+        if(report)report.innerHTML='<div class="batch-upload-report"><strong>نتيجة الرفع: '+succeeded.length+' من '+records.length+' نجحوا.</strong>'+(succeeded.length?'<p>تم نشر: '+succeeded.map(x=>safeText(x.name)).join('، ')+'</p>':'')+(failed.length?'<p class="error-msg">لم يتم رفع: '+failed.map(x=>safeText(x.name)+' — '+safeText(x.error)).join('<br>')+'</p>':'')+'</div>';
+        if(succeeded.length){await loadPublicContent();await renderManage();}
+        if(succeeded.length===records.length){document.getElementById('fileUpload').value='';matrixBatchFiles=[];renderBatchFileRows();document.getElementById('fileDescription').value='';}
+      }finally{
+        matrixBatchUploadInProgress=false;btn.disabled=false;btn.textContent='رفع ونشر الملفات المحددة';
+        window.setTimeout(()=>{progress.classList.remove('show');bar.style.width='0'},700);
       }
-      const succeeded=results.filter(x=>x.ok),failed=results.filter(x=>!x.ok);
-      document.getElementById('uploadMessage').innerHTML='<div class="batch-upload-report"><strong>نتيجة الرفع: '+succeeded.length+' من '+records.length+' نجحوا.</strong>'+(succeeded.length?'<p>تم نشر: '+succeeded.map(x=>safeText(x.name)).join('، ')+'</p>':'')+(failed.length?'<p class="error-msg">لم يتم رفع: '+failed.map(x=>safeText(x.name)+' — '+safeText(x.error)).join('<br>')+'</p>':'')+'</div>';
-      if(succeeded.length){showMatrixToast();await loadPublicContent();await renderManage();}
-      if(succeeded.length===records.length){document.getElementById('fileUpload').value='';matrixBatchFiles=[];renderBatchFileRows();document.getElementById('fileDescription').value='';const count=document.getElementById('batchFileCount');if(count)count.textContent='';}
-      btn.disabled=false;btn.textContent='رفع ونشر الملفات المحددة';setTimeout(()=>{progress.classList.remove('show');bar.style.width='0'},700);
     }
     async function addExternalResource(){
       if(!ensureAdmin())return;clearMessage('uploadMessage');
@@ -2957,36 +3022,13 @@ function initMatrixVisitorTracking(){
       try{openMatrixLeaderboard();closeSiteMenu(true);}
       catch(error){console.error('تعذر فتح قائمة المتصدرين:',error);const box=document.getElementById('matrixLeaderboardContent');if(box)box.innerHTML='<div class="empty"><strong>تعذر فتح قائمة المتصدرين</strong>أعد المحاولة بعد تحديث الصفحة.</div>';if(window.MATRIXNotify)window.MATRIXNotify('تعذر فتح قائمة المتصدرين. أعد المحاولة.','error');}
     },true);
-    // Delegated listeners survive admin-panel re-renders and do not depend on DOMContentLoaded timing.
-    if(!window.__MATRIX_BATCH_UPLOAD_EVENTS_BOUND){
-      window.__MATRIX_BATCH_UPLOAD_EVENTS_BOUND=true;
-      document.addEventListener('change',event=>{
-        if(event.target?.id!=='fileUpload')return;
-        event.stopImmediatePropagation();
-        try{handleBatchFileSelection(event.target);}
-        catch(error){console.error('MATRIX file selection failed:',error);showMessage('uploadMessage','تعذر قراءة الملفات المختارة: '+(error.message||'خطأ غير معروف'),'error');}
-      },true);
-      document.addEventListener('click',event=>{
-        const suggest=event.target?.closest?.('#suggestBatchClassificationButton');
-        const upload=event.target?.closest?.('#uploadButton');
-        if(!suggest&&!upload)return;
-        event.preventDefault();
-        event.stopImmediatePropagation();
-        if(suggest){
-          try{suggestBatchClassification();}
-          catch(error){console.error('MATRIX classification suggestion failed:',error);showMessage('uploadMessage','تعذر اقتراح التصنيف: '+(error.message||'خطأ غير معروف'),'error');}
-          return;
-        }
-        uploadResource().catch(error=>{
-          console.error('MATRIX batch upload crashed:',error);
-          showMessage('uploadMessage','توقف رفع الملفات بسبب خطأ: '+(error.message||'خطأ غير معروف'),'error');
-          const button=document.getElementById('uploadButton');
-          if(button){button.disabled=false;button.textContent='رفع ونشر الملفات المحددة';}
-        });
-      },true);
-    }
-    window.MATRIXBatchFileSelection=input=>handleBatchFileSelection(input);
-    window.MATRIXBatchSuggest=event=>{event?.preventDefault?.();suggestBatchClassification();};
-    window.MATRIXBatchUpload=event=>{event?.preventDefault?.();return uploadResource();};
+    window.MATRIXBatchFileSelection=input=>{try{handleBatchFileSelection(input);}catch(error){console.error('MATRIX file selection failed:',error);showMessage('uploadMessage','تعذر عرض الملفات المختارة: '+(error.message||'خطأ غير معروف'),'error');}};
+    window.MATRIXBatchSuggest=event=>{event?.preventDefault?.();try{suggestBatchClassification();}catch(error){console.error('MATRIX classification suggestion failed:',error);showMessage('uploadMessage','تعذر تجهيز الاقتراحات: '+(error.message||'خطأ غير معروف'),'error');}};
+    window.MATRIXBatchUpload=event=>{event?.preventDefault?.();return uploadResource().catch(error=>{console.error('MATRIX batch upload crashed:',error);showMessage('uploadMessage','توقف الرفع بسبب خطأ: '+(error.message||'خطأ غير معروف'),'error');const button=document.getElementById('uploadButton');if(button){button.disabled=false;button.textContent='رفع ونشر الملفات المحددة';}matrixBatchUploadInProgress=false;});};
+    window.matrixBatchRemoveFile=matrixBatchRemoveFile;
+    window.matrixBatchAddSubject=matrixBatchAddSubject;
+    window.matrixBatchRemoveSubject=matrixBatchRemoveSubject;
+    window.matrixBatchSetMeta=matrixBatchSetMeta;
+    window.matrixBatchSetSubject=matrixBatchSetSubject;
     window.addEventListener('DOMContentLoaded',()=>{history.replaceState({matrixView:'home'},'',window.location.href);init();startCountdownTicker();initQuickCarousel();updateAccountButton();document.addEventListener('keydown',matrixGlobalShortcuts);});
   
