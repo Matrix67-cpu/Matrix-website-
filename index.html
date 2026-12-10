@@ -2142,8 +2142,13 @@ body > .site-menu-list .menu-account-area > *:not([hidden]) {
             <p class="hint">اختر العدد أولًا، وستظهر خانة مستقلة لكل ملف. يمكنك اختيار ملف مختلف في كل خانة.</p>
           </div>
         </div>
-        <div id="batchFileSlots" class="batch-file-list" aria-live="polite"></div>
-        <input id="fileUpload" type="file" hidden multiple accept=".pdf,.doc,.docx,.ppt,.pptx,.jpg,.jpeg,.png">
+        <div id="batchFileSlots" class="batch-file-list" aria-live="polite">
+          <div class="batch-file-row" id="batchFileFallback">
+            <label class="field-label" for="fileUpload">اختيار الملفات من الهاتف أو الجهاز</label>
+            <input class="field" id="fileUpload" type="file" multiple accept=".pdf,.doc,.docx,.ppt,.pptx,.jpg,.jpeg,.png" onchange="window.MATRIXBatchFileSelection(this)">
+            <p class="hint">اختر ملف PDF أو Word أو PowerPoint أو صورة. يمكنك اختيار أكثر من ملف مرة واحدة.</p>
+          </div>
+        </div>
         <div class="hint">كل ملف له مادة مستقلة ويُنشر تلقائيًا داخل «المذاكرة والشرح». الحد الأقصى 50 ميجابايت لكل ملف.</div>
         <div class="batch-toolbar"><span id="batchFileCount" class="hint"></span><button class="btn btn-ghost btn-small" type="button" onclick="window.matrixBatchRemoveSubject()">إزالة مادة غير مستخدمة</button></div>
         <div id="batchFileRows" class="batch-file-list"><div class="empty">لم يتم اختيار ملفات بعد.</div></div>
