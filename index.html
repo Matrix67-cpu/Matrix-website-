@@ -2133,13 +2133,13 @@ body > .site-menu-list .menu-account-area > *:not([hidden]) {
       <div class="admin-view" id="admin-ai-studio"><div class="admin-top"><h3>استوديو الامتحانات بالذكاء الاصطناعي</h3><p>جارٍ تحميل أدوات إنشاء الامتحانات ومراجعتها...</p></div></div>
       <div class="admin-view" id="admin-examstats"><div class="admin-top"><p>ملخص أداء الامتحانات ومحاولات الطلاب المسجلة.</p><button class="btn btn-ghost btn-small" id="adminExamStatsRefresh" type="button" onclick="loadAdminExamStats()">تحديث البيانات ↻</button></div><div id="adminExamStatsMessage" aria-live="polite"><div class="empty">اضغط تحديث البيانات لتحميل الإحصائيات.</div></div><div id="adminExamStatsContent"></div></div>
       <div class="admin-view active" id="admin-files">
+        <input type="hidden" id="fileCategory" value="summaries">
+        <input type="hidden" id="fileSubject" value="">
         <div class="form-grid">
-          <div><label class="field-label" for="fileCategory">القسم الافتراضي للملفات</label><select class="field" id="fileCategory" onchange="renderBatchFileRows()"><option value="summaries">المذاكرة والشرح</option><option value="solutions">حل الشيتات</option><option value="library">تجميعات الاختبارات</option><option value="exams">الامتحانات</option></select></div>
-          <div><label class="field-label" for="fileSubject">المادة الافتراضية (اختياري)</label><input class="field" id="fileSubject" placeholder="مثال: مادة الفرد"></div>
-          <div><label class="field-label" for="fileUpload">اختر عدة ملفات دفعة واحدة</label><input class="field" id="fileUpload" type="file" multiple accept=".pdf,.doc,.docx,.ppt,.pptx,.jpg,.jpeg,.png" onchange="window.MATRIXBatchFileSelection(this)"></div>
+          <div style="grid-column:1/-1"><label class="field-label" for="fileUpload">اختر عدة ملفات دفعة واحدة</label><input class="field" id="fileUpload" type="file" multiple accept=".pdf,.doc,.docx,.ppt,.pptx,.jpg,.jpeg,.png" onchange="window.MATRIXBatchFileSelection(this)"></div>
         </div>
-        <div class="hint">يمكنك تحديد أي عدد من الملفات. الحد الأقصى 50 ميجابايت لكل ملف. سيُحفظ كل ملف باسمه الأصلي للعرض، مع استخدام اسم آمن لمسار التخزين.</div>
-        <div class="batch-toolbar"><span id="batchFileCount" class="hint"></span><div style="display:flex;gap:7px;flex-wrap:wrap"><button class="btn btn-ghost btn-small" type="button" onclick="window.matrixBatchAddSubject()">إضافة مادة</button><button class="btn btn-ghost btn-small" type="button" onclick="window.matrixBatchRemoveSubject()">إزالة مادة غير مستخدمة</button><button class="btn btn-ghost btn-small" type="button" id="suggestBatchClassificationButton" onclick="window.MATRIXBatchSuggest(event)">اقتراح المواد من أسماء الملفات</button></div></div>
+        <div class="hint">كل الملفات ستُنشر داخل «المذاكرة والشرح». اختر المادة بشكل مستقل أسفل كل ملف. الحد الأقصى 50 ميجابايت لكل ملف.</div>
+        <div class="batch-toolbar"><span id="batchFileCount" class="hint"></span><button class="btn btn-ghost btn-small" type="button" onclick="window.matrixBatchRemoveSubject()">إزالة مادة غير مستخدمة</button></div>
         <div id="batchFileRows" class="batch-file-list"><div class="empty">لم يتم اختيار ملفات بعد.</div></div>
         <label class="field-label" for="fileDescription">وصف عام للدفعة (اختياري)</label><textarea class="area" id="fileDescription" style="min-height:75px" placeholder="تفاصيل بسيطة عن الملفات"></textarea>
         <button class="btn btn-red" id="uploadButton" type="button" onclick="window.MATRIXBatchUpload(event)">رفع ونشر الملفات المحددة</button><div class="matrix-progress" id="fileUploadProgress"><span></span></div><div id="uploadMessage" aria-live="polite"></div>
