@@ -230,7 +230,7 @@ requireText(
 );
 requireText(
   files["matrix-app.js"].includes("replace(/[^a-zA-Z0-9_-]+/g,'_')") &&
-  files["matrix-app.js"].includes("file_name:file.name"),
+  (files["matrix-app.js"].includes("file_name:file.name") || files["matrix-app.js"].includes("file_name:item.file.name")),
   "Storage object keys must be ASCII-safe while preserving the original uploaded filename for display",
 );
 
