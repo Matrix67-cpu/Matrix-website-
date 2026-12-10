@@ -1,7 +1,6 @@
 (function(){
 'use strict';
-const DATA_FILES=['./matrix-exam-id-regular.json','./matrix-exam-id-affiliation.json'];
-let records=null, loading=null, modal=null, input=null, resultsBox=null, statusBox=null, lastFocus=null, scrollYBeforeModal=0, historyEntryActive=false, closingFromHistory=false, htmlOverflowBefore='', bodyOverflowBefore='';
+let modal=null, input=null, resultsBox=null, statusBox=null, lastFocus=null, scrollYBeforeModal=0, historyEntryActive=false, closingFromHistory=false, htmlOverflowBefore='', bodyOverflowBefore='';
 const escapeHTML=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function normalizeArabic(value){
  return String(value||'').normalize('NFKD')
@@ -11,23 +10,14 @@ function normalizeArabic(value){
   .replace(/[ًٌ]/g,'').replace(/ـ/g,'')
   .replace(/\s+/g,' ').trim().toLowerCase();
 }
-async function loadRecords(){
- if(records)return records;
- if(loading)return loading;
- loading=Promise.all(DATA_FILES.map(async url=>{
-  const response=await fetch(url,{cache:'force-cache'});
-  if(!response.ok)throw new Error('تعذر تحميل ملف بيانات الطلاب ('+response.status+')');
-  return response.json();
- })).then(files=>{
-  const all=[];
-  files.forEach(file=>(file.records||[]).forEach(row=>all.push({
-   name:row[0],seat:row[1],committee:row[2],serial:row[3],room:row[4]||'',branch:file.branch,
-   searchName:normalizeArabic(row[0])
-  })));
-  records=all;
-  return records;
- }).catch(error=>{loading=null;throw error;});
- return loading;
+async function searchRecords(name){
+ const config=window.MATRIX_CONFIG||{};
+ if(!config.SUPABASE_URL||!config.SUPABASE_ANON_KEY)throw new Error('خدمة البحث غير مهيأة. حاول مرة أخرى لاحقًا.');
+ const endpoint=config.SUPABASE_URL.replace(/\/$/,'')+'/functions/v1/matrix-exam-id-lookup';
+ const response=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json','apikey':config.SUPABASE_ANON_KEY},body:JSON.stringify({name}),cache:'no-store'});
+ let payload={};try{payload=await response.json();}catch(_){}
+ if(!response.ok)throw new Error(payload.error||'تعذر تنفيذ البحث. حاول مرة أخرى.');
+ return Array.isArray(payload.results)?payload.results:[];
 }
 function ensureModal(){
  if(modal)return;
@@ -96,13 +86,12 @@ function openMatrixExamId(){
  document.body.style.overflow='hidden';
  input.value='';
  resultsBox.innerHTML='';
- statusBox.textContent='جارٍ تجهيز البحث...';
+ statusBox.textContent='اكتب اسمك للعثور على بياناتك.';
  if(!historyEntryActive){
   history.pushState({matrixExamId:true},'',window.location.href);
   historyEntryActive=true;
  }
  requestAnimationFrame(()=>{if(modal&&modal.classList.contains('is-open'))input.focus({preventScroll:true});});
- loadRecords().then(()=>{if(!input.value)statusBox.textContent='اكتب اسمك للعثور على بياناتك.';}).catch(error=>{statusBox.textContent=error.message||'تعذر تحميل البيانات. حاول مرة أخرى.';});
 }
 function restorePageScroll(){
  document.documentElement.style.overflow=htmlOverflowBefore;
@@ -140,25 +129,33 @@ window.addEventListener('popstate',()=>{
  closeMatrixExamId(true);
 });
 
-function renderResults(){
+let matrixExamIdSearchSequence=0;
+async function renderResults(){
  const query=normalizeArabic(input.value);
  resultsBox.innerHTML='';
  if(query.length<2){statusBox.textContent='اكتب حرفين على الأقل، ثم اضغط بحث.';return;}
- if(!records){statusBox.textContent='جارٍ تحميل قاعدة البيانات...';return;}
- const tokens=query.split(' ').filter(Boolean);
- const found=records.filter(r=>tokens.every(token=>r.searchName.includes(token)));
- found.sort((a,b)=>{
-  const ae=a.searchName===query?0:a.searchName.startsWith(query)?1:2;
-  const be=b.searchName===query?0:b.searchName.startsWith(query)?1:2;
-  return ae-be||a.name.localeCompare(b.name,'ar');
- });
- statusBox.textContent=found.length?('تم العثور على '+found.length.toLocaleString('ar-EG')+' نتيجة مطابقة'):'لم نعثر على اسم مطابق. جرّب كتابة الاسم بطريقة أخرى.';
- if(!found.length){resultsBox.innerHTML='<div class="matrix-exam-id-empty">لم نعثر على نتائج بهذا الاسم.<br>جرّب حذف اسم العائلة أو كتابة الاسم الأول والثاني.</div>';return;}
- const duplicateSeats=new Set(['202310201']);
- resultsBox.innerHTML=found.map((r,i)=>{
-  const details=[r.name,r.seat,'لجنة '+r.committee,'المسلسل '+r.serial,r.branch,r.room].filter(Boolean).join(' | ');
-  return '<article class="matrix-exam-id-card" data-copy="'+escapeHTML(details)+'"><div class="matrix-exam-id-card-top"><div class="matrix-exam-id-brand"><span>MATRIX</span><span>EXAM ID · '+escapeHTML(r.branch)+'</span></div><div class="matrix-exam-id-student">'+escapeHTML(r.name)+'</div></div><div class="matrix-exam-id-card-body"><div class="matrix-exam-id-fields"><div class="matrix-exam-id-field"><small>رقم الجلوس</small><strong>'+escapeHTML(r.seat)+'</strong></div><div class="matrix-exam-id-field"><small>رقم اللجنة</small><strong>'+escapeHTML(r.committee)+'</strong></div><div class="matrix-exam-id-field"><small>المسلسل</small><strong>'+escapeHTML(r.serial)+'</strong></div><div class="matrix-exam-id-field"><small>الشعبة</small><strong>'+escapeHTML(r.branch)+'</strong></div></div>'+(r.room?'<div class="matrix-exam-id-room"><b>مكان اللجنة:</b> '+escapeHTML(r.room)+'</div>':'')+(duplicateSeats.has(r.seat)?'<div class="matrix-exam-id-duplicate">تنبيه: رقم الجلوس هذا مكرر في كشف المصدر باسمين مختلفين؛ يرجى مراجعة الكلية للتأكد.</div>':'')+'<div class="matrix-exam-id-actions"><button type="button" class="primary" data-action="copy">نسخ البيانات</button><button type="button" data-action="share">مشاركة</button><button type="button" data-action="print">طباعة / حفظ PDF</button></div></div></article>';
- }).join('');
+ const sequence=++matrixExamIdSearchSequence;
+ statusBox.textContent='جارٍ البحث عن بياناتك...';
+ try{
+  const found=await searchRecords(input.value);
+  if(sequence!==matrixExamIdSearchSequence||!modal.classList.contains('is-open'))return;
+  found.sort((a,b)=>{
+   const an=normalizeArabic(a.name),bn=normalizeArabic(b.name);
+   const ae=an===query?0:an.startsWith(query)?1:2;
+   const be=bn===query?0:bn.startsWith(query)?1:2;
+   return ae-be||an.localeCompare(bn,'ar');
+  });
+  statusBox.textContent=found.length?('تم العثور على '+found.length.toLocaleString('ar-EG')+' نتيجة مطابقة'):'لم نعثر على اسم مطابق. جرّب كتابة الاسم بطريقة أخرى.';
+  if(!found.length){resultsBox.innerHTML='<div class="matrix-exam-id-empty">لم نعثر على نتائج بهذا الاسم.<br>جرّب حذف اسم العائلة أو كتابة الاسم الأول والثاني.</div>';return;}
+  const duplicateSeats=new Set(['202310201']);
+  resultsBox.innerHTML=found.map(r=>{
+   const details=[r.name,r.seat,'لجنة '+r.committee,'المسلسل '+r.serial,r.branch,r.room].filter(Boolean).join(' | ');
+   return '<article class="matrix-exam-id-card" data-copy="'+escapeHTML(details)+'"><div class="matrix-exam-id-card-top"><div class="matrix-exam-id-brand"><span>MATRIX</span><span>EXAM ID · '+escapeHTML(r.branch)+'</span></div><div class="matrix-exam-id-student">'+escapeHTML(r.name)+'</div></div><div class="matrix-exam-id-card-body"><div class="matrix-exam-id-fields"><div class="matrix-exam-id-field"><small>رقم الجلوس</small><strong>'+escapeHTML(r.seat)+'</strong></div><div class="matrix-exam-id-field"><small>رقم اللجنة</small><strong>'+escapeHTML(r.committee)+'</strong></div><div class="matrix-exam-id-field"><small>المسلسل</small><strong>'+escapeHTML(r.serial)+'</strong></div><div class="matrix-exam-id-field"><small>الشعبة</small><strong>'+escapeHTML(r.branch)+'</strong></div></div>'+(r.room?'<div class="matrix-exam-id-room"><b>مكان اللجنة:</b> '+escapeHTML(r.room)+'</div>':'')+(duplicateSeats.has(r.seat)?'<div class="matrix-exam-id-duplicate">تنبيه: رقم الجلوس هذا مكرر في كشف المصدر باسمين مختلفين؛ يرجى مراجعة الكلية للتأكد.</div>':'')+'<div class="matrix-exam-id-actions"><button type="button" class="primary" data-action="copy">نسخ البيانات</button><button type="button" data-action="share">مشاركة</button><button type="button" data-action="print">طباعة / حفظ PDF</button></div></div></article>';
+  }).join('');
+ }catch(error){
+  if(sequence!==matrixExamIdSearchSequence)return;
+  statusBox.textContent=error.message||'تعذر تنفيذ البحث حاليًا. حاول مرة أخرى.';
+ }
 }
 async function handleCardAction(event){
  const button=event.target.closest('button[data-action]');if(!button)return;
