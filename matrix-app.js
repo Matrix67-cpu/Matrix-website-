@@ -3068,5 +3068,5 @@ function initMatrixVisitorTracking(){
     window.matrixBatchSetMeta=matrixBatchSetMeta;
     window.matrixBatchSetSubject=matrixBatchSetSubject;
     window.matrixBatchSetTitle=matrixBatchSetTitle;
-    window.addEventListener('DOMContentLoaded',()=>{history.replaceState({matrixView:'home'},'',window.location.href);init();startCountdownTicker();initQuickCarousel();updateAccountButton();document.addEventListener('keydown',matrixGlobalShortcuts);});
+    window.addEventListener('DOMContentLoaded',()=>{renderBatchFileSlots();history.replaceState({matrixView:'home'},'',window.location.href);init();startCountdownTicker();initQuickCarousel();updateAccountButton();document.addEventListener('keydown',matrixGlobalShortcuts);});
   
