@@ -2146,7 +2146,7 @@
         const script=document.createElement('script');
         script.src='https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js';
         script.async=true;
-        script.onload=()=>window.JSZip?resolve(window.JSZip):reject(new Error('تعذر تجهيز أداة ZIP.'));
+        script.onload=()=>{if(window.JSZip)resolve(window.JSZip);else{matrixJSZipLoadPromise=null;reject(new Error('تعذر تجهيز أداة ZIP.'));}};
         script.onerror=()=>{matrixJSZipLoadPromise=null;reject(new Error('تعذر تحميل أداة ZIP. تأكد من اتصال الإنترنت ثم أعد المحاولة.'));};
         document.head.appendChild(script);
       });
