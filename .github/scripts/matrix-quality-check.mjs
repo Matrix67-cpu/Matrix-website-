@@ -229,8 +229,9 @@ requireText(
   "Exam ID lookup must use the private server-side table and service-role-only search RPC while preserving the student search UI",
 );
 requireText(
-  files["matrix-app.js"].includes("replace(/[^\\p{L}\\p{N}._-]+/gu,'_')"),
-  "Uploaded file names must preserve Arabic and other Unicode letters",
+  files["matrix-app.js"].includes("replace(/[^a-zA-Z0-9_-]+/g,'_')") &&
+  files["matrix-app.js"].includes("file_name:file.name"),
+  "Storage object keys must be ASCII-safe while preserving the original uploaded filename for display",
 );
 
 try {
