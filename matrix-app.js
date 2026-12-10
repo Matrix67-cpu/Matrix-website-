@@ -2164,7 +2164,7 @@
       const category=document.getElementById('fileCategory').value;
       if(!matrixBatchFiles.length){box.innerHTML='<div class="empty">لم يتم اختيار ملفات بعد.</div>';return;}
       box.innerHTML=matrixBatchFiles.map((file,index)=>{
-        const subject=inferMaterialSubject(file.name),base=file.name.replace(/\\.[^.]+$/,'');
+        const subject=inferMaterialSubject(file.name),base=file.name.replace(/\.[^.]+$/,'');
         return '<div class="batch-file-row" data-index="'+index+'"><div class="batch-file-name">'+safeText(file.name)+' <small>('+Math.max(1,Math.round(file.size/1024))+' KB)</small></div><div class="form-grid"><div><label class="field-label">القسم</label><select class="field batch-category"><option value="summaries" '+(category==='summaries'?'selected':'')+'>المذاكرة والشرح</option><option value="solutions" '+(category==='solutions'?'selected':'')+'>حل الشيتات</option><option value="library" '+(category==='library'?'selected':'')+'>تجميعات الاختبارات</option><option value="exams" '+(category==='exams'?'selected':'')+'>الامتحانات</option></select></div><div><label class="field-label">المادة</label><input class="field batch-subject" value="'+safeText(subject)+'" placeholder="مثال: مادة الفرد"></div><div><label class="field-label">عنوان الملف</label><input class="field batch-title" value="'+safeText(base)+'" placeholder="عنوان الملف"></div></div></div>';
       }).join('');
     }
