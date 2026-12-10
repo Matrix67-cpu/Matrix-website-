@@ -46,8 +46,8 @@ Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
 
-  const ip = req.headers.get("CF-Connecting-IP") || req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
-  if (!allowed(ip)) return json({ error: "محاولات بحث كثيرة. انتظر دقيقة ثم حاول مرة أخرى." }, 429);
+  const ip = req.headers.get("CF-Connecting-IP") || req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || req.headers.get("x-real-ip");
+  if (ip && !allowed(ip)) return json({ error: "محاولات بحث كثيرة. انتظر دقيقة ثم حاول مرة أخرى." }, 429);
 
   try {
     const raw = await req.text();
