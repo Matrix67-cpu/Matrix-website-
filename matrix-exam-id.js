@@ -13,7 +13,7 @@ function normalizeArabic(value){
 async function searchRecords(name){
  const config=window.MATRIX_CONFIG||{};
  if(!config.SUPABASE_URL||!config.SUPABASE_ANON_KEY)throw new Error('خدمة البحث غير مهيأة. حاول مرة أخرى لاحقًا.');
- const endpoint=config.SUPABASE_URL.replace(/\\/$/,'')+'/functions/v1/matrix-exam-id-lookup';
+ const endpoint=config.SUPABASE_URL.replace(/\/$/,'')+'/functions/v1/matrix-exam-id-lookup';
  const response=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json','apikey':config.SUPABASE_ANON_KEY},body:JSON.stringify({name}),cache:'no-store'});
  let payload={};try{payload=await response.json();}catch(_){}
  if(!response.ok)throw new Error(payload.error||'تعذر تنفيذ البحث. حاول مرة أخرى.');
