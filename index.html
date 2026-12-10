@@ -1054,7 +1054,9 @@ body.light-theme .matrix-clock-face>b{background:#9a7541;box-shadow:0 0 7px #9a7
     #app:focus,#app:focus-within,#app:active,
     [data-app-root]:focus,[data-app-root]:focus-within,[data-app-root]:active{outline:none!important;border-color:transparent!important;box-shadow:none!important;}
     body *{-webkit-tap-highlight-color:transparent}
-  </style>
+  
+    .batch-file-list{display:grid;gap:10px;margin:14px 0}.batch-file-row{padding:13px;border:1px solid #34343b;border-radius:12px;background:#0e0e11}.batch-file-name{font-weight:800;overflow-wrap:anywhere;margin-bottom:10px}.batch-file-name small{font-weight:500;color:var(--muted)}.batch-toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:12px}.batch-upload-report{padding:12px;border:1px solid #34343b;border-radius:10px;margin-top:10px}.batch-upload-report p{margin:8px 0 0;overflow-wrap:anywhere}
+</style>
 <style id="matrix-oauth-visibility-fix">
 #studentAuthForm .oauth-button{display:flex!important;align-items:center!important;justify-content:center!important;gap:10px!important;width:100%!important;min-height:48px!important;margin:0 0 9px!important;white-space:normal!important;text-align:center!important;}
 #studentAuthForm .oauth-mark{display:inline-grid!important;flex:0 0 27px!important;place-items:center!important;}
@@ -2132,14 +2134,15 @@ body > .site-menu-list .menu-account-area > *:not([hidden]) {
       <div class="admin-view" id="admin-examstats"><div class="admin-top"><p>ملخص أداء الامتحانات ومحاولات الطلاب المسجلة.</p><button class="btn btn-ghost btn-small" id="adminExamStatsRefresh" type="button" onclick="loadAdminExamStats()">تحديث البيانات ↻</button></div><div id="adminExamStatsMessage" aria-live="polite"><div class="empty">اضغط تحديث البيانات لتحميل الإحصائيات.</div></div><div id="adminExamStatsContent"></div></div>
       <div class="admin-view active" id="admin-files">
         <div class="form-grid">
-          <div><label class="field-label" for="fileCategory">القسم</label><select class="field" id="fileCategory"><option value="summaries">المذاكرة والشرح</option><option value="solutions">حل الشيتات</option><option value="library">الملفات الدراسية</option><option value="exams">ملفات الامتحانات</option></select></div>
-          <div><label class="field-label" for="fileSubject">المادة</label><input class="field" id="fileSubject" placeholder="اكتب اسم المادة"></div>
-          <div><label class="field-label" for="fileTitle">عنوان الملف</label><input class="field" id="fileTitle" placeholder="مثال: ملخص الفصل الأول"></div>
-          <div><label class="field-label" for="fileUpload">اختر ملف PDF أو Word أو صورة</label><input class="field" id="fileUpload" type="file" accept=".pdf,.doc,.docx,.ppt,.pptx,.jpg,.jpeg,.png"></div>
+          <div><label class="field-label" for="fileCategory">القسم الافتراضي للملفات</label><select class="field" id="fileCategory" onchange="renderBatchFileRows()"><option value="summaries">المذاكرة والشرح</option><option value="solutions">حل الشيتات</option><option value="library">تجميعات الاختبارات</option><option value="exams">الامتحانات</option></select></div>
+          <div><label class="field-label" for="fileSubject">المادة الافتراضية (اختياري)</label><input class="field" id="fileSubject" placeholder="مثال: مادة الفرد"></div>
+          <div><label class="field-label" for="fileUpload">اختر عدة ملفات دفعة واحدة</label><input class="field" id="fileUpload" type="file" multiple accept=".pdf,.doc,.docx,.ppt,.pptx,.jpg,.jpeg,.png" onchange="handleBatchFileSelection(this)"></div>
         </div>
-        <label class="field-label" for="fileDescription">وصف مختصر (اختياري)</label><textarea class="area" id="fileDescription" style="min-height:75px" placeholder="تفاصيل بسيطة عن الملف"></textarea>
-        <div class="hint">الملف المرفوع سيُحفظ في مساحة التخزين السحابية ويظهر لجميع زوار الموقع. الحد الأقصى 50 ميجابايت لكل ملف. لا ترفع ملفًا إلا إذا كان مسموحًا لك بمشاركته.</div>
-        <button class="btn btn-red" id="uploadButton" onclick="uploadResource()">رفع ونشر الملف</button><div class="matrix-progress" id="fileUploadProgress"><span></span></div><div id="uploadMessage" aria-live="polite"></div>
+        <div class="hint">يمكنك تحديد أي عدد من الملفات. الحد الأقصى 50 ميجابايت لكل ملف. سيُحفظ كل ملف باسمه الأصلي للعرض، مع استخدام اسم آمن لمسار التخزين.</div>
+        <div class="batch-toolbar"><span id="batchFileCount" class="hint"></span><button class="btn btn-ghost btn-small" type="button" onclick="suggestBatchClassification()">اقتراح تصنيف تلقائي من أسماء الملفات</button></div>
+        <div id="batchFileRows" class="batch-file-list"><div class="empty">لم يتم اختيار ملفات بعد.</div></div>
+        <label class="field-label" for="fileDescription">وصف عام للدفعة (اختياري)</label><textarea class="area" id="fileDescription" style="min-height:75px" placeholder="تفاصيل بسيطة عن الملفات"></textarea>
+        <button class="btn btn-red" id="uploadButton" onclick="uploadResource()">رفع ونشر الملفات المحددة</button><div class="matrix-progress" id="fileUploadProgress"><span></span></div><div id="uploadMessage" aria-live="polite"></div>
         <hr style="border:0;border-top:1px solid #333;margin:18px 0">
         <label class="field-label" for="externalUrl">أو أضف رابط ملف موجود على الإنترنت</label><input class="field" id="externalUrl" type="url" placeholder="https://...">
         <button class="btn btn-ghost" onclick="addExternalResource()">إضافة الرابط</button>
