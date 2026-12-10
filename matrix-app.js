@@ -2209,7 +2209,7 @@
       const name=prompt('اكتب اسم المادة التي تريد إزالتها من القائمة:');if(name===null)return;
       const clean=name.trim(),exists=current.some(x=>x===clean);
       if(!exists){showMessage('uploadMessage','لم يتم العثور على المادة في القائمة.','error');return;}
-      if(resources.some(item=>String(item.subject||'').trim()===clean)){showMessage('uploadMessage','هذه المادة مرتبطة بملفات منشورة. غيّر مادة الملفات من إدارة المحتوى أولًا حتى لا نفقد ارتباطاتها.','error');return;}
+      if(resources.some(item=>String(item.subject||'').trim()===clean)||examBanks.some(item=>String(item.subject||'').trim()===clean)){showMessage('uploadMessage','هذه المادة مرتبطة بمحتوى منشور. غيّر مادة الملفات أو الامتحانات من إدارة المحتوى أولًا حتى لا نفقد ارتباطاتها.','error');return;}
       if(!confirm('إزالة «'+clean+'» من قائمة المواد المتاحة؟ لن يتم حذف أي ملف.'))return;
       try{await matrixBatchPersistSubjects(current.filter(x=>x!==clean));showMessage('uploadMessage','تمت إزالة المادة من القائمة دون حذف أي ملفات.');}
       catch(error){showMessage('uploadMessage','تعذرت إزالة المادة: '+(error.message||'خطأ غير معروف'),'error');}
