@@ -103,6 +103,7 @@ const required = [
   "supabase/functions/matrix-exam-id-lookup/index.ts",
   "supabase/migrations/20261210160000_matrix_exam_id_private_lookup.sql",
   "supabase/migrations/20261210161500_matrix_daily_quest_hourly_retry.sql",
+  "supabase/migrations/20261210170000_matrix_restore_exam_comment_read_grants.sql",
   "supabase/migrations/20261203223000_matrix_exam_comment_bans.sql",
   "supabase/migrations/20261203224500_matrix_exam_comment_ai_moderation.sql",
   "supabase/migrations/20261203235000_matrix_private_exam_comment_ai_replies.sql",
@@ -1025,6 +1026,12 @@ requireText(
   "ZIP tooling must load only when an admin uploads a ZIP exam, not during every student's initial page load",
 );
 
+
+requireText(
+  files["supabase/migrations/20261210170000_matrix_restore_exam_comment_read_grants.sql"].includes("grant select on table public.matrix_exam_post_comments to anon, authenticated") &&
+  files["supabase/migrations/20261210170000_matrix_restore_exam_comment_read_grants.sql"].includes("grant select on table public.matrix_exam_post_comment_reactions to authenticated"),
+  "Exam discussion reads must be granted to the intended roles while RLS continues to filter rows",
+);
 
 const examApi = files["supabase/functions/matrix-exams/index.ts"];
 requireText(
