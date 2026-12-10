@@ -46,9 +46,7 @@ const required = [
   "llms.txt",
   "matrix-app.js",
   "matrix-exam-id.js",
-  "matrix-exam-id-regular.json",
-  "matrix-exam-id-affiliation.json",
-  "sw-v153.js",
+  "sw-v154.js",
   "matrix-modern.css",
   "matrix-agency-redesign.css",
   "matrix-faith-companion.js",
@@ -102,6 +100,9 @@ const required = [
   "supabase/functions/matrix-exam-studio/index.ts",
   "supabase/functions/matrix-exam-comment-moderation/index.ts",
   "supabase/functions/matrix-daily-quests/index.ts",
+  "supabase/functions/matrix-exam-id-lookup/index.ts",
+  "supabase/migrations/20261210160000_matrix_exam_id_private_lookup.sql",
+  "supabase/migrations/20261210161500_matrix_daily_quest_hourly_retry.sql",
   "supabase/migrations/20261203223000_matrix_exam_comment_bans.sql",
   "supabase/migrations/20261203224500_matrix_exam_comment_ai_moderation.sql",
   "supabase/migrations/20261203235000_matrix_private_exam_comment_ai_replies.sql",
@@ -140,7 +141,7 @@ const required = [
 ];
 const files = Object.fromEntries(required.map((path) => [path, read(path)]));
 
-for (const path of ["config.js", "sw.js", "sw-v121.js", "sw-v112.js", "sw-v113.js", "sw-v114.js", "sw-v116.js", "sw-v129.js", "sw-v130.js", "sw-v131.js", "sw-v134.js", "sw-v135.js", "sw-v136.js", "sw-v137.js", "sw-v138.js", "sw-v139.js", "matrix-app.js", "matrix-faith-companion.js", "matrix-exam-studio.js", "matrix-exam-studio-v21.js", "matrix-study-planner.js", "matrix-daily-quests.js", "matrix-exam-id.js", "sw-v153.js"]) {
+for (const path of ["config.js", "sw.js", "sw-v121.js", "sw-v112.js", "sw-v113.js", "sw-v114.js", "sw-v116.js", "sw-v129.js", "sw-v130.js", "sw-v131.js", "sw-v134.js", "sw-v135.js", "sw-v136.js", "sw-v137.js", "sw-v138.js", "sw-v139.js", "matrix-app.js", "matrix-faith-companion.js", "matrix-exam-studio.js", "matrix-exam-studio-v21.js", "matrix-study-planner.js", "matrix-daily-quests.js", "matrix-exam-id.js", "sw-v154.js"]) {
   if (files[path]) syntaxCheck(files[path], path);
 }
 
@@ -207,17 +208,29 @@ try {
   errors.push(`Invalid manifest.webmanifest: ${error.message}`);
 }
 
-for (const [path, expectedBranch, minimum] of [["matrix-exam-id-regular.json","انتظام",6000],["matrix-exam-id-affiliation.json","انتساب",3000]]) {
-  try {
-    const data = JSON.parse(files[path]);
-    requireText(data.branch === expectedBranch, `Wrong branch label in ${path}`);
-    requireText(Array.isArray(data.records) && data.records.length >= minimum, `Exam ID dataset is incomplete: ${path}`);
-    requireText(data.records.every((row) => Array.isArray(row) && row.length === 5 && /^\d{6,9}$/.test(String(row[1])) && /^\d+$/.test(String(row[2])) && /^\d+$/.test(String(row[3]))), `Exam ID dataset contains malformed records: ${path}`);
-    checks += 1;
-  } catch (error) {
-    errors.push(`Invalid exam ID dataset ${path}: ${error.message}`);
-  }
-}
+const examIdClientSource = files["matrix-exam-id.js"];
+const examIdLookupFunction = files["supabase/functions/matrix-exam-id-lookup/index.ts"];
+const examIdSchemaMigration = files["supabase/migrations/20261210160000_matrix_exam_id_private_lookup.sql"];
+requireText(
+  !existsSync(resolve(root, "matrix-exam-id-regular.json")) &&
+  !existsSync(resolve(root, "matrix-exam-id-affiliation.json")) &&
+  !examIdClientSource.includes("matrix-exam-id-regular.json") &&
+  !examIdClientSource.includes("matrix-exam-id-affiliation.json"),
+  "Student exam ID source data must not be shipped as public static files or downloaded by the browser",
+);
+requireText(
+  examIdClientSource.includes("/functions/v1/matrix-exam-id-lookup") &&
+  examIdClientSource.includes("searchRecords(input.value)") &&
+  examIdLookupFunction.includes('rpc("matrix_exam_id_search"') &&
+  examIdLookupFunction.includes("SUPABASE_SERVICE_ROLE_KEY") &&
+  examIdSchemaMigration.includes("private.matrix_exam_id_records") &&
+  examIdSchemaMigration.includes("grant execute on function public.matrix_exam_id_search(text[]) to service_role"),
+  "Exam ID lookup must use the private server-side table and service-role-only search RPC while preserving the student search UI",
+);
+requireText(
+  files["matrix-app.js"].includes("replace(/[^\\p{L}\\p{N}._-]+/gu,'_')"),
+  "Uploaded file names must preserve Arabic and other Unicode letters",
+);
 
 try {
   JSON.parse(files["exam-template.json"]);
@@ -341,7 +354,7 @@ requireText(
 );
 
 const supabaseConfig = files["supabase/config.toml"];
-for (const [name, expected] of [["matrix-admin-students", "true"], ["matrix-admin-members", "true"], ["matrix-assistant", "true"], ["matrix-exams", "false"], ["matrix-exam-comment-moderation", "true"], ["matrix-daily-quests", "true"]]) {
+for (const [name, expected] of [["matrix-admin-students", "true"], ["matrix-admin-members", "true"], ["matrix-assistant", "true"], ["matrix-exams", "false"], ["matrix-exam-comment-moderation", "true"], ["matrix-daily-quests", "true"], ["matrix-exam-id-lookup", "false"]]) {
   requireText(supabaseConfig.includes(`[functions.${name}]\nverify_jwt = ${expected}`), `Incorrect or missing verify_jwt setting for ${name}`);
 }
 
@@ -812,7 +825,7 @@ requireText(
 );
 
 const sw = files["sw.js"];
-const activeSw = files["sw-v153.js"];
+const activeSw = files["sw-v154.js"];
 requireText(
   activeSw.includes("const networkResponse = fetch(request);") &&
   activeSw.includes("event.waitUntil(cacheWrite.catch(() => {}));") &&
@@ -842,13 +855,13 @@ requireText(
 );
 
 requireText(
-  activeSw.includes("matrix-app-shell-v153") &&
+  activeSw.includes("matrix-app-shell-v154") &&
   activeSw.includes("'./matrix-app.js'") &&
   !activeSw.includes("caches.match(request, { ignoreSearch: true })") &&
-  indexHtml.includes("navigator.serviceWorker.register('./sw-v153.js', { scope: './', updateViaCache: 'none' })") &&
+  indexHtml.includes("navigator.serviceWorker.register('./sw-v154.js', { scope: './', updateViaCache: 'none' })") &&
   indexHtml.includes("registration.update().catch") &&
-  existsSync(resolve(root, "sw-v153.js")) && activeSw.includes("./matrix-study-planner.js") && activeSw.includes("./matrix-study-planner.css") && activeSw.includes("./matrix-daily-quests.js") && activeSw.includes("./matrix-daily-quests.css") && indexHtml.includes('<script src="./matrix-daily-quests.js" defer></script>') && indexHtml.includes('href="./matrix-daily-quests.css"'),
-  "PWA must register service-worker v153, force a fresh update check, and advance the app-shell cache",
+  existsSync(resolve(root, "sw-v154.js")) && activeSw.includes("./matrix-study-planner.js") && activeSw.includes("./matrix-study-planner.css") && activeSw.includes("./matrix-daily-quests.js") && activeSw.includes("./matrix-daily-quests.css") && indexHtml.includes('<script src="./matrix-daily-quests.js" defer></script>') && indexHtml.includes('href="./matrix-daily-quests.css"'),
+  "PWA must register service-worker v154, force a fresh update check, and advance the app-shell cache",
 );
 requireText(activeSw.includes('<html lang="ar" dir="rtl">') && activeSw.includes("تعذّر الاتصال بـ MATRIX") && activeSw.includes("حاول مرة أخرى") && activeSw.includes('aria-live="polite"'), "Offline recovery page must be Arabic, RTL, accessible, and provide a manual retry action");
 requireText(activeSw.includes("window.addEventListener('online',retry,{once:true})") && !activeSw.includes("setTimeout(retry,4500)"), "Offline recovery must retry when connectivity returns without repeatedly reloading while offline");
@@ -896,7 +909,7 @@ const pwaPage = files["index.html"];
 for (const [condition, message] of [
   [pwaPage.includes("window.addEventListener('beforeinstallprompt'") && pwaPage.includes("event.preventDefault()"), "MATRIX must capture the browser's native install prompt"],
   [pwaPage.includes("window.addEventListener('appinstalled'"), "MATRIX must detect successful app installation"],
-  [(pwaPage.includes("navigator.serviceWorker.register('./sw.js'") || pwaPage.includes("navigator.serviceWorker.register('./sw-v153.js'")) && pwaPage.includes("registration.update()"), "MATRIX must register its service worker and check for published updates"],
+  [(pwaPage.includes("navigator.serviceWorker.register('./sw.js'") || pwaPage.includes("navigator.serviceWorker.register('./sw-v154.js'")) && pwaPage.includes("registration.update()"), "MATRIX must register its service worker and check for published updates"],
   [pwaPage.includes("registration.addEventListener('updatefound'") && pwaPage.includes("navigator.serviceWorker.addEventListener('controllerchange'"), "MATRIX must handle service-worker updates without leaving the installed app stale"],
 ]) requireText(condition, message);
 requireText(
