@@ -78,7 +78,7 @@ Deno.serve(async (req: Request) => {
       console.error("matrix-exam-id-lookup query failed:", error.message);
       return json({ error: "تعذر تنفيذ البحث حاليًا. حاول مرة أخرى." }, 500);
     }
-    return json({ results: (data || []).map((row) => ({
+    return json({ results: (data || []).map((row: { full_name: string; seat: string; committee: string | null; serial: string | null; room: string | null; branch: string }) => ({
       name: row.full_name,
       seat: row.seat,
       committee: row.committee,
