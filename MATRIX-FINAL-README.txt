@@ -14,9 +14,9 @@ MATRIX — دليل الحالة والتشغيل الحالي
 - GitHub Actions يشغّل بوابة الجودة عند Pull Request وpush إلى main.
 - فحص Pull Request لا ينشر إلى الإنتاج. بعد الدمج، ينشر push إلى main Worker matrix ثم Worker التحويل القديم باستخدام Wrangler.
 - لا يُعتبر النشر ناجحًا إلا بعد نجاح Quality Gate وظهور Cloudflare deployment جديد بنسبة 100%.
-- آخر main commit متحقق منه: 25a6d97eb11b54cc5c14aa138887dcc50f6dc4cb.
-- آخر نشر Worker matrix المتحقق منه: 2026-12-07 10:48:47 UTC، deployment ce29c808-bd47-464b-a8a9-3265179758fc، version 5cecbfa2-9818-430c-b3ab-3ae9f0cc21a1 بنسبة 100%.
-- آخر نشر Worker التحويل المتحقق منه: 2026-12-07 10:48:51 UTC، deployment dfe01001-f1fa-41c8-aaf3-ac85e145edf5، version 4e0c6650-7df0-46b0-9d05-46aebafd5a8b بنسبة 100%.
+- آخر main commit متحقق منه: e0e2287bd441c30db303cc632f0bea574b800160.
+- آخر نشر Worker matrix المتحقق منه: 2026-12-10 17:51:09 UTC، deployment 03559afd-42d1-488c-86b0-2149eef85a68، version ecb6d594-7e7d-487a-b82d-c532ec41760b بنسبة 100%.
+- آخر نشر Worker التحويل المتحقق منه: 2026-12-10 17:51:13 UTC، deployment 1a1173f7-54cd-4d2a-a38b-38a4c1f3862b، version 6874e264-cedc-4997-8fa9-d8cd4eff7640 بنسبة 100%.
 - تعذر التحقق من فتح الصفحة الحية آليًا في هذه الجلسة؛ بيانات Cloudflare وGitHub تثبت نجاح النشر، لكنها لا تثبت اختبار كل تفاعل داخل متصفح مستخدم.
 
 الوظائف الحالية
@@ -27,23 +27,26 @@ MATRIX — دليل الحالة والتشغيل الحالي
 - المفضلة المتزامنة عبر matrix_student_favorites مع RLS على صفوف المستخدم.
 - قائمة المتصدرين: endpoint server-side وترتيب مستعار يحمي هوية الطلاب. يوجد ربط للزر في الواجهة واختبارات regression ثابتة؛ يلزم اختبار يدوي على جهاز طالب للتأكد من التفاعل الفعلي.
 - Faith Companion، MATRIX Guardian، قائمة MATRIX، إدارة الأعضاء، الوضع الفاتح والداكن.
-- PWA: Service Worker v136، وApp Shell لا يخزن جلسات أو بيانات API/مصادقة أو بيانات شخصية دون تصميم أمني مستقل.
+- PWA: Service Worker v155، وApp Shell لا يخزن جلسات أو بيانات API/مصادقة أو بيانات شخصية دون تصميم أمني مستقل.
 
 أمان التعليقات
 - خدمة matrix-exam-comment-moderation تتطلب JWT صالحًا، وتتحقق من دور الحساب.
 - اعتماد التعليق والحظر الإداري يمران عبر Edge Function.
 - RPCs القديمة matrix_admin_review_exam_comment وmatrix_admin_ban_exam_comment_author لم تعد قابلة للتنفيذ من authenticated أو anon.
 - RPC الجديد matrix_admin_moderate_exam_comment قابل للتنفيذ من service_role فقط، ويعيد التحقق من دور actor الإداري.
-- تم نشر Edge Function بإصدار 8 مع verify_jwt=true.
+- تم نشر Edge Function بإصدار 9 مع verify_jwt=true.
 - فحص Supabase لم يعد يعرض تحذيرات SECURITY DEFINER لهاتين الدالتين.
 
 قاعدة البيانات والأداء
 - الجداول التعليمية الأساسية تشمل profiles وmaterials وexams وsite_settings، مع RLS.
 - الملفات التعليمية في bucket matrix-files.
 - Migration 20261205171743_matrix_exam_comment_fk_indexes أضاف 7 فهارس لعلاقات التعليقات والحظر والتفاعلات. تم التحقق من وجودها واختفاء تحذيرات unindexed foreign keys.
-- Migration 20261205172315_matrix_secure_exam_comment_moderation قيد صلاحيات دوال إدارة التعليقات.
+- Migration 20261129165305_lock_admin_checks_to_primary_account قيد فحوص الإدارة للحساب الأساسي.
+- Migration 20261210141026_add_private_exam_id_search_rpc أضاف بحثًا خاصًا لبيانات أرقام الامتحان.
+- Migration 20261210141359_matrix_daily_quest_hourly_retry أضاف إعادة محاولة مجدولة للمهام اليومية.
+- Migration 20261210141714_matrix_restore_exam_comment_read_grants أصلح صلاحيات قراءة تعليقات الامتحانات.
 - تحذيرات unused indexes لا تعني ضرورة حذفها؛ لا تحذف فهرسًا قبل قياس الاستخدام وأثره.
-- 12 جدولًا داخليًا عليها RLS دون سياسات مباشرة؛ هذه الجداول مخصصة للخدمات الخلفية، ولا تضف سياسات عامة لإخفاء التحذير.
+- تحذير RLS بلا policy ما زال ظاهرًا على جداول داخلية مخصصة للخدمات الخلفية؛ لا تضف سياسات عامة لإخفاء التحذير.
 - لا تضع service_role أو مفاتيح المزودين السرية في config.js أو ملفات الواجهة أو GitHub.
 
 وظائف لم تُنفّذ بعد — لا تعتبرها مفعّلة
@@ -59,6 +62,7 @@ MATRIX — دليل الحالة والتشغيل الحالي
 - تحذير RLS بلا policy ما زال ظاهرًا على الجداول الداخلية المذكورة أعلاه؛ الوصول المباشر مقفول عمدًا ويجب أن يبقى عبر الخدمات الموثوقة.
 - لم يُجرَ اختبار اختراق خارجي أو Load Test، ولا يوجد اختبار متصفح حقيقي بحساب طالب ومالك في هذه المراجعة.
 - اختبارات الكود ونجاح النشر لا تثبت وحدهما أن كل تدفقات الحسابات والأجهزة تعمل دون اختبار فعلي.
+- Cloudflare account setting enforce_twofactor ما زال false؛ لم يتم تغييره تلقائيًا لأنه إعداد أمان حساس للحساب.
 
 قواعد التطوير
 - طوّر المشروع الحالي فقط، ولا تحذف بيانات أو ملفات أو امتحانات أو حسابات.
