@@ -376,3 +376,12 @@ body.light-theme .matrix-live-nav button.is-active{color:#14101f}
   margin-bottom:0!important;border-radius:28px!important;
   border-bottom:1px solid rgba(255,70,80,.45)!important;
   padding-bottom:calc(18px + env(safe-area-inset-bottom))!important}
+
+/* Batch 17b: admin edit zone must never paint over suggestion cards.
+   Solid background, normal flow spacing, sticky only as a solid bar. */
+.matrix-admin-zone{position:sticky!important;bottom:0!important;z-index:6!important;
+  margin-top:16px!important;padding:12px!important;border-radius:22px!important;
+  background:#14101d!important;border:1px solid rgba(255,90,100,.4)!important;
+  box-shadow:0 -14px 34px rgba(0,0,0,.55)!important}
+.matrix-admin-panel{background:#1a1426!important}
+#matrixContactOverlay .matrix-electric-cards{margin-bottom:4px!important}
