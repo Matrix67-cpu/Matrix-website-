@@ -78,7 +78,7 @@
     nav.className = 'matrix-live-nav';
     nav.setAttribute('aria-label', 'التنقل الرئيسي');
     nav.innerHTML =
-      '<button type="button" data-live-nav="home">' + ICONS.home + '<span>الرئيسية</span></button>' +
+      '<button type="button" class="is-active" data-live-nav="home">' + ICONS.home + '<span>الرئيسية</span></button>' +
       '<button type="button" data-live-nav="library">' + ICONS.files + '<span>ملفات</span></button>' +
       '<button type="button" class="matrix-live-ai" data-live-nav="ai" aria-label="مساعد MATRIX الذكي" title="مساعد MATRIX الذكي">' + ICONS.sparkles + '</button>' +
       '<button type="button" data-live-nav="exams">' + ICONS.exams + '<span>اختبارات</span></button>' +
@@ -163,55 +163,41 @@
   }
 
   function dynamicIsland() {
+    /* Notification-only island: hidden until a real notification event.
+       No permanent study timer bar (Mohammed, 2026-12-17). */
     if (document.querySelector('.matrix-live-island')) return;
-    var total = 25 * 60, left = total, running = false, timer = null;
     var island = document.createElement('div');
-    island.className = 'matrix-live-island';
-    island.setAttribute('role', 'button');
-    island.setAttribute('tabindex', '0');
-    island.setAttribute('aria-label', 'مؤقت المذاكرة');
+    island.className = 'matrix-live-island island-notify';
+    island.setAttribute('role', 'status');
+    island.setAttribute('aria-live', 'polite');
     island.innerHTML = '<span class="island-dot" aria-hidden="true"></span>' +
-      '<span class="island-label">مؤقت مذاكرة</span><span class="island-time">25:00</span>' +
-      '<span class="island-actions"><button type="button" data-island="toggle">ابدأ</button>' +
-      '<button type="button" data-island="reset">إعادة</button></span>';
+      '<span class="island-label"></span>';
     document.body.appendChild(island);
-    var timeEl = island.querySelector('.island-time');
-    var toggleBtn = island.querySelector('[data-island="toggle"]');
-    function render() {
-      var m = Math.floor(left / 60), s = left % 60;
-      timeEl.textContent = String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
-      toggleBtn.textContent = running ? 'إيقاف' : (left < total ? 'استكمال' : 'ابدأ');
-      island.classList.toggle('running', running);
+    var label = island.querySelector('.island-label');
+    var hideTimer = null;
+    function show(message) {
+      if (!message) return;
+      label.textContent = String(message).slice(0, 90);
+      island.classList.add('show');
+      clearTimeout(hideTimer);
+      hideTimer = setTimeout(function () { island.classList.remove('show'); }, 4200);
     }
-    function stop() { running = false; if (timer) clearInterval(timer); timer = null; render(); }
-    function start() {
-      if (left <= 0) left = total;
-      running = true; render();
-      timer = setInterval(function () {
-        left--;
-        if (left <= 0) {
-          left = 0; stop();
-          if (typeof window.matrixLiveCelebrate === 'function') window.matrixLiveCelebrate();
-          island.querySelector('.island-label').textContent = 'خلصت الجلسة 🎉';
-          return;
-        }
-        render();
-      }, 1000);
-    }
-    island.addEventListener('click', function (e) {
-      var act = e.target.closest('[data-island]');
-      if (act) {
-        e.stopPropagation();
-        if (act.getAttribute('data-island') === 'toggle') { running ? stop() : start(); }
-        else { stop(); left = total; island.querySelector('.island-label').textContent = 'مؤقت مذاكرة'; render(); }
-        return;
-      }
-      island.classList.toggle('expanded');
-    });
-    island.addEventListener('keydown', function (e) {
-      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); island.classList.toggle('expanded'); }
-    });
-    render();
+    island.addEventListener('click', function () { island.classList.remove('show'); });
+    window.addEventListener('matrix:notify', function (e) { show(e.detail && e.detail.message); });
+    var tries = 0;
+    var wrapTimer = setInterval(function () {
+      tries++;
+      if (typeof window.MATRIXNotify === 'function' && !window.MATRIXNotify.__islandWrapped) {
+        var orig = window.MATRIXNotify;
+        var wrapped = function (message, type, options) {
+          show(message);
+          return orig.apply(this, arguments);
+        };
+        wrapped.__islandWrapped = true;
+        window.MATRIXNotify = wrapped;
+        clearInterval(wrapTimer);
+      } else if (tries > 40) clearInterval(wrapTimer);
+    }, 250);
   }
 
   function aiChips() {
@@ -352,4 +338,41 @@
   function init8() { reveal(); heroGlow(); haptics(); sectionEnter(); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { setTimeout(init8, 120); });
   else setTimeout(init8, 120);
+})();
+
+/* Batch 9c: inside the APK (WebView) hide "install", show "update" only
+   when a newer version exists, with a Dynamic Island notification.
+   On the website the install button stays as-is. */
+(function () {
+  'use strict';
+  var inApp = /;\s*wv\)/.test(navigator.userAgent || '') ||
+    (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
+  if (!inApp) return;
+  function apply() {
+    var btn = document.getElementById('installMatrixButton');
+    if (!btn) return;
+    btn.style.display = 'none';
+    fetch('/version.json', { cache: 'no-store' }).then(function (r) { return r.json(); })
+      .then(function (v) {
+        var known = 1;
+        try { known = parseInt(localStorage.getItem('matrix-apk-version') || '1', 10) || 1; } catch (e) {}
+        if (v && v.versionCode > known) {
+          btn.style.display = '';
+          btn.disabled = false;
+          btn.innerHTML = '<span aria-hidden="true">⬆️</span><span><strong>تحديث التطبيق</strong><small>نسخة ' +
+            (v.versionName || v.versionCode) + ' متاحة — اضغط للتحميل</small></span>';
+          btn.onclick = function () {
+            if (window.MATRIXNotify) window.MATRIXNotify('جاري تحميل تحديث التطبيق…', 'success');
+            var a = document.createElement('a');
+            a.href = v.apkUrl || '/matrix.apk'; a.download = 'matrix.apk';
+            document.body.appendChild(a); a.click(); a.remove();
+          };
+          window.dispatchEvent(new CustomEvent('matrix:notify', {
+            detail: { message: 'في تحديث جديد لتطبيق MATRIX — من القائمة الجانبية' }
+          }));
+        }
+      }).catch(function () { /* offline: keep install hidden inside app */ });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { setTimeout(apply, 120); });
+  else setTimeout(apply, 120);
 })();
