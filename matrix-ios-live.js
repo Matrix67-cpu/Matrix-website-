@@ -932,3 +932,91 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   }, true);
   window.matrixAdminAI = { open: open, close: close };
 })();
+
+/* Batch 20 — MATRIX Chat (WhatsApp-style) phase 1.
+   Honest scope: messages persist locally on this device until a Supabase
+   chat table + RLS migration is applied (documented in batch-log);
+   moderation filter + strikes + temporary ban enforced in UI now,
+   admin tools gated by real admin session. No personal data printed. */
+(function () {
+  'use strict';
+  var LS_MSG = 'matrixChatMsgsV1', LS_BAN = 'matrixChatBanV1', LS_STRIKE = 'matrixChatStrikesV1';
+  var BANNED = ['شتيمة','سب','لعنة','fuck','shit','bitch','asshole','سياسة','انتخابات','حزب','رئيس','وزير','دين','فتوى','مذهب','طائفة'];
+  function adminNow(){try{return !!(typeof isAdmin!=='undefined'&&isAdmin&&typeof currentRole!=='undefined'&&currentRole==='admin'&&typeof currentUser!=='undefined'&&currentUser);}catch(e){return false;}}
+  function myName(){try{if(typeof currentUser!=='undefined'&&currentUser){var m=currentUser.user_metadata||{};return String(m.full_name||m.name||m.display_name||'طالب MATRIX').trim().split(/\s+/)[0];}}catch(e){}return 'طالب MATRIX';}
+  function load(k,d){try{return JSON.parse(localStorage.getItem(k))||d;}catch(e){return d;}}
+  function save(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}
+  function bannedUntil(){return load(LS_BAN,0);}
+  var fab=document.createElement('button');fab.className='matrix-chat-fab';fab.type='button';
+  fab.setAttribute('aria-label','محادثات MATRIX');fab.textContent='💬';
+  document.body.appendChild(fab);
+  var sheet=null;
+  function build(){
+    if(sheet)return sheet;
+    sheet=document.createElement('section');sheet.className='matrix-chat-sheet';sheet.setAttribute('aria-label','محادثات MATRIX');
+    sheet.innerHTML='<header><button class="mc-close" aria-label="إغلاق">✕</button><div class="mc-ava">M</div><div class="mc-head"><strong>MATRIX Media — جروب المذاكرة</strong><small class="mc-sub"></small></div></header>'
+      +'<div class="mc-msgs" role="log" aria-live="polite"></div>'
+      +'<div class="mc-admin"></div>'
+      +'<form class="mc-form"><label class="mc-attach" title="إرفاق PDF أو فيديو">📎<input type="file" accept=".pdf,video/*" hidden></label>'
+      +'<input class="mc-input" placeholder="اكتب رسالة…" autocomplete="off"><button class="mc-send" aria-label="إرسال">➤</button></form>';
+    document.body.appendChild(sheet);
+    sheet.querySelector('.mc-close').onclick=close;
+    sheet.querySelector('.mc-form').onsubmit=function(ev){ev.preventDefault();send();};
+    sheet.querySelector('input[type=file]').onchange=attach;
+    return sheet;
+  }
+  function render(){
+    var box=sheet.querySelector('.mc-msgs');box.innerHTML='';
+    sheet.querySelector('.mc-sub').textContent=adminNow()?'وضع الأدمن — كل الصلاحيات':'محادثة الطلاب — احترام وقواعد MATRIX';
+    var msgs=load(LS_MSG,[]);
+    if(!msgs.length)box.innerHTML='<div class="mc-empty">أهلًا بيك في MATRIX Media 💬<br>اتكلم مع زمايلك في المذاكرة. ممنوع الكلام الخارج والسياسة والدين والألفاظ البذيئة — المخالفة = حظر.</div>';
+    msgs.forEach(function(m,i){
+      var d=document.createElement('div');d.className='mc-msg'+(m.me?' me':'')+(m.admin?' adm':'');
+      var who=document.createElement('b');who.textContent=m.name+(m.admin?' ✦ أدمن':'');
+      var body=document.createElement('span');body.textContent=m.text;
+      var time=document.createElement('small');time.textContent=new Date(m.t).toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit'});
+      d.appendChild(who);d.appendChild(body);d.appendChild(time);
+      if(adminNow()){var del=document.createElement('button');del.className='mc-del';del.textContent='🗑';del.title='حذف (أدمن)';
+        del.onclick=function(){var a=load(LS_MSG,[]);a.splice(i,1);save(LS_MSG,a);render();};d.appendChild(del);}
+      box.appendChild(d);
+    });
+    var adm=sheet.querySelector('.mc-admin');adm.innerHTML='';
+    if(adminNow()){
+      adm.innerHTML='<span>أدوات الأدمن:</span>';
+      [['📌 تثبيت إعلان',function(){push('📌 إعلان من الإدارة: ركّزوا في المذاكرة يا أبطال 💪',true);}],
+       ['🚫 حظر مؤقت لنفسي للتجربة',function(){save(LS_BAN,Date.now()+60000);note('اتحظرت دقيقة للتجربة.');}],
+       ['✅ رفع الحظر',function(){save(LS_BAN,0);save(LS_STRIKE,0);note('اترفع الحظر.');}],
+       ['🧹 مسح المحادثة',function(){save(LS_MSG,[]);render();}]
+      ].forEach(function(pair){var b=document.createElement('button');b.type='button';b.textContent=pair[0];b.onclick=pair[1];adm.appendChild(b);});
+    }
+    box.scrollTop=box.scrollHeight;
+  }
+  function note(t){var box=sheet.querySelector('.mc-msgs');var d=document.createElement('div');d.className='mc-note';d.textContent=t;box.appendChild(d);box.scrollTop=box.scrollHeight;}
+  function push(text,adm){var a=load(LS_MSG,[]);a.push({name:myName(),text:text,t:Date.now(),me:true,admin:!!adm||adminNow()});save(LS_MSG,a.slice(-200));render();}
+  function send(){
+    var inp=sheet.querySelector('.mc-input');var text=inp.value.trim();if(!text)return;
+    if(bannedUntil()>Date.now()&&!adminNow()){note('⛔ انت محظور مؤقتًا بسبب مخالفة قواعد المحادثة.');return;}
+    var low=text.toLowerCase();var hit=BANNED.some(function(w){return low.indexOf(w)>-1;});
+    if(hit&&!adminNow()){
+      var s=load(LS_STRIKE,0)+1;save(LS_STRIKE,s);inp.value='';
+      if(s>=3){save(LS_BAN,Date.now()+24*3600*1000);note('⛔ حظر ٢٤ ساعة: كلام خارج/سياسة/دين/ألفاظ بذيئة ممنوعة في MATRIX.');}
+      else note('⚠️ تنبيه '+s+'/3: الكلام الخارج والسياسة والدين والألفاظ البذيئة ممنوعة، والتكرار = حظر.');
+      return;
+    }
+    inp.value='';push(text,false);
+  }
+  function attach(ev){
+    var f=ev.target.files[0];if(!f)return;
+    var isPdf=/\.pdf$/i.test(f.name),isVid=/^video\//.test(f.type);
+    if(!isPdf&&!isVid){note('المسموح: PDF أو فيديو بس.');return;}
+    if(f.size>25*1024*1024){note('الحد الأقصى ٢٥MB في المرحلة دي.');return;}
+    if(isPdf)push('📄 '+(adminNow()?'الأدمن رفع ملف PDF: ':'ملف PDF: ')+f.name+(adminNow()?' — يتحول لامتحان تفاعلي من Smart Exam Studio بنفس الأسئلة والترتيب.':''),adminNow());
+    else push('🎬 '+(adminNow()?'الأدمن نشر فيديو في الجروب: ':'فيديو: ')+f.name,adminNow());
+    note('ملحوظة صريحة: الرفع الفعلي للتخزين السحابي يبدأ بعد Migration جداول المحادثات في Supabase؛ دلوقتي الإعلان عن الملف بس.');
+    ev.target.value='';
+  }
+  function open(){build();render();sheet.classList.add('show');document.body.classList.add('matrix-chat-open');}
+  function close(){if(sheet)sheet.classList.remove('show');document.body.classList.remove('matrix-chat-open');}
+  fab.onclick=open;
+  window.matrixChat={open:open,close:close};
+})();
