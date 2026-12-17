@@ -1465,3 +1465,54 @@ window.matrixChat={open:function(){open('chat');},close:close};
   });
   setTimeout(checkReminder, 4000);
 })();
+
+/* Batch 26 — daily XP goal (restores the parallel Batch 25 daily-goal
+   feature that never landed due to a shared source-dir collision;
+   PR #293 merged the analytics code instead). Real progress only,
+   device-local day baseline, one-time island celebration. */
+(function () {
+  'use strict';
+  function dayKey(d) { return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
+  window.addEventListener('matrix:progress', function (e) {
+    try {
+      var d = (e && e.detail) || {};
+      var xp = Math.max(0, Number(d.total_xp || 0));
+      var host = document.querySelector('.matrix-analytics') ||
+        document.querySelector('.matrix-achievements');
+      if (!host || !host.parentNode) return;
+      var card = host.parentNode.querySelector('.matrix-daily-goal');
+      if (!card) {
+        card = document.createElement('div');
+        card.className = 'matrix-daily-goal';
+        card.setAttribute('aria-label', 'هدف اليوم');
+        host.parentNode.insertBefore(card, host.nextSibling);
+      }
+      var today = dayKey(new Date()), base = xp;
+      try {
+        var saved = JSON.parse(localStorage.getItem('matrix_day_xp') || 'null');
+        if (!saved || saved.day !== today || saved.base > xp) {
+          saved = { day: today, base: xp };
+          localStorage.setItem('matrix_day_xp', JSON.stringify(saved));
+        }
+        base = saved.base;
+      } catch (err) {}
+      var goal = 50, gained = Math.max(0, xp - base);
+      var pct = Math.min(100, Math.round(gained / goal * 100));
+      card.innerHTML = '<span>☀️ هدف اليوم: ' + gained.toLocaleString('en-US') +
+        '/' + goal + ' XP' + (gained >= goal ? ' ✅' : '') +
+        '</span><i><b style="width:' + pct + '%"></b></i>';
+      if (gained >= goal) {
+        try {
+          var flag = 'matrix_day_goal_done_' + today;
+          if (!localStorage.getItem(flag)) {
+            localStorage.setItem(flag, '1');
+            if (typeof window.MATRIXNotify === 'function')
+              window.MATRIXNotify('🎉 حققت هدف اليوم! +' + gained + ' XP', 'success');
+            document.dispatchEvent(new CustomEvent('matrix:notify',
+              { detail: { message: '🎉 حققت هدف اليوم!', kind: 'success' } }));
+          }
+        } catch (err) {}
+      }
+    } catch (err) {}
+  });
+})();
