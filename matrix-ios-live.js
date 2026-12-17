@@ -617,3 +617,15 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   }, 1500);
   apply();
 })();
+
+/* Batch 16: keep admin edit zone reachable — move it right after the
+   suggestion cards so the admin sees it without long scrolling. */
+(function () {
+  function place() {
+    var dialog = document.querySelector('#matrixContactOverlay .matrix-contact-dialog');
+    var zone = dialog && dialog.querySelector('.matrix-admin-zone');
+    var cards = dialog && dialog.querySelector('.matrix-electric-cards');
+    if (zone && cards && zone.previousElementSibling !== cards) cards.after(zone);
+  }
+  setInterval(place, 1200); place();
+})();
