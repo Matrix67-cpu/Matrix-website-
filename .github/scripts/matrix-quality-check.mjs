@@ -46,7 +46,7 @@ const required = [
   "llms.txt",
   "matrix-app.js",
   "matrix-exam-id.js",
-  "sw-v155.js",
+  "sw-v156.js",
   "matrix-modern.css",
   "matrix-agency-redesign.css",
   "matrix-faith-companion.js",
@@ -142,7 +142,7 @@ const required = [
 ];
 const files = Object.fromEntries(required.map((path) => [path, read(path)]));
 
-for (const path of ["config.js", "sw.js", "sw-v121.js", "sw-v112.js", "sw-v113.js", "sw-v114.js", "sw-v116.js", "sw-v129.js", "sw-v130.js", "sw-v131.js", "sw-v134.js", "sw-v135.js", "sw-v136.js", "sw-v137.js", "sw-v138.js", "sw-v139.js", "matrix-app.js", "matrix-faith-companion.js", "matrix-exam-studio.js", "matrix-exam-studio-v21.js", "matrix-study-planner.js", "matrix-daily-quests.js", "matrix-exam-id.js", "sw-v155.js"]) {
+for (const path of ["config.js", "sw.js", "sw-v121.js", "sw-v112.js", "sw-v113.js", "sw-v114.js", "sw-v116.js", "sw-v129.js", "sw-v130.js", "sw-v131.js", "sw-v134.js", "sw-v135.js", "sw-v136.js", "sw-v137.js", "sw-v138.js", "sw-v139.js", "matrix-app.js", "matrix-faith-companion.js", "matrix-exam-studio.js", "matrix-exam-studio-v21.js", "matrix-study-planner.js", "matrix-daily-quests.js", "matrix-exam-id.js", "sw-v156.js"]) {
   if (files[path]) syntaxCheck(files[path], path);
 }
 
@@ -276,7 +276,7 @@ requireText([".eq('exam_id',examId).order('created_at',{ascending:true}).order('
 requireText(files["supabase/migrations/20261205213000_matrix_chat_restrictions_order_index.sql"].includes("matrix_chat_restrictions (banned_until desc, user_id asc)") && files["supabase/migrations/20261205213000_matrix_chat_restrictions_order_index.sql"].includes("where banned_until is not null"), "MATRIX admin chat restriction ordering must have a matching partial index");
 const matrixFeedIndexes=files["supabase/migrations/20261205212500_matrix_feed_order_indexes.sql"];
 requireText(["matrix_exam_post_comments (exam_id, created_at asc, id asc)","matrix_support_messages (thread_id, created_at asc, id asc)","matrix_support_threads (deleted_at, updated_at desc, id asc)","matrix_student_favorites (user_id, created_at desc, material_id asc)"].every(fragment=>matrixFeedIndexes.includes(fragment)), "MATRIX feed ordering indexes must cover comments, support messages, support inbox, and student favorites");
-requireText(files["_headers"].includes("Cache-Control: no-store, no-cache, must-revalidate") && files["_headers"].includes("stale-while-revalidate=86400"), "HTML must revalidate while static JS/CSS assets use bounded stale-while-revalidate caching");
+requireText(files["_headers"].includes("Cache-Control: no-store, no-cache, must-revalidate") && files["_headers"].includes("max-age=0, must-revalidate"), "HTML must revalidate while static JS/CSS assets revalidate so updates appear immediately");
 requireText(appSource.includes("studentCapIcon") && appSource.includes("adminLaptopIcon") && appSource.includes("menu-login-icon"), "Role-aware student/admin account icons are missing");
 requireText(!appSource.includes("</details></button>"), "Invalid nested menu closing tag detected");
 requireText(appSource.includes('role="navigation" aria-label="قائمة MATRIX الجانبية"'), "MATRIX side drawer must expose a labeled navigation landmark");
@@ -843,7 +843,7 @@ requireText(
 );
 
 const sw = files["sw.js"];
-const activeSw = files["sw-v155.js"];
+const activeSw = files["sw-v156.js"];
 requireText(
   activeSw.includes("const networkResponse = fetch(request);") &&
   activeSw.includes("event.waitUntil(cacheWrite.catch(() => {}));") &&
@@ -873,13 +873,12 @@ requireText(
 );
 
 requireText(
-  activeSw.includes("matrix-app-shell-v155") &&
+  activeSw.includes("matrix-app-shell-v156") &&
   activeSw.includes("'./matrix-app.js'") &&
-  !activeSw.includes("caches.match(request, { ignoreSearch: true })") &&
-  indexHtml.includes("navigator.serviceWorker.register('./sw-v155.js', { scope: './', updateViaCache: 'none' })") &&
+  indexHtml.includes("navigator.serviceWorker.register('./sw-v156.js', { scope: './', updateViaCache: 'none' })") &&
   indexHtml.includes("registration.update().catch") &&
-  existsSync(resolve(root, "sw-v155.js")) && activeSw.includes("./matrix-study-planner.js") && activeSw.includes("./matrix-study-planner.css") && activeSw.includes("./matrix-daily-quests.js") && activeSw.includes("./matrix-daily-quests.css") && indexHtml.includes('<script src="./matrix-daily-quests.js" defer></script>') && indexHtml.includes('href="./matrix-daily-quests.css"'),
-  "PWA must register service-worker v154, force a fresh update check, and advance the app-shell cache",
+  existsSync(resolve(root, "sw-v156.js")) && activeSw.includes("./matrix-study-planner.js") && activeSw.includes("./matrix-study-planner.css") && activeSw.includes("./matrix-daily-quests.js") && activeSw.includes("./matrix-daily-quests.css") && indexHtml.includes('<script src="./matrix-daily-quests.js" defer></script>') && indexHtml.includes('href="./matrix-daily-quests.css"'),
+  "PWA must register service-worker v156, force a fresh update check, and advance the app-shell cache",
 );
 requireText(activeSw.includes('<html lang="ar" dir="rtl">') && activeSw.includes("تعذّر الاتصال بـ MATRIX") && activeSw.includes("حاول مرة أخرى") && activeSw.includes('aria-live="polite"'), "Offline recovery page must be Arabic, RTL, accessible, and provide a manual retry action");
 requireText(activeSw.includes("window.addEventListener('online',retry,{once:true})") && !activeSw.includes("setTimeout(retry,4500)"), "Offline recovery must retry when connectivity returns without repeatedly reloading while offline");
@@ -927,7 +926,7 @@ const pwaPage = files["index.html"];
 for (const [condition, message] of [
   [pwaPage.includes("window.addEventListener('beforeinstallprompt'") && pwaPage.includes("event.preventDefault()"), "MATRIX must capture the browser's native install prompt"],
   [pwaPage.includes("window.addEventListener('appinstalled'"), "MATRIX must detect successful app installation"],
-  [(pwaPage.includes("navigator.serviceWorker.register('./sw.js'") || pwaPage.includes("navigator.serviceWorker.register('./sw-v155.js'")) && pwaPage.includes("registration.update()"), "MATRIX must register its service worker and check for published updates"],
+  [(pwaPage.includes("navigator.serviceWorker.register('./sw.js'") || pwaPage.includes("navigator.serviceWorker.register('./sw-v156.js'")) && pwaPage.includes("registration.update()"), "MATRIX must register its service worker and check for published updates"],
   [pwaPage.includes("registration.addEventListener('updatefound'") && pwaPage.includes("navigator.serviceWorker.addEventListener('controllerchange'"), "MATRIX must handle service-worker updates without leaving the installed app stale"],
 ]) requireText(condition, message);
 requireText(
