@@ -79,3 +79,4 @@ sw-v156.js
 
 # Duplicate of matrix-exam-studio-v21.js (the only copy index.html loads); keep in repo for quality checks, never publish
 matrix-exam-studio.js
+sw-v157.js
