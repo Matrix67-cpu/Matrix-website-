@@ -1,6 +1,6 @@
 {
-  "versionCode": 1,
-  "versionName": "1.0",
+  "versionCode": 2,
+  "versionName": "1.1",
   "apkUrl": "https://matrix.mohammedsamianwer.workers.dev/matrix.apk",
-  "notes": "أول إصدار من تطبيق MATRIX"
+  "notes": "إصلاح تسجيل الدخول بحساب Google داخل التطبيق"
 }

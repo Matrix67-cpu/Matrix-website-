@@ -218,7 +218,7 @@
     async function init(){
       syncMatrixCategoryMaps();renderHomeCategoryCards();renderCategoryCards();renderCategoryOptions();
       if(cloudConfigured()&&window.supabase?.createClient){
-        const c=window.MATRIX_CONFIG;db=window.supabase.createClient(c.SUPABASE_URL,c.SUPABASE_ANON_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storage:window.localStorage,storageKey:'matrix-supabase-auth-v1'}});
+        const c=window.MATRIX_CONFIG;db=window.supabase.createClient(c.SUPABASE_URL,c.SUPABASE_ANON_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,flowType:'pkce',storage:window.localStorage,storageKey:'matrix-supabase-auth-v1'}});
         db.auth.onAuthStateChange((event,session)=>{
           if(event==='PASSWORD_RECOVERY'){
             showMatrixOverlay('studentRecoveryOverlay');
@@ -1509,13 +1509,19 @@
       const buttons=document.querySelectorAll('#studentAuthForm button[onclick^="startStudentOAuth(\'google\')"]');
       buttons.forEach(button=>button.disabled=true);
       try{
-        const redirectTo=window.location.origin+window.location.pathname;
+        // Inside the MATRIX Android app Google blocks OAuth in WebView, so the
+        // app opens the authorize page in the external browser and Google returns
+        // to auth-return.html, which deep-links the PKCE code back into the app
+        // (the code verifier stays in the app WebView storage).
+        const inMatrixApp=/MATRIXApp\//.test(navigator.userAgent||'');
+        const redirectTo=inMatrixApp?window.location.origin+'/auth-return.html':window.location.origin+window.location.pathname;
         const {data,error}=await db.auth.signInWithOAuth({
           provider,
-          options:{redirectTo,skipBrowserRedirect:false}
+          options:{redirectTo,skipBrowserRedirect:inMatrixApp}
         });
         if(error)throw error;
         if(!data?.url)throw new Error('لم يرجع مزود الدخول رابط المصادقة. راجع تفعيل المزود وإعدادات إعادة التوجيه في Supabase.');
+        if(inMatrixApp)window.location.href=data.url;
       }catch(error){
         const providerName='Google';
         showMessage('studentAuthMessage','تعذر بدء تسجيل الدخول عبر '+providerName+': '+(error.message||'تحقق من إعداد مزود الدخول في Supabase.'),'error');
