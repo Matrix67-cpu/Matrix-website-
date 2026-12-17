@@ -380,3 +380,24 @@ body.perf-hidden *,body.perf-hidden *::before,body.perf-hidden *::after{animatio
   }
 }
 @media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+
+/* Batch 18: contact sheet above bottom nav; nav hides while sheet open;
+   solid admin zone (no overlap over cards); no flicker on scroll. */
+#matrixContactOverlay{position:fixed!important;z-index:20000!important;contain:none!important;
+  padding:0 0 calc(92px + env(safe-area-inset-bottom))!important}
+#matrixContactOverlay .matrix-contact-dialog{contain:none!important;will-change:auto!important;
+  backface-visibility:hidden;-webkit-backface-visibility:hidden;
+  max-height:calc(100dvh - 118px - env(safe-area-inset-bottom))!important;
+  margin-bottom:0!important;border-radius:28px!important;
+  border-bottom:1px solid rgba(255,70,80,.45)!important;
+  padding-bottom:calc(18px + env(safe-area-inset-bottom))!important}
+#matrixContactOverlay.show .matrix-contact-dialog{animation:matrixSheetUp .45s var(--live-spring) both}
+.matrix-admin-zone{position:sticky!important;bottom:0!important;z-index:6!important;
+  margin-top:16px!important;padding:12px!important;border-radius:22px!important;
+  background:#14101d!important;border:1px solid rgba(255,90,100,.4)!important;
+  box-shadow:0 -14px 34px rgba(0,0,0,.55)!important}
+.matrix-admin-panel{background:#1a1426!important}
+.matrix-live-nav{transition:transform .38s var(--live-spring),opacity .28s ease}
+body:has(#matrixContactOverlay.show) .matrix-live-nav{opacity:0!important;pointer-events:none!important;
+  transform:translate(-50%,130%)!important}
+@media(prefers-reduced-motion:reduce){.matrix-live-nav{transition:none}}
