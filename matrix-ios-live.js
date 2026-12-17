@@ -546,3 +546,7 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', build);
   else build();
 })();
+
+/* Batch 14b: permanently remove personal owner card from suggestion sheet. */
+(function(){function kill(){var el=document.getElementById('matrixContactOwnerLink');if(el)el.remove();}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',kill);else kill();})();
