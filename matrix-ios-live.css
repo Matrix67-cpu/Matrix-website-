@@ -813,3 +813,16 @@ body{padding-bottom:110px!important}
 .mxm-top,.mm-top{background:#1f2c34!important}
 .mxm-msg.me,.mm-msg.me{background:#005c4b!important}
 .mxm-msg,.mm-msg{background:#1f2c34;border-radius:12px}
+
+/* Batch 35 — WhatsApp composer: one bottom writing bar, advanced publish hidden behind + */
+.mxm-waform{background:#1f2c34;border-radius:999px;padding:6px 8px;gap:8px;align-items:center}
+.mxm-waform input{flex:1;min-width:0;background:transparent!important;border:0!important;outline:0;color:#e9edef;font-size:16px;padding:10px 4px}
+.mxm-waform input::placeholder{color:#8696a0}
+.mxm-waform .mxm-send{background:#00a884!important;box-shadow:none;width:46px;height:46px}
+.mxm-waform .mxm-send:disabled{background:#374248!important}
+.mxm-plus{background:transparent;border:0;color:#aebac1;font-size:24px;width:40px;height:40px;cursor:pointer;flex:none}
+.mxm-waform span{font-size:20px;flex:none}
+.mxm-adv{display:flex;flex-direction:column;gap:8px;margin-bottom:8px}
+.mxm-adv[hidden]{display:none}
+.mxm-adv input{background:#1f2c34;border:1px solid rgba(255,255,255,.12);border-radius:14px;padding:12px 14px;color:#e9edef;font-size:16px}
+.mxm-pform{display:none!important}
