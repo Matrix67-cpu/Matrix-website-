@@ -1179,3 +1179,100 @@ window.matrixChat={open:function(){open('chat');},close:close};
   var kb=Math.max(0,window.innerHeight-vv.height-vv.offsetTop);
   document.documentElement.style.setProperty('--mx-kb',kb+'px');}
   vv.addEventListener('resize',upd);vv.addEventListener('scroll',upd);upd();}catch(e){}})();
+
+/* Batch 23 — Solo Leveling levels/ranks from real XP, level-up
+   celebration via Dynamic Island, connection toasts, last-section
+   memory. Additive only; no fake data, no feature/data changes. */
+(function () {
+  'use strict';
+  var RANKS = [
+    { r: 'E', xp: 0, title: 'صياد مبتدئ' },
+    { r: 'D', xp: 300, title: 'صياد صاعد' },
+    { r: 'C', xp: 900, title: 'صياد محترف' },
+    { r: 'B', xp: 2000, title: 'صياد نخبة' },
+    { r: 'A', xp: 4000, title: 'صياد أسطوري' },
+    { r: 'S', xp: 8000, title: 'ملك الظلال' }
+  ];
+  function levelOf(xp) { return Math.floor(Math.sqrt(Math.max(0, xp) / 50)) + 1; }
+  function rankOf(xp) {
+    var cur = RANKS[0], next = null;
+    for (var i = 0; i < RANKS.length; i++) {
+      if (xp >= RANKS[i].xp) cur = RANKS[i];
+      else { next = RANKS[i]; break; }
+    }
+    return { cur: cur, next: next };
+  }
+  function notify(msg, kind) {
+    try {
+      if (typeof window.MATRIXNotify === 'function') window.MATRIXNotify(msg, kind || 'success');
+      document.dispatchEvent(new CustomEvent('matrix:notify', { detail: { message: msg, kind: kind || 'success' } }));
+    } catch (e) {}
+  }
+  function celebrate() {
+    try {
+      if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      var host = document.createElement('div');
+      host.className = 'matrix-levelup-burst';
+      host.setAttribute('aria-hidden', 'true');
+      for (var i = 0; i < 26; i++) {
+        var s = document.createElement('i');
+        s.style.setProperty('--a', (i * 360 / 26) + 'deg');
+        s.style.setProperty('--d', (70 + (i % 5) * 22) + 'px');
+        host.appendChild(s);
+      }
+      document.body.appendChild(host);
+      setTimeout(function () { host.remove(); }, 1600);
+    } catch (e) {}
+  }
+  window.addEventListener('matrix:progress', function (e) {
+    try {
+      var d = (e && e.detail) || {};
+      var xp = Math.max(0, Number(d.total_xp || 0));
+      var level = levelOf(xp);
+      var rk = rankOf(xp);
+      var hint = document.querySelector('.matrix-live-hero-hint');
+      if (hint) {
+        var nextTxt = rk.next
+          ? ' · باقي ' + (rk.next.xp - xp).toLocaleString('en-US') + ' XP لرتبة ' + rk.next.r
+          : ' · أعلى رتبة 🏆';
+        hint.textContent = 'رتبتك ' + rk.cur.r + ' · ' + rk.cur.title +
+          ' · مستوى ' + level + nextTxt;
+      }
+      var ring = document.querySelector('.matrix-live-ring');
+      if (ring) {
+        var span = ring.querySelector('span');
+        if (span && !span.querySelector('.matrix-live-level')) {
+          var lv = document.createElement('small');
+          lv.className = 'matrix-live-level';
+          span.appendChild(lv);
+        }
+        var lvEl = ring.querySelector('.matrix-live-level');
+        if (lvEl) lvEl.textContent = 'Lv ' + level + ' · ' + rk.cur.r;
+      }
+      var prev = 0;
+      try { prev = Number(localStorage.getItem('matrix_level_seen') || 0); } catch (err) {}
+      if (prev && level > prev) {
+        celebrate();
+        notify('🎉 مستوى جديد! وصلت لمستوى ' + level + ' · رتبة ' + rk.cur.r, 'success');
+      }
+      try { localStorage.setItem('matrix_level_seen', String(level)); } catch (err) {}
+    } catch (err) {}
+  });
+  /* Connection stability: honest offline/online island toasts. */
+  window.addEventListener('offline', function () {
+    notify('📴 انقطع الاتصال — شغلك محفوظ، هنكمل لما يرجع النت', 'warning');
+  });
+  window.addEventListener('online', function () {
+    notify('✅ رجع الاتصال', 'success');
+  });
+  /* Education: remember last opened section so "continue" is real. */
+  document.addEventListener('click', function (e) {
+    try {
+      var a = e.target && e.target.closest && e.target.closest('a[href^="#"]');
+      if (!a) return;
+      var id = a.getAttribute('href').slice(1);
+      if (id && id.length < 80) localStorage.setItem('matrix_last_section', id);
+    } catch (err) {}
+  }, true);
+  window.MATRIXLeveling = { levelOf: levelOf, rankOf: rankOf, ranks: RANKS };
+})();
