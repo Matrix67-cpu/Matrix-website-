@@ -1020,3 +1020,9 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   fab.onclick=open;
   window.matrixChat={open:open,close:close};
 })();
+
+/* Batch 21 — keep assistant composer above on-screen keyboard */
+(function(){try{var vv=window.visualViewport;if(!vv)return;function upd(){
+  var kb=Math.max(0,window.innerHeight-vv.height-vv.offsetTop);
+  document.documentElement.style.setProperty('--mx-kb',kb+'px');}
+  vv.addEventListener('resize',upd);vv.addEventListener('scroll',upd);upd();}catch(e){}})();

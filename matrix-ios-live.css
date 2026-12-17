@@ -465,3 +465,28 @@ body.admin-ai-open .matrix-live-nav{opacity:0!important;pointer-events:none!impo
 .mc-attach{font-size:22px;cursor:pointer;padding:8px}
 body.matrix-chat-open .matrix-live-nav{transform:translateY(140%);opacity:0;pointer-events:none}
 @media (prefers-reduced-motion:reduce){.matrix-chat-sheet{transition:none}}
+
+/* Batch 21 — assistant sheet above nav, no overlap (Mohammed 18:20 screenshot) */
+#matrixAssistantOverlay{z-index:20000!important;align-items:flex-end!important;justify-content:center!important;
+  overflow:hidden!important;padding:10px 10px calc(10px + env(safe-area-inset-bottom))!important}
+#matrixAssistantOverlay .assistant-dialog{display:flex!important;flex-direction:column!important;gap:10px!important;
+  width:min(100%,680px)!important;max-height:calc(100dvh - 20px - var(--mx-kb,0px))!important;
+  margin:0 auto!important;overflow:hidden!important;overflow-x:hidden!important}
+#matrixAssistantOverlay .assistant-workspace,#matrixAssistantOverlay .assistant-conversation-panel{
+  display:flex!important;flex-direction:column!important;flex:1 1 auto!important;min-height:0!important}
+#matrixAssistantOverlay .assistant-chat-messages{flex:1 1 auto!important;min-height:120px!important;
+  max-height:none!important;overflow-y:auto!important;overflow-x:hidden!important}
+#matrixAssistantOverlay .assistant-chat-form{position:sticky!important;bottom:0!important;z-index:5!important;
+  display:grid!important;grid-template-columns:minmax(0,1fr) auto auto!important;gap:8px!important;
+  align-items:end!important;background:#14101c!important;padding:10px 2px calc(6px + env(safe-area-inset-bottom))!important;
+  border-top:1px solid rgba(255,140,148,.25)!important}
+#matrixAssistantOverlay .assistant-chat-form textarea{min-height:52px!important;max-height:120px!important;
+  font-size:16px!important;width:100%!important;box-sizing:border-box!important}
+#matrixAssistantOverlay .assistant-chat-form .btn,#matrixAssistantOverlay .assistant-chat-form button{
+  min-height:52px!important;min-width:52px!important;flex:none!important}
+body:has(.overlay.show) .matrix-live-nav,body:has(.matrix-chat-sheet.show) .matrix-live-nav{
+  opacity:0!important;pointer-events:none!important;transform:translate(-50%,140%)!important}
+body:has(.overlay.show) .matrix-chat-fab,body:has(.matrix-chat-sheet.show) .matrix-chat-fab,
+body.admin-ai-open .matrix-chat-fab,body.matrix-chat-open .matrix-chat-fab{
+  opacity:0!important;pointer-events:none!important;visibility:hidden!important}
+@media (prefers-reduced-motion:reduce){.matrix-live-nav,.matrix-chat-fab{transition:none!important}}
