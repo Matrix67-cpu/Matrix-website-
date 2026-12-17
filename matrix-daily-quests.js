@@ -234,6 +234,7 @@
     const attempts = new Map((data.attempts || []).map(function (x) { return [x.quest_id, x]; }));
     const quests = data.quests || [];
     const progress = data.progress || {};
+    try { window.dispatchEvent(new CustomEvent('matrix:progress', { detail: progress })); } catch (e) {}
     let html = '<div class="matrix-dq-profile"><div><small>YOUR MATRIX RANK</small><strong>' + escapeHtml(progress.rank || 'E') + '</strong></div><div><small>XP</small><strong>' + Number(progress.total_xp || 0).toLocaleString('en-US') + '</strong></div><div><small>STREAK</small><strong>' + Number(progress.current_streak || 0) + ' يوم</strong></div><div><small>POINTS</small><strong>' + Number(progress.total_points || 0).toLocaleString('en-US') + '</strong></div></div>';
     html += renderAchievements(progress);
     html += '<div class="matrix-dq-intro"><div><small>DAILY QUESTS · ' + escapeHtml(quests[0]?.quest_date || 'TODAY') + '</small><h3>اختر مستوى التحدي</h3><p>محاولة واحدة لكل مهمة. الوقت محسوب من خادم MATRIX.</p></div><span class="matrix-dq-intro-mark">⚔</span></div>';
