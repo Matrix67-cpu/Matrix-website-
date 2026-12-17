@@ -1276,3 +1276,60 @@ window.matrixChat={open:function(){open('chat');},close:close};
   }, true);
   window.MATRIXLeveling = { levelOf: levelOf, rankOf: rankOf, ranks: RANKS };
 })();
+
+/* Batch 24 — achievements shelf + weekly XP goal from real progress.
+   Additive only; no fake data. Weekly baseline is stored locally on
+   first progress event of each ISO week. */
+(function () {
+  'use strict';
+  var BADGES = [
+    { xp: 1, icon: '🌱', name: 'البداية' },
+    { xp: 100, icon: '⚔️', name: 'المحارب' },
+    { xp: 500, icon: '🛡️', name: 'الحارس' },
+    { xp: 1000, icon: '🔥', name: 'الملتهب' },
+    { xp: 2500, icon: '👑', name: 'الملك' },
+    { xp: 5000, icon: '🏆', name: 'الأسطورة' }
+  ];
+  function weekKey() {
+    var d = new Date(); var day = (d.getDay() + 6) % 7;
+    d.setDate(d.getDate() - day);
+    return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
+  }
+  window.addEventListener('matrix:progress', function (e) {
+    try {
+      var d = (e && e.detail) || {};
+      var xp = Math.max(0, Number(d.total_xp || 0));
+      var streak = Math.max(0, Number(d.current_streak || 0));
+      var host = document.querySelector('.matrix-live-progress');
+      if (!host) return;
+      var shelf = host.parentNode.querySelector('.matrix-achievements');
+      if (!shelf) {
+        shelf = document.createElement('div');
+        shelf.className = 'matrix-achievements';
+        shelf.setAttribute('aria-label', 'أوسمة الإنجاز وهدف الأسبوع');
+        host.parentNode.insertBefore(shelf, host.nextSibling);
+      }
+      var base = xp, wk = weekKey();
+      try {
+        var saved = JSON.parse(localStorage.getItem('matrix_week_xp') || 'null');
+        if (!saved || saved.wk !== wk || saved.base > xp) {
+          saved = { wk: wk, base: xp };
+          localStorage.setItem('matrix_week_xp', JSON.stringify(saved));
+        }
+        base = saved.base;
+      } catch (err) {}
+      var goal = 300, gained = Math.max(0, xp - base);
+      var pct = Math.min(100, Math.round(gained / goal * 100));
+      var html = '<div class="matrix-week-goal"><span>🎯 هدف الأسبوع: ' +
+        gained.toLocaleString('en-US') + '/' + goal + ' XP</span>' +
+        '<i><b style="width:' + pct + '%"></b></i></div><div class="matrix-badges">';
+      BADGES.forEach(function (b) {
+        var on = xp >= b.xp;
+        html += '<span class="matrix-badge' + (on ? ' on' : '') + '" title="' +
+          b.name + ' · ' + b.xp + ' XP">' + b.icon + '<small>' + b.name + '</small></span>';
+      });
+      if (streak >= 7) html += '<span class="matrix-badge on" title="سلسلة أسبوع">📅<small>أسبوع كامل</small></span>';
+      shelf.innerHTML = html + '</div>';
+    } catch (err) {}
+  });
+})();
