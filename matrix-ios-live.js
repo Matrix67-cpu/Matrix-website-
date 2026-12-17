@@ -546,3 +546,38 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', build);
   else build();
 })();
+
+/* ===== Batch 14 performance ===== */
+(function(){
+  try{
+    var root=document.documentElement;
+    document.addEventListener('visibilitychange',function(){
+      document.body.classList.toggle('perf-hidden',document.hidden);
+    },{passive:true});
+    // Lazy + async decode for any image added now or later
+    function tune(scope){
+      (scope||document).querySelectorAll('img:not([loading])').forEach(function(img){
+        img.loading='lazy'; img.decoding='async';
+      });
+    }
+    tune(document);
+    if('MutationObserver' in window){
+      var pending=false;
+      new MutationObserver(function(){
+        if(pending)return; pending=true;
+        (window.requestIdleCallback||function(f){setTimeout(f,200)})(function(){pending=false;tune(document)});
+      }).observe(document.body,{childList:true,subtree:true});
+    }
+    // Pause infinite animations in offscreen sections
+    if('IntersectionObserver' in window){
+      var io=new IntersectionObserver(function(entries){
+        entries.forEach(function(e){
+          e.target.classList.toggle('perf-offscreen',!e.isIntersecting);
+        });
+      },{rootMargin:'120px'});
+      document.querySelectorAll('section,main>div').forEach(function(el){io.observe(el)});
+    }
+    // Mark low-power devices so CSS could adapt further if needed
+    if(navigator.hardwareConcurrency&&navigator.hardwareConcurrency<=4)root.classList.add('perf-lowcpu');
+  }catch(e){}
+})();
