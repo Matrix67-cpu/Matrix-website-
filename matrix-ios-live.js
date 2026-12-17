@@ -1814,3 +1814,111 @@ window.matrixChat={open:function(){open('chat');},close:close};
     state: function () { return { minutes: state.minutes, running: state.running, remaining: remainingNow() }; }
   };
 })();
+
+/* Batch 29 — quick revision notes on the student home.
+   Real gap: no notes/flashcards/bookmarks existed anywhere in the
+   home modules, so a student had nowhere to jot a formula or a
+   mistake to revisit. Device-local only (honest: not synced),
+   max 20 notes x 280 chars, newest first, delete per note.
+   Text is HTML-escaped before render. Additive only. */
+(function () {
+  'use strict';
+  var MAX_NOTES = 20, MAX_LEN = 280, KEY = 'matrix_quick_notes';
+  function load() {
+    try {
+      var v = JSON.parse(localStorage.getItem(KEY) || '[]');
+      if (!Array.isArray(v)) return [];
+      return v.filter(function (n) {
+        return n && typeof n.text === 'string' && n.text.trim();
+      }).slice(0, MAX_NOTES).map(function (n) {
+        return { id: String(n.id || ''), text: n.text.slice(0, MAX_LEN), at: Number(n.at) || 0 };
+      });
+    } catch (e) { return []; }
+  }
+  function save(notes) {
+    try { localStorage.setItem(KEY, JSON.stringify(notes.slice(0, MAX_NOTES))); } catch (e) {}
+  }
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function add(text) {
+    var t = String(text == null ? '' : text).trim().slice(0, MAX_LEN);
+    if (!t) return null;
+    var notes = load();
+    var note = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7), text: t, at: Date.now() };
+    notes.unshift(note);
+    save(notes.slice(0, MAX_NOTES));
+    render();
+    return note;
+  }
+  function remove(id) {
+    var notes = load().filter(function (n) { return n.id !== String(id); });
+    save(notes);
+    render();
+    return notes.length;
+  }
+  function card() { return document.querySelector('.matrix-notes'); }
+  function render() {
+    var el = card();
+    if (!el) return;
+    var notes = load();
+    var draft = '';
+    var old = el.querySelector('.matrix-notes-input');
+    if (old) draft = old.value;
+    var items = notes.map(function (n) {
+      var when = n.at ? new Date(n.at).toLocaleDateString('ar-EG', { day: 'numeric', month: 'short' }) : '';
+      return '<li><span>' + esc(n.text) + (when ? ' <small>' + esc(when) + '</small>' : '') +
+        '</span><button type="button" data-note-del="' + esc(n.id) +
+        '" aria-label="حذف الملاحظة">✕</button></li>';
+    }).join('');
+    el.innerHTML =
+      '<div class="matrix-notes-head"><span>📝 ملاحظاتي السريعة</span>' +
+      '<small>' + notes.length + '/' + MAX_NOTES + ' · على جهازك بس</small></div>' +
+      '<div class="matrix-notes-row">' +
+      '<textarea class="matrix-notes-input" rows="2" maxlength="' + MAX_LEN + '" ' +
+      'placeholder="اكتب قانون، غلطة عايز تراجعها، أي حاجة…" aria-label="ملاحظة جديدة"></textarea>' +
+      '<button type="button" class="matrix-notes-add">＋ احفظ</button></div>' +
+      (notes.length
+        ? '<ul class="matrix-notes-list">' + items + '</ul>'
+        : '<p class="matrix-notes-empty">لسه مفيش ملاحظات — اكتب أول واحدة فوق 👆</p>');
+    var input = el.querySelector('.matrix-notes-input');
+    if (input && draft) input.value = draft;
+  }
+  function ensureCard() {
+    if (card()) return true;
+    var host = document.querySelector('.matrix-focus') ||
+      document.querySelector('.matrix-daily-goal') ||
+      document.querySelector('.matrix-analytics') ||
+      document.querySelector('.matrix-live-progress');
+    if (!host || !host.parentNode) return false;
+    var el = document.createElement('div');
+    el.className = 'matrix-notes';
+    el.setAttribute('aria-label', 'ملاحظاتي السريعة');
+    host.parentNode.insertBefore(el, host.nextSibling);
+    el.addEventListener('click', function (e) {
+      try {
+        var del = e.target.closest && e.target.closest('[data-note-del]');
+        if (del) { remove(del.getAttribute('data-note-del')); return; }
+        if (e.target.closest && e.target.closest('.matrix-notes-add')) {
+          var input = el.querySelector('.matrix-notes-input');
+          if (input && add(input.value)) {
+            var fresh = el.querySelector('.matrix-notes-input');
+            if (fresh) fresh.value = '';
+          }
+        }
+      } catch (err) {}
+    });
+    render();
+    return true;
+  }
+  var tries = 0;
+  var timer = setInterval(function () {
+    if (ensureCard() || ++tries > 40) clearInterval(timer);
+  }, 250);
+  document.addEventListener('visibilitychange', function () {
+    if (!document.hidden) ensureCard();
+  });
+  window.MATRIXNotes = { add: add, remove: remove, list: load };
+})();
