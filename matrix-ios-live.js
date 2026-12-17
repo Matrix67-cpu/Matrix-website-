@@ -1,0 +1,133 @@
+/* Batch 5: iOS-live layer — floating nav with sparkles-only AI button,
+   optional sound (off by default), confetti celebration. Additive; uses
+   existing app functions only, no data/feature changes. */
+(function () {
+  'use strict';
+  var reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /* ---- Optional sound: OFF by default, toggle stored locally ---- */
+  var SOUND_KEY = 'matrix-live-sound';
+  function soundOn() { try { return localStorage.getItem(SOUND_KEY) === '1'; } catch (e) { return false; } }
+  var audioCtx = null;
+  function blip(freq, delay, dur) {
+    if (!soundOn()) return;
+    try {
+      audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+      var t = audioCtx.currentTime + (delay || 0);
+      var osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+      osc.type = 'sine'; osc.frequency.value = freq;
+      gain.gain.setValueAtTime(0.0001, t);
+      gain.gain.exponentialRampToValueAtTime(0.12, t + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + (dur || 0.18));
+      osc.connect(gain); gain.connect(audioCtx.destination);
+      osc.start(t); osc.stop(t + (dur || 0.18) + 0.05);
+    } catch (e) { /* sound is optional */ }
+  }
+  function playTap() { blip(660, 0, 0.12); }
+  function playCelebrate() { [523, 659, 784, 1047].forEach(function (f, i) { blip(f, i * 0.09, 0.22); }); }
+
+  /* ---- Confetti celebration (light, reduced-motion safe) ---- */
+  function confetti() {
+    if (reduced) return;
+    var host = document.createElement('div');
+    host.className = 'matrix-live-confetti';
+    host.setAttribute('aria-hidden', 'true');
+    var colors = ['#e50914', '#ff6b73', '#ffb14b', '#ffd166', '#ffffff', '#ff8fab'];
+    for (var i = 0; i < 42; i++) {
+      var p = document.createElement('i');
+      p.style.left = (Math.random() * 100) + 'vw';
+      p.style.background = colors[i % colors.length];
+      p.style.setProperty('--drift', (Math.random() * 160 - 80) + 'px');
+      p.style.setProperty('--spin', (360 + Math.random() * 540) + 'deg');
+      p.style.setProperty('--fall', (1.25 + Math.random() * 0.9) + 's');
+      p.style.animationDelay = (Math.random() * 0.25) + 's';
+      if (i % 3 === 0) p.style.borderRadius = '50%';
+      host.appendChild(p);
+    }
+    document.body.appendChild(host);
+    setTimeout(function () { host.remove(); }, 2600);
+  }
+  window.matrixLiveCelebrate = function () { confetti(); playCelebrate(); };
+
+  /* Hook existing exam celebration: add confetti + sound on correct answers */
+  function hookCelebration() {
+    if (typeof window.showMatrixExamCelebration !== 'function' || window.showMatrixExamCelebration.__liveHooked) return;
+    var original = window.showMatrixExamCelebration;
+    window.showMatrixExamCelebration = function (kind) {
+      original(kind);
+      if (kind !== 'wrong') window.matrixLiveCelebrate();
+    };
+    window.showMatrixExamCelebration.__liveHooked = true;
+  }
+
+  /* ---- Floating nav: sparkles-only AI button centered, no text ---- */
+  var ICONS = {
+    home: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.5 12 4l8 7.5"/><path d="M6.5 9.5V20h11V9.5"/></svg>',
+    files: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 7a2 2 0 0 1 2-2h4l2 2.5h7a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2Z"/></svg>',
+    sparkles: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5c.7 4.8 2.2 6.9 7 7.6-4.8.7-6.3 2.8-7 7.6-.7-4.8-2.2-6.9-7-7.6 4.8-.7 6.3-2.8 7-7.6Z"/><path d="M19 14.5c.3 2 .9 2.8 2.8 3.1-1.9.3-2.5 1.1-2.8 3.1-.3-2-.9-2.8-2.8-3.1 1.9-.3 2.5-1.1 2.8-3.1Z"/><path d="M5.2 3.2c.25 1.6.75 2.25 2.3 2.5-1.55.25-2.05.9-2.3 2.5-.25-1.6-.75-2.25-2.3-2.5 1.55-.25 2.05-.9 2.3-2.5Z"/></svg>',
+    exams: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3.5h7l4 4v13H7Z"/><path d="M14 3.5v4h4M9.5 12h5M9.5 15.5h5"/></svg>',
+    account: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 20c1.2-3.6 4-5.4 7.5-5.4s6.3 1.8 7.5 5.4"/></svg>'
+  };
+  function call(name, arg) {
+    playTap();
+    if (typeof window[name] === 'function') window[name](arg);
+  }
+  function buildNav() {
+    if (document.querySelector('.matrix-live-nav')) return;
+    var nav = document.createElement('nav');
+    nav.className = 'matrix-live-nav';
+    nav.setAttribute('aria-label', 'التنقل الرئيسي');
+    nav.innerHTML =
+      '<button type="button" data-live-nav="home">' + ICONS.home + '<span>الرئيسية</span></button>' +
+      '<button type="button" data-live-nav="library">' + ICONS.files + '<span>ملفات</span></button>' +
+      '<button type="button" class="matrix-live-ai" data-live-nav="ai" aria-label="مساعد MATRIX الذكي" title="مساعد MATRIX الذكي">' + ICONS.sparkles + '</button>' +
+      '<button type="button" data-live-nav="exams">' + ICONS.exams + '<span>اختبارات</span></button>' +
+      '<button type="button" data-live-nav="account">' + ICONS.account + '<span>حسابي</span></button>';
+    nav.addEventListener('click', function (event) {
+      var btn = event.target.closest('[data-live-nav]');
+      if (!btn) return;
+      var target = btn.getAttribute('data-live-nav');
+      nav.querySelectorAll('button').forEach(function (b) { b.classList.toggle('is-active', b === btn && target !== 'ai'); });
+      if (target === 'home') call('goHome');
+      else if (target === 'library') call('openSection', 'library');
+      else if (target === 'exams') call('openSection', 'exams');
+      else if (target === 'account') call('handleMenuAuthAction');
+      else if (target === 'ai') call('openMatrixAIEntry');
+    });
+    document.body.appendChild(nav);
+  }
+
+  /* ---- Sound toggle inside the side menu ---- */
+  function buildSoundToggle() {
+    var menu = document.querySelector('.site-menu-list');
+    if (!menu || menu.querySelector('.matrix-live-sound')) return;
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'matrix-live-sound';
+    btn.setAttribute('aria-pressed', soundOn() ? 'true' : 'false');
+    function render() {
+      btn.innerHTML = '<span aria-hidden="true">' + (soundOn() ? '🔊' : '🔇') + '</span><span>المؤثرات الصوتية</span>' +
+        '<span class="live-sound-state">' + (soundOn() ? 'مفعّلة' : 'مغلقة') + '</span>';
+      btn.setAttribute('aria-pressed', soundOn() ? 'true' : 'false');
+    }
+    btn.addEventListener('click', function () {
+      try { localStorage.setItem(SOUND_KEY, soundOn() ? '0' : '1'); } catch (e) {}
+      render();
+      if (soundOn()) playCelebrate();
+    });
+    render();
+    var themeToggle = menu.querySelector('#matrixAppearanceToggle');
+    if (themeToggle && themeToggle.parentNode === menu) menu.insertBefore(btn, themeToggle.nextSibling);
+    else menu.appendChild(btn);
+  }
+
+  function init() { buildNav(); buildSoundToggle(); hookCelebration(); }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
+  /* App scripts may define celebration after us; retry hook briefly */
+  var tries = 0;
+  var timer = setInterval(function () {
+    hookCelebration();
+    if (++tries > 20 || (window.showMatrixExamCelebration && window.showMatrixExamCelebration.__liveHooked)) clearInterval(timer);
+  }, 500);
+})();
