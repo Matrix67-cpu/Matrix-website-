@@ -440,3 +440,28 @@ body:has(#matrixContactOverlay.show) .matrix-live-nav{opacity:0!important;pointe
 body.admin-ai-open .matrix-live-nav{opacity:0!important;pointer-events:none!important;
   transform:translate(-50%,130%)!important}
 @media(prefers-reduced-motion:reduce){.admin-ai-card{animation:none}.admin-ai-mic.listening{animation:none}}
+
+/* Batch 20 — MATRIX Chat WhatsApp-style */
+.matrix-chat-fab{position:fixed;inset-inline-start:14px;bottom:96px;z-index:1200;width:52px;height:52px;border-radius:50%;border:1px solid rgba(255,80,80,.5);background:rgba(20,8,12,.92);font-size:24px;box-shadow:0 8px 24px rgba(0,0,0,.45);cursor:pointer}
+.matrix-chat-sheet{position:fixed;inset:0;z-index:20001;display:flex;flex-direction:column;background:#0b141a;color:#e9edef;transform:translateY(105%);transition:transform .35s cubic-bezier(.32,.72,0,1);font-family:inherit}
+.matrix-chat-sheet.show{transform:none}
+.matrix-chat-sheet header{display:flex;align-items:center;gap:10px;padding:12px;background:#1f2c34}
+.mc-ava{width:40px;height:40px;border-radius:50%;background:#e11d2e;display:grid;place-items:center;font-weight:800}
+.mc-head{display:flex;flex-direction:column}.mc-head small{color:#8696a0}
+.mc-close{background:none;border:0;color:#e9edef;font-size:18px;cursor:pointer;min-width:44px;min-height:44px}
+.mc-msgs{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:8px;background:radial-gradient(circle at 80% 0,rgba(225,29,46,.14),transparent 55%),#0b141a}
+.mc-msg{align-self:flex-start;max-width:82%;background:#1f2c34;border-radius:12px;padding:8px 10px;display:flex;flex-direction:column;gap:2px;position:relative}
+.mc-msg.me{align-self:flex-end;background:#005c4b}
+.mc-msg.adm{outline:1px solid rgba(255,80,80,.55)}
+.mc-msg b{color:#ff8a8a;font-size:12px}.mc-msg small{color:#8696a0;font-size:10px;align-self:flex-end}
+.mc-del{position:absolute;inset-inline-end:-34px;top:4px;background:none;border:0;cursor:pointer}
+.mc-empty,.mc-note{align-self:center;text-align:center;background:#182229;color:#cfd8dc;border-radius:12px;padding:12px;max-width:90%}
+.mc-admin{display:flex;flex-wrap:wrap;gap:6px;padding:6px 10px;background:#111b21;color:#8696a0;font-size:12px;align-items:center}
+.mc-admin:empty{display:none}
+.mc-admin button{background:#1f2c34;color:#e9edef;border:1px solid rgba(255,255,255,.12);border-radius:999px;padding:7px 10px;cursor:pointer}
+.mc-form{display:flex;gap:8px;padding:10px;background:#1f2c34;align-items:center}
+.mc-input{flex:1;border:0;border-radius:999px;padding:13px 16px;background:#2a3942;color:#e9edef;font-size:16px;outline:none}
+.mc-send{width:48px;height:48px;border-radius:50%;border:0;background:#00a884;color:#fff;font-size:18px;cursor:pointer}
+.mc-attach{font-size:22px;cursor:pointer;padding:8px}
+body.matrix-chat-open .matrix-live-nav{transform:translateY(140%);opacity:0;pointer-events:none}
+@media (prefers-reduced-motion:reduce){.matrix-chat-sheet{transition:none}}
