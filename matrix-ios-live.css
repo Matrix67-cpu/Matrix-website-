@@ -77,3 +77,58 @@ body.light-theme .matrix-live-nav button.is-active{color:#c8101b}
   .quick-carousel,.home-grid,.category-grid,.matrix-live-nav,.matrix-live-nav .matrix-live-ai{animation:none!important}
   .quick-card,.category-card,.home-card,.matrix-live-nav button{transition:none!important}
   .matrix-live-confetti{display:none!important}}
+
+/* Batch 6: galaxy nav + teleport indicator, Dynamic Island, AI sheet */
+.matrix-live-nav{background:
+  radial-gradient(120px 60px at 50% -20%,rgba(229,9,20,.38),transparent 70%),
+  radial-gradient(90px 50px at 12% 120%,rgba(120,90,255,.28),transparent 70%),
+  radial-gradient(90px 50px at 88% 120%,rgba(255,90,120,.24),transparent 70%),
+  linear-gradient(160deg,rgba(24,20,34,.92),rgba(10,9,16,.94))!important;overflow:visible}
+.matrix-live-nav .live-stars{position:absolute;inset:0;border-radius:30px;overflow:hidden;pointer-events:none}
+.matrix-live-nav .live-stars i{position:absolute;width:2px;height:2px;border-radius:50%;background:#fff;opacity:.55;animation:liveTwinkle 2.6s ease-in-out infinite}
+@keyframes liveTwinkle{0%,100%{opacity:.18;transform:scale(.8)}50%{opacity:.9;transform:scale(1.35)}}
+.matrix-live-nav .live-teleport{position:absolute;top:6px;height:calc(100% - 12px);border-radius:22px;pointer-events:none;
+  background:radial-gradient(60% 90% at 50% 0%,rgba(255,107,115,.42),rgba(229,9,20,.14) 70%,transparent);
+  border:1px solid rgba(255,140,148,.35);box-shadow:0 0 22px rgba(229,9,20,.38),inset 0 1px 0 rgba(255,255,255,.22);
+  transition:left .45s var(--live-spring),width .45s var(--live-spring),opacity .3s ease;opacity:0}
+.matrix-live-nav .live-teleport.on{opacity:1}
+.matrix-live-nav button{position:relative;z-index:1}
+.matrix-live-nav button.is-active{background:transparent!important}
+/* Dynamic Island */
+.matrix-live-island{position:fixed;z-index:950;top:calc(10px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);
+  display:flex;align-items:center;gap:9px;padding:8px 16px;border-radius:999px;cursor:pointer;
+  background:rgba(8,8,12,.92);color:#fff;border:1px solid rgba(255,255,255,.14);
+  box-shadow:0 14px 36px rgba(0,0,0,.5),0 0 24px rgba(229,9,20,.22);
+  font:800 .78rem/1 Cairo,system-ui,sans-serif;transition:all .45s var(--live-spring);max-width:92vw}
+.matrix-live-island .island-dot{width:8px;height:8px;border-radius:50%;background:#ff4757;box-shadow:0 0 10px #ff4757;flex:none}
+.matrix-live-island.running .island-dot{animation:liveTwinkle 1.2s ease-in-out infinite;background:#2ee66b;box-shadow:0 0 10px #2ee66b}
+.matrix-live-island .island-time{font-variant-numeric:tabular-nums;letter-spacing:.04em}
+.matrix-live-island .island-label{opacity:.82;font-weight:700;white-space:nowrap}
+.matrix-live-island.expanded{padding:14px 20px;border-radius:28px;gap:12px}
+.matrix-live-island .island-actions{display:none;gap:7px}
+.matrix-live-island.expanded .island-actions{display:flex}
+.matrix-live-island .island-actions button{border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.09);color:#fff;
+  border-radius:999px;padding:6px 12px;font:800 .72rem Cairo,system-ui,sans-serif;cursor:pointer}
+.matrix-live-island .island-actions button:active{transform:scale(.94)}
+/* AI assistant as iOS sheet */
+#matrixAssistantOverlay{align-items:flex-end!important}
+#matrixAssistantOverlay .assistant-dialog{border-radius:30px 30px 0 0!important;width:min(100%,680px)!important;
+  max-height:92dvh!important;box-shadow:0 -24px 70px rgba(0,0,0,.55)!important;
+  border:1px solid var(--live-line)!important;border-bottom:0!important}
+#matrixAssistantOverlay.show .assistant-dialog{animation:iosSheetIn .42s var(--live-spring)}
+#matrixAssistantOverlay .assistant-bubble{border-radius:20px!important;padding:11px 15px!important;line-height:1.75}
+#matrixAssistantOverlay .assistant-bubble.bot{border-bottom-right-radius:6px!important;background:rgba(255,255,255,.07)!important}
+#matrixAssistantOverlay .assistant-bubble.user,#matrixAssistantOverlay .assistant-bubble.me{border-bottom-left-radius:6px!important;
+  background:linear-gradient(145deg,#e50914,#a30d18)!important;color:#fff!important}
+#matrixAssistantOverlay .assistant-chat-form textarea{border-radius:22px!important;padding:12px 16px!important}
+#matrixAssistantOverlay .assistant-chat-form .btn{border-radius:999px!important}
+.matrix-live-chips{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 2px}
+.matrix-live-chips button{border:1px solid rgba(255,140,148,.4);background:rgba(229,9,20,.10);color:inherit;
+  border-radius:999px;padding:7px 13px;font:700 .76rem Cairo,system-ui,sans-serif;cursor:pointer;
+  transition:transform .22s var(--live-spring),background-color .2s ease}
+.matrix-live-chips button:hover{background:rgba(229,9,20,.2)}
+.matrix-live-chips button:active{transform:scale(.95)}
+@media(prefers-reduced-motion:reduce){.matrix-live-nav .live-stars i,.matrix-live-island.running .island-dot{animation:none!important}
+  .matrix-live-nav .live-teleport,.matrix-live-island{transition:none!important}}
+.matrix-live-island .island-actions button{white-space:nowrap;flex:none}
+.matrix-live-island.expanded{max-width:96vw}

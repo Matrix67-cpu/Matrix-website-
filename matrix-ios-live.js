@@ -131,3 +131,108 @@
     if (++tries > 20 || (window.showMatrixExamCelebration && window.showMatrixExamCelebration.__liveHooked)) clearInterval(timer);
   }, 500);
 })();
+
+/* Batch 6: galaxy stars + teleport indicator, Dynamic Island study timer,
+   AI quick-suggestion chips. Additive, existing functions only. */
+(function () {
+  'use strict';
+  function galaxyNav() {
+    var nav = document.querySelector('.matrix-live-nav');
+    if (!nav || nav.querySelector('.live-stars')) return;
+    var stars = document.createElement('span');
+    stars.className = 'live-stars'; stars.setAttribute('aria-hidden', 'true');
+    for (var i = 0; i < 26; i++) {
+      var s = document.createElement('i');
+      s.style.left = (Math.random() * 98) + '%';
+      s.style.top = (Math.random() * 82) + '%';
+      s.style.animationDelay = (Math.random() * 2.6) + 's';
+      stars.appendChild(s);
+    }
+    var tele = document.createElement('span');
+    tele.className = 'live-teleport'; tele.setAttribute('aria-hidden', 'true');
+    nav.prepend(stars); nav.prepend(tele);
+    function move(btn) {
+      if (!btn || btn.classList.contains('matrix-live-ai')) { tele.classList.remove('on'); return; }
+      tele.style.left = btn.offsetLeft + 'px';
+      tele.style.width = btn.offsetWidth + 'px';
+      tele.classList.add('on');
+    }
+    nav.addEventListener('click', function (e) { move(e.target.closest('[data-live-nav]')); });
+    var active = nav.querySelector('button.is-active');
+    if (active) requestAnimationFrame(function () { move(active); });
+  }
+
+  function dynamicIsland() {
+    if (document.querySelector('.matrix-live-island')) return;
+    var total = 25 * 60, left = total, running = false, timer = null;
+    var island = document.createElement('div');
+    island.className = 'matrix-live-island';
+    island.setAttribute('role', 'button');
+    island.setAttribute('tabindex', '0');
+    island.setAttribute('aria-label', 'مؤقت المذاكرة');
+    island.innerHTML = '<span class="island-dot" aria-hidden="true"></span>' +
+      '<span class="island-label">مؤقت مذاكرة</span><span class="island-time">25:00</span>' +
+      '<span class="island-actions"><button type="button" data-island="toggle">ابدأ</button>' +
+      '<button type="button" data-island="reset">إعادة</button></span>';
+    document.body.appendChild(island);
+    var timeEl = island.querySelector('.island-time');
+    var toggleBtn = island.querySelector('[data-island="toggle"]');
+    function render() {
+      var m = Math.floor(left / 60), s = left % 60;
+      timeEl.textContent = String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
+      toggleBtn.textContent = running ? 'إيقاف' : (left < total ? 'استكمال' : 'ابدأ');
+      island.classList.toggle('running', running);
+    }
+    function stop() { running = false; if (timer) clearInterval(timer); timer = null; render(); }
+    function start() {
+      if (left <= 0) left = total;
+      running = true; render();
+      timer = setInterval(function () {
+        left--;
+        if (left <= 0) {
+          left = 0; stop();
+          if (typeof window.matrixLiveCelebrate === 'function') window.matrixLiveCelebrate();
+          island.querySelector('.island-label').textContent = 'خلصت الجلسة 🎉';
+          return;
+        }
+        render();
+      }, 1000);
+    }
+    island.addEventListener('click', function (e) {
+      var act = e.target.closest('[data-island]');
+      if (act) {
+        e.stopPropagation();
+        if (act.getAttribute('data-island') === 'toggle') { running ? stop() : start(); }
+        else { stop(); left = total; island.querySelector('.island-label').textContent = 'مؤقت مذاكرة'; render(); }
+        return;
+      }
+      island.classList.toggle('expanded');
+    });
+    island.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); island.classList.toggle('expanded'); }
+    });
+    render();
+  }
+
+  function aiChips() {
+    var form = document.querySelector('#matrixAssistantOverlay .assistant-chat-form');
+    var input = document.getElementById('matrixAssistantInput');
+    if (!form || !input || document.querySelector('.matrix-live-chips')) return;
+    var chips = document.createElement('div');
+    chips.className = 'matrix-live-chips';
+    ['اشرح لي درسًا', 'لخّص لي ملفًا', 'اعمل لي اختبارًا سريعًا', 'إزاي أستخدم المنصة؟'].forEach(function (text) {
+      var b = document.createElement('button');
+      b.type = 'button'; b.textContent = text;
+      b.addEventListener('click', function () {
+        input.value = text; input.focus();
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+      });
+      chips.appendChild(b);
+    });
+    form.parentNode.insertBefore(chips, form);
+  }
+
+  function init6() { galaxyNav(); dynamicIsland(); aiChips(); }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { setTimeout(init6, 60); });
+  else setTimeout(init6, 60);
+})();
