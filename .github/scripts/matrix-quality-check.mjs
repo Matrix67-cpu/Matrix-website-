@@ -1010,7 +1010,7 @@ requireText(
   "AI file handling must be size-limited, restrict library PDF retrieval to the MATRIX bucket, and preserve administration escalation",
 );
 requireText(
-  (appSource.includes('data-lazy-src="./matrix-exam-studio-v21.js"') || appSource.includes('src="./matrix-exam-studio.js" defer')) &&
+  (appSource.includes('data-lazy-src="./matrix-exam-studio-v21.js"') || appSource.includes('data-lazy-src="./matrix-exam-studio.js"')) &&
   !appSource.includes("/* MATRIX AI EXAM STUDIO */") &&
   appSource.includes('id="matrixAssistantAttachment"') &&
   appSource.includes("updateMatrixAssistantAttachment()") &&
@@ -1307,7 +1307,7 @@ requireText(
 const faithModule = files["matrix-faith-companion.js"];
 const faithStyles = files["matrix-faith-companion.css"];
 const faithBuildShell = faithModule.slice(faithModule.indexOf("function buildShell()"), faithModule.indexOf("function addMenuEntry()"));
-requireText(indexHtml.includes('<link rel="stylesheet" href="./matrix-faith-companion.css">') && indexHtml.includes('<link rel="stylesheet" href="./matrix-faith-premium.css">') && indexHtml.includes('<link rel="stylesheet" href="./matrix-home-premium.css">') && indexHtml.includes('<script src="./matrix-faith-companion.js" defer></script>'), "Faith companion must load as isolated versioned assets from the existing MATRIX page");
+requireText(indexHtml.includes('<link rel="stylesheet" href="./matrix-faith-companion.css">') && indexHtml.includes('<link rel="stylesheet" href="./matrix-faith-premium.css">') && indexHtml.includes('<link rel="stylesheet" href="./matrix-home-premium.css">') && indexHtml.includes('<script data-lazy-src="./matrix-faith-companion.js"></script>'), "Faith companion must load as isolated versioned assets from the existing MATRIX page");
 requireText(faithModule.includes("site-menu-list") && faithModule.includes("mfc-menu-row") && !faithModule.includes("home-card") && !faithModule.includes("home-grid"), "Faith companion must be launched from the side menu only and must not add a home-screen card");
 requireText(faithModule.includes("api.aladhan.com/v1/timings") && faithModule.includes("method=5") && faithModule.includes("fetchQuranApi('/page/'") && faithModule.includes("alquran.api.islamic.network/v1") && faithModule.includes("604"), "Faith companion must use live location/date-based prayer timings and the ordered 604-page Quran reader");
 requireText(faithModule.includes("اقرأ المصحف بالتمرير الرأسي المتصل") && faithModule.includes("IntersectionObserver") && faithModule.includes("quranFullscreenActive?byId('mfcQuranReader'):shell") && !faithModule.includes("quran-mode") && !faithModule.includes("اختر طريقة القراءة") && !faithModule.includes("updateQuranReadingModeButtons") && faithModule.includes("loadMoreQuranPages"), "Quran reader must be permanently vertical Webtoon with observer-driven lazy loading and no reading-mode selector");
