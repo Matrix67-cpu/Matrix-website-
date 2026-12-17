@@ -2867,6 +2867,9 @@ body > .site-menu-list .theme-state {
 @media(prefers-reduced-motion:reduce) {
   body > .site-menu-list {transition:none!important}
 }
+/* Batch 3: menu performance — no full-screen backdrop blur, solid backdrop, paint containment */
+body>.site-menu-backdrop{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;background:rgba(0,0,0,.62)!important;transition:opacity .14s ease,visibility .14s ease!important}
+body>.site-menu-list{transition:opacity .14s ease,visibility .14s ease!important;contain:layout paint!important;box-shadow:8px 0 28px rgba(0,0,0,.45)!important}
 </style>
 </body>
 </html>

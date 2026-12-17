@@ -271,7 +271,7 @@
       catch(error){console.warn('تعذر تحميل إعدادات التواصل:',error);syncMatrixCategoryMaps();renderHomeCategoryCards();renderCategoryCards();renderCategoryOptions();renderContactSettings();}
     }
     function normalizeWhatsappPhone(value){return String(value||'').replace(/[^0-9]/g,'').replace(/^0/,'20');}
-    function getWhatsappPhones(){if(Array.isArray(siteSettings.phones))return siteSettings.phones;const legacy=siteSettings.phone||'01069550974';return legacy?[{name:siteSettings.suggestionName||'Dragon',phone:legacy}]:[];}
+    function getWhatsappPhones(){if(Array.isArray(siteSettings.phones)&&siteSettings.phones.length)return siteSettings.phones;const legacy=siteSettings.phone||'01069550974';const owner=siteSettings.ownerPhone||'01000194770';const rows=[];if(legacy)rows.push({name:siteSettings.suggestionName||'Dragon',phone:legacy});if(owner&&normalizeWhatsappPhone(owner)!==normalizeWhatsappPhone(legacy))rows.push({name:'محمد سامي',phone:owner});return rows;}
     function renderContactSettings(){
       const ownerPhone=String(siteSettings.ownerPhone||'01000194770').replace(/[^0-9+]/g,'');
       const ownerUrl='tel:'+ownerPhone;
@@ -280,7 +280,7 @@
       const ownerInput=document.getElementById('settingsOwnerPhone');if(ownerInput)ownerInput.value=siteSettings.ownerPhone||'01000194770';const contactOwnerModal=document.getElementById('matrixContactOwnerLink');if(contactOwnerModal)contactOwnerModal.href=ownerUrl;const zoneInput=document.getElementById('matrixClockZoneInput');if(zoneInput)zoneInput.value=siteSettings.timeZone||'Africa/Cairo';const cityInput=document.getElementById('matrixClockCityInput');if(cityInput)cityInput.value=siteSettings.timeCity||'Cairo · Egypt';
       const phoneBoxes=[document.getElementById('publicWhatsappPhones'),document.getElementById('publicWhatsappPhonesMenu')].filter(Boolean);
       const phones=getWhatsappPhones().filter(item=>item.name&&String(item.phone||'').replace(/\D/g,'').length>=10);
-      const phoneMarkup=phones.map(item=>{const normalized=normalizeWhatsappPhone(item.phone);return '<a class="menu-whatsapp-contact" href="https://wa.me/'+safeText(normalized)+'" target="_blank" rel="noopener noreferrer"><strong>'+safeText(item.name)+'</strong><span aria-hidden="true">◉</span></a>';}).join('')||'<span class="menu-empty">لا توجد أرقام مضافة حاليًا</span>';
+      const phoneMarkup=phones.map(item=>{const normalized=normalizeWhatsappPhone(item.phone);return '<a class="menu-whatsapp-contact" href="https://wa.me/'+safeText(normalized)+'?text='+encodeURIComponent('السلام عليكم، عندي اقتراح لتطوير منصة MATRIX: ')+'" target="_blank" rel="noopener noreferrer" aria-label="إرسال اقتراح عبر واتساب إلى '+safeText(item.name)+'"><strong>'+safeText(item.name)+'</strong><span aria-hidden="true">◉</span></a>';}).join('')||'<span class="menu-empty">لا توجد أرقام مضافة حاليًا</span>';
       phoneBoxes.forEach(box=>{box.innerHTML=phoneMarkup;});
       const groupBox=document.getElementById('publicWhatsappGroups');
       if(groupBox){const groups=(siteSettings.groups||[]).filter(g=>g.name&&/^https:\/\//i.test(g.url||''));groupBox.innerHTML=groups.map(g=>'<a class="menu-group-link" href="'+safeText(g.url)+'" target="_blank" rel="noopener noreferrer"><span aria-hidden="true">◉ </span>'+safeText(g.name)+'</a>').join('')||'<span class="menu-empty">لا توجد جروبات مضافة حاليًا</span>';}
@@ -293,6 +293,7 @@
       const hour=document.getElementById('matrixClockHour'),minute=document.getElementById('matrixClockMinute'),second=document.getElementById('matrixClockSecond');
       if(!hour||!minute||!second)return;
       const tick=()=>{
+        if(document.visibilityState==='hidden'||!document.body.classList.contains('matrix-menu-open'))return;
         const zone=String(siteSettings.timeZone||'Africa/Cairo').trim()||'Africa/Cairo';
         const displayCity=String(siteSettings.timeCity||'Cairo · Egypt').trim()||'Cairo · Egypt';
         const now=new Date();let parts;
@@ -340,7 +341,7 @@
           const openMenu=()=>{
             if(history.state?.matrixMenu)history.replaceState({matrixView:matrixCurrentView},'',window.location.href);
             history.pushState({matrixMenu:true,matrixView:matrixCurrentView},'',window.location.href);
-            menu.dataset.matrixHistory='1';menu.open=true;
+            menu.dataset.matrixHistory='1';document.body.classList.add('matrix-menu-open');trigger.setAttribute('aria-expanded','true');menu.open=true;if(typeof startMatrixClock==='function')startMatrixClock();
           };
           if(guardExamNavigation(openMenu))return;
           openMenu();
