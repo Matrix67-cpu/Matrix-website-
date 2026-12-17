@@ -176,3 +176,23 @@ body.light-theme .matrix-live-ring::before{background:#fff}
 .matrix-live-section-title button{border:0;background:transparent;color:#ff6b73;font:800 .82rem Cairo,system-ui,sans-serif;cursor:pointer}
 @media(max-width:420px){.matrix-live-ring{width:92px;height:92px}}
 body{padding-top:46px}
+
+/* Batch 8: more alive — staggered reveal, hero parallax glow, orbit sparkles */
+.live-reveal{opacity:0;transform:translateY(22px) scale(.985);transition:opacity .6s var(--live-spring),transform .6s var(--live-spring)}
+.live-reveal.live-in{opacity:1;transform:none}
+.matrix-home-hero{transform-style:preserve-3d;will-change:transform}
+.matrix-home-hero::after{content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;
+  background:radial-gradient(340px 200px at var(--glow-x,85%) var(--glow-y,0%),rgba(255,80,95,.22),transparent 65%)}
+.matrix-live-ai{position:relative}
+.matrix-live-ai::before{content:"";position:absolute;inset:-9px;border-radius:50%;pointer-events:none;
+  border:1px solid rgba(255,140,148,.45);border-top-color:transparent;border-bottom-color:transparent;
+  animation:liveOrbit 3.4s linear infinite}
+@keyframes liveOrbit{to{transform:rotate(360deg)}}
+.matrix-live-ring{animation:liveRingGlow 2.8s ease-in-out infinite}
+@keyframes liveRingGlow{0%,100%{box-shadow:0 0 26px rgba(229,9,20,.34)}50%{box-shadow:0 0 44px rgba(229,9,20,.58)}}
+.matrix-live-nav button svg{transition:transform .3s var(--live-spring)}
+.matrix-live-nav button.is-active svg{transform:translateY(-2px) scale(1.14)}
+.section-view.live-enter{animation:liveSectionIn .45s var(--live-spring) both}
+@keyframes liveSectionIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.live-reveal{opacity:1;transform:none;transition:none}
+  .matrix-live-ai::before,.matrix-live-ring,.section-view.live-enter{animation:none!important}}
