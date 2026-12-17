@@ -254,6 +254,7 @@ for (const pattern of [
   ".github/**",
   "MATRIX-FINAL-README.txt",
   "README-GOOGLE-ONLY.txt",
+  "sw-v157.js",
 ]) {
   requireText(ignore.split(/\r?\n/).some((line) => line.trim() === pattern), `.assetsignore must exclude ${pattern}`);
 }
@@ -687,6 +688,7 @@ for (const header of [
   "X-Frame-Options: SAMEORIGIN",
   "Referrer-Policy:",
   "Permissions-Policy:",
+  "microphone=(self)",
 ]) {
   requireText(headerRules.includes(header), `Missing baseline HTTP security header: ${header}`);
 }
