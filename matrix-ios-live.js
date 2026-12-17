@@ -1062,7 +1062,8 @@ function renderChannel(body,comp){
  });
  function react(i,r){var a=load(LS.post,[]);a[i].reacts[r]=(a[i].reacts[r]||0)+1;save(LS.post,a);render();}
  if(adminNow()){
-  comp.innerHTML='<form class="mm-pform"><input class="mm-ptext" placeholder="منشور جديد للقناة (شرح/فيديو/رابط/امتحان)…"><input class="mm-plink" placeholder="رابط اختياري"><input class="mm-ppoll" placeholder="تصويت: خيار١ | خيار٢ (اختياري)"><button>نشر 📢</button></form>';
+  comp.innerHTML='<div class="mxm-adv" hidden><input class="mm-plink" placeholder="🔗 رابط (اختياري)"><input class="mm-ppoll" placeholder="📊 تصويت: خيار١ | خيار٢ (اختياري)"></div><form class="mxm-form mxm-waform"><button type="button" class="mxm-plus" aria-label="نشر متقدم">＋</button><span>😊</span><input class="mm-ptext" placeholder="اكتب منشور…" autocomplete="off"><span>📎</span><button class="mxm-send" aria-label="نشر">➤</button></form>';
+  comp.querySelector('.mxm-plus').onclick=function(){var a=comp.querySelector('.mxm-adv');a.hidden=!a.hidden;};
   comp.querySelector('form').onsubmit=function(ev){ev.preventDefault();
    var t=comp.querySelector('.mm-ptext').value.trim();if(!t)return;
    var pollRaw=comp.querySelector('.mm-ppoll').value.trim();var poll=null;
@@ -1070,7 +1071,7 @@ function renderChannel(body,comp){
     if(opts.length>1)poll={opts:opts,votes:opts.map(function(){return 0;})};}
    var a=load(LS.post,[]);a.unshift({text:t,link:comp.querySelector('.mm-plink').value.trim(),poll:poll,reacts:{},comments:[],t:Date.now()});
    save(LS.post,a.slice(0,100));render();};
- } else comp.innerHTML='<div class="mm-locked">🔒 النشر في القناة للإدارة فقط — تفاعل وعلّق بحرية</div>';
+ } else comp.innerHTML='<form class="mxm-form mxm-waform"><span>😊</span><input placeholder="النشر للإدارة فقط — تفاعل وعلّق بحرية" disabled><span>📎</span><button class="mxm-send" disabled>➤</button></form>';
 }
 /* ---- Main Chat + Admin chat ---- */
 function renderChat(body,comp,adminRoom){
@@ -2296,9 +2297,10 @@ function renderChannel(body,comp){
    save(LS.post,a);render();};
  });
  if(adminNow()){
-  comp.innerHTML='<form class="mxm-pform"><input class="mxm-ptext" placeholder="منشور جديد (شرح/فيديو/رابط/امتحان)…">'
-  +'<input class="mxm-plink" placeholder="رابط فيديو/منشور (اختياري)">'
-  +'<input class="mxm-ppoll" placeholder="تصويت: خيار١ | خيار٢ (اختياري)"><button>نشر 📢</button></form>';
+  comp.innerHTML='<div class="mxm-adv" hidden><input class="mxm-plink" placeholder="🔗 رابط فيديو/منشور (اختياري)"><input class="mxm-ppoll" placeholder="📊 تصويت: خيار١ | خيار٢ (اختياري)"></div>'
+  +'<form class="mxm-form mxm-waform"><button type="button" class="mxm-plus" aria-label="نشر متقدم: رابط أو تصويت">＋</button><span>😊</span><input class="mxm-ptext" placeholder="اكتب منشور… شرح/فيديو/رابط/امتحان" autocomplete="off"><label class="mxm-attach" aria-label="إرفاق ملف">📎<input type="file" accept=".pdf,video/*,image/*" hidden></label><button class="mxm-send" aria-label="نشر">➤</button></form>';
+  comp.querySelector('.mxm-plus').onclick=function(){var a=comp.querySelector('.mxm-adv');a.hidden=!a.hidden;if(!a.hidden)a.querySelector('input').focus();};
+  comp.querySelector('input[type=file]').onchange=function(ev){var f=ev.target.files[0];if(!f)return;if(f.size>25*1024*1024){alert('الحد الأقصى ٢٥MB.');return;}var inp=comp.querySelector('.mxm-ptext');inp.value=(inp.value?inp.value+' ':'')+(/.pdf$/i.test(f.name)?'📄 PDF: ':(/^video\//.test(f.type)?'🎬 فيديو: ':'🖼️ صورة: '))+f.name;inp.focus();alert('الرفع السحابي الفعلي يبدأ بعد Migration Supabase؛ دلوقتي إعلان عن الملف على جهازك.');};
   comp.querySelector('form').onsubmit=function(ev){ev.preventDefault();
    var t=comp.querySelector('.mxm-ptext').value.trim();if(!t)return;
    var raw=comp.querySelector('.mxm-ppoll').value.trim(),poll=null;
@@ -2306,8 +2308,7 @@ function renderChannel(body,comp){
     if(opts.length>1)poll={opts:opts,votes:opts.map(function(){return 0;})};}
    var a=load(LS.post,[]);a.unshift({text:t,link:comp.querySelector('.mxm-plink').value.trim(),poll:poll,reacts:{},comments:[],t:Date.now()});
    save(LS.post,a.slice(0,100));render();};
- }else comp.innerHTML='<form class="mxm-form"><span>📎</span><input placeholder="اكتب رسالة…" disabled><button disabled>➤</button></form>'
-  +'<p class="mxm-note center">النشر في القناة للإدارة فقط — تفاعل وعلّق بحرية</p>';
+ }else comp.innerHTML='<form class="mxm-form mxm-waform"><span>😊</span><input placeholder="النشر للإدارة فقط — تفاعل وعلّق بحرية" disabled><span>📎</span><button class="mxm-send" disabled aria-label="إرسال">➤</button></form>';
 }
 /* ---- chat / admin ---- */
 function renderChat(body,comp,adminRoom){
