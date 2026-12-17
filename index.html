@@ -1947,7 +1947,7 @@ body > .site-menu-list .menu-account-area > *:not([hidden]) {
             <button type="button" onclick="openInfo('privacy');closeSiteMenu()">سياسة الخصوصية</button>
             <button type="button" onclick="openInfo('terms');closeSiteMenu()">شروط الاستخدام</button>
             <button type="button" onclick="openInfo('support');closeSiteMenu()">ادعم MATRIX</button>
-            <button type="button" id="installMatrixButton" class="install-menu-button" onclick="installMatrixApp()"><span aria-hidden="true">⬇️</span><span><strong>تحميل MATRIX</strong><small>ثبّت المنصة على جهازك</small></span></button>
+            <button type="button" id="installMatrixButton" class="install-menu-button" onclick="installMatrixApp()"><span aria-hidden="true">⬇️</span><span><strong>تثبيت تطبيق MATRIX</strong><small>تحميل ملف APK للأندرويد</small></span></button>
             <div class="menu-account-area">
               <button type="button" class="menu-login-button" id="menuAuthAction" data-account-state="guest" onclick="handleMenuAuthAction()"><span aria-hidden="true" id="menuAuthIcon" class="menu-login-icon"><svg viewBox="0 0 24 24"><path d="M2.5 9.2 12 4.8l9.5 4.4L12 13.7 2.5 9.2Z"/><path d="M6.2 11v4.3c3.7 2.4 7.9 2.4 11.6 0V11M21.5 9.4v5.2"/></svg></span><span id="menuAuthLabel">تسجيل الدخول</span></button>
               
@@ -2278,28 +2278,19 @@ function updateMatrixInstallButton(){
   }else{
     button.disabled=false;
     button.innerHTML=deferredMatrixInstallPrompt
-      ?'<span aria-hidden="true">📲</span><span><strong>تثبيت MATRIX</strong><small>تثبيت كتطبيق مستقل</small></span>'
-      :'<span aria-hidden="true">📲</span><span><strong>تثبيت MATRIX</strong><small>افتح نافذة التثبيت من Chrome</small></span>';
+      ?'<span aria-hidden="true">⬇️</span><span><strong>تثبيت تطبيق MATRIX</strong><small>تحميل ملف APK للأندرويد</small></span>'
+      :'<span aria-hidden="true">⬇️</span><span><strong>تثبيت تطبيق MATRIX</strong><small>تحميل ملف APK للأندرويد</small></span>';
   }
 }
 function showMatrixInstallHelp(){
   const overlay=document.getElementById('installHelpOverlay');if(overlay)showMatrixOverlay('installHelpOverlay');
 }
-async function installMatrixApp(){
+function installMatrixApp(){
   closeSiteMenu(true);
-  if(matrixIsInstalled()){alert('MATRIX مثبت بالفعل على جهازك. افتحه من قائمة التطبيقات.');updateMatrixInstallButton();return;}
-  if(deferredMatrixInstallPrompt){
-    const promptEvent=deferredMatrixInstallPrompt;deferredMatrixInstallPrompt=null;
-    try{
-      await promptEvent.prompt();const choice=await promptEvent.userChoice;
-      if(choice?.outcome==='accepted'){
-        const button=document.getElementById('installMatrixButton');
-        if(button)button.innerHTML='<span aria-hidden="true">⏳</span><span><strong>جارٍ تثبيت MATRIX</strong><small>انتظر اكتمال تثبيت التطبيق</small></span>';
-      }else updateMatrixInstallButton();
-    }catch(error){console.warn('MATRIX native install prompt unavailable:',error);showMatrixInstallHelp();updateMatrixInstallButton();}
-    return;
-  }
-  showMatrixInstallHelp();
+  if(window.MATRIXNotify)window.MATRIXNotify('جاري تحميل التطبيق… سيصلك إشعار عند اكتمال التحميل، ثم اضغط على الملف لتثبيته.','success',{title:'تحميل تطبيق MATRIX',icon:'⬇',duration:7000});
+  const link=document.createElement('a');
+  link.href='/matrix.apk';link.download='matrix.apk';
+  document.body.appendChild(link);link.click();link.remove();
 }
 window.addEventListener('beforeinstallprompt', event => {
   event.preventDefault();
