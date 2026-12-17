@@ -1637,3 +1637,180 @@ window.matrixChat={open:function(){open('chat');},close:close};
   }, 250);
   window.MATRIXResume = { recent: loadRecent, last: lastSection, labels: LABELS };
 })();
+
+/* Batch 28 — focus session timer (Pomodoro) on the student home.
+   The Batch 6 Dynamic Island timer was removed as a permanent bar in
+   Batch 9; this is an opt-in home card instead: 15/25/50-minute
+   sessions, start/pause/reset, end-timestamp based so tab throttling
+   or a reload cannot drift it, and an honest device-local count of
+   completed sessions today. No XP is invented or awarded here —
+   real XP still comes only from matrix:progress. Additive only. */
+(function () {
+  'use strict';
+  var DURATIONS = [15, 25, 50];
+  var state = { minutes: 25, running: false, endAt: 0, remaining: 25 * 60 };
+  var ticker = null;
+  function dayKey(d) { return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
+  function save() {
+    try { localStorage.setItem('matrix_focus_state', JSON.stringify(state)); } catch (e) {}
+  }
+  function load() {
+    try {
+      var s = JSON.parse(localStorage.getItem('matrix_focus_state') || 'null');
+      if (!s || DURATIONS.indexOf(s.minutes) < 0) return;
+      state.minutes = s.minutes;
+      state.remaining = Math.max(0, Math.min(s.minutes * 60, Number(s.remaining) || s.minutes * 60));
+      if (s.running && Number(s.endAt) > 0) {
+        state.running = true;
+        state.endAt = Number(s.endAt);
+      }
+    } catch (e) {}
+  }
+  function log() {
+    try {
+      var v = JSON.parse(localStorage.getItem('matrix_focus_log') || 'null');
+      if (v && v.day === dayKey(new Date()))
+        return { day: v.day, count: Math.max(0, Number(v.count) || 0), minutes: Math.max(0, Number(v.minutes) || 0) };
+    } catch (e) {}
+    return { day: dayKey(new Date()), count: 0, minutes: 0 };
+  }
+  function remainingNow() {
+    if (!state.running) return state.remaining;
+    return Math.max(0, Math.ceil((state.endAt - Date.now()) / 1000));
+  }
+  function fmt(sec) {
+    var m = Math.floor(sec / 60), s = sec % 60;
+    return (m < 10 ? '0' : '') + m + ':' + (s < 10 ? '0' : '') + s;
+  }
+  function notify(msg) {
+    try {
+      if (typeof window.MATRIXNotify === 'function') window.MATRIXNotify(msg, 'success');
+      document.dispatchEvent(new CustomEvent('matrix:notify', { detail: { message: msg, kind: 'success' } }));
+    } catch (e) {}
+  }
+  function card() { return document.querySelector('.matrix-focus'); }
+  function render() {
+    var el = card();
+    if (!el) return;
+    var rem = remainingNow(), total = state.minutes * 60;
+    var pct = total ? Math.round((total - rem) / total * 100) : 0;
+    var today = log();
+    var chips = DURATIONS.map(function (m) {
+      return '<button type="button" data-focus-min="' + m + '"' +
+        (m === state.minutes ? ' class="on" aria-pressed="true"' : ' aria-pressed="false"') +
+        (state.running ? ' disabled' : '') + '>' + m + ' د</button>';
+    }).join('');
+    el.innerHTML =
+      '<div class="matrix-focus-head"><span>⏱️ جلسة تركيز</span>' +
+      '<small>' + (today.count
+        ? 'النهاردة: ' + today.count + ' جلسة · ' + today.minutes + ' دقيقة تركيز'
+        : 'ابدأ جلسة قصيرة وركّز في حاجة واحدة') + '</small></div>' +
+      '<div class="matrix-focus-row"><b class="matrix-focus-time" aria-label="الوقت المتبقي">' +
+      fmt(rem) + '</b><span class="matrix-focus-chips">' + chips + '</span></div>' +
+      '<i class="matrix-focus-bar"><b style="width:' + pct + '%"></b></i>' +
+      '<div class="matrix-focus-actions">' +
+      '<button type="button" class="matrix-focus-main" data-focus-action="toggle">' +
+      (state.running ? '⏸️ إيقاف مؤقت' : (rem < total ? '▶️ كمّل الجلسة' : '▶️ ابدأ التركيز')) +
+      '</button>' +
+      '<button type="button" data-focus-action="reset">↺ من الأول</button></div>';
+  }
+  function tick() {
+    if (!state.running) return;
+    if (remainingNow() <= 0) { complete(); return; }
+    var el = card();
+    if (el) {
+      var t = el.querySelector('.matrix-focus-time');
+      var bar = el.querySelector('.matrix-focus-bar b');
+      var rem = remainingNow(), total = state.minutes * 60;
+      if (t) t.textContent = fmt(rem);
+      if (bar) bar.style.width = Math.round((total - rem) / total * 100) + '%';
+    }
+  }
+  function startTicker() {
+    if (!ticker) ticker = setInterval(tick, 250);
+  }
+  function stopTicker() {
+    if (ticker) { clearInterval(ticker); ticker = null; }
+  }
+  function start() {
+    if (state.remaining <= 0) state.remaining = state.minutes * 60;
+    state.running = true;
+    state.endAt = Date.now() + state.remaining * 1000;
+    save(); startTicker(); render();
+  }
+  function pause() {
+    state.remaining = remainingNow();
+    state.running = false;
+    state.endAt = 0;
+    save(); stopTicker(); render();
+  }
+  function reset() {
+    state.running = false;
+    state.endAt = 0;
+    state.remaining = state.minutes * 60;
+    save(); stopTicker(); render();
+  }
+  function setMinutes(m) {
+    if (state.running || DURATIONS.indexOf(m) < 0) return;
+    state.minutes = m;
+    state.remaining = m * 60;
+    save(); render();
+  }
+  function complete() {
+    var doneMinutes = state.minutes;
+    state.running = false;
+    state.endAt = 0;
+    state.remaining = state.minutes * 60;
+    save(); stopTicker();
+    try {
+      var today = log();
+      today.count += 1;
+      today.minutes += doneMinutes;
+      localStorage.setItem('matrix_focus_log', JSON.stringify(today));
+    } catch (e) {}
+    render();
+    notify('🎉 خلصت جلسة تركيز ' + doneMinutes + ' دقيقة — خد بريك قصير');
+  }
+  function ensureCard() {
+    if (card()) return true;
+    var host = document.querySelector('.matrix-daily-goal') ||
+      document.querySelector('.matrix-analytics') ||
+      document.querySelector('.matrix-achievements') ||
+      document.querySelector('.matrix-live-progress');
+    if (!host || !host.parentNode) return false;
+    var el = document.createElement('div');
+    el.className = 'matrix-focus';
+    el.setAttribute('aria-label', 'جلسة تركيز');
+    host.parentNode.insertBefore(el, host.nextSibling);
+    el.addEventListener('click', function (e) {
+      try {
+        var minBtn = e.target.closest && e.target.closest('[data-focus-min]');
+        if (minBtn) { setMinutes(Number(minBtn.getAttribute('data-focus-min'))); return; }
+        var actBtn = e.target.closest && e.target.closest('[data-focus-action]');
+        if (!actBtn) return;
+        var action = actBtn.getAttribute('data-focus-action');
+        if (action === 'toggle') { if (state.running) pause(); else start(); }
+        else if (action === 'reset') reset();
+      } catch (err) {}
+    });
+    render();
+    return true;
+  }
+  load();
+  var tries = 0;
+  var timer = setInterval(function () {
+    if (ensureCard() || ++tries > 40) clearInterval(timer);
+  }, 250);
+  document.addEventListener('visibilitychange', function () {
+    if (!document.hidden) { ensureCard(); tick(); render(); }
+  });
+  if (state.running) {
+    if (remainingNow() <= 0) complete();
+    else startTicker();
+  }
+  window.MATRIXFocus = {
+    start: start, pause: pause, reset: reset, setMinutes: setMinutes,
+    remaining: remainingNow, today: log,
+    state: function () { return { minutes: state.minutes, running: state.running, remaining: remainingNow() }; }
+  };
+})();
