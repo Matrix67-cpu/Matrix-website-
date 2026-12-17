@@ -364,3 +364,15 @@ body.light-theme .matrix-live-nav button.is-active{color:#14101f}
 .matrix-admin-zone{position:sticky;bottom:0;z-index:5;margin-top:14px;padding:10px 0 2px;
   background:linear-gradient(180deg,transparent,rgba(10,9,16,.96) 34%)}
 .matrix-admin-edit-btn{box-shadow:0 0 22px rgba(229,9,20,.5)!important;font-size:1.02rem!important}
+
+/* Batch 17: contact sheet sits ABOVE the floating bottom nav — higher
+   layer than nav (900) and a bottom gap clearing the nav height, so the
+   card never hides behind the bar on mobile, browser or app WebView.
+   Inner scrolling and the sticky admin zone stay as Batch 16. */
+#matrixContactOverlay{position:fixed!important;z-index:20000!important;
+  padding:0 0 calc(92px + env(safe-area-inset-bottom))!important}
+#matrixContactOverlay .matrix-contact-dialog{
+  max-height:calc(100dvh - 118px - env(safe-area-inset-bottom))!important;
+  margin-bottom:0!important;border-radius:28px!important;
+  border-bottom:1px solid rgba(255,70,80,.45)!important;
+  padding-bottom:calc(18px + env(safe-area-inset-bottom))!important}
