@@ -261,24 +261,7 @@
 
     /* No AI banner/text: sparkles star in bottom nav is the only AI button. */
 
-    var title = document.createElement('div');
-    title.className = 'matrix-live-section-title';
-    title.innerHTML = '<h2>أقسام الدراسة</h2><button type="button" data-live-home="all">عرض الكل ‹</button>';
-    var grid = document.createElement('div');
-    grid.className = 'matrix-live-subjects';
-    [['√x', 'الرياضيات', 'rgba(229,9,20,.16)', '#ff8b92', 'summaries'],
-     ['⚛', 'الفيزياء', 'rgba(60,130,255,.16)', '#8fc1ff', 'summaries'],
-     ['⚗', 'الكيمياء', 'rgba(170,90,255,.16)', '#cf9dff', 'summaries'],
-     ['🧬', 'الأحياء', 'rgba(50,220,140,.14)', '#7dedb4', 'summaries'],
-     ['📖', 'اللغة العربية', 'rgba(255,170,80,.14)', '#ffc98a', 'summaries'],
-     ['A', 'اللغة الإنجليزية', 'rgba(80,180,255,.14)', '#9fd8ff', 'summaries']
-    ].forEach(function (s) {
-      var b = document.createElement('button');
-      b.type = 'button'; b.setAttribute('data-live-home', s[4]);
-      b.innerHTML = '<span class="subj-icon" style="background:' + s[2] + ';color:' + s[3] + '">' + s[0] + '</span>' + s[1];
-      grid.appendChild(b);
-    });
-    banner.after(title); title.after(grid);
+    /* Subjects grid removed from home per Mohammed; subject pages/data untouched. */
 
     home.addEventListener('click', function (e) {
       var el = e.target.closest('[data-live-home]');
