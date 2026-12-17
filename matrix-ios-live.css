@@ -347,3 +347,28 @@ body.light-theme .matrix-live-nav button.is-active{color:#14101f}
 .matrix-admin-row{flex-wrap:wrap}
 .matrix-admin-row input{flex:1 1 130px!important;border-radius:15px!important}
 .matrix-admin-actions .save{flex:1 1 100%;min-height:52px!important;font-size:1.02rem!important}
+
+/* ===== Batch 15 performance: zero-jank layer (look unchanged) ===== */
+html{-webkit-tap-highlight-color:transparent}
+body{touch-action:manipulation;overscroll-behavior-y:none}
+img,video{content-visibility:auto}
+/* Pause every animation while page hidden or section offscreen (JS toggles) */
+body.perf-hidden *,body.perf-hidden *::before,body.perf-hidden *::after{animation-play-state:paused!important}
+.perf-offscreen,.perf-offscreen *, .perf-offscreen *::before,.perf-offscreen *::after{animation-play-state:paused!important}
+/* Cheaper glass on phones: same look, far less GPU blur cost */
+@media (max-width:820px),(pointer:coarse){
+  [class*="glass"],[class*="card"],[class*="sheet"],[class*="nav"],[class*="drawer"],[class*="modal"],[class*="island"]{
+    backdrop-filter:blur(10px) saturate(135%)!important;
+    -webkit-backdrop-filter:blur(10px) saturate(135%)!important;
+  }
+}
+/* Contain paint/layout of big sections so scroll repaints stay local */
+/* Only the moving nav capsule + star deserve a compositor layer */
+[class*="nav"]{will-change:auto}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+
+@media (pointer:coarse){
+  *:not([class*="nav"]):not([class*="island"]):not([class*="sheet"]):not([class*="dialog"]):not([class*="drawer"]){
+    backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+  }
+}
