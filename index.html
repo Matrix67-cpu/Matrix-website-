@@ -1225,7 +1225,7 @@ body{overscroll-behavior-y:auto}
   <link rel="stylesheet" href="./matrix-agency-redesign.css">
   <link rel="stylesheet" href="./matrix-home-premium.css">
   <link rel="stylesheet" href="./matrix-study-planner.css">
-  <link rel="stylesheet" href="./matrix-ios-live.css?v=156">
+  <link rel="stylesheet" href="./matrix-ios-live.css?v=157">
 <style id="matrix-assistant-attachment-layout">
 #matrixAssistantOverlay .assistant-chat-form{grid-template-columns:minmax(0,1fr) auto auto;align-items:end}
 #matrixAssistantOverlay .assistant-chat-form textarea{min-width:0}
@@ -2332,7 +2332,7 @@ if ('serviceWorker' in navigator) {
   });
   window.addEventListener('matrix:exam-overlay-closed', applyMatrixUpdateWhenSafe);
   window.addEventListener('load', function () {
-    navigator.serviceWorker.register('./sw-v156.js', { scope: './', updateViaCache: 'none' }).then(function (registration) {
+    navigator.serviceWorker.register('./sw-v157.js', { scope: './', updateViaCache: 'none' }).then(function (registration) {
       if (hadMatrixController && registration.waiting) {
         matrixUpdatePending = true;
         applyMatrixUpdateWhenSafe();
@@ -2576,7 +2576,7 @@ if ('serviceWorker' in navigator) {
 <script src="./matrix-study-planner.js" defer></script>
 <script src="./matrix-daily-quests.js" defer></script>
 <script src="./matrix-exam-id.js" defer></script>
-<script src="./matrix-ios-live.js?v=156" defer></script>
+<script src="./matrix-ios-live.js?v=157" defer></script>
 
 <style id="matrix-theme-light-restore-and-picker-fix">
 /* Restore MATRIX's earlier clean light palette; keep the current animated switch untouched. */
