@@ -393,3 +393,11 @@ body.light-theme .matrix-live-nav button.is-active{color:#14101f}
 #matrixContactOverlay .matrix-contact-dialog{contain:none!important;will-change:auto!important;
   backface-visibility:hidden;-webkit-backface-visibility:hidden}
 #matrixContactOverlay.show .matrix-contact-dialog{animation:matrixSheetUp .45s var(--live-spring) both}
+
+/* Batch 17d: bottom nav hides smoothly while the suggestions sheet is
+   open and returns on close — no flicker, transform/opacity only. */
+.matrix-live-nav{transition:transform .38s var(--live-spring),opacity .28s ease}
+body:has(#matrixContactOverlay.show) .matrix-live-nav{
+  opacity:0!important;pointer-events:none!important;
+  transform:translate(-50%,130%)!important}
+@media(prefers-reduced-motion:reduce){.matrix-live-nav{transition:none}}
