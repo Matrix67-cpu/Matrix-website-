@@ -2867,6 +2867,21 @@ body > .site-menu-list .theme-state {
 @media(prefers-reduced-motion:reduce) {
   body > .site-menu-list {transition:none!important}
 }
+/* Batch 4: iOS-like smoothness phase 1 — spring easing, soft sheets, tactile taps.
+   Additive only: preserves themes/features/data, RTL, Light/Dark, identity. */
+:root{--ios-spring:cubic-bezier(.32,.72,0,1);--ios-ease:cubic-bezier(.25,.1,.25,1)}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{-webkit-tap-highlight-color:transparent;text-rendering:optimizeLegibility}
+button,a,.btn,.category-card,.quick-card,.menu-whatsapp-contact,.menu-group-link{transition:transform .22s var(--ios-spring),background-color .22s var(--ios-ease),border-color .22s var(--ios-ease),opacity .22s var(--ios-ease)}
+button:active,.btn:active,.category-card:active,.quick-card:active{transform:scale(.975)}
+body>.site-menu-list{transition:opacity .3s var(--ios-spring),visibility .3s!important;border-radius:0 28px 28px 0!important}
+body>.site-menu-backdrop{transition:opacity .3s var(--ios-ease),visibility .3s!important}
+.dialog,.matrix-contact-dialog{border-radius:26px!important;box-shadow:0 24px 70px rgba(0,0,0,.45)!important}
+.overlay.show .dialog{animation:iosSheetIn .38s var(--ios-spring)}
+@keyframes iosSheetIn{from{opacity:0;transform:translateY(22px) scale(.985)}to{opacity:1;transform:none}}
+.field,input,textarea,select{border-radius:14px!important}
+.field:focus,input:focus,textarea:focus,select:focus{outline:2px solid rgba(255,98,107,.55)!important;outline-offset:1px}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
 /* Batch 3: menu performance — no full-screen backdrop blur, solid backdrop, paint containment */
 body>.site-menu-backdrop{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;background:rgba(0,0,0,.62)!important;transition:opacity .14s ease,visibility .14s ease!important}
 body>.site-menu-list{transition:opacity .14s ease,visibility .14s ease!important;contain:layout paint!important;box-shadow:8px 0 28px rgba(0,0,0,.45)!important}
