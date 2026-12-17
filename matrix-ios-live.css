@@ -775,3 +775,28 @@ body.matrix-theme-light .mxm-mebtn,body.matrix-theme-light .mxm-bottom button{co
 .mxm-stories,.mxm-post,.mxm-msg,.mxm-gamecard{flex:none}
 .mxm-form input:disabled{background:rgba(255,255,255,.07);color:#aaa}
 .mxm-form button:disabled{background:#5a1220;box-shadow:none}
+
+/* Batch 32 — hero restore + scroll/media fixes (Mohammed screenshot) */
+html,body{overflow-x:hidden!important;overflow-y:auto!important;overscroll-behavior-y:auto}
+body{touch-action:pan-y}
+.matrix-home-hero-foot,.matrix-home-visual{display:none!important}
+.matrix-home-hero-copy{max-width:100%!important}
+.matrix-home-hero-actions{display:grid!important;grid-template-columns:1fr 1fr!important;gap:10px!important;width:100%!important;margin-top:16px!important}
+.matrix-home-hero-actions button{min-height:54px!important;height:auto!important;padding:12px 10px!important;border-radius:18px!important;font:800 .95rem Cairo,system-ui,sans-serif!important;white-space:normal!important;line-height:1.35!important;display:flex!important;align-items:center!important;justify-content:center!important;gap:7px!important}
+.matrix-home-hero-actions #matrixDailyQuestHomeButton{grid-column:1/-1!important;background:linear-gradient(145deg,rgba(229,9,20,.28),rgba(255,255,255,.05))!important;border:1px solid rgba(255,120,130,.55)!important;color:#fff!important;box-shadow:0 14px 34px rgba(229,9,20,.28)!important}
+body.light-theme .matrix-home-hero-actions #matrixDailyQuestHomeButton{color:#8f0d18!important;background:linear-gradient(145deg,#ffe3e6,#fff)!important}
+.matrix-media-page.show,.mxm-page.show{overflow-y:auto!important;-webkit-overflow-scrolling:touch;touch-action:pan-y}
+@media(max-width:420px){.matrix-home-hero-actions{grid-template-columns:1fr 1fr!important}.matrix-home-hero-actions button{font-size:.9rem!important}}
+.matrix-home-hero{box-sizing:border-box!important;width:100%!important;max-width:100%!important;padding:22px 18px!important}
+.matrix-home-hero-copy{box-sizing:border-box!important;width:100%!important;padding:0!important}
+.matrix-home-hero h1{font-size:clamp(1.7rem,8vw,2.6rem)!important;line-height:1.25!important;overflow-wrap:break-word}
+.matrix-study-dua{box-sizing:border-box!important;width:100%!important}
+
+/* Batch 32 perf: lighter paint, same approved look */
+@media(max-width:820px){
+ *{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+ .matrix-live-nav,.matrix-home-hero,.matrix-media-page,.mxm-page{backdrop-filter:blur(8px)!important;-webkit-backdrop-filter:blur(8px)!important}
+ .live-reveal{transition-duration:.35s!important}
+ section,.section-view{content-visibility:auto;contain-intrinsic-size:auto 600px}
+}
+@media(prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}}
