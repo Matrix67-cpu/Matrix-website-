@@ -674,3 +674,261 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     window.addEventListener(ev,load,{once:true,passive:true});
   });
 })();
+
+/* Batch 19: admin-only AI command mode on the sparkles star.
+   Admin session only (real role check + ensureAdmin + site_settings RLS
+   on save). Arabic voice input (Web Speech where supported) + spoken
+   replies, text fallback always. Safe site-settings actions only
+   (announcement, show/hide sections, suggestion contacts/groups),
+   every action confirmed before execution. Students keep the normal
+   study assistant. No live Muse connection is claimed: free-form
+   questions go to the site's existing matrix-assistant function. */
+(function () {
+  'use strict';
+  function adminNow() {
+    try { return !!(typeof isAdmin !== 'undefined' && isAdmin &&
+      typeof currentRole !== 'undefined' && currentRole === 'admin' &&
+      typeof currentUser !== 'undefined' && currentUser); } catch (e) { return false; }
+  }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) {
+    return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  var speakOn = true, pending = null, sheet = null, recog = null;
+
+  function say(text) {
+    if (!speakOn || !('speechSynthesis' in window)) return;
+    try {
+      speechSynthesis.cancel();
+      var u = new SpeechSynthesisUtterance(String(text).slice(0, 320));
+      u.lang = 'ar-EG'; u.rate = 1.02;
+      speechSynthesis.speak(u);
+    } catch (e) {}
+  }
+  function bubble(text, who) {
+    var box = sheet.querySelector('.admin-ai-msgs');
+    var d = document.createElement('div');
+    d.className = 'admin-ai-bubble ' + (who || 'bot');
+    d.textContent = text;
+    box.appendChild(d); box.scrollTop = box.scrollHeight;
+    if (who !== 'user') say(text);
+    return d;
+  }
+  function tools() {
+    try { return (typeof siteSettings !== 'undefined' && siteSettings.adminTools) || {}; }
+    catch (e) { return {}; }
+  }
+  async function saveSettings(patch, doneText) {
+    if (typeof ensureAdmin !== 'function' || !ensureAdmin()) {
+      bubble('لازم تكون مسجل دخول بحساب الأدمن عشان أنفذ.'); return;
+    }
+    try {
+      var settings = Object.assign({}, siteSettings, patch);
+      var res = await db.from('site_settings').upsert({ id: true, settings: settings }, { onConflict: 'id' });
+      if (res.error) throw res.error;
+      siteSettings = settings;
+      if (typeof renderContactSettings === 'function') renderContactSettings();
+      bubble('تم التنفيذ ✓ ' + doneText);
+    } catch (e) { bubble('تعذر التنفيذ: ' + (e && e.message ? e.message : e)); }
+  }
+  function confirmAction(label, run) {
+    pending = run;
+    var box = sheet.querySelector('.admin-ai-msgs');
+    var card = document.createElement('div');
+    card.className = 'admin-ai-confirm';
+    card.innerHTML = '<strong>تأكيد التنفيذ</strong><p>' + esc(label) + '</p>' +
+      '<div><button type="button" data-yes>تنفيذ ✓</button>' +
+      '<button type="button" data-no>إلغاء</button></div>';
+    box.appendChild(card); box.scrollTop = box.scrollHeight;
+    say('أكد التنفيذ: ' + label);
+    card.querySelector('[data-yes]').onclick = function () {
+      card.remove(); var fn = pending; pending = null; if (fn) fn();
+    };
+    card.querySelector('[data-no]').onclick = function () {
+      card.remove(); pending = null; bubble('تمام، اتلغى ومفيش حاجة اتغيرت.');
+    };
+  }
+  function statusText() {
+    var t = tools();
+    var phones = (siteSettings.phones || []).length, groups = (siteSettings.groups || []).length;
+    return 'حالة الموقع: الإعلان ' + (t.announcement ? 'ظاهر («' + t.announcement + '»)' : 'مش ظاهر') +
+      '، العد التنازلي ' + (t.hideCountdown ? 'مخفي' : 'ظاهر') +
+      '، قسم المحتوى ' + (t.hideContent ? 'مخفي' : 'ظاهر') +
+      '، أرقام الاقتراحات ' + phones + '، الجروبات ' + groups + '.';
+  }
+  async function freeChat(text) {
+    bubble('بفكر…');
+    try {
+      var res = await db.functions.invoke('matrix-assistant', {
+        body: { message: '[وضع أدمن MATRIX] ' + text } });
+      if (res.error) throw res.error;
+      var reply = (res.data && (res.data.reply || res.data.message || res.data.answer)) || '';
+      if (!reply) throw new Error('empty');
+      bubble(reply);
+    } catch (e) {
+      bubble('أنا وضع أوامر الأدمن داخل الموقع، وبنفذ فعليًا: الإعلان، إظهار/إخفاء الأقسام، وأرقام وجروبات الاقتراحات. ' +
+        'المحادثة الحرة بأعلى ذكاء محتاجة ربط نموذج بمفتاح يملكه صاحب الموقع على الخادم، وده لسه مش مربوط. جرّب: «حالة الموقع» أو «انشر إعلان …».');
+    }
+  }
+  function handle(raw) {
+    var text = String(raw || '').trim();
+    if (!text) return;
+    bubble(text, 'user');
+    var t = text.replace(/[ً-ٰٟ]/g, '');
+    var m;
+    if (/^(نفذ|أكد|اكد|تمام نفذ|ايوه نفذ)/.test(t) && pending) {
+      var fn = pending; pending = null;
+      var card = sheet.querySelector('.admin-ai-confirm'); if (card) card.remove();
+      fn(); return;
+    }
+    if (/حالة الموقع|ايه الحالة|وضع الموقع/.test(t)) { bubble(statusText()); return; }
+    if (/اقتراحات|تقترح ايه|اعمل ايه/.test(t)) {
+      bubble('اقتراحاتي دلوقتي: راجع حالة الموقع، انشر إعلان لو في امتحان قرب، واتأكد إن أرقام الاقتراحات محدثة. قول لي أمر وأنا أنفذه بعد تأكيدك.'); return;
+    }
+    if (m = t.match(/(?:انشر|حط|اكتب|اعمل)?\s*إعلان[:\s]+(.+)/)) {
+      var ann = m[1].trim();
+      confirmAction('نشر إعلان للطلاب: «' + ann + '»', function () {
+        saveSettings({ adminTools: Object.assign({}, tools(), { announcement: ann }) },
+          'الإعلان بقى ظاهر أعلى الموقع.');
+      }); return;
+    }
+    if (/شيل الإعلان|امسح الإعلان|اخفي الإعلان/.test(t)) {
+      confirmAction('إزالة إعلان الطلاب', function () {
+        saveSettings({ adminTools: Object.assign({}, tools(), { announcement: '' }) }, 'الإعلان اتشال.');
+      }); return;
+    }
+    var hide = /اخفي|إخفاء|خفي/.test(t), show = /اظهر|إظهار|بين|رجع/.test(t);
+    if ((hide || show) && /العد التنازلي|العد|الجدول/.test(t)) {
+      confirmAction((hide ? 'إخفاء' : 'إظهار') + ' قسم العد التنازلي عن الطلاب', function () {
+        saveSettings({ adminTools: Object.assign({}, tools(), { hideCountdown: hide }) },
+          'قسم العد التنازلي بقى ' + (hide ? 'مخفي.' : 'ظاهر.'));
+      }); return;
+    }
+    if ((hide || show) && /المحتوى|الملفات/.test(t)) {
+      confirmAction((hide ? 'إخفاء' : 'إظهار') + ' قسم المحتوى عن الطلاب', function () {
+        saveSettings({ adminTools: Object.assign({}, tools(), { hideContent: hide }) },
+          'قسم المحتوى بقى ' + (hide ? 'مخفي.' : 'ظاهر.'));
+      }); return;
+    }
+    if (m = t.match(/ضيف رقم\s+(\S+)\s+([0-9+\s]{10,})/)) {
+      var name1 = m[1], num = m[2].replace(/\D/g, '');
+      confirmAction('إضافة رقم اقتراحات باسم «' + name1 + '»', function () {
+        var phones = (siteSettings.phones || []).concat([{ name: name1, phone: num }]);
+        saveSettings({ phones: phones, phone: phones[0].phone }, 'الرقم اتضاف وهيظهر للطلاب بالاسم بس.');
+      }); return;
+    }
+    if (m = t.match(/(?:احذف|شيل) رقم\s+(\S+)/)) {
+      var name2 = m[1];
+      confirmAction('حذف رقم الاقتراحات «' + name2 + '»', function () {
+        var phones = (siteSettings.phones || []).filter(function (p) { return p.name !== name2; });
+        saveSettings({ phones: phones, phone: (phones[0] && phones[0].phone) || '' }, 'الرقم اتحذف.');
+      }); return;
+    }
+    if (m = t.match(/ضيف جروب\s+(\S+)\s+(https:\/\/\S+)/)) {
+      var gname = m[1], gurl = m[2];
+      confirmAction('إضافة جروب واتساب «' + gname + '» (يظهر اسمه بس للطلاب)', function () {
+        var groups = (siteSettings.groups || []).concat([{ name: gname, url: gurl }]);
+        saveSettings({ groups: groups }, 'الجروب اتضاف باسمه بس.');
+      }); return;
+    }
+    if (m = t.match(/(?:احذف|شيل) جروب\s+(\S+)/)) {
+      var gname2 = m[1];
+      confirmAction('حذف جروب «' + gname2 + '»', function () {
+        var groups = (siteSettings.groups || []).filter(function (g) { return g.name !== gname2; });
+        saveSettings({ groups: groups }, 'الجروب اتحذف.');
+      }); return;
+    }
+    freeChat(text);
+  }
+  function build() {
+    if (sheet) return sheet;
+    sheet = document.createElement('div');
+    sheet.className = 'matrix-admin-ai';
+    sheet.setAttribute('role', 'dialog');
+    sheet.setAttribute('aria-label', 'مساعد الأدمن');
+    sheet.innerHTML =
+      '<div class="admin-ai-card"><div class="admin-ai-head">' +
+      '<strong>✦ مساعد الأدمن</strong><span>وضع خاص بالأدمن فقط</span>' +
+      '<button type="button" class="admin-ai-speak" aria-pressed="true" title="نطق الردود">🔊</button>' +
+      '<button type="button" class="admin-ai-close" aria-label="إغلاق">×</button></div>' +
+      '<div class="admin-ai-msgs"></div>' +
+      '<div class="admin-ai-chips">' +
+      ['حالة الموقع', 'اقتراحات', 'انشر إعلان ', 'اخفي العد التنازلي', 'اظهر العد التنازلي']
+        .map(function (c) { return '<button type="button">' + c + '</button>'; }).join('') +
+      '</div><form class="admin-ai-form">' +
+      '<button type="button" class="admin-ai-mic" aria-label="تكلم بالصوت">🎙️</button>' +
+      '<input type="text" placeholder="اتكلم أو اكتب أمرك… مثال: انشر إعلان الامتحان قرب" aria-label="أمر الأدمن">' +
+      '<button type="submit" class="admin-ai-send">إرسال</button></form>' +
+      '<small class="admin-ai-note">الصوت يعتمد على دعم المتصفح (Chrome غالبًا)؛ الكتابة شغالة دايمًا. كل تنفيذ بيطلب تأكيدك الأول.</small></div>';
+    document.body.appendChild(sheet);
+    sheet.querySelector('.admin-ai-close').onclick = close;
+    sheet.addEventListener('click', function (e) { if (e.target === sheet) close(); });
+    var speakBtn = sheet.querySelector('.admin-ai-speak');
+    speakBtn.onclick = function () {
+      speakOn = !speakOn;
+      speakBtn.textContent = speakOn ? '🔊' : '🔇';
+      speakBtn.setAttribute('aria-pressed', String(speakOn));
+      if (!speakOn && 'speechSynthesis' in window) speechSynthesis.cancel();
+    };
+    sheet.querySelectorAll('.admin-ai-chips button').forEach(function (b) {
+      b.onclick = function () {
+        var input = sheet.querySelector('input');
+        input.value = b.textContent.trim() + (b.textContent.endsWith(' ') ? '' : '');
+        input.focus();
+        if (!b.textContent.endsWith(' ')) handle(b.textContent.trim());
+      };
+    });
+    sheet.querySelector('.admin-ai-form').addEventListener('submit', function (e) {
+      e.preventDefault();
+      var input = sheet.querySelector('input');
+      handle(input.value); input.value = '';
+    });
+    var mic = sheet.querySelector('.admin-ai-mic');
+    var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SR) {
+      mic.disabled = true; mic.title = 'المتصفح ده مش بيدعم الإدخال الصوتي، اكتب الأمر';
+      mic.textContent = '🎙️✕';
+    } else {
+      mic.onclick = function () {
+        try {
+          recog = new SR();
+          recog.lang = 'ar-EG'; recog.interimResults = false;
+          mic.classList.add('listening'); mic.textContent = '🔴';
+          recog.onresult = function (ev) {
+            var said = ev.results[0][0].transcript;
+            sheet.querySelector('input').value = said;
+            handle(said);
+          };
+          recog.onend = recog.onerror = function () {
+            mic.classList.remove('listening'); mic.textContent = '🎙️';
+          };
+          recog.start();
+        } catch (e) { bubble('تعذر تشغيل الميكروفون، اكتب الأمر بدل الصوت.'); }
+      };
+    }
+    return sheet;
+  }
+  function open() {
+    build();
+    sheet.classList.add('show');
+    document.body.classList.add('admin-ai-open');
+    if (!sheet.dataset.greeted) {
+      sheet.dataset.greeted = '1';
+      bubble('أهلًا بيك يا أدمن ✦ أنا وضعك الخاص: اتكلم بالصوت أو اكتب، وأنا أنفذ أوامر الموقع الآمنة بعد تأكيدك: إعلان، إظهار/إخفاء أقسام، أرقام وجروبات الاقتراحات. جرّب تقول: حالة الموقع.');
+    }
+    setTimeout(function () { sheet.querySelector('input').focus(); }, 80);
+  }
+  function close() {
+    if (!sheet) return;
+    sheet.classList.remove('show');
+    document.body.classList.remove('admin-ai-open');
+    if ('speechSynthesis' in window) speechSynthesis.cancel();
+    if (recog) try { recog.stop(); } catch (e) {}
+  }
+  document.addEventListener('click', function (e) {
+    var star = e.target.closest && e.target.closest('[data-live-nav="ai"]');
+    if (star && adminNow()) {
+      e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation();
+      open();
+    }
+  }, true);
+  window.matrixAdminAI = { open: open, close: close };
+})();
