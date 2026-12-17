@@ -307,3 +307,43 @@ body.light-theme .matrix-live-nav button.is-active{color:#14101f}
 .matrix-admin-msg{margin-top:8px;font-size:.85rem;opacity:.9}
 @media(prefers-reduced-motion:reduce){#matrixContactOverlay.show .matrix-contact-dialog{animation:none}
   .matrix-electric-card{transition:none}}
+
+/* Batch 14: contact sheet responsiveness — full-width bottom sheet on
+   mobile with small margins, touch-sized text/buttons, identical shape
+   in browser and app WebView. */
+#matrixContactOverlay{inset:0!important;width:100dvw!important;height:100dvh!important;
+  display:none;justify-content:center!important;box-sizing:border-box!important}
+#matrixContactOverlay.show{display:flex!important}
+#matrixContactOverlay .matrix-contact-dialog{box-sizing:border-box!important;
+  width:min(560px,calc(100dvw - 16px))!important;max-width:calc(100dvw - 16px)!important;
+  margin:0 8px!important;max-height:92dvh!important;font-size:16px!important}
+#matrixContactOverlay .matrix-contact-dialog h2{font-size:1.18rem!important;line-height:1.5!important}
+#matrixContactOverlay .matrix-contact-intro{font-size:.95rem!important;line-height:1.7!important}
+#matrixContactOverlay .close{width:44px!important;height:44px!important;min-width:44px!important;border-radius:14px!important}
+.matrix-electric-card{min-height:64px!important;padding:16px!important}
+.matrix-electric-card strong{font-size:1.06rem!important}
+.matrix-electric-card small{font-size:.88rem!important;line-height:1.6}
+.matrix-electric-card .go{font-size:1rem!important}
+.matrix-admin-edit-btn{min-height:52px!important;font-size:1rem!important}
+.matrix-admin-row input{min-height:48px!important;font-size:16px!important}
+.matrix-admin-row .del{flex-basis:48px!important;min-height:48px!important}
+.matrix-admin-actions button{min-height:48px!important;font-size:.98rem!important}
+@media(max-width:640px){
+  #matrixContactOverlay .matrix-contact-dialog{width:calc(100dvw - 16px)!important;
+    border-radius:28px 28px 0 0!important;padding:14px 16px calc(20px + env(safe-area-inset-bottom))!important}
+  .matrix-electric-card{gap:12px!important}
+  .matrix-electric-card .wa-badge{flex-basis:54px!important;width:54px!important;height:54px!important}
+}
+/* Batch 14b: remove personal owner card from suggestion sheet; lighter
+   rendering on mobile (no backdrop blur, paint containment) to stop lag;
+   nicer admin editor. */
+#matrixContactOverlay .matrix-contact-owner-option{display:none!important}
+#matrixContactOverlay{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;contain:layout paint}
+#matrixContactOverlay .matrix-contact-dialog{contain:layout paint;will-change:transform}
+.matrix-admin-panel{border-radius:22px!important;padding:16px!important;
+  background:linear-gradient(165deg,rgba(229,9,20,.14),rgba(255,255,255,.04))!important;
+  border:1px solid rgba(255,90,100,.4)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.12)}
+.matrix-admin-panel h3{font-size:1rem!important;color:#ff9aa0}
+.matrix-admin-row{flex-wrap:wrap}
+.matrix-admin-row input{flex:1 1 130px!important;border-radius:15px!important}
+.matrix-admin-actions .save{flex:1 1 100%;min-height:52px!important;font-size:1.02rem!important}
