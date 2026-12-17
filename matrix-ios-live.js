@@ -550,3 +550,70 @@
 /* Batch 14b: permanently remove personal owner card from suggestion sheet. */
 (function(){function kill(){var el=document.getElementById('matrixContactOwnerLink');if(el)el.remove();}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',kill);else kill();})();
+
+/* Batch 15: expanded admin powers — announcement for students and
+   show/hide sections, saved to site_settings (ensureAdmin + RLS).
+   WhatsApp groups already show name only; tap opens the group. */
+(function () {
+  'use strict';
+  var lastSig = '';
+  function tools() {
+    try { return (typeof siteSettings !== 'undefined' && siteSettings.adminTools) || {}; }
+    catch (e) { return {}; }
+  }
+  function apply() {
+    var t = tools(), sig = JSON.stringify(t);
+    if (sig === lastSig) return; lastSig = sig;
+    var old = document.querySelector('.matrix-announce'); if (old) old.remove();
+    if (t.announcement) {
+      var b = document.createElement('div'); b.className = 'matrix-announce';
+      b.textContent = t.announcement;
+      var main = document.querySelector('main') || document.body;
+      main.insertBefore(b, main.firstChild);
+    }
+    [['countdownSection', t.hideCountdown], ['contentSection', t.hideContent]].forEach(function (pair) {
+      var el = document.getElementById(pair[0]);
+      if (el) el.style.display = pair[1] ? 'none' : '';
+    });
+  }
+  function adminNow() {
+    try { return !!(typeof isAdmin !== 'undefined' && isAdmin &&
+      typeof currentRole !== 'undefined' && currentRole === 'admin' &&
+      typeof currentUser !== 'undefined' && currentUser); } catch (e) { return false; }
+  }
+  function injectTools(panel) {
+    if (!adminNow() || panel.querySelector('.matrix-admin-tools')) return;
+    var t = tools(), box = document.createElement('div');
+    box.className = 'matrix-admin-tools';
+    box.innerHTML = '<h3>أدوات الأدمن الإضافية</h3>' +
+      '<textarea data-t="announce" placeholder="إعلان يظهر للطلاب أعلى الموقع (اتركه فارغًا للإخفاء)"></textarea>' +
+      '<label><input type="checkbox" data-t="hideCountdown"> إخفاء قسم العد التنازلي عن الطلاب</label>' +
+      '<label><input type="checkbox" data-t="hideContent"> إخفاء قسم المحتوى عن الطلاب</label>' +
+      '<div class="matrix-admin-actions"><button type="button" class="save" data-t="save">حفظ أدوات الأدمن</button></div>' +
+      '<div class="matrix-admin-msg" role="status"></div>';
+    box.querySelector('[data-t="announce"]').value = t.announcement || '';
+    box.querySelector('[data-t="hideCountdown"]').checked = !!t.hideCountdown;
+    box.querySelector('[data-t="hideContent"]').checked = !!t.hideContent;
+    box.querySelector('[data-t="save"]').onclick = async function () {
+      var msg = box.querySelector('.matrix-admin-msg');
+      if (typeof ensureAdmin !== 'function' || !ensureAdmin()) return;
+      var next = { announcement: box.querySelector('[data-t="announce"]').value.trim(),
+        hideCountdown: box.querySelector('[data-t="hideCountdown"]').checked,
+        hideContent: box.querySelector('[data-t="hideContent"]').checked };
+      try {
+        var settings = Object.assign({}, siteSettings, { adminTools: next });
+        var res = await db.from('site_settings').upsert({ id: true, settings: settings }, { onConflict: 'id' });
+        if (res.error) throw res.error;
+        siteSettings = settings; lastSig = ''; apply();
+        msg.textContent = 'تم الحفظ ✓';
+      } catch (e) { msg.textContent = 'تعذر الحفظ: ' + (e && e.message ? e.message : e); }
+    };
+    panel.appendChild(box);
+  }
+  setInterval(function () {
+    apply();
+    var panel = document.querySelector('.matrix-admin-panel');
+    if (panel && !panel.hidden) injectTools(panel);
+  }, 1500);
+  apply();
+})();
