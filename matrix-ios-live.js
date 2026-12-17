@@ -379,3 +379,170 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { setTimeout(apply, 120); });
   else setTimeout(apply, 120);
 })();
+
+
+/* Batch 13: electric contact sheet + admin-only contact editor.
+   Student: picks a suggestion number -> WhatsApp opens directly.
+   Admin (real session role via ensureAdmin + site_settings RLS): edit
+   names/numbers and WhatsApp group links, saved to site settings.
+   Students never see the edit tools. No numbers are printed in the sheet. */
+(function () {
+  'use strict';
+  var WA_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.2 14.2c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.4-.7-2.9-1.2-4.7-4.1-4.9-4.3-.1-.2-1.1-1.5-1.1-2.9s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.9 2.1c.1.2.1.4 0 .6l-.4.6-.4.5c-.1.1-.3.3-.1.6.2.3.8 1.4 1.8 2.2 1.2 1.1 2.3 1.5 2.6 1.6.3.1.5.1.7-.1l1-1.2c.2-.3.4-.2.7-.1l2.1 1c.3.2.5.3.6.4 0 .1 0 .7-.2 1.2z"/></svg>';
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+    return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function adminNow() {
+    try { return !!(typeof isAdmin !== 'undefined' && isAdmin &&
+      typeof currentRole !== 'undefined' && currentRole === 'admin' &&
+      typeof currentUser !== 'undefined' && currentUser); }
+    catch (e) { return false; }
+  }
+  function phones() {
+    try { return (typeof getWhatsappPhones === 'function' ? getWhatsappPhones() : [])
+      .filter(function (p) { return p && p.name && String(p.phone || '').replace(/\D/g, '').length >= 10; }); }
+    catch (e) { return []; }
+  }
+  function groups() {
+    try { return ((typeof siteSettings !== 'undefined' && siteSettings.groups) || [])
+      .filter(function (g) { return g && g.name && /^https:\/\//i.test(g.url || ''); }); }
+    catch (e) { return []; }
+  }
+  function waLink(phone) {
+    var n = String(phone || '').replace(/[^0-9]/g, '').replace(/^0/, '20');
+    return 'https://wa.me/' + n + '?text=' +
+      encodeURIComponent('السلام عليكم، عندي اقتراح لتطوير منصة MATRIX: ');
+  }
+  function renderCards(box) {
+    var list = phones(), gs = groups(), html = '';
+    html += list.map(function (p) {
+      return '<a class="matrix-electric-card" href="' + waLink(p.phone) +
+        '" target="_blank" rel="noopener noreferrer" aria-label="إرسال اقتراح عبر واتساب إلى ' +
+        esc(p.name) + '"><span class="wa-badge">' + WA_SVG + '</span><span><strong>' +
+        esc(p.name) + '</strong><small>مسؤول الاقتراحات — اضغط وابعث اقتراحك</small></span>' +
+        '<span class="go">اقترح ‹</span></a>';
+    }).join('') || '<p class="matrix-contact-intro">لا توجد أرقام اقتراحات مضافة حاليًا.</p>';
+    if (gs.length) {
+      html += '<div class="matrix-group-cards">' + gs.map(function (g) {
+        return '<a class="matrix-electric-card" href="' + esc(g.url) +
+          '" target="_blank" rel="noopener noreferrer"><span class="wa-badge">' + WA_SVG +
+          '</span><span><strong>' + esc(g.name) + '</strong><small>جروب واتساب</small></span>' +
+          '<span class="go">انضم ‹</span></a>';
+      }).join('') + '</div>';
+    }
+    box.innerHTML = html;
+  }
+  function rowHtml(kind, name, value) {
+    return '<div class="matrix-admin-row" data-kind="' + kind + '">' +
+      '<input data-f="name" value="' + esc(name) + '" placeholder="الاسم الظاهر" aria-label="الاسم الظاهر">' +
+      '<input data-f="value" value="' + esc(value) + '" placeholder="' +
+      (kind === 'phone' ? 'رقم واتساب' : 'رابط الجروب https://chat.whatsapp.com/...') +
+      '" aria-label="' + (kind === 'phone' ? 'رقم واتساب' : 'رابط الجروب') + '">' +
+      '<button type="button" class="del" aria-label="حذف">×</button></div>';
+  }
+  function renderPanel(panel) {
+    panel.innerHTML =
+      '<h3>أرقام الاقتراحات (الاسم + الرقم)</h3><div data-list="phone">' +
+      phones().map(function (p) { return rowHtml('phone', p.name, p.phone); }).join('') + '</div>' +
+      '<h3>جروبات واتساب (الاسم + الرابط)</h3><div data-list="group">' +
+      groups().map(function (g) { return rowHtml('group', g.name, g.url); }).join('') + '</div>' +
+      '<div class="matrix-admin-actions">' +
+      '<button type="button" data-act="add-phone">＋ إضافة رقم</button>' +
+      '<button type="button" data-act="add-group">＋ إضافة جروب</button>' +
+      '<button type="button" class="save" data-act="save">حفظ التعديلات</button></div>' +
+      '<div class="matrix-admin-msg" role="status"></div>';
+    panel.querySelectorAll('.del').forEach(function (b) {
+      b.onclick = function () { b.closest('.matrix-admin-row').remove(); };
+    });
+    panel.querySelector('[data-act="add-phone"]').onclick = function () {
+      panel.querySelector('[data-list="phone"]').insertAdjacentHTML('beforeend', rowHtml('phone', '', ''));
+      bindDeletes(panel);
+    };
+    panel.querySelector('[data-act="add-group"]').onclick = function () {
+      panel.querySelector('[data-list="group"]').insertAdjacentHTML('beforeend', rowHtml('group', '', ''));
+      bindDeletes(panel);
+    };
+    panel.querySelector('[data-act="save"]').onclick = function () { save(panel); };
+  }
+  function bindDeletes(panel) {
+    panel.querySelectorAll('.del').forEach(function (b) {
+      b.onclick = function () { b.closest('.matrix-admin-row').remove(); };
+    });
+  }
+  function collect(panel, kind) {
+    return Array.prototype.map.call(
+      panel.querySelectorAll('[data-list="' + kind + '"] .matrix-admin-row'),
+      function (r) {
+        return { name: r.querySelector('[data-f="name"]').value.trim(),
+                 value: r.querySelector('[data-f="value"]').value.trim() };
+      }).filter(function (x) { return x.name || x.value; });
+  }
+  async function save(panel) {
+    var msg = panel.querySelector('.matrix-admin-msg');
+    if (typeof ensureAdmin !== 'function' || !ensureAdmin()) return;
+    var ph = collect(panel, 'phone').map(function (x) { return { name: x.name, phone: x.value }; });
+    var gr = collect(panel, 'group').map(function (x) { return { name: x.name, url: x.value }; });
+    if (ph.some(function (p) { return !p.name || p.phone.replace(/\D/g, '').length < 10; })) {
+      msg.textContent = 'أكمل اسم ورقم كل مسؤول اقتراحات.'; return;
+    }
+    if (gr.some(function (g) { return !g.name || !/^https:\/\//i.test(g.url); })) {
+      msg.textContent = 'أكمل اسم ورابط كل جروب (يبدأ بـ https://).'; return;
+    }
+    try {
+      var settings = Object.assign({}, siteSettings, {
+        phones: ph, groups: gr, phone: (ph[0] && ph[0].phone) || ''
+      });
+      var res = await db.from('site_settings').upsert({ id: true, settings: settings }, { onConflict: 'id' });
+      if (res.error) throw res.error;
+      siteSettings = settings;
+      if (typeof renderContactSettings === 'function') renderContactSettings();
+      var box = document.querySelector('#matrixContactOverlay .matrix-electric-cards');
+      if (box) renderCards(box);
+      msg.textContent = 'تم الحفظ ✓ الطلاب هيشوفوا التعديل فورًا.';
+    } catch (e) { msg.textContent = 'تعذر الحفظ: ' + (e && e.message ? e.message : e); }
+  }
+  function build() {
+    var dialog = document.querySelector('#matrixContactOverlay .matrix-contact-dialog');
+    if (!dialog || dialog.dataset.electricSheet === '1') return;
+    dialog.dataset.electricSheet = '1';
+    dialog.insertAdjacentHTML('afterbegin', '<div class="matrix-sheet-grab" aria-hidden="true"></div>');
+    var title = document.getElementById('matrixContactTitle');
+    if (title) title.textContent = 'قائمة التواصل MATRIX — اقترح علينا';
+    var intro = dialog.querySelector('.matrix-contact-intro');
+    if (intro) intro.textContent = 'اختر الرقم اللي عايز تقترح عليه، وهيفتح واتساب مباشرة.';
+    var cards = document.createElement('div');
+    cards.className = 'matrix-electric-cards';
+    var options = dialog.querySelector('.matrix-contact-options');
+    if (options) dialog.insertBefore(cards, options); else dialog.appendChild(cards);
+    renderCards(cards);
+    // Admin-only edit tools: created only for a real admin session, and
+    // saving is gated again by ensureAdmin() + site_settings RLS.
+    var adminZone = document.createElement('div');
+    adminZone.className = 'matrix-admin-zone';
+    dialog.appendChild(adminZone);
+    function syncAdmin() {
+      if (!adminNow()) { adminZone.innerHTML = ''; return; }
+      if (adminZone.dataset.ready === '1') return;
+      adminZone.dataset.ready = '1';
+      adminZone.innerHTML =
+        '<button type="button" class="matrix-admin-edit-btn">✎ تعديل قائمة التواصل (أدمن فقط)</button>' +
+        '<div class="matrix-admin-panel" hidden></div>';
+      var btn = adminZone.querySelector('.matrix-admin-edit-btn');
+      var panel = adminZone.querySelector('.matrix-admin-panel');
+      btn.onclick = function () {
+        if (typeof ensureAdmin !== 'function' || !ensureAdmin()) return;
+        panel.hidden = !panel.hidden;
+        if (!panel.hidden) renderPanel(panel);
+      };
+    }
+    syncAdmin();
+    setInterval(syncAdmin, 1500);
+    var overlay = document.getElementById('matrixContactOverlay');
+    if (overlay && window.MutationObserver) {
+      new MutationObserver(function () {
+        if (overlay.classList.contains('show')) { renderCards(cards); syncAdmin(); }
+      }).observe(overlay, { attributes: true, attributeFilter: ['class'] });
+    }
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', build);
+  else build();
+})();
