@@ -244,14 +244,22 @@
       '<button type="button" class="matrix-live-continue" data-live-home="continue">أكمل المذاكرة ←</button>' +
       '<small style="opacity:.78">سجّل دخولك عشان يظهر تقدمك ونقاطك هنا</small></div>';
     copy.appendChild(prog);
+    window.addEventListener('matrix:progress', function (e) {
+      var d = (e && e.detail) || {};
+      var xp = Math.max(0, Number(d.total_xp || 0));
+      var ring = prog.querySelector('.matrix-live-ring');
+      if (ring) {
+        ring.style.setProperty('--ring', Math.min(100, xp % 100) + '%');
+        var b = ring.querySelector('b'); if (b) b.textContent = xp.toLocaleString('en-US');
+      }
+      var chip = prog.querySelector('[data-live-home="quests"]');
+      if (chip && d.current_streak != null)
+        chip.textContent = '🔥 سلسلة المذاكرة · ' + Number(d.current_streak || 0) + ' يوم';
+      var hint = prog.querySelector('small');
+      if (hint) hint.textContent = 'رتبتك ' + (d.rank || 'E') + ' · أكمل مهامك اليومية لرفع XP';
+    });
 
-    var banner = document.createElement('button');
-    banner.type = 'button';
-    banner.className = 'matrix-live-ai-banner';
-    banner.setAttribute('data-live-home', 'ai');
-    banner.innerHTML = '<span class="banner-spark">' + SPARK + '</span>' +
-      '<span><strong>اسأل MATRIX AI</strong><small>اشرح لي الدرس · لخّص · حل مسائل</small></span>';
-    hero.after(banner);
+    /* No AI banner/text: sparkles star in bottom nav is the only AI button. */
 
     var title = document.createElement('div');
     title.className = 'matrix-live-section-title';
@@ -345,7 +353,8 @@
    On the website the install button stays as-is. */
 (function () {
   'use strict';
-  var inApp = /;\s*wv\)/.test(navigator.userAgent || '') ||
+  var ua = navigator.userAgent || '';
+  var inApp = /MATRIXApp\//.test(ua) || /;\s*wv\)/.test(ua) ||
     (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
   if (!inApp) return;
   function apply() {
@@ -354,9 +363,20 @@
     btn.style.display = 'none';
     fetch('/version.json', { cache: 'no-store' }).then(function (r) { return r.json(); })
       .then(function (v) {
-        var known = 1;
-        try { known = parseInt(localStorage.getItem('matrix-apk-version') || '1', 10) || 1; } catch (e) {}
-        if (v && v.versionCode > known) {
+        var m = ua.match(/MATRIXApp\/([0-9.]+)/);
+        var mine = m ? m[1].split('.').map(Number) : null;
+        var theirs = String(v.versionName || '').split('.').map(Number);
+        var newer = false;
+        if (mine && theirs.length) {
+          for (var i = 0; i < Math.max(mine.length, theirs.length); i++) {
+            if ((theirs[i] || 0) !== (mine[i] || 0)) { newer = (theirs[i] || 0) > (mine[i] || 0); break; }
+          }
+        } else {
+          var known = 1;
+          try { known = parseInt(localStorage.getItem('matrix-apk-version') || '1', 10) || 1; } catch (e) {}
+          newer = !!(v && v.versionCode > known);
+        }
+        if (newer) {
           btn.style.display = '';
           btn.disabled = false;
           btn.innerHTML = '<span aria-hidden="true">⬆️</span><span><strong>تحديث التطبيق</strong><small>نسخة ' +
