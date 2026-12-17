@@ -804,3 +804,12 @@ body.light-theme .matrix-home-hero-actions #matrixDailyQuestHomeButton{color:#8f
 /* Batch 33 — welcome card as before, less text */
 .matrix-home-kicker,#matrixWelcomeSubtitle{display:none!important}
 .matrix-home-hero h1{margin:0 0 14px!important}
+
+/* Batch 34 — live-browser fixes + Matrix Media WhatsApp shape */
+body{padding-bottom:110px!important}
+.mxm-nickcard{direction:rtl;text-align:right;position:relative}
+.mxm-nickx{position:absolute;top:10px;inset-inline-end:10px;width:40px;height:40px;border-radius:50%;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.08);color:inherit;font-size:1rem;cursor:pointer}
+.matrix-media-page,.mxm-page{background:#0b141a!important}
+.mxm-top,.mm-top{background:#1f2c34!important}
+.mxm-msg.me,.mm-msg.me{background:#005c4b!important}
+.mxm-msg,.mm-msg{background:#1f2c34;border-radius:12px}
