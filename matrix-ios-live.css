@@ -826,3 +826,6 @@ body{padding-bottom:110px!important}
 .mxm-adv[hidden]{display:none}
 .mxm-adv input{background:#1f2c34;border:1px solid rgba(255,255,255,.12);border-radius:14px;padding:12px 14px;color:#e9edef;font-size:16px}
 .mxm-pform{display:none!important}
+
+/* Batch 36 — hero two buttons only (Mohammed): remove XP/streak/continue/focus/notes/tasks/recent/achievements/analytics/goals */
+.matrix-live-progress,.matrix-achievements,.matrix-analytics,.matrix-daily-goal,.matrix-resume,.matrix-focus,.matrix-notes,.matrix-tasks,#matrixDailyQuestHomeButton{display:none!important}

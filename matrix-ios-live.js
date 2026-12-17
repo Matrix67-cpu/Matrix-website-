@@ -2511,3 +2511,8 @@ new MutationObserver(function(){nickFix();
  if(dq&&!dq.dataset.b34){dq.dataset.b34='1';dq.addEventListener('click',function(){setTimeout(function(){if(!document.querySelector('.matrix-dq-panel')){var b=document.querySelector('[data-dq-open],.matrix-dq-open');if(b)b.click();}},400);});}
 }).observe(document.body,{childList:true,subtree:true});
 nickFix();})();
+
+/* Batch 36 — hero two buttons only */
+(function(){function clean(){['.matrix-live-progress','.matrix-achievements','.matrix-analytics','.matrix-daily-goal','.matrix-resume','.matrix-focus','.matrix-notes','.matrix-tasks','#matrixDailyQuestHomeButton'].forEach(function(s){document.querySelectorAll(s).forEach(function(e){e.remove();});});}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',clean);else clean();
+setTimeout(clean,800);setTimeout(clean,2000);})();
