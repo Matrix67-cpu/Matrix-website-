@@ -1516,3 +1516,124 @@ window.matrixChat={open:function(){open('chat');},close:close};
     } catch (err) {}
   });
 })();
+
+/* Batch 27 — resume where you left off. Fixes a real gap: Batch 23
+   stored matrix_last_section but nothing ever read it, so the home
+   "continue" button always opened summaries. Now section opens are
+   tracked (known study sections only, device-local, max 3), the
+   continue button returns to the last section, and quick-resume
+   chips appear under the student-home progress. Additive only;
+   openSection itself validates allowed sections, so a stale stored
+   value can never break navigation. No fake data. */
+(function () {
+  'use strict';
+  var LABELS = {
+    summaries: 'المذاكرة والشرح',
+    solutions: 'حل الشيتات',
+    library: 'تجميعات الاختبارات',
+    exams: 'الامتحانات',
+    countdown: 'العد التنازلي'
+  };
+  function valid(id) {
+    return typeof id === 'string' && Object.prototype.hasOwnProperty.call(LABELS, id);
+  }
+  function loadRecent() {
+    try {
+      var v = JSON.parse(localStorage.getItem('matrix_recent_sections') || '[]');
+      if (!Array.isArray(v)) return [];
+      var out = [];
+      v.forEach(function (id) { if (valid(id) && out.indexOf(id) < 0) out.push(id); });
+      return out.slice(0, 3);
+    } catch (e) { return []; }
+  }
+  function lastSection() {
+    var recent = loadRecent();
+    if (recent.length) return recent[0];
+    try {
+      var legacy = localStorage.getItem('matrix_last_section');
+      if (valid(legacy)) return legacy;
+    } catch (e) {}
+    return null;
+  }
+  function record(id) {
+    if (!valid(id)) return;
+    try {
+      var recent = loadRecent().filter(function (x) { return x !== id; });
+      recent.unshift(id);
+      localStorage.setItem('matrix_recent_sections', JSON.stringify(recent.slice(0, 3)));
+      localStorage.setItem('matrix_last_section', id);
+    } catch (e) {}
+    render();
+  }
+  function open(id) {
+    if (valid(id) && typeof window.openSection === 'function') window.openSection(id);
+  }
+  function render() {
+    try {
+      var btn = document.querySelector('[data-live-home="continue"]');
+      var last = lastSection();
+      if (btn && last) {
+        btn.textContent = 'أكمل المذاكرة · ' + LABELS[last] + ' ←';
+        btn.setAttribute('aria-label', 'أكمل المذاكرة من آخر مكان وقفت عنده: ' + LABELS[last]);
+      }
+      var host = document.querySelector('.matrix-live-progress');
+      if (!host || !host.parentNode) return;
+      var recent = loadRecent();
+      var card = host.parentNode.querySelector('.matrix-resume');
+      if (!recent.length) { if (card) card.remove(); return; }
+      if (!card) {
+        card = document.createElement('div');
+        card.className = 'matrix-resume';
+        card.setAttribute('aria-label', 'آخر أماكن وقفت عندها');
+        host.parentNode.insertBefore(card, host.nextSibling);
+      }
+      var html = '<span class="matrix-resume-title">⏪ آخر أماكن وقفت عندها</span>' +
+        '<span class="matrix-resume-chips">';
+      recent.forEach(function (id) {
+        html += '<button type="button" data-resume-section="' + id + '">' +
+          LABELS[id] + '</button>';
+      });
+      card.innerHTML = html + '</span>';
+    } catch (e) {}
+  }
+  /* Track real section opens by wrapping the existing openSection
+     (same arguments, same return value); retry briefly because app
+     scripts may define it after this layer loads. */
+  function wrap() {
+    if (typeof window.openSection !== 'function') return false;
+    if (window.openSection.__batch27Wrapped) return true;
+    var original = window.openSection;
+    var wrapped = function (section) {
+      var result = original.apply(this, arguments);
+      record(section);
+      return result;
+    };
+    wrapped.__batch27Wrapped = true;
+    window.openSection = wrapped;
+    return true;
+  }
+  /* Continue button: capture phase so the old hardcoded-summaries
+     handler does not also fire when a last section exists. With no
+     history, the original default (summaries) is left untouched. */
+  document.addEventListener('click', function (e) {
+    try {
+      var resumeBtn = e.target && e.target.closest && e.target.closest('[data-resume-section]');
+      if (resumeBtn) { open(resumeBtn.getAttribute('data-resume-section')); return; }
+      var btn = e.target && e.target.closest && e.target.closest('[data-live-home="continue"]');
+      if (!btn) return;
+      var last = lastSection();
+      if (!last) return;
+      e.preventDefault();
+      e.stopPropagation();
+      open(last);
+    } catch (err) {}
+  }, true);
+  var tries = 0;
+  var timer = setInterval(function () {
+    var wrapped = wrap();
+    render();
+    if ((wrapped && document.querySelector('.matrix-live-progress')) || ++tries > 40)
+      clearInterval(timer);
+  }, 250);
+  window.MATRIXResume = { recent: loadRecent, last: lastSection, labels: LABELS };
+})();
