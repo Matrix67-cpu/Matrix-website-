@@ -2491,3 +2491,10 @@ var nickTimer=setInterval(function(){
 },3000);
 setTimeout(function(){clearInterval(nickTimer);},120000);
 })();
+
+/* Batch 32 — hero restore: title/dua first, remove foot text, modern daily button */
+(function(){function fix(){var t=document.getElementById('matrixWelcomeTitle');if(t&&!/MATRIX/.test(t.textContent))t.textContent='أهلاً بك في MATRIX';
+var f=document.querySelector('.matrix-home-hero-foot');if(f)f.remove();
+var v=document.querySelector('.matrix-home-visual');if(v)v.remove();
+var d=document.getElementById('matrixDailyQuestHomeButton');if(d&&!d.dataset.b32){d.dataset.b32='1';d.innerHTML='<span aria-hidden="true">⚔️</span> المهام اليومية <small style="opacity:.8;font-weight:700">تحديات ونقاط</small>';}}
+fix();new MutationObserver(fix).observe(document.body,{childList:true,subtree:true});setTimeout(fix,1500);})();
