@@ -163,55 +163,41 @@
   }
 
   function dynamicIsland() {
+    /* Notification-only island: hidden until a real notification event.
+       No permanent study timer bar (Mohammed, 2026-12-17). */
     if (document.querySelector('.matrix-live-island')) return;
-    var total = 25 * 60, left = total, running = false, timer = null;
     var island = document.createElement('div');
-    island.className = 'matrix-live-island';
-    island.setAttribute('role', 'button');
-    island.setAttribute('tabindex', '0');
-    island.setAttribute('aria-label', 'مؤقت المذاكرة');
+    island.className = 'matrix-live-island island-notify';
+    island.setAttribute('role', 'status');
+    island.setAttribute('aria-live', 'polite');
     island.innerHTML = '<span class="island-dot" aria-hidden="true"></span>' +
-      '<span class="island-label">مؤقت مذاكرة</span><span class="island-time">25:00</span>' +
-      '<span class="island-actions"><button type="button" data-island="toggle">ابدأ</button>' +
-      '<button type="button" data-island="reset">إعادة</button></span>';
+      '<span class="island-label"></span>';
     document.body.appendChild(island);
-    var timeEl = island.querySelector('.island-time');
-    var toggleBtn = island.querySelector('[data-island="toggle"]');
-    function render() {
-      var m = Math.floor(left / 60), s = left % 60;
-      timeEl.textContent = String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
-      toggleBtn.textContent = running ? 'إيقاف' : (left < total ? 'استكمال' : 'ابدأ');
-      island.classList.toggle('running', running);
+    var label = island.querySelector('.island-label');
+    var hideTimer = null;
+    function show(message) {
+      if (!message) return;
+      label.textContent = String(message).slice(0, 90);
+      island.classList.add('show');
+      clearTimeout(hideTimer);
+      hideTimer = setTimeout(function () { island.classList.remove('show'); }, 4200);
     }
-    function stop() { running = false; if (timer) clearInterval(timer); timer = null; render(); }
-    function start() {
-      if (left <= 0) left = total;
-      running = true; render();
-      timer = setInterval(function () {
-        left--;
-        if (left <= 0) {
-          left = 0; stop();
-          if (typeof window.matrixLiveCelebrate === 'function') window.matrixLiveCelebrate();
-          island.querySelector('.island-label').textContent = 'خلصت الجلسة 🎉';
-          return;
-        }
-        render();
-      }, 1000);
-    }
-    island.addEventListener('click', function (e) {
-      var act = e.target.closest('[data-island]');
-      if (act) {
-        e.stopPropagation();
-        if (act.getAttribute('data-island') === 'toggle') { running ? stop() : start(); }
-        else { stop(); left = total; island.querySelector('.island-label').textContent = 'مؤقت مذاكرة'; render(); }
-        return;
-      }
-      island.classList.toggle('expanded');
-    });
-    island.addEventListener('keydown', function (e) {
-      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); island.classList.toggle('expanded'); }
-    });
-    render();
+    island.addEventListener('click', function () { island.classList.remove('show'); });
+    window.addEventListener('matrix:notify', function (e) { show(e.detail && e.detail.message); });
+    var tries = 0;
+    var wrapTimer = setInterval(function () {
+      tries++;
+      if (typeof window.MATRIXNotify === 'function' && !window.MATRIXNotify.__islandWrapped) {
+        var orig = window.MATRIXNotify;
+        var wrapped = function (message, type, options) {
+          show(message);
+          return orig.apply(this, arguments);
+        };
+        wrapped.__islandWrapped = true;
+        window.MATRIXNotify = wrapped;
+        clearInterval(wrapTimer);
+      } else if (tries > 40) clearInterval(wrapTimer);
+    }, 250);
   }
 
   function aiChips() {

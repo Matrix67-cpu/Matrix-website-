@@ -232,3 +232,11 @@ body{padding-top:46px}
 body.light-theme .matrix-live-nav button{color:#2a2438}
 body.light-theme .matrix-live-nav button.is-active{color:#14101f}
 @media(prefers-reduced-motion:reduce){.matrix-live-nav .live-teleport{transition:none!important}}
+
+/* Batch 9b: Dynamic Island is notification-only — hidden until an event */
+.matrix-live-island.island-notify{opacity:0;pointer-events:none;max-width:min(92vw,460px);
+  transform:translate(-50%,-18px) scale(.92);
+  transition:opacity .35s var(--live-spring),transform .45s var(--live-spring)}
+.matrix-live-island.island-notify.show{opacity:1;pointer-events:auto;transform:translate(-50%,0) scale(1)}
+.matrix-live-island.island-notify .island-label{font-size:.82rem;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media(prefers-reduced-motion:reduce){.matrix-live-island.island-notify{transition:none}}
