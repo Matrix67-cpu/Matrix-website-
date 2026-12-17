@@ -385,3 +385,11 @@ body.light-theme .matrix-live-nav button.is-active{color:#14101f}
   box-shadow:0 -14px 34px rgba(0,0,0,.55)!important}
 .matrix-admin-panel{background:#1a1426!important}
 #matrixContactOverlay .matrix-electric-cards{margin-bottom:4px!important}
+
+/* Batch 17c: stop sheet flicker/repaint while scrolling or going back —
+   paint containment + will-change on a scrolling dialog forces repaints
+   on Android; remove them and keep the rise animation transform-only. */
+#matrixContactOverlay{contain:none!important}
+#matrixContactOverlay .matrix-contact-dialog{contain:none!important;will-change:auto!important;
+  backface-visibility:hidden;-webkit-backface-visibility:hidden}
+#matrixContactOverlay.show .matrix-contact-dialog{animation:matrixSheetUp .45s var(--live-spring) both}
