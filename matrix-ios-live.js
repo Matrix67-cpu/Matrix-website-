@@ -300,3 +300,56 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { setTimeout(build, 80); });
   else setTimeout(build, 80);
 })();
+
+/* Batch 8: alive motion — reveal on scroll, hero glow follows touch/mouse,
+   gentle haptics on nav, section enter animation. Simple for students. */
+(function () {
+  'use strict';
+  var reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function reveal() {
+    if (reduced || !('IntersectionObserver' in window)) return;
+    var els = document.querySelectorAll('.quick-card,.home-card,.matrix-live-ai-banner,.matrix-live-subjects button,.matrix-live-progress,.countdown-hero');
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (en, i) {
+        if (en.isIntersecting) {
+          en.target.style.transitionDelay = Math.min(i * 60, 240) + 'ms';
+          en.target.classList.add('live-in');
+          io.unobserve(en.target);
+        }
+      });
+    }, { threshold: 0.12 });
+    els.forEach(function (el) { el.classList.add('live-reveal'); io.observe(el); });
+  }
+  function heroGlow() {
+    var hero = document.querySelector('.matrix-home-hero');
+    if (!hero || reduced) return;
+    hero.style.position = hero.style.position || 'relative';
+    function move(e) {
+      var r = hero.getBoundingClientRect();
+      var x = ((e.clientX - r.left) / r.width) * 100;
+      var y = ((e.clientY - r.top) / r.height) * 100;
+      hero.style.setProperty('--glow-x', x + '%');
+      hero.style.setProperty('--glow-y', y + '%');
+    }
+    hero.addEventListener('pointermove', move, { passive: true });
+  }
+  function haptics() {
+    document.addEventListener('click', function (e) {
+      if (e.target.closest('.matrix-live-nav button,.matrix-live-continue,.matrix-live-ai-banner')) {
+        if (navigator.vibrate) navigator.vibrate(8);
+      }
+    }, { passive: true });
+  }
+  function sectionEnter() {
+    if (reduced) return;
+    var obs = new MutationObserver(function () {
+      document.querySelectorAll('.section-view').forEach(function (s) {
+        if (s.offsetParent !== null && !s.classList.contains('live-enter')) s.classList.add('live-enter');
+      });
+    });
+    obs.observe(document.body, { attributes: true, subtree: true, attributeFilter: ['style', 'class', 'hidden'] });
+  }
+  function init8() { reveal(); heroGlow(); haptics(); sectionEnter(); }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { setTimeout(init8, 120); });
+  else setTimeout(init8, 120);
+})();
