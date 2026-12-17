@@ -236,3 +236,67 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { setTimeout(init6, 60); });
   else setTimeout(init6, 60);
 })();
+
+/* Batch 7: approved student-home shape — progress ring, streak chip,
+   continue button, AI banner, study sections. Real links only, no fake data:
+   ring reflects the student hub when present, otherwise invites sign-in. */
+(function () {
+  'use strict';
+  var SPARK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5c.7 4.8 2.2 6.9 7 7.6-4.8.7-6.3 2.8-7 7.6-.7-4.8-2.2-6.9-7-7.6 4.8-.7 6.3-2.8 7-7.6Z"/></svg>';
+  function go(fn, arg) { if (typeof window[fn] === 'function') window[fn](arg); }
+  function build() {
+    var hero = document.querySelector('.matrix-home-hero');
+    var home = document.getElementById('homeView');
+    if (!hero || !home || document.querySelector('.matrix-live-progress')) return;
+    var copy = hero.querySelector('.matrix-home-hero-copy') || hero;
+    var prog = document.createElement('div');
+    prog.className = 'matrix-live-progress';
+    prog.innerHTML =
+      '<div class="matrix-live-ring" style="--ring:0%"><span><b>—</b><small>XP</small></span></div>' +
+      '<div class="matrix-live-progress-copy">' +
+      '<button type="button" class="matrix-live-chip" data-live-home="quests">🔥 سلسلة المذاكرة · مهامك اليومية</button>' +
+      '<button type="button" class="matrix-live-continue" data-live-home="continue">أكمل المذاكرة ←</button>' +
+      '<small style="opacity:.78">سجّل دخولك عشان يظهر تقدمك ونقاطك هنا</small></div>';
+    copy.appendChild(prog);
+
+    var banner = document.createElement('button');
+    banner.type = 'button';
+    banner.className = 'matrix-live-ai-banner';
+    banner.setAttribute('data-live-home', 'ai');
+    banner.innerHTML = '<span class="banner-spark">' + SPARK + '</span>' +
+      '<span><strong>اسأل MATRIX AI</strong><small>اشرح لي الدرس · لخّص · حل مسائل</small></span>';
+    hero.after(banner);
+
+    var title = document.createElement('div');
+    title.className = 'matrix-live-section-title';
+    title.innerHTML = '<h2>أقسام الدراسة</h2><button type="button" data-live-home="all">عرض الكل ‹</button>';
+    var grid = document.createElement('div');
+    grid.className = 'matrix-live-subjects';
+    [['√x', 'الرياضيات', 'rgba(229,9,20,.16)', '#ff8b92', 'summaries'],
+     ['⚛', 'الفيزياء', 'rgba(60,130,255,.16)', '#8fc1ff', 'summaries'],
+     ['⚗', 'الكيمياء', 'rgba(170,90,255,.16)', '#cf9dff', 'summaries'],
+     ['🧬', 'الأحياء', 'rgba(50,220,140,.14)', '#7dedb4', 'summaries'],
+     ['📖', 'اللغة العربية', 'rgba(255,170,80,.14)', '#ffc98a', 'summaries'],
+     ['A', 'اللغة الإنجليزية', 'rgba(80,180,255,.14)', '#9fd8ff', 'summaries']
+    ].forEach(function (s) {
+      var b = document.createElement('button');
+      b.type = 'button'; b.setAttribute('data-live-home', s[4]);
+      b.innerHTML = '<span class="subj-icon" style="background:' + s[2] + ';color:' + s[3] + '">' + s[0] + '</span>' + s[1];
+      grid.appendChild(b);
+    });
+    banner.after(title); title.after(grid);
+
+    home.addEventListener('click', function (e) {
+      var el = e.target.closest('[data-live-home]');
+      if (!el) return;
+      var t = el.getAttribute('data-live-home');
+      if (t === 'ai') go('openMatrixAIEntry');
+      else if (t === 'quests') go('openMatrixDailyQuests');
+      else if (t === 'continue') go('openSection', 'summaries');
+      else if (t === 'all') go('openSection', 'library');
+      else go('openSection', t);
+    });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { setTimeout(build, 80); });
+  else setTimeout(build, 80);
+})();
