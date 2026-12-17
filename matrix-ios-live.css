@@ -636,3 +636,25 @@ body.matrix-theme-xmas .matrix-media-card{border-color:rgba(60,255,140,.5)}
 .matrix-notes-list button{border:0;background:transparent;color:inherit;opacity:.7;cursor:pointer;min-width:36px;min-height:36px;font-size:14px;border-radius:10px}
 .matrix-notes-empty{margin:10px 0 0;font-size:12.5px;opacity:.85;line-height:1.7}
 @media (prefers-reduced-motion:reduce){.matrix-notes-add:active{transform:none}}
+
+/* Batch 30 — today's study checklist card */
+.matrix-tasks{margin-top:12px;padding:12px;border-radius:18px;background:rgba(255,255,255,.04);border:1px solid rgba(255,80,80,.18)}
+.matrix-tasks-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;font-size:13px;font-weight:800}
+.matrix-tasks-head small{font-size:11.5px;font-weight:700;opacity:.8}
+.matrix-tasks-bar{display:block;height:8px;border-radius:99px;background:rgba(255,255,255,.12);overflow:hidden;margin-top:10px}
+.matrix-tasks-bar b{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#ff2d2d,#ff7a45);transition:width .3s ease}
+.matrix-tasks-row{display:flex;gap:8px;margin-top:10px;align-items:stretch}
+.matrix-tasks-input{flex:1;min-width:0;border:1px solid rgba(255,80,80,.3);background:rgba(0,0,0,.25);color:inherit;border-radius:14px;padding:10px 12px;font-size:16px;font-family:inherit;min-height:48px}
+.matrix-tasks-add{border:1px solid rgba(255,80,80,.35);background:linear-gradient(90deg,rgba(255,45,45,.32),rgba(255,122,69,.32));color:inherit;border-radius:14px;padding:9px 16px;font-size:13px;font-weight:800;cursor:pointer;min-height:48px}
+.matrix-tasks-add:active{transform:scale(.96)}
+.matrix-tasks-list{list-style:none;margin:10px 0 0;padding:0;display:flex;flex-direction:column;gap:8px}
+.matrix-tasks-list li{display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:14px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08);font-size:13px;line-height:1.7}
+.matrix-tasks-list li span{flex:1;min-width:0;overflow-wrap:anywhere}
+.matrix-tasks-list li.done span{opacity:.55;text-decoration:line-through}
+.matrix-tasks-check{flex:none;width:36px;height:36px;border-radius:12px;border:1.5px solid rgba(255,80,80,.5);background:transparent;color:#fff;font-size:16px;font-weight:900;cursor:pointer}
+.matrix-tasks-list li.done .matrix-tasks-check{background:linear-gradient(135deg,#ff2d2d,#ff7a45);border-color:transparent}
+.matrix-tasks-check:active{transform:scale(.92)}
+.matrix-tasks-del{flex:none;border:0;background:transparent;color:inherit;opacity:.7;cursor:pointer;min-width:36px;min-height:36px;font-size:14px;border-radius:10px}
+.matrix-tasks-clear{margin-top:10px;border:1px solid rgba(255,80,80,.3);background:transparent;color:inherit;border-radius:99px;padding:8px 14px;font-size:12px;font-weight:800;cursor:pointer;min-height:38px}
+.matrix-tasks-empty{margin:10px 0 0;font-size:12.5px;opacity:.85;line-height:1.7}
+@media (prefers-reduced-motion:reduce){.matrix-tasks-bar b{transition:none}.matrix-tasks-add:active,.matrix-tasks-check:active{transform:none}}
