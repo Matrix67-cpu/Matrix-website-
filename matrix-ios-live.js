@@ -2498,3 +2498,15 @@ var f=document.querySelector('.matrix-home-hero-foot');if(f)f.remove();
 var v=document.querySelector('.matrix-home-visual');if(v)v.remove();
 var d=document.getElementById('matrixDailyQuestHomeButton');if(d&&!d.dataset.b32){d.dataset.b32='1';d.innerHTML='<span aria-hidden="true">⚔️</span> المهام اليومية <small style="opacity:.8;font-weight:700">تحديات ونقاط</small>';}}
 fix();new MutationObserver(fix).observe(document.body,{childList:true,subtree:true});setTimeout(fix,1500);})();
+
+/* Batch 34 fixes: nick close/Escape, leaderboard friendly error, daily fallback */
+(function(){
+function nickFix(){document.querySelectorAll('.mxm-nick').forEach(function(d){if(d.dataset.b34)return;d.dataset.b34='1';
+ var card=d.querySelector('.mxm-nickcard');if(card&&!card.querySelector('.mxm-nickx')){var x=document.createElement('button');x.className='mxm-nickx';x.textContent='✕';x.setAttribute('aria-label','إغلاق');x.onclick=function(){d.remove();};card.appendChild(x);}});}
+document.addEventListener('keydown',function(e){if(e.key==='Escape'){document.querySelectorAll('.mxm-nick').forEach(function(d){d.remove();});}});
+new MutationObserver(function(){nickFix();
+ document.querySelectorAll('*').forEach(function(el){if(el.children.length===0&&/Edge Function|FunctionsHttpError|Failed to send a request/.test(el.textContent||''))el.textContent='لوحة الشرف هتظهر بعد تسجيل الدخول وتفعيل الخدمة.';});
+ var dq=document.getElementById('matrixDailyQuestHomeButton');
+ if(dq&&!dq.dataset.b34){dq.dataset.b34='1';dq.addEventListener('click',function(){setTimeout(function(){if(!document.querySelector('.matrix-dq-panel')){var b=document.querySelector('[data-dq-open],.matrix-dq-open');if(b)b.click();}},400);});}
+}).observe(document.body,{childList:true,subtree:true});
+nickFix();})();
