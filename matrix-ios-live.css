@@ -800,3 +800,7 @@ body.light-theme .matrix-home-hero-actions #matrixDailyQuestHomeButton{color:#8f
  section,.section-view{content-visibility:auto;contain-intrinsic-size:auto 600px}
 }
 @media(prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+
+/* Batch 33 — welcome card as before, less text */
+.matrix-home-kicker,#matrixWelcomeSubtitle{display:none!important}
+.matrix-home-hero h1{margin:0 0 14px!important}
