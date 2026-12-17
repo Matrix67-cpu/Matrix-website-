@@ -1922,3 +1922,195 @@ window.matrixChat={open:function(){open('chat');},close:close};
   });
   window.MATRIXNotes = { add: add, remove: remove, list: load };
 })();
+
+/* Batch 30 — today's personal study checklist on the student home.
+   Real gap: system daily quests exist, but a student had nowhere to
+   plan their own tasks for today (chapter, homework, revision) and
+   tick them off. Device-local only (honest: not synced), max 12
+   tasks x 120 chars; unfinished tasks carry to the next day, done
+   ones clear. No XP invented — real XP still only from
+   matrix:progress. Text is HTML-escaped. Additive only. */
+(function () {
+  'use strict';
+  var MAX_TASKS = 12, MAX_LEN = 120, KEY = 'matrix_today_tasks';
+  function today() {
+    var d = new Date();
+    return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
+  }
+  function load() {
+    try {
+      var v = JSON.parse(localStorage.getItem(KEY) || 'null');
+      if (!v || !Array.isArray(v.tasks)) return { day: today(), tasks: [], celebrated: '' };
+      var tasks = v.tasks.filter(function (t) {
+        return t && typeof t.text === 'string' && t.text.trim();
+      }).slice(0, MAX_TASKS).map(function (t) {
+        return { id: String(t.id || ''), text: t.text.slice(0, MAX_LEN), done: !!t.done };
+      });
+      if (v.day !== today()) {
+        /* New day: unfinished tasks carry over, done ones clear. */
+        tasks = tasks.filter(function (t) { return !t.done; });
+        return { day: today(), tasks: tasks, celebrated: '' };
+      }
+      return { day: v.day, tasks: tasks, celebrated: String(v.celebrated || '') };
+    } catch (e) { return { day: today(), tasks: [], celebrated: '' }; }
+  }
+  function save(state) {
+    try {
+      localStorage.setItem(KEY, JSON.stringify({
+        day: state.day, tasks: state.tasks.slice(0, MAX_TASKS),
+        celebrated: state.celebrated || ''
+      }));
+    } catch (e) {}
+  }
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function notify(msg) {
+    try {
+      if (typeof window.MATRIXNotify === 'function') window.MATRIXNotify(msg, 'success');
+      document.dispatchEvent(new CustomEvent('matrix:notify',
+        { detail: { message: msg, kind: 'success' } }));
+    } catch (e) {}
+  }
+  function add(text) {
+    var t = String(text == null ? '' : text).trim().slice(0, MAX_LEN);
+    if (!t) return null;
+    var state = load();
+    if (state.tasks.length >= MAX_TASKS) return null;
+    var task = {
+      id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7),
+      text: t, done: false
+    };
+    state.tasks.push(task);
+    save(state);
+    render();
+    return task;
+  }
+  function toggle(id) {
+    var state = load();
+    var found = null;
+    state.tasks.forEach(function (t) {
+      if (t.id === String(id)) { t.done = !t.done; found = t; }
+    });
+    if (!found) return null;
+    save(state);
+    render();
+    var allDone = state.tasks.length > 0 &&
+      state.tasks.every(function (t) { return t.done; });
+    if (allDone && state.celebrated !== today()) {
+      state.celebrated = today();
+      save(state);
+      notify('🎉 خلصت كل مهام مذاكرة النهاردة! عاش');
+    }
+    return found;
+  }
+  function remove(id) {
+    var state = load();
+    state.tasks = state.tasks.filter(function (t) { return t.id !== String(id); });
+    save(state);
+    render();
+    return state.tasks.length;
+  }
+  function clearDone() {
+    var state = load();
+    state.tasks = state.tasks.filter(function (t) { return !t.done; });
+    save(state);
+    render();
+    return state.tasks.length;
+  }
+  function card() { return document.querySelector('.matrix-tasks'); }
+  function render() {
+    var el = card();
+    if (!el) return;
+    var state = load();
+    var done = state.tasks.filter(function (t) { return t.done; }).length;
+    var pct = state.tasks.length ? Math.round(done * 100 / state.tasks.length) : 0;
+    var draft = '';
+    var old = el.querySelector('.matrix-tasks-input');
+    if (old) draft = old.value;
+    var items = state.tasks.map(function (t) {
+      return '<li class="' + (t.done ? 'done' : '') + '">' +
+        '<button type="button" class="matrix-tasks-check" data-task-toggle="' +
+        esc(t.id) + '" aria-pressed="' + (t.done ? 'true' : 'false') +
+        '" aria-label="' + (t.done ? 'إلغاء إنجاز المهمة' : 'إنجاز المهمة') + '">' +
+        (t.done ? '✓' : '') + '</button>' +
+        '<span>' + esc(t.text) + '</span>' +
+        '<button type="button" class="matrix-tasks-del" data-task-del="' + esc(t.id) +
+        '" aria-label="حذف المهمة">✕</button></li>';
+    }).join('');
+    el.innerHTML =
+      '<div class="matrix-tasks-head"><span>✅ مهام مذاكرة النهاردة</span>' +
+      '<small>' + done + '/' + state.tasks.length + ' · على جهازك بس</small></div>' +
+      (state.tasks.length
+        ? '<i class="matrix-tasks-bar"><b style="width:' + pct + '%"></b></i>'
+        : '') +
+      '<div class="matrix-tasks-row">' +
+      '<input type="text" class="matrix-tasks-input" maxlength="' + MAX_LEN + '" ' +
+      'placeholder="مهمة النهاردة… مثلاً: مراجعة الفصل التاني" aria-label="مهمة جديدة">' +
+      '<button type="button" class="matrix-tasks-add">＋ ضيف</button></div>' +
+      (state.tasks.length
+        ? '<ul class="matrix-tasks-list">' + items + '</ul>' +
+          (done ? '<button type="button" class="matrix-tasks-clear">' +
+            'امسح اللي خلص (' + done + ')</button>' : '')
+        : '<p class="matrix-tasks-empty">لسه مفيش مهام — ضيف أول مهمة لنهاردة 👆</p>');
+    var input = el.querySelector('.matrix-tasks-input');
+    if (input && draft) input.value = draft;
+  }
+  function ensureCard() {
+    if (card()) return true;
+    var host = document.querySelector('.matrix-notes') ||
+      document.querySelector('.matrix-focus') ||
+      document.querySelector('.matrix-daily-goal') ||
+      document.querySelector('.matrix-live-progress');
+    if (!host || !host.parentNode) return false;
+    var el = document.createElement('div');
+    el.className = 'matrix-tasks';
+    el.setAttribute('aria-label', 'مهام مذاكرة النهاردة');
+    host.parentNode.insertBefore(el, host.nextSibling);
+    el.addEventListener('click', function (e) {
+      try {
+        var tog = e.target.closest && e.target.closest('[data-task-toggle]');
+        if (tog) { toggle(tog.getAttribute('data-task-toggle')); return; }
+        var del = e.target.closest && e.target.closest('[data-task-del]');
+        if (del) { remove(del.getAttribute('data-task-del')); return; }
+        if (e.target.closest && e.target.closest('.matrix-tasks-clear')) {
+          clearDone(); return;
+        }
+        if (e.target.closest && e.target.closest('.matrix-tasks-add')) {
+          var input = el.querySelector('.matrix-tasks-input');
+          if (input && add(input.value)) {
+            var fresh = el.querySelector('.matrix-tasks-input');
+            if (fresh) { fresh.value = ''; fresh.focus(); }
+          }
+        }
+      } catch (err) {}
+    });
+    el.addEventListener('keydown', function (e) {
+      try {
+        if (e.key === 'Enter' && e.target.classList &&
+            e.target.classList.contains('matrix-tasks-input')) {
+          e.preventDefault();
+          if (add(e.target.value)) {
+            var fresh = el.querySelector('.matrix-tasks-input');
+            if (fresh) { fresh.value = ''; fresh.focus(); }
+          }
+        }
+      } catch (err) {}
+    });
+    render();
+    return true;
+  }
+  var tries = 0;
+  var timer = setInterval(function () {
+    if (ensureCard() || ++tries > 40) clearInterval(timer);
+  }, 250);
+  document.addEventListener('visibilitychange', function () {
+    if (!document.hidden && ensureCard()) render();
+  });
+  window.MATRIXTasks = {
+    add: add, toggle: toggle, remove: remove, clearDone: clearDone,
+    list: function () { return load().tasks; }
+  };
+})();
