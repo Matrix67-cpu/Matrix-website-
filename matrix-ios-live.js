@@ -78,7 +78,7 @@
     nav.className = 'matrix-live-nav';
     nav.setAttribute('aria-label', 'التنقل الرئيسي');
     nav.innerHTML =
-      '<button type="button" data-live-nav="home">' + ICONS.home + '<span>الرئيسية</span></button>' +
+      '<button type="button" class="is-active" data-live-nav="home">' + ICONS.home + '<span>الرئيسية</span></button>' +
       '<button type="button" data-live-nav="library">' + ICONS.files + '<span>ملفات</span></button>' +
       '<button type="button" class="matrix-live-ai" data-live-nav="ai" aria-label="مساعد MATRIX الذكي" title="مساعد MATRIX الذكي">' + ICONS.sparkles + '</button>' +
       '<button type="button" data-live-nav="exams">' + ICONS.exams + '<span>اختبارات</span></button>' +
