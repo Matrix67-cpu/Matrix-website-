@@ -339,3 +339,40 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { setTimeout(init8, 120); });
   else setTimeout(init8, 120);
 })();
+
+/* Batch 9c: inside the APK (WebView) hide "install", show "update" only
+   when a newer version exists, with a Dynamic Island notification.
+   On the website the install button stays as-is. */
+(function () {
+  'use strict';
+  var inApp = /;\s*wv\)/.test(navigator.userAgent || '') ||
+    (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
+  if (!inApp) return;
+  function apply() {
+    var btn = document.getElementById('installMatrixButton');
+    if (!btn) return;
+    btn.style.display = 'none';
+    fetch('/version.json', { cache: 'no-store' }).then(function (r) { return r.json(); })
+      .then(function (v) {
+        var known = 1;
+        try { known = parseInt(localStorage.getItem('matrix-apk-version') || '1', 10) || 1; } catch (e) {}
+        if (v && v.versionCode > known) {
+          btn.style.display = '';
+          btn.disabled = false;
+          btn.innerHTML = '<span aria-hidden="true">⬆️</span><span><strong>تحديث التطبيق</strong><small>نسخة ' +
+            (v.versionName || v.versionCode) + ' متاحة — اضغط للتحميل</small></span>';
+          btn.onclick = function () {
+            if (window.MATRIXNotify) window.MATRIXNotify('جاري تحميل تحديث التطبيق…', 'success');
+            var a = document.createElement('a');
+            a.href = v.apkUrl || '/matrix.apk'; a.download = 'matrix.apk';
+            document.body.appendChild(a); a.click(); a.remove();
+          };
+          window.dispatchEvent(new CustomEvent('matrix:notify', {
+            detail: { message: 'في تحديث جديد لتطبيق MATRIX — من القائمة الجانبية' }
+          }));
+        }
+      }).catch(function () { /* offline: keep install hidden inside app */ });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { setTimeout(apply, 120); });
+  else setTimeout(apply, 120);
+})();
