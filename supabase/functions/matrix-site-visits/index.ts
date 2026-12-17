@@ -20,9 +20,22 @@ async function readSmallJson(req:Request,maxBytes=2048):Promise<{ok:true;value:a
  catch{return {ok:false,status:400,error:"Invalid JSON body"};}
 }
 function readSecret(){for(const name of ["SUPABASE_SERVICE_ROLE_KEY","SUPABASE_SECRET_KEY"]){const value=Deno.env.get(name);if(value)return value;}const raw=Deno.env.get("SUPABASE_SECRET_KEYS");if(raw){try{const parsed=JSON.parse(raw);if(typeof parsed.default==="string")return parsed.default;}catch{}}throw new Error("Missing server configuration.");}
+
+// Best-effort per-isolate abuse guard for this public (verify_jwt=false) endpoint.
+// The database write itself is already idempotent/deduplicated; this only caps spam volume.
+const requestWindow=new Map<string,number[]>();
+function rateLimited(req:Request,limit:number):boolean{
+ const ip=req.headers.get("CF-Connecting-IP")||req.headers.get("x-forwarded-for")?.split(",")[0]?.trim()||req.headers.get("x-real-ip")||"unknown";
+ const now=Date.now(),recent=(requestWindow.get(ip)||[]).filter((t)=>now-t<60_000);
+ if(recent.length>=limit)return true;
+ recent.push(now);requestWindow.set(ip,recent);
+ if(requestWindow.size>5000){for(const [k,times] of requestWindow){if(!times.some((t)=>now-t<60_000))requestWindow.delete(k);}}
+ return false;
+}
 Deno.serve(async(req:Request)=>{
  if(req.method==="OPTIONS")return new Response("ok",{headers});
  if(req.method!=="POST")return json({error:"Method not allowed"},405);
+ if(rateLimited(req,60))return json({error:"Too many requests"},429);
  try{
   const url=Deno.env.get("SUPABASE_URL"),key=readSecret();
   if(!url)return json({error:"Server configuration error"},500);
@@ -32,5 +45,5 @@ Deno.serve(async(req:Request)=>{
   const {error}=await service.rpc("matrix_track_site_visit",{p_visitor_id:visitor});
   if(error)throw error;
   return json({ok:true});
- }catch(error){console.error("MATRIX visitor tracking error:",error);return json({error:error instanceof Error?error.message:"Unable to record visit"},500);}
+ }catch(error){console.error("MATRIX visitor tracking error:",error);return json({error:"Unable to record visit"},500);}
 });

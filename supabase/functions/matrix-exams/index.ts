@@ -40,8 +40,22 @@ async function readBoundedJson(req: Request, maxBytes: number): Promise<{ ok: tr
   }
 }
 
+// Best-effort per-isolate abuse guard for this public (verify_jwt=false) endpoint.
+// The database write itself is already idempotent/deduplicated; this only caps spam volume.
+const requestWindow=new Map<string,number[]>();
+const aiRequestWindow=new Map<string,number[]>();
+function rateLimited(req:Request,limit:number,window=requestWindow):boolean{
+ const ip=req.headers.get("CF-Connecting-IP")||req.headers.get("x-forwarded-for")?.split(",")[0]?.trim()||req.headers.get("x-real-ip")||"unknown";
+ const now=Date.now(),recent=(window.get(ip)||[]).filter((t)=>now-t<60_000);
+ if(recent.length>=limit)return true;
+ recent.push(now);window.set(ip,recent);
+ if(window.size>5000){for(const [k,times] of window){if(!times.some((t)=>now-t<60_000))window.delete(k);}}
+ return false;
+}
+
 Deno.serve(async(req:Request)=>{
  if(req.method==="OPTIONS")return new Response("ok",{headers:corsHeaders});if(req.method!=="POST")return json({error:"Method not allowed"},405);
+ if(rateLimited(req,180))return json({error:"محاولات كثيرة. انتظر دقيقة ثم حاول مرة أخرى."},429);
  try{
   const url=Deno.env.get("SUPABASE_URL");if(!url)return json({error:"Server configuration error"},500);
   const pub=readKey(["SUPABASE_ANON_KEY","SUPABASE_PUBLISHABLE_KEY"],"SUPABASE_PUBLISHABLE_KEYS"),secret=readKey(["SUPABASE_SERVICE_ROLE_KEY","SUPABASE_SECRET_KEY"],"SUPABASE_SECRET_KEYS");
@@ -53,6 +67,7 @@ Deno.serve(async(req:Request)=>{
    if(presenceError||!presence||presence.profile_missing||presence.banned||presence.force_logout||!["student","admin"].includes(presence.role))return json({error:"هذا الحساب غير نشط حاليًا ولا يمكنه استخدام الامتحانات."},403);user={id:data.user.id};verifiedRole=presence.role;
   }
   const parsedBody=await readBoundedJson(req,524288);if(!parsedBody.ok)return json({error:parsedBody.error},parsedBody.status);const body=parsedBody.body,action=body?.action;
+  if(["hint","answer-feedback","explain-mistakes"].includes(action)&&rateLimited(req,20,aiRequestWindow))return json({error:"طلبات مساعدة ذكية كثيرة. انتظر دقيقة ثم حاول مرة أخرى."},429);
   if(action==="admin-stats"){
    if(!user||verifiedRole!=="admin")return json({error:"هذه الإحصائيات متاحة لإدارة MATRIX فقط."},403);
    const {data:rows,error}=await service.from("exam_attempts").select("id,exam_id,user_id,correct_count,total_questions,percentage,duration_seconds,submitted_at,exams(title,subject)").order("submitted_at",{ascending:false}).order("id",{ascending:true}).limit(5001);
@@ -443,5 +458,5 @@ Deno.serve(async(req:Request)=>{
    duration_seconds:durationSeconds,
    auto_submitted:autoSubmitted
   });
- }catch(error){console.error("MATRIX exam API error:",error);return json({error:error instanceof Error?error.message:"حدث خطأ أثناء معالجة الامتحان."},500);}
+ }catch(error){console.error("MATRIX exam API error:",error);return json({error:"حدث خطأ أثناء معالجة الامتحان."},500);}
 });
