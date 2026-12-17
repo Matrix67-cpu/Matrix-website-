@@ -2114,3 +2114,380 @@ window.matrixChat={open:function(){open('chat');},close:close};
     list: function () { return load().tasks; }
   };
 })();
+
+/* Batch 31 — MATRIX Media rebuilt to Mohammed's approved mobile+desktop
+   images: 3-column desktop (chat list / channel feed / profile panel),
+   mobile drawer + stories + bottom nav, channel video/poll posts with
+   reactions+comments, main chat, talk-to-admin, profile with fixed unique
+   nickname (taken-check + suggestions) and avatar, owner-only AI controls
+   (other admins publish only), playable XO / Connect Four / Ludo race /
+   Dino vs bot + shareable game links. Local-first: cross-device sync still
+   needs Supabase migration 20261217210000_matrix_chat.sql; stated in UI.
+   No invented subscriber/view counts — real local counts only. */
+(function(){
+'use strict';
+var LS={post:'matrixMediaPostsV1',nick:'matrixMediaNickV1',ava:'matrixMediaAvaV1',
+ msg:'matrixChatMsgsV1',adm:'matrixMediaAdminChatV1',reg:'matrixNickRegistryV1',
+ ai:'matrixMediaAiCfgV1',ban:'matrixChatBanV1',strike:'matrixChatStrikesV1'};
+var BANNED=['fuck','shit','bitch','asshole','سياسة','انتخابات','حزب','فتوى','مذهب','طائفة','كافر','زنا','خمر','شتيمة'];
+function load(k,d){try{var v=JSON.parse(localStorage.getItem(k));return v==null?d:v;}catch(e){return d;}}
+function save(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}
+function esc(s){return String(s==null?'':s).replace(/[&<>\"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function adminNow(){try{return !!(typeof isAdmin!=='undefined'&&isAdmin&&typeof currentRole!=='undefined'&&currentRole==='admin'&&typeof currentUser!=='undefined'&&currentUser);}catch(e){return false;}}
+function ownerNow(){try{return adminNow()&&typeof isPrimaryAdminUser==='function'&&isPrimaryAdminUser();}catch(e){return false;}}
+function loggedIn(){try{return !!(typeof currentUser!=='undefined'&&currentUser);}catch(e){return false;}}
+function myName(){return load(LS.nick,'')||'طالب MATRIX';}
+function aiCfg(){return load(LS.ai,{replies:true,strict:true});}
+var page=null,view='channel',game=null;
+var NAV=[['channel','📢','Matrix Channel','القناة الرسمية'],['chat','👥','Main Chat','المحادثة العامة'],
+ ['admins','🎧','Talk to Admin','التحدث مع الإدارة'],['game','🎮','Matrix Game','ألعاب وتحديات']];
+function logo(sz){return '<span class="mxm-logo" style="width:'+sz+'px;height:'+sz+'px">M</span>';}
+function ava(name,sz){var a=load(LS.ava,'');if(a&&name===myName())return '<img class="mxm-avaimg" style="width:'+sz+'px;height:'+sz+'px" src="'+a+'" alt="">';
+ return '<span class="mxm-ava" style="width:'+sz+'px;height:'+sz+'px">'+esc(String(name||'M').slice(0,1))+'</span>';}
+function build(){
+ if(page)return page;
+ page=document.createElement('section');page.className='mxm-page';page.setAttribute('aria-label','Matrix Media');
+ page.innerHTML=
+ '<aside class="mxm-side"><div class="mxm-sidehead"><button class="mxm-back" aria-label="رجوع">›</button>'
+ +'<label class="mxm-search">🔎<input placeholder="بحث في المحادثات…" aria-label="بحث"></label></div>'
+ +'<nav class="mxm-nav"></nav>'
+ +'<div class="mxm-sidefoot"><div class="mxm-me"></div>'
+ +'<p class="mxm-note">المزامنة بين الأجهزة تبدأ بعد تطبيق Migration المحادثات في Supabase؛ حاليًا بياناتك على جهازك.</p></div></aside>'
+ +'<main class="mxm-main"><header class="mxm-top"></header><div class="mxm-body"></div><div class="mxm-compose"></div>'
+ +'<nav class="mxm-bottom"></nav></main>'
+ +'<aside class="mxm-panel"></aside><div class="mxm-scrim"></div>';
+ document.body.appendChild(page);
+ page.querySelector('.mxm-back').onclick=close;
+ page.querySelector('.mxm-scrim').onclick=function(){page.classList.remove('side-open');};
+ page.querySelector('.mxm-search').addEventListener('input',function(e){
+   var q=e.target.value.trim().toLowerCase();
+   page.querySelectorAll('.mxm-nav button').forEach(function(b){b.style.display=b.textContent.toLowerCase().indexOf(q)>-1?'':'none';});});
+ return page;
+}
+function navHtml(){
+ var posts=load(LS.post,[]),msgs=load(LS.msg,[]);
+ var badges={channel:posts.length,chat:msgs.length,admins:0,game:'جديد'};
+ return NAV.map(function(n){return '<button data-v="'+n[0]+'" class="'+(view===n[0]?'active':'')+'">'
+  +'<span class="mxm-navico">'+n[1]+'</span><span class="mxm-navtxt"><strong>'+n[2]+'</strong><small>'+n[3]+'</small></span>'
+  +(badges[n[0]]?'<span class="mxm-badge">'+badges[n[0]]+'</span>':'')+'</button>';}).join('');
+}
+function panelHtml(){
+ var posts=load(LS.post,[]);
+ var reacts=posts.reduce(function(a,p){return a+Object.keys(p.reacts||{}).reduce(function(x,k){return x+p.reacts[k];},0);},0);
+ var comments=posts.reduce(function(a,p){return a+(p.comments||[]).length;},0);
+ return '<div class="mxm-panelcard">'+logo(96)+'<h2>MATRIX Media <span class="mxm-ver">✔</span></h2>'
+ +'<p class="mxm-handle">@matrix_media</p><p>قناة تعليمية رسمية | شرح • مراجعات • ملفات</p>'
+ +'<div class="mxm-stats"><div><b>'+posts.length+'</b><small>منشور</small></div><div><b>'+reacts+'</b><small>تفاعل</small></div><div><b>'+comments+'</b><small>تعليق</small></div></div>'
+ +'<div class="mxm-panelbtns"><button class="mxm-sub">🔔 مشترك</button><button class="mxm-shareapp">مشاركة</button></div>'
+ +'<div class="mxm-about"><h3>نبذة</h3><p>منصة MATRIX للمذاكرة والمراجعات، محتوى مجاني لطلاب الثانوية العامة.</p></div>'
+ +'<div class="mxm-me2"></div></div>';
+}
+function chrome(){
+ page.querySelector('.mxm-nav').innerHTML=navHtml();
+ page.querySelector('.mxm-panel').innerHTML=panelHtml();
+ var me='<button class="mxm-mebtn">'+ava(myName(),42)+'<span><strong>'+esc(myName())+'</strong><small>'
+  +(ownerNow()?'المالك ✦ كل الصلاحيات':adminNow()?'أدمن · نشر فقط':'طالب MATRIX')+'</small></span></button>';
+ page.querySelector('.mxm-me').innerHTML=me;
+ var m2=page.querySelector('.mxm-me2');if(m2)m2.innerHTML=me;
+ page.querySelectorAll('.mxm-mebtn').forEach(function(b){b.onclick=function(){go('profile');};});
+ page.querySelectorAll('.mxm-nav button').forEach(function(b){b.onclick=function(){go(b.dataset.v);};});
+ var sh=page.querySelector('.mxm-shareapp');if(sh)sh.onclick=function(){shareText('MATRIX Media — قناة MATRIX الرسمية',location.href);};
+ page.querySelector('.mxm-bottom').innerHTML=
+  [['channel','🏠','الرئيسية'],['chat','👥','المجتمع'],['game','🧭','اكتشف'],['profile','👤','حسابي']]
+  .map(function(n){return '<button data-b="'+n[0]+'" class="'+(view===n[0]?'active':'')+'"><span>'+n[1]+'</span>'+n[2]+'</button>';}).join('');
+ page.querySelectorAll('[data-b]').forEach(function(b){b.onclick=function(){go(b.dataset.b);};});
+}
+function topHtml(t,s){
+ return '<button class="mxm-burger" aria-label="القائمة">☰</button>'+logo(44)
+ +'<div class="mxm-title"><strong>'+esc(t)+' <span class="mxm-ver">✔</span></strong><small>'+esc(s)+'</small></div>'
+ +'<span class="mxm-topacts"><button aria-label="بحث">🔎</button><button aria-label="تنبيهات">🔔</button></span>';
+}
+function bindTop(){var b=page.querySelector('.mxm-burger');if(b)b.onclick=function(){page.classList.add('side-open');};}
+function go(v){view=v;page.classList.remove('side-open');render();}
+function open(v){build();view=v||'channel';page.classList.add('show');document.body.classList.add('matrix-media-open','matrix-chat-open');
+ if(!load(LS.nick,''))nickSheet();render();}
+function close(){if(page)page.classList.remove('show','side-open');document.body.classList.remove('matrix-media-open','matrix-chat-open');}
+function shareText(t,url){if(navigator.share)navigator.share({title:t,text:t,url:url}).catch(function(){});
+ else if(navigator.clipboard)navigator.clipboard.writeText(t+' '+url);}
+function moderate(text){
+ if(adminNow()||!aiCfg().strict)return null;
+ var low=text.toLowerCase();
+ if(BANNED.some(function(w){return low.indexOf(w)>-1;})){
+  var s=load(LS.strike,0)+1;save(LS.strike,s);
+  var mins=s>=3?1440:(s===2?120:60);save(LS.ban,Date.now()+mins*60000);
+  return '⛔ Bot MATRIX: كلام ممنوع — كتم '+(mins>=1440?'٢٤ ساعة':(mins/60)+' ساعة')+'.';}
+ return null;
+}
+function banned(){return load(LS.ban,0)>Date.now()&&!adminNow();}
+/* ---- nickname: fixed, unique, suggestions ---- */
+function nickTaken(n){var reg=load(LS.reg,[]);var low=n.toLowerCase();
+ return ['matrix','admin','matrixmedia','matrix_media'].indexOf(low)>-1||reg.some(function(r){return r.toLowerCase()===low;});}
+function nickSheet(){
+ if(page.querySelector('.mxm-nick'))return;
+ var d=document.createElement('div');d.className='mxm-nick';
+ d.innerHTML='<div class="mxm-nickcard">'+logo(64)+'<h3>اختار الـnickname بتاعك</h3>'
+ +'<p>ده الاسم اللي هيظهر للناس في Matrix Media، وثابت ومش هيتغير.</p>'
+ +'<input maxlength="24" placeholder="nickname فريد…" aria-label="nickname"><div class="mxm-nickmsg"></div>'
+ +'<button class="mxm-nickok">تأكيد</button></div>';
+ page.appendChild(d);
+ var inp=d.querySelector('input'),msg=d.querySelector('.mxm-nickmsg');
+ function check(){
+  var n=inp.value.trim();
+  if(n.length<3){msg.textContent='٣ حروف على الأقل.';return false;}
+  if(nickTaken(n)){var sug=[n+'_M',n+'2027','M_'+n].filter(function(s){return !nickTaken(s);});
+   msg.innerHTML='الاسم ده متاخد (taken). جرّب: '+sug.map(function(s){return '<button type="button" data-s="'+esc(s)+'">'+esc(s)+'</button>';}).join(' ');
+   msg.querySelectorAll('[data-s]').forEach(function(b){b.onclick=function(){inp.value=b.dataset.s;check();};});
+   return false;}
+  msg.textContent='✅ الاسم متاح.';return true;}
+ inp.oninput=check;
+ d.querySelector('.mxm-nickok').onclick=function(){
+  if(!check())return;var n=inp.value.trim();
+  var reg=load(LS.reg,[]);reg.push(n);save(LS.reg,reg);save(LS.nick,n);d.remove();render();};
+}
+/* ---- channel ---- */
+function storiesHtml(){
+ return '<div class="mxm-stories">'+[['M','مثبت'],['📚','ملخصات'],['🔁','مراجعات'],['🏆','نتائج']]
+ .map(function(s,i){return '<button class="mxm-story'+(i===0?' pin':'')+'"><span>'+s[0]+'</span>'+s[1]+'</button>';}).join('')+'</div>';
+}
+function postHtml(p,i){
+ var poll='';
+ if(p.poll){var tot=p.poll.votes.reduce(function(a,b){return a+b;},0);
+  poll='<div class="mxm-pollbox"><h4>📊 استطلاع سريع</h4>'+p.poll.opts.map(function(o,j){
+   var pc=tot?Math.round(p.poll.votes[j]/tot*100):0;
+   return '<button class="mxm-poll" data-p="'+i+'" data-o="'+j+'"><span class="mxm-pollbar" style="width:'+pc+'%"></span>'
+    +'<b>'+esc(o)+'</b><span>'+pc+'% · '+p.poll.votes[j]+' صوت</span></button>';}).join('')
+   +'<small>'+tot+' صوت</small></div>';}
+ var video=p.link?'<a class="mxm-video" href="'+esc(p.link)+'" target="_blank" rel="noopener"><span class="mxm-play">▶</span><small>MATRIX MEDIA</small></a>':'';
+ return '<article class="mxm-post" data-i="'+i+'"><header>'+logo(44)
+  +'<div><strong>Matrix Media <span class="mxm-ver">✔</span></strong> <span class="mxm-adminbadge">ADMIN</span>'
+  +'<small>'+new Date(p.t).toLocaleString('ar-EG')+'</small></div></header>'
+  +'<p>'+esc(p.text)+'</p>'+video+poll
+  +'<div class="mxm-acts"><button data-r="❤️">❤️ '+(p.reacts['❤️']||0)+'</button>'
+  +'<button data-r="👍">👍 '+(p.reacts['👍']||0)+'</button><button data-r="🔥">🔥 '+(p.reacts['🔥']||0)+'</button>'
+  +'<button data-r="👏">👏 '+(p.reacts['👏']||0)+'</button><button class="mxm-cbtn">💬 '+(p.comments||[]).length+'</button>'
+  +'<button class="mxm-share">↗ مشاركة</button>'+(adminNow()?'<button class="mxm-del">🗑</button>':'')+'</div>'
+  +'<div class="mxm-comments">'+(p.comments||[]).map(function(c){return '<div>'+ava(c.name,28)+'<p><b>'+esc(c.name)+'</b> '+esc(c.text)+'</p></div>';}).join('')+'</div>'
+  +'<form class="mxm-cform"><input placeholder="اكتب تعليقك…" maxlength="300"><button aria-label="إرسال">➤</button></form></article>';
+}
+function renderChannel(body,comp){
+ page.querySelector('.mxm-top').innerHTML=topHtml('Matrix Channel','قناة ماتريكس • متصل الآن');bindTop();
+ var posts=load(LS.post,[]);
+ var html=storiesHtml();
+ if(!posts.length)html+=postHtml({text:'🔥 أهلًا بيك في قناة MATRIX الرسمية — هنا تنزل الشروحات والفيديوهات والروابط والامتحانات والتصويتات من الإدارة. #MatrixMedia #دراسة',
+  link:'',poll:{opts:['الأحياء','الكيمياء','الفيزياء','الرياضيات'],votes:[0,0,0,0]},reacts:{},comments:[],t:Date.now(),seed:true},-1)
+  +'<p class="mxm-note center">ده منشور ترحيبي — أول منشور حقيقي من الإدارة هيظهر هنا مكانه.</p>';
+ else html+=posts.map(postHtml).join('');
+ body.innerHTML=html;
+ body.querySelectorAll('.mxm-post').forEach(function(d){
+  var i=+d.dataset.i;
+  function ensure(){var a=load(LS.post,[]);if(i<0){a.unshift({text:'منشور MATRIX',link:'',poll:{opts:['الأحياء','الكيمياء','الفيزياء','الرياضيات'],votes:[0,0,0,0]},reacts:{},comments:[],t:Date.now()});i=0;}return a;}
+  d.ondblclick=function(){var a=ensure();a[i].reacts['❤️']=(a[i].reacts['❤️']||0)+1;save(LS.post,a);render();};
+  d.querySelectorAll('[data-r]').forEach(function(b){b.onclick=function(){var a=ensure();a[i].reacts[b.dataset.r]=(a[i].reacts[b.dataset.r]||0)+1;save(LS.post,a);render();};});
+  d.querySelectorAll('.mxm-poll').forEach(function(b){b.onclick=function(){var a=ensure();a[i].poll.votes[+b.dataset.o]++;save(LS.post,a);render();};});
+  var sh=d.querySelector('.mxm-share');if(sh)sh.onclick=function(){shareText('Matrix Media',location.href);};
+  var del=d.querySelector('.mxm-del');if(del)del.onclick=function(){var a=load(LS.post,[]);a.splice(i,1);save(LS.post,a);render();};
+  d.querySelector('.mxm-cform').onsubmit=function(ev){ev.preventDefault();
+   var inp=ev.target.querySelector('input'),t=inp.value.trim();if(!t)return;
+   if(banned()){alert('انت مكتوم مؤقتًا.');return;}
+   var bad=moderate(t);if(bad){alert(bad);return;}
+   var a=ensure();a[i].comments=a[i].comments||[];
+   a[i].comments.push({name:myName(),text:t,t:Date.now()});
+   if(aiCfg().replies)a[i].comments.push({name:'MATRIX AI ✦',text:'شكرًا لتعليقك يا '+myName()+'! الإدارة هترد عليك قريبًا 💪',t:Date.now()});
+   save(LS.post,a);render();};
+ });
+ if(adminNow()){
+  comp.innerHTML='<form class="mxm-pform"><input class="mxm-ptext" placeholder="منشور جديد (شرح/فيديو/رابط/امتحان)…">'
+  +'<input class="mxm-plink" placeholder="رابط فيديو/منشور (اختياري)">'
+  +'<input class="mxm-ppoll" placeholder="تصويت: خيار١ | خيار٢ (اختياري)"><button>نشر 📢</button></form>';
+  comp.querySelector('form').onsubmit=function(ev){ev.preventDefault();
+   var t=comp.querySelector('.mxm-ptext').value.trim();if(!t)return;
+   var raw=comp.querySelector('.mxm-ppoll').value.trim(),poll=null;
+   if(raw){var opts=raw.split('|').map(function(x){return x.trim();}).filter(Boolean).slice(0,4);
+    if(opts.length>1)poll={opts:opts,votes:opts.map(function(){return 0;})};}
+   var a=load(LS.post,[]);a.unshift({text:t,link:comp.querySelector('.mxm-plink').value.trim(),poll:poll,reacts:{},comments:[],t:Date.now()});
+   save(LS.post,a.slice(0,100));render();};
+ }else comp.innerHTML='<form class="mxm-form"><span>📎</span><input placeholder="اكتب رسالة…" disabled><button disabled>➤</button></form>'
+  +'<p class="mxm-note center">النشر في القناة للإدارة فقط — تفاعل وعلّق بحرية</p>';
+}
+/* ---- chat / admin ---- */
+function renderChat(body,comp,adminRoom){
+ page.querySelector('.mxm-top').innerHTML=topHtml(adminRoom?'Talk to Admin':'Main Chat',
+  adminRoom?'التحدث مع الإدارة':'المحادثة العامة للطلاب');bindTop();
+ var KEY=adminRoom?LS.adm:LS.msg,msgs=load(KEY,[]);
+ body.innerHTML=msgs.length?msgs.map(function(m,i){
+  return '<div class="mxm-msg'+(m.me?' me':'')+'">'+ava(m.name,30)+'<div><b>'+esc(m.name)+(m.admin?' ✦':'')+'</b>'
+  +'<span>'+esc(m.text)+'</span><small>'+new Date(m.t).toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit'})+'</small></div>'
+  +(adminNow()||m.me?'<button class="mxm-msgdel" data-i="'+i+'" title="حذف من عندك">🗑</button>':'')+'</div>';}).join('')
+ :'<div class="mxm-empty">'+(adminRoom?'ابعت رسالتك للإدارة، وهيرد عليك الأدمن أو MATRIX AI.':'اتكلم مع زمايلك بحرية. ممنوع الخارج والسياسة والدين والألفاظ — Bot MATRIX بيكتم المخالف ساعة/ساعتين/٢٤ ساعة.')+'</div>';
+ body.querySelectorAll('.mxm-msgdel').forEach(function(b){b.onclick=function(){
+  var a=load(KEY,[]);a.splice(+b.dataset.i,1);save(KEY,a);render();};});
+ comp.innerHTML='<form class="mxm-form"><label class="mxm-attach">📎<input type="file" accept=".pdf,video/*,image/*" hidden></label>'
+ +'<span>😊</span><input class="mxm-input" placeholder="اكتب رسالة…" autocomplete="off"><button class="mxm-send">➤</button></form>'
+ +(adminNow()?'<div class="mxm-admtools"><button data-a="clear">🧹 مسح الكل</button><button data-a="unban">✅ رفع كتم</button></div>':'');
+ function push(text,adm,me){var a=load(KEY,[]);a.push({name:me===false?'MATRIX AI ✦':myName(),text:text,t:Date.now(),me:me!==false,admin:!!adm||adminNow()});save(KEY,a.slice(-200));render();}
+ comp.querySelector('form').onsubmit=function(ev){ev.preventDefault();
+  var inp=comp.querySelector('.mxm-input'),t=inp.value.trim();if(!t)return;
+  if(banned()){alert('⛔ انت مكتوم مؤقتًا.');return;}
+  var bad=moderate(t);if(bad){alert(bad);inp.value='';return;}
+  inp.value='';push(t,false,true);
+  if(adminRoom&&!adminNow()&&aiCfg().replies)setTimeout(function(){push('وصلت رسالتك للإدارة يا '+myName()+'، هنرد عليك قريبًا.',true,false);},700);};
+ comp.querySelector('input[type=file]').onchange=function(ev){var f=ev.target.files[0];if(!f)return;
+  if(f.size>25*1024*1024){alert('الحد الأقصى ٢٥MB.');return;}
+  push((/\.pdf$/i.test(f.name)?'📄 PDF: ':(/^video\//.test(f.type)?'🎬 فيديو: ':'🖼️ صورة: '))+f.name,adminNow(),true);
+  alert('الرفع السحابي الفعلي يبدأ بعد Migration Supabase؛ دلوقتي إعلان عن الملف على جهازك.');};
+ comp.querySelectorAll('[data-a]').forEach(function(b){b.onclick=function(){
+  if(b.dataset.a==='clear'){save(KEY,[]);render();}
+  if(b.dataset.a==='unban'){save(LS.ban,0);save(LS.strike,0);alert('اترفع الكتم.');}};});
+ body.scrollTop=body.scrollHeight;
+}
+/* ---- profile + owner AI controls ---- */
+function renderProfile(body,comp){
+ page.querySelector('.mxm-top').innerHTML=topHtml('حسابي','الملف الشخصي');bindTop();comp.innerHTML='';
+ var cfg=aiCfg();
+ body.innerHTML='<div class="mxm-profilecard">'+ava(myName(),96)
+ +'<h2>'+esc(myName())+'</h2><p class="mxm-handle">@'+esc(myName())+'</p>'
+ +'<p>'+(ownerNow()?'المالك ✦ كل الصلاحيات':adminNow()?'أدمن — نشر منشورات فقط، تعديل الذكاء الاصطناعي للمالك بس':'طالب MATRIX')+'</p>'
+ +'<label class="mxm-btn">📷 تغيير صورة الحساب<input type="file" accept="image/*" hidden></label>'
+ +'<p class="mxm-note">الـnickname ثابت ومش بيتغير بعد اختياره.</p>'
+ +(ownerNow()?'<div class="mxm-aicfg"><h3>🤖 صلاحيات الذكاء الاصطناعي (المالك فقط)</h3>'
+   +'<label><input type="checkbox" data-c="replies" '+(cfg.replies?'checked':'')+'> رد AI تلقائي على التعليقات ورسائل الإدارة</label>'
+   +'<label><input type="checkbox" data-c="strict" '+(cfg.strict?'checked':'')+'> Bot الحظر والكتم (spam/سياسة/دين/ألفاظ)</label></div>':'')
+ +'</div>';
+ body.querySelector('input[type=file]').onchange=function(ev){var f=ev.target.files[0];
+  if(!f||f.size>2*1024*1024)return;var r=new FileReader();
+  r.onload=function(){save(LS.ava,r.result);render();};r.readAsDataURL(f);};
+ body.querySelectorAll('[data-c]').forEach(function(c){c.onchange=function(){
+  var x=aiCfg();x[c.dataset.c]=c.checked;save(LS.ai,x);};});
+}
+/* ---- games ---- */
+var GAMES=[['xo','❌⭕','XO','ضد البوت أو شارك الرابط'],['c4','🔴🟡','Connect Four','أربعة في صف'],
+ ['ludo','🎲','Ludo','سباق نرد سريع ضد البوت'],['dino','🦖','الديناصور','اقفز وتفادَ']];
+function gameLink(g){return location.origin+location.pathname+'?mmgame='+g;}
+function renderGame(body,comp){
+ page.querySelector('.mxm-top').innerHTML=topHtml('Matrix Game','ألعاب وتحديات');bindTop();comp.innerHTML='';
+ if(!game){
+  body.innerHTML='<div class="mxm-games">'+GAMES.map(function(g){
+   return '<div class="mxm-gamecard"><span>'+g[1]+'</span><strong>'+g[2]+'</strong><small>'+g[3]+'</small>'
+   +'<button data-g="'+g[0]+'">العب ▶</button><button data-share="'+g[0]+'">مشاركة الرابط</button>'
+   +'<a target="_blank" rel="noopener" href="https://wa.me/?text='+encodeURIComponent('تعالى نلعب '+g[2]+' في Matrix Game: '+gameLink(g[0]))+'">واتساب</a></div>';}).join('')
+   +'</div><p class="mxm-note center">اللعب المباشر 1v1 على جهازين يبدأ بعد مزامنة Supabase Realtime؛ دلوقتي ضد البوت + رابط مشاركة يفتح اللعبة عند زميلك.</p>';
+  body.querySelectorAll('[data-g]').forEach(function(b){b.onclick=function(){game=b.dataset.g;render();};});
+  body.querySelectorAll('[data-share]').forEach(function(b){b.onclick=function(){shareText('Matrix Game',gameLink(b.dataset.share));};});
+  return;
+ }
+ body.innerHTML='<div class="mxm-gamewrap"><button class="mxm-backgame">› رجوع للألعاب</button><div class="mxm-stage"></div></div>';
+ body.querySelector('.mxm-backgame').onclick=function(){game=null;render();};
+ var stage=body.querySelector('.mxm-stage');
+ if(game==='xo')playXO(stage);else if(game==='c4')playC4(stage);
+ else if(game==='ludo')playLudo(stage);else playDino(stage);
+}
+function playXO(el){
+ var b=Array(9).fill(''),done=false;
+ function win(x){return [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]].some(function(l){return l.every(function(i){return b[i]===x;});});}
+ function draw(msg){el.innerHTML='<h3>XO — انت ❌ والبوت ⭕</h3><div class="mxm-xo">'
+  +b.map(function(v,i){return '<button data-i="'+i+'">'+v+'</button>';}).join('')+'</div><p>'+(msg||'')+'</p><button class="mxm-btn" data-re>العب تاني</button>';
+  el.querySelector('[data-re]').onclick=function(){playXO(el);};
+  el.querySelectorAll('[data-i]').forEach(function(c){c.onclick=function(){
+   var i=+c.dataset.i;if(done||b[i])return;b[i]='❌';
+   if(win('❌')){done=true;draw('🏆 كسبت!');return;}
+   if(b.every(Boolean)){done=true;draw('تعادل 🤝');return;}
+   var free=b.map(function(v,j){return v?null:j;}).filter(function(v){return v!==null;});
+   var pick=free.find(function(j){b[j]='⭕';var w=win('⭕');b[j]='';return w;});
+   if(pick===undefined)pick=free.find(function(j){b[j]='❌';var w=win('❌');b[j]='';return w;});
+   if(pick===undefined)pick=b[4]===''?4:free[Math.floor(Math.random()*free.length)];
+   b[pick]='⭕';
+   if(win('⭕')){done=true;draw('البوت كسب 🤖');return;}
+   if(b.every(Boolean)){done=true;draw('تعادل 🤝');return;}
+   draw('دورك');};});}
+ draw('دورك');
+}
+function playC4(el){
+ var R=6,C=7,g=Array.from({length:R},function(){return Array(C).fill('');}),done=false;
+ function drop(col,x){for(var r=R-1;r>=0;r--)if(!g[r][col]){g[r][col]=x;return r;}return -1;}
+ function win(x){for(var r=0;r<R;r++)for(var c=0;c<C;c++){if(g[r][c]!==x)continue;
+  var dirs=[[0,1],[1,0],[1,1],[1,-1]];
+  for(var d=0;d<4;d++){var ok=true;for(var k=1;k<4;k++){var rr=r+dirs[d][0]*k,cc=c+dirs[d][1]*k;
+   if(rr<0||rr>=R||cc<0||cc>=C||g[rr][cc]!==x){ok=false;break;}}if(ok)return true;}}return false;}
+ function draw(msg){el.innerHTML='<h3>Connect Four — انت 🔴 والبوت 🟡</h3><div class="mxm-c4">'
+  +g.map(function(row){return row.map(function(v,c){return '<button data-c="'+c+'">'+(v||'⚪')+'</button>';}).join('');}).join('')
+  +'</div><p>'+(msg||'اضغط أي عمود')+'</p><button class="mxm-btn" data-re>العب تاني</button>';
+  el.querySelector('[data-re]').onclick=function(){playC4(el);};
+  el.querySelectorAll('[data-c]').forEach(function(c){c.onclick=function(){
+   if(done)return;var col=+c.dataset.c;if(drop(col,'🔴')<0)return;
+   if(win('🔴')){done=true;draw('🏆 كسبت!');return;}
+   var cols=[0,1,2,3,4,5,6].filter(function(x){return !g[0][x];});
+   if(!cols.length){done=true;draw('تعادل 🤝');return;}
+   var pick=cols[Math.floor(Math.random()*cols.length)];
+   for(var t=0;t<cols.length;t++){var r=drop(cols[t],'🟡');var w=win('🟡');g[r][cols[t]]='';if(w){pick=cols[t];break;}}
+   drop(pick,'🟡');
+   if(win('🟡')){done=true;draw('البوت كسب 🤖');return;}
+   draw('دورك');};});}
+ draw();
+}
+function playLudo(el){
+ var me=0,bot=0,turn=true;
+ function track(pos,ico){var s='';for(var i=0;i<=20;i++)s+='<span class="mxm-cell'+(i===pos?' on':'')+'">'+(i===pos?ico:'')+'</span>';return s;}
+ function draw(msg){el.innerHTML='<h3>🎲 Ludo سباق سريع — أول واحد يوصل ٢٠</h3>'
+  +'<p>انت 🏃 '+me+'/20</p><div class="mxm-track">'+track(me,'🏃')+'</div>'
+  +'<p>البوت 🤖 '+bot+'/20</p><div class="mxm-track">'+track(bot,'🤖')+'</div>'
+  +'<p>'+(msg||'')+'</p><button class="mxm-btn" data-roll '+(turn?'':'disabled')+'>ارمِ النرد 🎲</button> <button class="mxm-btn" data-re>من الأول</button>';
+  el.querySelector('[data-re]').onclick=function(){playLudo(el);};
+  var rb=el.querySelector('[data-roll]');if(rb)rb.onclick=function(){
+   var d=1+Math.floor(Math.random()*6);me=Math.min(20,me+d);
+   if(me>=20){draw('جبت '+d+' — 🏆 كسبت!');turn=false;draw('🏆 كسبت!');return;}
+   turn=false;draw('جبت '+d+' — دور البوت…');
+   setTimeout(function(){var bd=1+Math.floor(Math.random()*6);bot=Math.min(20,bot+bd);turn=true;
+    draw(bot>=20?'البوت جاب '+bd+' وكسب 🤖':'البوت جاب '+bd+' — دورك');if(bot>=20)turn=false;},700);};}
+ draw('دورك');
+}
+function playDino(el){
+ el.innerHTML='<h3>🦖 الديناصور — اضغط أو مسافة للقفز</h3><canvas class="mxm-dino" width="640" height="200"></canvas>'
+ +'<p class="mxm-dinoscore">النقاط: 0</p><button class="mxm-btn" data-re>العب تاني</button>';
+ el.querySelector('[data-re]').onclick=function(){playDino(el);};
+ var cv=el.querySelector('canvas'),ctx=cv.getContext('2d'),scoreEl=el.querySelector('.mxm-dinoscore');
+ var y=150,vy=0,obs=[],score=0,alive=true,frame=0;
+ function jump(){if(y>=150)vy=-11;}
+ cv.onclick=jump;cv.tabIndex=0;cv.onkeydown=function(e){if(e.code==='Space'){e.preventDefault();jump();}};
+ function tick(){
+  if(!document.body.contains(cv))return;
+  frame++;score++;vy+=0.6;y=Math.min(150,y+vy);
+  if(frame%90===0)obs.push(640);
+  obs=obs.map(function(x){return x-6;}).filter(function(x){return x>-30;});
+  ctx.fillStyle='#0a0a10';ctx.fillRect(0,0,640,200);
+  ctx.strokeStyle='#ff2a3c';ctx.beginPath();ctx.moveTo(0,182);ctx.lineTo(640,182);ctx.stroke();
+  ctx.font='34px serif';ctx.fillText('🦖',50,y+30);
+  obs.forEach(function(x){ctx.fillText('🌵',x,182);
+   if(x>45&&x<85&&y>120)alive=false;});
+  scoreEl.textContent='النقاط: '+score+(alive?'':' — 💥 خبطت! العب تاني');
+  if(alive)requestAnimationFrame(tick);
+ }
+ tick();
+}
+function render(){
+ chrome();
+ var body=page.querySelector('.mxm-body'),comp=page.querySelector('.mxm-compose');
+ body.innerHTML='';comp.innerHTML='';
+ if(view==='channel')renderChannel(body,comp);
+ else if(view==='chat')renderChat(body,comp,false);
+ else if(view==='admins')renderChat(body,comp,true);
+ else if(view==='profile')renderProfile(body,comp);
+ else renderGame(body,comp);
+}
+/* same-device tabs: receive messages/posts live via storage events */
+window.addEventListener('storage',function(e){
+ if(page&&page.classList.contains('show')&&Object.keys(LS).some(function(k){return LS[k]===e.key;}))render();});
+/* intercept old card + expose + deep link + nickname at login */
+document.addEventListener('click',function(e){
+ var card=e.target.closest&&e.target.closest('.matrix-media-card');
+ if(card){e.preventDefault();e.stopPropagation();open('channel');}
+},true);
+window.matrixMedia={open:open,close:close};
+window.matrixChat={open:function(){open('chat');},close:close};
+try{var q=new URLSearchParams(location.search).get('mmgame');
+ if(q&&GAMES.some(function(g){return g[0]===q;})){game=q;setTimeout(function(){open('game');},600);}}catch(e){}
+var nickTimer=setInterval(function(){
+ if(loggedIn()&&!load(LS.nick,'')){build();page.classList.add('show');nickSheet();clearInterval(nickTimer);}
+ else if(load(LS.nick,''))clearInterval(nickTimer);
+},3000);
+setTimeout(function(){clearInterval(nickTimer);},120000);
+})();
