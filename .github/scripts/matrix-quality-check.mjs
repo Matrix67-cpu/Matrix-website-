@@ -557,6 +557,22 @@ requireText(
   appSource.includes("أكثر الملفات مشاهدة وتحميلًا"),
   "Material analytics must use server-side counters, keep metric tables private, and expose aggregates only in the admin dashboard",
 );
+// Batch 2 abuse guards: public endpoints are rate-limited and never leak internal error text;
+// the duplicate Exam Studio copy stays unpublished and byte-identical to the loaded v21 file.
+requireText(
+  materialEventFunction.includes("rateLimited(req,60)") &&
+  visitorEventFunction.includes("rateLimited(req,60)") &&
+  examFunction.includes("rateLimited(req,180)") &&
+  examFunction.includes("rateLimited(req,20,aiRequestWindow)") &&
+  materialEventFunction.includes('json({error:"Too many requests"},429)') &&
+  !materialEventFunction.includes("error instanceof Error?error.message") &&
+  !visitorEventFunction.includes("error instanceof Error?error.message") &&
+  !examFunction.includes('error:error instanceof Error?error.message:"حدث خطأ أثناء معالجة الامتحان."') &&
+  files[".assetsignore"].split(/\r?\n/).includes("matrix-exam-studio.js") &&
+  files["matrix-exam-studio.js"] === files["matrix-exam-studio-v21.js"] &&
+  appSource.includes('src="./matrix-exam-studio-v21.js" defer'),
+  "Batch 2 abuse guards: public Edge Functions must stay rate-limited with generic errors, and the duplicate Exam Studio file must stay unpublished and identical",
+);
 const examProtectionMigration = files["supabase/migrations/20261202015140_matrix_protect_exam_answer_keys.sql"];
 requireText(examProtectionMigration.includes("revoke select on table public.exams from anon, authenticated") && examProtectionMigration.includes("grant select (id, title, subject, question_count") && examProtectionMigration.includes("to anon, authenticated"), "The final rollout stage must revoke broad exam reads and restore only safe metadata columns");
 const examMigration = files["supabase/migrations/20261202014747_matrix_exam_attempts.sql"];
