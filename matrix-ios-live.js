@@ -1333,3 +1333,135 @@ window.matrixChat={open:function(){open('chat');},close:close};
     } catch (err) {}
   });
 })();
+
+/* Batch 25 — learning analytics (7-day XP activity, honest device-local
+   snapshots from real progress events) + opt-in daily study reminder.
+   Additive only; no fake data, no permission request without a tap. */
+(function () {
+  'use strict';
+  var DAYS = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
+  function dayKey(d) {
+    return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
+  }
+  function load() {
+    try { return JSON.parse(localStorage.getItem('matrix_xp_days') || '{}') || {}; }
+    catch (e) { return {}; }
+  }
+  function save(map) {
+    try {
+      var keys = Object.keys(map).sort();
+      while (keys.length > 14) { delete map[keys.shift()]; }
+      localStorage.setItem('matrix_xp_days', JSON.stringify(map));
+    } catch (e) {}
+  }
+  function notify(msg, kind) {
+    try {
+      if (typeof window.MATRIXNotify === 'function') window.MATRIXNotify(msg, kind || 'info');
+      document.dispatchEvent(new CustomEvent('matrix:notify', { detail: { message: msg, kind: kind || 'info' } }));
+    } catch (e) {}
+  }
+  function reminderOn() {
+    try { return localStorage.getItem('matrix_reminder') === '1'; } catch (e) { return false; }
+  }
+  function render(xp, streak) {
+    var host = document.querySelector('.matrix-achievements') ||
+      document.querySelector('.matrix-live-progress');
+    if (!host || !host.parentNode) return;
+    var card = host.parentNode.querySelector('.matrix-analytics');
+    if (!card) {
+      card = document.createElement('div');
+      card.className = 'matrix-analytics';
+      card.setAttribute('aria-label', 'تحليل نشاط التعلم آخر سبعة أيام');
+      host.parentNode.insertBefore(card, host.nextSibling);
+    }
+    var map = load(), today = new Date(), bars = '', total7 = 0, best = null;
+    var maxGain = 1, rows = [];
+    for (var i = 6; i >= 0; i--) {
+      var d = new Date(today); d.setDate(today.getDate() - i);
+      var prev = new Date(d); prev.setDate(d.getDate() - 1);
+      var cur = map[dayKey(d)], before = map[dayKey(prev)];
+      var gain = (cur != null && before != null) ? Math.max(0, cur - before)
+        : (i === 0 && before != null ? Math.max(0, xp - before) : null);
+      rows.push({ d: d, gain: gain, isToday: i === 0 });
+      if (gain != null) {
+        total7 += gain;
+        if (gain > maxGain) maxGain = gain;
+        if (!best || gain > best.gain) best = { d: d, gain: gain };
+      }
+    }
+    rows.forEach(function (r) {
+      var h = r.gain == null ? 4 : Math.max(6, Math.round(r.gain / maxGain * 56));
+      bars += '<span class="matrix-day' + (r.isToday ? ' today' : '') + '">' +
+        '<b style="height:' + h + 'px"></b><small>' +
+        DAYS[r.d.getDay()].slice(0, 3) + '</small><em>' +
+        (r.gain == null ? '—' : '+' + r.gain) + '</em></span>';
+    });
+    var tip;
+    if (streak >= 7) tip = '🔥 سلسلة قوية! حافظ على جلسة قصيرة كل يوم عشان ما تنكسرش.';
+    else if (total7 >= 300) tip = '🚀 أسبوع ممتاز — جرّب امتحان كامل وانت في قمة تركيزك.';
+    else if (total7 > 0) tip = '📈 بداية كويسة — 20 دقيقة تركيز النهاردة هتفرق في المنحنى.';
+    else tip = '🌱 ابدأ بجلسة 15 دقيقة واحدة، والمنحنى هيتحرك من النهاردة.';
+    var bestTxt = best && best.gain > 0
+      ? ' · أفضل يوم: ' + DAYS[best.d.getDay()] + ' (+' + best.gain + ' XP)' : '';
+    card.innerHTML =
+      '<div class="matrix-analytics-head"><span>📊 نشاطك آخر 7 أيام</span>' +
+      '<button type="button" class="matrix-reminder-btn" aria-pressed="' +
+      reminderOn() + '">' + (reminderOn() ? '🔔 التذكير شغال' : '🔕 فعّل تذكير المذاكرة') +
+      '</button></div>' +
+      '<div class="matrix-days">' + bars + '</div>' +
+      '<p class="matrix-analytics-tip">مجموع الأسبوع: +' +
+      total7.toLocaleString('en-US') + ' XP' + bestTxt + '<br>' + tip + '</p>';
+    var btn = card.querySelector('.matrix-reminder-btn');
+    if (btn) btn.addEventListener('click', function () {
+      try {
+        if (reminderOn()) {
+          localStorage.setItem('matrix_reminder', '0');
+          notify('🔕 اتقفل تذكير المذاكرة', 'info');
+        } else {
+          localStorage.setItem('matrix_reminder', '1');
+          if ('Notification' in window && Notification.permission === 'default') {
+            Notification.requestPermission().catch(function () {});
+          }
+          notify('🔔 هنفكرك تذاكر لو يومك عدى من غير XP', 'success');
+        }
+      } catch (e) {}
+      render(xp, streak);
+    });
+  }
+  var lastXp = null, lastStreak = 0;
+  window.addEventListener('matrix:progress', function (e) {
+    try {
+      var d = (e && e.detail) || {};
+      var xp = Math.max(0, Number(d.total_xp || 0));
+      lastXp = xp; lastStreak = Math.max(0, Number(d.current_streak || 0));
+      var map = load();
+      map[dayKey(new Date())] = xp;
+      save(map);
+      render(xp, lastStreak);
+    } catch (err) {}
+  });
+  /* Reminder check: only when opted in, after 18:00, and no XP gained
+     today vs yesterday's snapshot. Once per day, island + system
+     notification only if permission was already granted. */
+  function checkReminder() {
+    try {
+      if (!reminderOn() || lastXp == null) return;
+      var now = new Date();
+      if (now.getHours() < 18) return;
+      var map = load(), y = new Date(now); y.setDate(now.getDate() - 1);
+      var before = map[dayKey(y)];
+      if (before == null || lastXp > before) return;
+      var flag = 'matrix_reminded_' + dayKey(now);
+      if (localStorage.getItem(flag)) return;
+      localStorage.setItem(flag, '1');
+      notify('📚 لسه ما ذاكرتش النهاردة — جلسة قصيرة تحافظ على سلسلتك', 'warning');
+      if ('Notification' in window && Notification.permission === 'granted') {
+        new Notification('MATRIX', { body: 'جلسة مذاكرة قصيرة النهاردة تحافظ على سلسلتك 📚' });
+      }
+    } catch (e) {}
+  }
+  document.addEventListener('visibilitychange', function () {
+    if (!document.hidden) checkReminder();
+  });
+  setTimeout(checkReminder, 4000);
+})();

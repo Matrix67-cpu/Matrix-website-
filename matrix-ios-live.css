@@ -574,3 +574,17 @@ body.matrix-theme-xmas .matrix-media-card{border-color:rgba(60,255,140,.5)}
 .matrix-badge small{font-size:10px;font-weight:700}
 .matrix-badge.on{opacity:1;filter:none;box-shadow:0 0 14px rgba(255,45,45,.35)}
 @media (prefers-reduced-motion:reduce){.matrix-week-goal i b{transition:none}}
+
+/* Batch 25 — learning analytics + reminder */
+.matrix-analytics{margin-top:12px;padding:12px;border-radius:18px;background:rgba(255,255,255,.04);border:1px solid rgba(255,80,80,.18)}
+.matrix-analytics-head{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:13px;font-weight:800}
+.matrix-reminder-btn{border:1px solid rgba(255,80,80,.35);background:rgba(255,45,45,.12);color:inherit;border-radius:99px;padding:7px 12px;font-size:12px;font-weight:700;cursor:pointer;min-height:36px}
+.matrix-reminder-btn:active{transform:scale(.96)}
+.matrix-days{display:flex;align-items:flex-end;gap:6px;margin-top:12px}
+.matrix-day{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px}
+.matrix-day b{display:block;width:100%;max-width:34px;border-radius:8px 8px 4px 4px;background:linear-gradient(180deg,#ff7a45,#ff2d2d);opacity:.55;transition:height .6s cubic-bezier(.22,1,.36,1)}
+.matrix-day.today b{opacity:1;box-shadow:0 0 14px rgba(255,45,45,.45)}
+.matrix-day small{font-size:10px;font-weight:700;opacity:.8}
+.matrix-day em{font-size:10px;font-style:normal;font-weight:700;opacity:.75}
+.matrix-analytics-tip{margin:10px 0 0;font-size:12.5px;line-height:1.7;opacity:.92}
+@media (prefers-reduced-motion:reduce){.matrix-day b{transition:none}.matrix-reminder-btn:active{transform:none}}
