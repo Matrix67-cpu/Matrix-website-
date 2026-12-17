@@ -357,3 +357,10 @@ body.light-theme .matrix-live-nav button.is-active{color:#14101f}
 .matrix-admin-tools input[type=checkbox]{width:24px;height:24px;accent-color:#e50914}
 .matrix-admin-tools textarea{width:100%;box-sizing:border-box;min-height:64px;padding:12px;border-radius:15px;color:#fff;
   background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.18);font-size:16px}
+/* Batch 16: sheet inner scrolling + admin edit always visible */
+#matrixContactOverlay .matrix-contact-dialog{overflow-y:auto!important;overflow-x:hidden!important;
+  -webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y;
+  scrollbar-width:thin;max-height:92dvh!important}
+.matrix-admin-zone{position:sticky;bottom:0;z-index:5;margin-top:14px;padding:10px 0 2px;
+  background:linear-gradient(180deg,transparent,rgba(10,9,16,.96) 34%)}
+.matrix-admin-edit-btn{box-shadow:0 0 22px rgba(229,9,20,.5)!important;font-size:1.02rem!important}
