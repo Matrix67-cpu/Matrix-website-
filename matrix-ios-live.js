@@ -6576,3 +6576,27 @@ setTimeout(clean,800);setTimeout(clean,2000);})();
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});
   else boot();
 })();
+
+/* Batch 56 — Matrix Media removed from UI only; no student/content data deleted. */
+(function(){
+  'use strict';
+  function purge(){
+    document.querySelectorAll('.matrix-media-card,.matrix-media-page,.mxm-page,.matrix-chat-fab,.matrix-chat-sheet').forEach(function(el){el.remove();});
+    document.querySelectorAll('button,a,[role="button"]').forEach(function(el){
+      var t=(el.textContent||'').trim();
+      if(t==='Matrix Media'||/^Matrix Media\b/.test(t)&&el.closest&&!el.closest('.mxm-page'))el.remove();
+    });
+    if(document.body)document.body.classList.remove('matrix-media-open','matrix-chat-open');
+  }
+  window.matrixMedia={open:function(){purge();},close:function(){purge();}};
+  function boot(){
+    purge();
+    if(typeof MutationObserver==='function'&&document.body){
+      var t=null;
+      new MutationObserver(function(){if(t)return;t=setTimeout(function(){t=null;purge();},150);})
+        .observe(document.body,{childList:true,subtree:true});
+    }
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});
+  else boot();
+})();
