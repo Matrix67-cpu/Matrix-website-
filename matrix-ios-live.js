@@ -5275,3 +5275,329 @@ setTimeout(clean,800);setTimeout(clean,2000);})();
 
   api.refresh = function () { ensureCard(); };
 })(typeof window !== 'undefined' ? window : null);
+
+/* Batch 43 — flashcards with spaced repetition (content sections only).
+   Batch 44 — mistake notebook + reason analysis (real entries only).
+   Batch 45 — local study-data backup / restore (whitelisted keys only).
+   Additive only: mounts inside #contentSection, never on home, so the
+   Batch 36 hero stays exactly two buttons. Device-local, no fake data,
+   no XP invented. All user text rendered via textContent. */
+(function () {
+  'use strict';
+  var FC_KEY = 'matrix_flashcards_v1', MAX_FC = 100;
+  var MK_KEY = 'matrix_mistakes_v1', MAX_MK = 100;
+  var REASONS = ['مش فاهم الفكرة', 'نسيان قانون/معلومة', 'غلطة حساب', 'قراءة السؤال غلط', 'ضيق وقت', 'تسرّع'];
+  var INTERVALS_DAYS = [1, 3, 7, 14, 30];
+  var BACKUP_KEYS = ['matrix_quick_notes', 'matrix_today_tasks', FC_KEY, MK_KEY,
+    'matrix.library.recent.v1', 'matrix.library.plan.v1', 'matrix_focus_log'];
+  var DAY = 86400000;
+
+  function clean(v, max) { return String(v == null ? '' : v).replace(/\s+/g, ' ').trim().slice(0, max); }
+  function loadArr(key, max) {
+    try {
+      var v = JSON.parse(localStorage.getItem(key) || '[]');
+      return Array.isArray(v) ? v.slice(0, max) : [];
+    } catch (e) { return []; }
+  }
+  function saveArr(key, arr, max) {
+    try { localStorage.setItem(key, JSON.stringify(arr.slice(0, max))); return true; }
+    catch (e) { return false; }
+  }
+  function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
+
+  /* --- pure logic (tested in Node) --- */
+  function sanitizeCard(c) {
+    if (!c || typeof c.q !== 'string' || typeof c.a !== 'string') return null;
+    var q = clean(c.q, 200), a = clean(c.a, 500);
+    if (!q || !a) return null;
+    var level = Math.max(0, Math.min(4, parseInt(c.level, 10) || 0));
+    return { id: String(c.id || uid()), q: q, a: a, level: level,
+      due: Number(c.due) || 0, at: Number(c.at) || Date.now() };
+  }
+  function gradeCard(card, grade, now) {
+    var c = sanitizeCard(card); if (!c) return null;
+    now = Number(now) || Date.now();
+    if (grade === 'again') { c.level = 0; c.due = now + 10 * 60000; }
+    else if (grade === 'hard') { c.due = now + DAY; }
+    else if (grade === 'good') {
+      c.level = Math.min(4, c.level + 1);
+      c.due = now + INTERVALS_DAYS[c.level] * DAY;
+    } else return null;
+    return c;
+  }
+  function dueCards(cards, now) {
+    now = Number(now) || Date.now();
+    return cards.map(sanitizeCard).filter(Boolean)
+      .filter(function (c) { return c.due <= now; })
+      .sort(function (x, y) { return x.due - y.due; });
+  }
+  function sanitizeMistake(m) {
+    if (!m || typeof m.topic !== 'string') return null;
+    var topic = clean(m.topic, 160); if (!topic) return null;
+    var reason = REASONS.indexOf(m.reason) >= 0 ? m.reason : REASONS[0];
+    return { id: String(m.id || uid()), subject: clean(m.subject, 60),
+      topic: topic, reason: reason, resolved: !!m.resolved,
+      at: Number(m.at) || Date.now() };
+  }
+  function mistakeStats(list) {
+    var items = list.map(sanitizeMistake).filter(Boolean);
+    var byReason = {}; REASONS.forEach(function (r) { byReason[r] = 0; });
+    var open = 0;
+    items.forEach(function (m) { byReason[m.reason]++; if (!m.resolved) open++; });
+    var top = null;
+    REASONS.forEach(function (r) { if (!top || byReason[r] > byReason[top]) top = r; });
+    return { total: items.length, open: open, resolved: items.length - open,
+      byReason: byReason, topReason: items.length ? top : null };
+  }
+  function buildBackup(store, now) {
+    var data = {};
+    BACKUP_KEYS.forEach(function (k) {
+      var raw = null;
+      try { raw = store.getItem(k); } catch (e) {}
+      if (raw != null) data[k] = raw;
+    });
+    return { app: 'MATRIX', kind: 'study-backup', version: 1,
+      exportedAt: new Date(Number(now) || Date.now()).toISOString(), data: data };
+  }
+  function validateBackup(obj) {
+    if (!obj || obj.app !== 'MATRIX' || obj.kind !== 'study-backup' ||
+        !obj.data || typeof obj.data !== 'object') return null;
+    var out = {};
+    BACKUP_KEYS.forEach(function (k) {
+      if (typeof obj.data[k] === 'string' && obj.data[k].length < 262144) {
+        try { JSON.parse(obj.data[k]); out[k] = obj.data[k]; } catch (e) {}
+      }
+    });
+    return Object.keys(out).length ? out : null;
+  }
+  try {
+    globalThis.__mx4345 = { sanitizeCard: sanitizeCard, gradeCard: gradeCard,
+      dueCards: dueCards, sanitizeMistake: sanitizeMistake,
+      mistakeStats: mistakeStats, buildBackup: buildBackup,
+      validateBackup: validateBackup, REASONS: REASONS, BACKUP_KEYS: BACKUP_KEYS };
+  } catch (e) {}
+  if (typeof document === 'undefined') return;
+
+  function el(tag, cls, text) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text != null) n.textContent = text;
+    return n;
+  }
+  function btn(label, cls) {
+    var b = el('button', 'mx4345-btn' + (cls ? ' ' + cls : ''), label);
+    b.type = 'button'; return b;
+  }
+  function input(ph, max) {
+    var i = el('input', 'mx4345-input'); i.type = 'text';
+    i.placeholder = ph; i.maxLength = max; i.setAttribute('aria-label', ph);
+    return i;
+  }
+
+  var root = null, flipped = {}, mkFilter = 'open', pendingImport = null;
+
+  function renderFlash(host) {
+    host.textContent = '';
+    var cards = loadArr(FC_KEY, MAX_FC).map(sanitizeCard).filter(Boolean);
+    var due = dueCards(cards, Date.now());
+    var mastered = cards.filter(function (c) { return c.level >= 3; }).length;
+    host.appendChild(el('p', 'mx4345-meta',
+      'بطاقاتك: ' + cards.length + ' • مستحقة للمراجعة دلوقتي: ' + due.length +
+      ' • متقنة: ' + mastered + ' (على جهازك بس)'));
+    var q = input('السؤال أو القانون…', 200), a = input('الإجابة…', 500);
+    var add = btn('➕ أضف بطاقة');
+    add.addEventListener('click', function () {
+      var c = sanitizeCard({ q: q.value, a: a.value, due: Date.now() });
+      if (!c) { q.focus(); return; }
+      cards.unshift(c); saveArr(FC_KEY, cards, MAX_FC); render();
+    });
+    var form = el('div', 'mx4345-form'); form.append(q, a, add); host.appendChild(form);
+    if (!cards.length) {
+      host.appendChild(el('p', 'mx4345-empty',
+        'لسه مفيش بطاقات. اكتب أول سؤال وإجابته، وهنراجعها معاك على فترات متباعدة.'));
+      return;
+    }
+    var show = due.length ? due : cards.slice(0, 5);
+    if (!due.length) host.appendChild(el('p', 'mx4345-empty',
+      'مفيش بطاقات مستحقة دلوقتي 🎉 دي أقرب بطاقات جاية:'));
+    show.slice(0, 10).forEach(function (c) {
+      var card = el('div', 'mx4345-item');
+      card.appendChild(el('p', 'mx4345-q', c.q));
+      if (flipped[c.id]) card.appendChild(el('p', 'mx4345-a', c.a));
+      var row = el('div', 'mx4345-row');
+      var flip = btn(flipped[c.id] ? 'إخفاء الإجابة' : '👁️ إظهار الإجابة');
+      flip.addEventListener('click', function () { flipped[c.id] = !flipped[c.id]; render(); });
+      row.appendChild(flip);
+      [['again', '😖 نسيت'], ['hard', '😐 صعبة'], ['good', '✅ عرفتها']].forEach(function (g) {
+        var b = btn(g[1]);
+        b.addEventListener('click', function () {
+          var all = loadArr(FC_KEY, MAX_FC).map(sanitizeCard).filter(Boolean);
+          all = all.map(function (x) { return x.id === c.id ? gradeCard(x, g[0], Date.now()) : x; });
+          saveArr(FC_KEY, all, MAX_FC); delete flipped[c.id]; render();
+        });
+        row.appendChild(b);
+      });
+      var del = btn('🗑️', 'mx4345-danger'); del.setAttribute('aria-label', 'حذف البطاقة');
+      del.addEventListener('click', function () {
+        saveArr(FC_KEY, loadArr(FC_KEY, MAX_FC).filter(function (x) { return x.id !== c.id; }), MAX_FC);
+        render();
+      });
+      row.appendChild(del); card.appendChild(row); host.appendChild(card);
+    });
+  }
+
+  function renderMistakes(host) {
+    host.textContent = '';
+    var items = loadArr(MK_KEY, MAX_MK).map(sanitizeMistake).filter(Boolean);
+    var st = mistakeStats(items);
+    host.appendChild(el('p', 'mx4345-meta',
+      'أخطاء مسجلة: ' + st.total + ' • لسه مفتوحة: ' + st.open + ' • اتصلحت: ' + st.resolved +
+      (st.topReason && st.total ? ' • أكتر سبب: ' + st.topReason : '') + ' (على جهازك بس)'));
+    if (st.total) {
+      var bars = el('div', 'mx4345-bars');
+      REASONS.forEach(function (r) {
+        if (!st.byReason[r]) return;
+        var line = el('div', 'mx4345-barline');
+        line.appendChild(el('span', 'mx4345-barlabel', r + ' (' + st.byReason[r] + ')'));
+        var track = el('span', 'mx4345-track'), fill = el('span', 'mx4345-fill');
+        fill.style.width = Math.round(st.byReason[r] / st.total * 100) + '%';
+        track.appendChild(fill); line.appendChild(track); bars.appendChild(line);
+      });
+      host.appendChild(bars);
+    }
+    var subj = input('المادة (اختياري)…', 60), topic = input('غلطت في إيه؟…', 160);
+    var sel = el('select', 'mx4345-input'); sel.setAttribute('aria-label', 'سبب الغلطة');
+    REASONS.forEach(function (r) { var o = el('option', '', r); o.value = r; sel.appendChild(o); });
+    var add = btn('➕ سجّل الغلطة');
+    add.addEventListener('click', function () {
+      var m = sanitizeMistake({ subject: subj.value, topic: topic.value, reason: sel.value });
+      if (!m) { topic.focus(); return; }
+      items.unshift(m); saveArr(MK_KEY, items, MAX_MK); render();
+    });
+    var form = el('div', 'mx4345-form'); form.append(subj, topic, sel, add); host.appendChild(form);
+    var row = el('div', 'mx4345-row');
+    [['open', 'المفتوحة'], ['all', 'الكل']].forEach(function (f) {
+      var b = btn(f[1], mkFilter === f[0] ? 'mx4345-on' : '');
+      b.addEventListener('click', function () { mkFilter = f[0]; render(); });
+      row.appendChild(b);
+    });
+    host.appendChild(row);
+    var show = items.filter(function (m) { return mkFilter === 'all' || !m.resolved; });
+    if (!show.length) host.appendChild(el('p', 'mx4345-empty',
+      items.length ? 'مفيش أخطاء مفتوحة 🎉' : 'سجّل أول غلطة بعد أي امتحان، وهنحلّل أسبابها معاك.'));
+    show.slice(0, 15).forEach(function (m) {
+      var card = el('div', 'mx4345-item' + (m.resolved ? ' mx4345-done' : ''));
+      card.appendChild(el('p', 'mx4345-q',
+        (m.subject ? m.subject + ' — ' : '') + m.topic));
+      card.appendChild(el('p', 'mx4345-meta', 'السبب: ' + m.reason));
+      var r = el('div', 'mx4345-row');
+      var tog = btn(m.resolved ? '↩️ رجّعها مفتوحة' : '✅ صلّحتها');
+      tog.addEventListener('click', function () {
+        var all = loadArr(MK_KEY, MAX_MK).map(sanitizeMistake).filter(Boolean)
+          .map(function (x) { if (x.id === m.id) x.resolved = !x.resolved; return x; });
+        saveArr(MK_KEY, all, MAX_MK); render();
+      });
+      var del = btn('🗑️', 'mx4345-danger'); del.setAttribute('aria-label', 'حذف الغلطة');
+      del.addEventListener('click', function () {
+        saveArr(MK_KEY, loadArr(MK_KEY, MAX_MK).filter(function (x) { return x.id !== m.id; }), MAX_MK);
+        render();
+      });
+      r.append(tog, del); card.appendChild(r); host.appendChild(card);
+    });
+  }
+
+  function renderBackup(host) {
+    host.textContent = '';
+    host.appendChild(el('p', 'mx4345-meta',
+      'ملاحظاتك ومهامك وبطاقاتك وأخطاؤك محفوظة على جهازك بس. نزّل نسخة احتياطية عشان ما تضيعش لو غيّرت المتصفح أو الجهاز.'));
+    var status = el('p', 'mx4345-meta'); status.setAttribute('aria-live', 'polite');
+    var exp = btn('⬇️ تنزيل نسخة احتياطية');
+    exp.addEventListener('click', function () {
+      try {
+        var blob = new Blob([JSON.stringify(buildBackup(localStorage, Date.now()), null, 2)],
+          { type: 'application/json' });
+        var url = URL.createObjectURL(blob), link = document.createElement('a');
+        link.href = url; link.download = 'matrix-study-backup.json';
+        document.body.appendChild(link); link.click(); link.remove();
+        setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
+        status.textContent = 'تم تنزيل النسخة ✅';
+      } catch (e) { status.textContent = 'تعذّر التنزيل من هنا.'; }
+    });
+    var file = el('input', 'mx4345-input'); file.type = 'file';
+    file.accept = 'application/json,.json'; file.setAttribute('aria-label', 'اختر ملف النسخة الاحتياطية');
+    file.addEventListener('change', function () {
+      var f = file.files && file.files[0]; pendingImport = null;
+      if (!f) return;
+      if (f.size > 524288) { status.textContent = 'الملف كبير زيادة عن اللازم.'; return; }
+      f.text().then(function (txt) {
+        var data = null;
+        try { data = validateBackup(JSON.parse(txt)); } catch (e) {}
+        if (!data) { status.textContent = 'ده مش ملف نسخة MATRIX صالح.'; render(); return; }
+        pendingImport = data; render();
+      }).catch(function () { status.textContent = 'تعذّرت قراءة الملف.'; });
+    });
+    var row = el('div', 'mx4345-row'); row.append(exp, file); host.appendChild(row);
+    if (pendingImport) {
+      var n = Object.keys(pendingImport).length;
+      host.appendChild(el('p', 'mx4345-empty',
+        'الملف فيه ' + n + ' مجموعة بيانات. الاستيراد هيستبدل البيانات الحالية على الجهاز ده.'));
+      var r2 = el('div', 'mx4345-row');
+      var ok = btn('✅ تأكيد الاستيراد');
+      ok.addEventListener('click', function () {
+        Object.keys(pendingImport).forEach(function (k) {
+          try { localStorage.setItem(k, pendingImport[k]); } catch (e) {}
+        });
+        pendingImport = null; render();
+        try {
+          if (typeof window.MATRIXNotify === 'function')
+            window.MATRIXNotify('تم استيراد النسخة الاحتياطية ✅', 'success');
+        } catch (e) {}
+      });
+      var cancel = btn('إلغاء');
+      cancel.addEventListener('click', function () { pendingImport = null; render(); });
+      r2.append(ok, cancel); host.appendChild(r2);
+    }
+    host.appendChild(status);
+  }
+
+  function section(title, renderFn) {
+    var s = el('section', 'mx4345-card');
+    s.appendChild(el('h3', 'mx4345-title', title));
+    var body = el('div', 'mx4345-body'); s.appendChild(body);
+    s.__render = function () { renderFn(body); };
+    return s;
+  }
+  var sections = [];
+  function render() { sections.forEach(function (s) { try { s.__render(); } catch (e) {} }); }
+  function build() {
+    root = el('details', 'mx4345-wrap');
+    root.appendChild(el('summary', 'mx4345-summary', '🧰 أدوات مذاكرة إضافية — بطاقات • دفتر أخطاء • نسخة احتياطية'));
+    sections = [
+      section('🃏 بطاقات مراجعة متباعدة', renderFlash),
+      section('📕 دفتر الأخطاء وتحليلها', renderMistakes),
+      section('💾 نسخة احتياطية لبيانات المذاكرة', renderBackup)
+    ];
+    sections.forEach(function (s) { root.appendChild(s); });
+    root.addEventListener('toggle', function () { if (root.open) render(); });
+    render();
+    return root;
+  }
+  function ensure() {
+    try {
+      if (root && document.contains(root)) return true;
+      var existing = document.querySelector('.mx4345-wrap');
+      if (existing) { root = existing; return true; }
+      var host = document.querySelector('#contentSection');
+      if (!host) return false;
+      host.appendChild(build());
+      return true;
+    } catch (e) { return false; }
+  }
+  var tries = 0;
+  var timer = setInterval(function () { if (ensure() || ++tries > 40) clearInterval(timer); }, 250);
+  try {
+    document.addEventListener('visibilitychange', function () { if (!document.hidden) ensure(); });
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ensure);
+  } catch (e) {}
+  ensure();
+})();
