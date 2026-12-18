@@ -6515,3 +6515,64 @@ setTimeout(clean,800);setTimeout(clean,2000);})();
   } catch (e) {}
   ensure();
 })();
+
+/* Batch 55 — move floating search/install into Matrix side menu */
+(function(){
+  'use strict';
+  if(window.__mx55MenuTools)return; window.__mx55MenuTools=true;
+  function hideFloaters(){
+    document.querySelectorAll('.mx-search-btn,.matrix-a11y-install').forEach(function(el){
+      el.style.setProperty('display','none','important');
+      el.setAttribute('aria-hidden','true'); el.tabIndex=-1;
+    });
+  }
+  function ensureMenuTools(){
+    hideFloaters();
+    var menu=document.querySelector('.site-menu-list');
+    if(!menu)return;
+    if(!menu.querySelector('.mx55-search-item')){
+      var hasSearch=Array.prototype.some.call(menu.querySelectorAll('button'),function(b){
+        return /البحث في MATRIX|ابحث في MATRIX/.test(b.textContent||'');
+      });
+      if(!hasSearch){
+        var s=document.createElement('button');
+        s.type='button'; s.className='mx55-menu-item mx55-search-item';
+        s.innerHTML='<span aria-hidden="true">⌕</span> البحث في MATRIX';
+        s.addEventListener('click',function(){
+          if(typeof window.closeSiteMenu==='function')window.closeSiteMenu(true);
+          if(typeof window.openQuickSearch==='function')window.openQuickSearch();
+          else {var f=document.querySelector('.mx-search-btn'); if(f)f.click();}
+        });
+        menu.appendChild(s);
+      } else {
+        menu.querySelectorAll('button').forEach(function(b){
+          if(/البحث في MATRIX|ابحث في MATRIX/.test(b.textContent||''))b.classList.add('mx55-search-item');
+        });
+      }
+    }
+    if(!menu.querySelector('.mx55-install-item')){
+      var i=document.createElement('button');
+      i.type='button'; i.className='mx55-menu-item mx55-install-item';
+      i.innerHTML='<span aria-hidden="true">⬇️</span><span><strong>تثبيت التطبيق</strong><small style="display:block;opacity:.75">من قائمة MATRIX</small></span>';
+      i.addEventListener('click',function(){
+        var pwa=document.querySelector('.matrix-a11y-install');
+        if(pwa && !pwa.hidden){pwa.click();return;}
+        if(typeof window.installMatrixApp==='function'){window.installMatrixApp();return;}
+        var apk=document.getElementById('installMatrixButton'); if(apk)apk.click();
+      });
+      var apkBtn=document.getElementById('installMatrixButton');
+      if(apkBtn && apkBtn.parentNode===menu)menu.insertBefore(i,apkBtn);
+      else menu.appendChild(i);
+    }
+  }
+  function boot(){
+    ensureMenuTools();
+    if(typeof MutationObserver==='function'&&document.body){
+      var t=null;
+      new MutationObserver(function(){if(t)return;t=setTimeout(function(){t=null;ensureMenuTools();},200);})
+        .observe(document.body,{childList:true,subtree:true});
+    }
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});
+  else boot();
+})();

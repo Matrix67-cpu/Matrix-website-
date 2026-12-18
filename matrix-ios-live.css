@@ -2000,3 +2000,7 @@ body.mx-search-open { overflow: hidden; }
   line-height:1.9;border:1px solid rgba(255,255,255,.12);border-radius:14px;
   padding:12px;background:rgba(0,0,0,.18);margin:8px 0}
 @media (prefers-reduced-motion:reduce){.mx5254-fill{transition:none}.mx5254-btn:active{transform:none}}
+
+/* Batch 55 — search/install live in Matrix menu, no floating cover */
+.mx-search-btn,.matrix-a11y-install{display:none!important}
+.mx55-menu-item{display:flex;align-items:center;gap:10px;width:100%;min-height:52px;padding:12px 14px;border-radius:14px}
