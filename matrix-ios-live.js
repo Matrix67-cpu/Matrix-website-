@@ -6192,3 +6192,326 @@ setTimeout(clean,800);setTimeout(clean,2000);})();
   } catch (e) {}
   ensure();
 })();
+
+/* Batch 52 — syllabus map: chapters per subject with status
+   (not started / in progress / done) and honest per-subject %.
+   Batch 53 — formula vault: student-saved laws/formulas per subject
+   with Arabic-normalized instant search.
+   Batch 54 — weekly report: copyable summary built ONLY from real
+   device-local data (syllabus, grades, mistakes, flashcards,
+   weekly-challenge minutes, today tasks). Nothing invented.
+   Additive only: mounts inside #contentSection under a collapsed
+   details, never on home, so the Batch 36 hero stays two buttons.
+   Device-local, free, no XP invented. textContent only. */
+(function () {
+  'use strict';
+  var SY_KEY = 'matrix_syllabus_v1';
+  var FO_KEY = 'matrix_formulas_v1';
+
+  function clean(v, max) { return String(v == null ? '' : v).replace(/\s+/g, ' ').trim().slice(0, max); }
+  function loadJSON(key, fallback) {
+    try { var v = JSON.parse(localStorage.getItem(key) || 'null'); return v == null ? fallback : v; }
+    catch (e) { return fallback; }
+  }
+  function saveJSON(key, v) {
+    try { localStorage.setItem(key, JSON.stringify(v)); return true; } catch (e) { return false; }
+  }
+  function normAr(s) {
+    return String(s == null ? '' : s).toLowerCase()
+      .replace(/[ً-ٰٟ]/g, '')
+      .replace(/[إأآا]/g, 'ا').replace(/ة/g, 'ه')
+      .replace(/ى/g, 'ي').replace(/ؤ/g, 'و').replace(/ئ/g, 'ي')
+      .replace(/\s+/g, ' ').trim();
+  }
+
+  /* --- pure logic (tested in Node) --- */
+  function sanitizeSyllabus(list) {
+    return (Array.isArray(list) ? list : []).slice(0, 120).map(function (c) {
+      if (!c) return null;
+      var subject = clean(c.subject, 60), chapter = clean(c.chapter, 120);
+      if (!subject || !chapter) return null;
+      var st = Number(c.status);
+      return { subject: subject, chapter: chapter,
+        status: (st === 1 || st === 2) ? st : 0 };
+    }).filter(Boolean);
+  }
+  function syllabusStats(list) {
+    var items = sanitizeSyllabus(list);
+    var by = {};
+    items.forEach(function (c) {
+      by[c.subject] = by[c.subject] || { subject: c.subject, total: 0, done: 0, doing: 0 };
+      by[c.subject].total++;
+      if (c.status === 2) by[c.subject].done++;
+      if (c.status === 1) by[c.subject].doing++;
+    });
+    var subjects = Object.keys(by).map(function (k) {
+      var e = by[k];
+      e.pct = e.total ? Math.round(e.done / e.total * 100) : 0;
+      return e;
+    }).sort(function (a, b) { return a.pct - b.pct; });
+    var done = items.filter(function (c) { return c.status === 2; }).length;
+    return { items: items, subjects: subjects, total: items.length, done: done,
+      pct: items.length ? Math.round(done / items.length * 100) : 0 };
+  }
+  function sanitizeFormulas(list) {
+    return (Array.isArray(list) ? list : []).slice(0, 100).map(function (f) {
+      if (!f) return null;
+      var subject = clean(f.subject, 60), title = clean(f.title, 120),
+        body = clean(f.body, 400);
+      if (!title || !body) return null;
+      return { subject: subject || 'عام', title: title, body: body };
+    }).filter(Boolean);
+  }
+  function searchFormulas(list, query) {
+    var items = sanitizeFormulas(list);
+    var q = normAr(query);
+    if (!q) return items;
+    return items.filter(function (f) {
+      return normAr(f.subject + ' ' + f.title + ' ' + f.body).indexOf(q) !== -1;
+    });
+  }
+  function buildReport(d) {
+    d = d || {};
+    var lines = ['📊 تقريري الأسبوعي — MATRIX'];
+    var sy = syllabusStats(d.syllabus);
+    lines.push(sy.total
+      ? '🗺️ المنهج: خلصت ' + sy.done + '/' + sy.total + ' فصل (' + sy.pct + '٪)'
+      : '🗺️ المنهج: لسه مفيش فصول مسجلة');
+    var grades = (Array.isArray(d.grades) ? d.grades : []).filter(function (g) {
+      return g && isFinite(Number(g.score)) && Number(g.total) > 0 &&
+        Number(g.score) >= 0 && Number(g.score) <= Number(g.total);
+    });
+    if (grades.length) {
+      var avg = Math.round(grades.reduce(function (s, g) {
+        return s + Number(g.score) / Number(g.total) * 100;
+      }, 0) / grades.length);
+      lines.push('📝 الدرجات: ' + grades.length + ' امتحان، متوسط ' + avg + '٪');
+    } else lines.push('📝 الدرجات: لسه مفيش درجات مسجلة');
+    var open = (Array.isArray(d.mistakes) ? d.mistakes : [])
+      .filter(function (m) { return m && !m.resolved; }).length;
+    lines.push('🧩 غلطات مفتوحة محتاجة مراجعة: ' + open);
+    var now = Number(d.now) || Date.now();
+    var due = (Array.isArray(d.flashcards) ? d.flashcards : [])
+      .filter(function (c) { return c && (Number(c.due) || 0) <= now; }).length;
+    lines.push('🃏 بطاقات مستحقة للمراجعة: ' + due);
+    var mins = Math.max(0, Math.min(10080, Number(d.weekMinutes) || 0));
+    lines.push('⏱️ دقائق مذاكرة الأسبوع (المسجلة): ' + mins);
+    var tasks = Array.isArray(d.tasks) ? d.tasks : [];
+    if (tasks.length) {
+      var td = tasks.filter(function (t) { return t && t.done; }).length;
+      lines.push('✅ مهام النهاردة: ' + td + '/' + tasks.length);
+    }
+    lines.push('القوانين المحفوظة: ' + sanitizeFormulas(d.formulas).length);
+    return lines.join('\n');
+  }
+  try {
+    globalThis.__mx5254 = { sanitizeSyllabus: sanitizeSyllabus,
+      syllabusStats: syllabusStats, sanitizeFormulas: sanitizeFormulas,
+      searchFormulas: searchFormulas, buildReport: buildReport, normAr: normAr };
+  } catch (e) {}
+  if (typeof document === 'undefined') return;
+
+  function el(tag, cls, text) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text != null) n.textContent = text;
+    return n;
+  }
+  function btn(text) { var b = el('button', 'mx5254-btn', text); b.type = 'button'; return b; }
+  function input(ph) {
+    var i = el('input', 'mx5254-input'); i.type = 'text';
+    if (ph) i.placeholder = ph; i.setAttribute('aria-label', ph || 'إدخال');
+    return i;
+  }
+  function notify(msg) {
+    try { if (typeof window.MATRIXNotify === 'function') window.MATRIXNotify(msg, 'success'); } catch (e) {}
+  }
+
+  var root = null, sections = [], formulaQuery = '';
+  function render() { sections.forEach(function (s) { try { s.__render(); } catch (e) {} }); }
+
+  var STATUS = ['⬜ لسه', '🟨 شغال فيه', '✅ خلص'];
+  function renderSyllabus(host) {
+    host.textContent = '';
+    var st = syllabusStats(loadJSON(SY_KEY, []));
+    host.appendChild(el('p', 'mx5254-note',
+      'ضيف فصول كل مادة وعلّم على حالتك — النسبة من فصولك الحقيقية بس، على جهازك.'));
+    if (st.total) {
+      host.appendChild(el('p', 'mx5254-stat',
+        'إجمالي المنهج: ' + st.done + '/' + st.total + ' فصل (' + st.pct + '٪)'));
+      var bar = el('div', 'mx5254-bar'); var fill = el('div', 'mx5254-fill');
+      fill.style.width = st.pct + '%'; bar.appendChild(fill); host.appendChild(bar);
+      st.subjects.forEach(function (s) {
+        host.appendChild(el('p', 'mx5254-stat',
+          s.subject + ': ' + s.done + '/' + s.total + ' (' + s.pct + '٪)' +
+          (s.doing ? ' • شغال في ' + s.doing : '')));
+      });
+    } else {
+      host.appendChild(el('p', 'mx5254-empty', 'لسه مفيش فصول — ضيف أول فصل تحت 👇'));
+    }
+    st.items.forEach(function (c, idx) {
+      var item = el('div', 'mx5254-item' + (c.status === 2 ? ' is-done' : ''));
+      item.appendChild(el('span', 'mx5254-item-text', c.subject + ': ' + c.chapter));
+      var cycle = btn(STATUS[c.status]);
+      cycle.setAttribute('aria-label', 'غيّر حالة: ' + c.chapter);
+      cycle.addEventListener('click', function () {
+        var list = sanitizeSyllabus(loadJSON(SY_KEY, []));
+        if (list[idx]) list[idx].status = (list[idx].status + 1) % 3;
+        saveJSON(SY_KEY, list); render();
+      });
+      var del = btn('🗑️');
+      del.setAttribute('aria-label', 'احذف: ' + c.chapter);
+      del.addEventListener('click', function () {
+        var list = sanitizeSyllabus(loadJSON(SY_KEY, []));
+        list.splice(idx, 1); saveJSON(SY_KEY, list); render();
+      });
+      item.append(cycle, del); host.appendChild(item);
+    });
+    var row = el('div', 'mx5254-row');
+    var subj = input('المادة (مثال: أحياء)');
+    var chap = input('اسم الفصل / الدرس');
+    var add = btn('➕ إضافة فصل');
+    add.addEventListener('click', function () {
+      var list = sanitizeSyllabus(loadJSON(SY_KEY, []));
+      if (!clean(subj.value, 60) || !clean(chap.value, 120)) {
+        notify('اكتب المادة واسم الفصل'); return;
+      }
+      if (list.length >= 120) { notify('وصلت لحد 120 فصل'); return; }
+      list.push({ subject: subj.value, chapter: chap.value, status: 0 });
+      saveJSON(SY_KEY, sanitizeSyllabus(list)); render();
+    });
+    row.append(subj, chap, add); host.appendChild(row);
+  }
+
+  function renderFormulas(host) {
+    host.textContent = '';
+    var all = sanitizeFormulas(loadJSON(FO_KEY, []));
+    host.appendChild(el('p', 'mx5254-note',
+      'احفظ القوانين والتعريفات اللي بتتلخبط فيها وابحث فيها بسرعة. على جهازك بس.'));
+    var search = input('🔍 ابحث في قوانينك…');
+    search.value = formulaQuery;
+    search.addEventListener('input', function () {
+      formulaQuery = search.value;
+      var pos = search.selectionStart;
+      render();
+      var again = host.querySelector('.mx5254-search');
+      if (again) { again.focus(); try { again.setSelectionRange(pos, pos); } catch (e) {} }
+    });
+    search.className += ' mx5254-search';
+    host.appendChild(search);
+    var shown = searchFormulas(all, formulaQuery);
+    if (!all.length) {
+      host.appendChild(el('p', 'mx5254-empty', 'لسه مفيش قوانين محفوظة — ضيف أول قانون تحت 👇'));
+    } else if (!shown.length) {
+      host.appendChild(el('p', 'mx5254-empty', 'مفيش نتيجة للبحث ده.'));
+    }
+    shown.forEach(function (f) {
+      var idx = all.indexOf(f);
+      var item = el('div', 'mx5254-item');
+      item.appendChild(el('span', 'mx5254-item-text',
+        f.subject + ' • ' + f.title + ': ' + f.body));
+      var del = btn('🗑️');
+      del.setAttribute('aria-label', 'احذف قانون: ' + f.title);
+      del.addEventListener('click', function () {
+        var list = sanitizeFormulas(loadJSON(FO_KEY, []));
+        list.splice(idx, 1); saveJSON(FO_KEY, list); render();
+      });
+      item.appendChild(del); host.appendChild(item);
+    });
+    var row = el('div', 'mx5254-row');
+    var subj = input('المادة');
+    var title = input('اسم القانون');
+    var body = input('القانون نفسه');
+    var add = btn('➕ حفظ قانون');
+    add.addEventListener('click', function () {
+      var list = sanitizeFormulas(loadJSON(FO_KEY, []));
+      if (!clean(title.value, 120) || !clean(body.value, 400)) {
+        notify('اكتب اسم القانون والقانون نفسه'); return;
+      }
+      if (list.length >= 100) { notify('وصلت لحد 100 قانون'); return; }
+      list.push({ subject: subj.value, title: title.value, body: body.value });
+      saveJSON(FO_KEY, sanitizeFormulas(list)); render();
+    });
+    row.append(subj, title, body, add); host.appendChild(row);
+  }
+
+  function weekMinutes() {
+    try {
+      var api = globalThis.__mx4951;
+      if (api && api.challengeStats) {
+        var d = new Date();
+        var today = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') +
+          '-' + String(d.getDate()).padStart(2, '0');
+        return api.challengeStats(loadJSON('matrix_weekly_challenge_v1', null), today).minutes;
+      }
+    } catch (e) {}
+    return 0;
+  }
+  function renderReport(host) {
+    host.textContent = '';
+    host.appendChild(el('p', 'mx5254-note',
+      'ملخص أسبوعك من بياناتك الحقيقية المسجلة على جهازك — انسخه وشاركه مع ولي أمرك أو مدرسك.'));
+    var text = buildReport({
+      syllabus: loadJSON(SY_KEY, []),
+      grades: loadJSON('matrix_grades_v1', []),
+      mistakes: loadJSON('matrix_mistakes_v1', []),
+      flashcards: loadJSON('matrix_flashcards_v1', []),
+      formulas: loadJSON(FO_KEY, []),
+      tasks: loadJSON('matrix_today_tasks', []),
+      weekMinutes: weekMinutes(), now: Date.now()
+    });
+    var pre = el('pre', 'mx5254-report', text);
+    host.appendChild(pre);
+    var copy = btn('📋 نسخ التقرير');
+    copy.addEventListener('click', function () {
+      function done() { notify('✅ اتنسخ التقرير'); }
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(done, function () {
+            notify('النسخ مش متاح هنا — حدّد النص وانسخه يدوي');
+          });
+        } else notify('النسخ مش متاح هنا — حدّد النص وانسخه يدوي');
+      } catch (e) { notify('النسخ مش متاح هنا — حدّد النص وانسخه يدوي'); }
+    });
+    host.appendChild(copy);
+  }
+
+  function section(title, renderFn) {
+    var s = el('section', 'mx5254-card');
+    s.appendChild(el('h3', 'mx5254-title', title));
+    var body = el('div', 'mx5254-body'); s.appendChild(body);
+    s.__render = function () { renderFn(body); };
+    return s;
+  }
+  function build() {
+    root = el('details', 'mx5254-wrap');
+    root.appendChild(el('summary', 'mx5254-summary',
+      '🗺️ خريطة المنهج • قوانيني • تقريري الأسبوعي'));
+    sections = [
+      section('🗺️ خريطة المنهج', renderSyllabus),
+      section('📐 خزنة القوانين', renderFormulas),
+      section('📊 تقريري الأسبوعي', renderReport)
+    ];
+    sections.forEach(function (s) { root.appendChild(s); });
+    root.addEventListener('toggle', function () { if (root.open) render(); });
+    render();
+    return root;
+  }
+  function ensure() {
+    try {
+      if (root && document.contains(root)) return true;
+      var existing = document.querySelector('.mx5254-wrap');
+      if (existing) { root = existing; return true; }
+      var host = document.querySelector('#contentSection');
+      if (!host) return false;
+      host.appendChild(build());
+      return true;
+    } catch (e) { return false; }
+  }
+  var tries = 0;
+  var timer = setInterval(function () { if (ensure() || ++tries > 40) clearInterval(timer); }, 250);
+  try {
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ensure);
+  } catch (e) {}
+  ensure();
+})();
