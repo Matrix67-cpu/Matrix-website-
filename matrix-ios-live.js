@@ -3802,3 +3802,1476 @@ setTimeout(clean,800);setTimeout(clean,2000);})();
     start();
   }
 })();
+
+/* Batch 40 — global search + exam guard + reading progress */
+/* MATRIX Batch 40 — بحث شامل فوري (Ctrl+K) + حماية امتحان + شريط تقدم قراءة.
+   Snippet مستقل: حمّل snippet.css ثم snippet.js. يبحث فقط في DOM الحالي الظاهر. */
+(function (global) {
+  'use strict';
+
+  /* ---------- منطق قابل للاختبار ---------- */
+
+  function normalize(text) {
+    return String(text == null ? '' : text)
+      .toLowerCase()
+      .replace(/[\u064B-\u065F\u0670\u0640]/g, '') /* تشكيل وتطويل */
+      .replace(/[إأآٱ]/g, 'ا')
+      .replace(/ى/g, 'ي')
+      .replace(/ة/g, 'ه')
+      .replace(/ؤ/g, 'و')
+      .replace(/ئ/g, 'ي')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+
+  function scoreItem(item, query) {
+    var q = normalize(query);
+    if (!q) return 0;
+    var title = normalize(item && item.title);
+    var body = normalize(item && item.text);
+    var terms = q.split(' ').filter(Boolean);
+    var score = 0;
+    for (var i = 0; i < terms.length; i++) {
+      var t = terms[i];
+      if (title === t) score += 100;
+      else if (title.indexOf(t) === 0) score += 60;
+      else if (title.indexOf(t) !== -1) score += 40;
+      else if (body.indexOf(t) !== -1) score += 10;
+      else return 0; /* كل الكلمات لازم توجد */
+    }
+    if (title.indexOf(q) !== -1) score += 25;
+    return score;
+  }
+
+  function searchItems(items, query, limit) {
+    var max = typeof limit === 'number' && limit > 0 ? limit : 30;
+    if (!normalize(query)) return [];
+    return (items || [])
+      .map(function (item, index) {
+        return { item: item, index: index, score: scoreItem(item, query) };
+      })
+      .filter(function (r) { return r.score > 0; })
+      .sort(function (a, b) { return b.score - a.score || a.index - b.index; })
+      .slice(0, max)
+      .map(function (r) { return r.item; });
+  }
+
+  function isVisible(el) {
+    if (!el || el.hidden) return false;
+    if (el.getAttribute && el.getAttribute('aria-hidden') === 'true') return false;
+    var view = el.ownerDocument && el.ownerDocument.defaultView;
+    if (view && typeof view.getComputedStyle === 'function') {
+      var style = view.getComputedStyle(el);
+      if (style.display === 'none' || style.visibility === 'hidden') return false;
+    }
+    if (typeof el.getBoundingClientRect === 'function') {
+      var rect = el.getBoundingClientRect();
+      if (rect && rect.width === 0 && rect.height === 0) return false;
+    }
+    return true;
+  }
+
+  var EXAM_SELECTORS = [
+    '[data-exam-active="true"]',
+    '[data-active-exam="true"]',
+    '.exam-active',
+    '[data-exam-timer]',
+    '.exam-timer',
+    '#exam-timer',
+    '[class*="exam"][class*="timer"]'
+  ].join(',');
+
+  function isExamActive(doc) {
+    if (!doc || typeof doc.querySelectorAll !== 'function') return false;
+    var nodes;
+    try { nodes = doc.querySelectorAll(EXAM_SELECTORS); } catch (e) { return false; }
+    for (var i = 0; i < nodes.length; i++) {
+      var el = nodes[i];
+      var data = el.dataset || {};
+      if (data.examFinished === 'true' || data.examActive === 'false' ||
+          data.activeExam === 'false' || data.finished === 'true') continue;
+      if (isVisible(el)) return true;
+    }
+    return false;
+  }
+
+  var api = {
+    normalize: normalize,
+    scoreItem: scoreItem,
+    searchItems: searchItems,
+    isVisible: isVisible,
+    isExamActive: isExamActive,
+    EXAM_SELECTORS: EXAM_SELECTORS
+  };
+
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  if (typeof document === 'undefined' || !document) return;
+  if (global.__matrixSearchExamInit) return;
+  global.__matrixSearchExamInit = true;
+  global.MatrixSearchExam = api;
+
+  /* ---------- واجهة المتصفح ---------- */
+
+  var SEARCH_SELECTORS = [
+    '[data-search-title]', 'section[id]', 'article', '.card',
+    '[class*="card"]', 'h1', 'h2', 'h3', 'h4'
+  ].join(',');
+
+  function cleanText(el) {
+    return String((el && (el.innerText || el.textContent)) || '')
+      .replace(/\s+/g, ' ').trim();
+  }
+
+  function collectItems() {
+    var seen = [];
+    var items = [];
+    var nodes;
+    try { nodes = document.querySelectorAll(SEARCH_SELECTORS); }
+    catch (e) { return items; }
+
+    Array.prototype.forEach.call(nodes, function (el) {
+      if (!el || seen.indexOf(el) !== -1) return;
+      if (el.closest && el.closest('.mx-search-overlay,.mx-search-btn')) return;
+      if (!isVisible(el)) return;
+      var text = cleanText(el);
+      if (!text) return;
+
+      var heading = null;
+      if (/^H[1-4]$/.test(el.tagName || '')) heading = el;
+      else if (el.querySelector) heading = el.querySelector('h1,h2,h3,h4,[role="heading"]');
+
+      var title = (el.getAttribute && el.getAttribute('data-search-title')) ||
+        (heading ? cleanText(heading) : '') ||
+        (el.getAttribute && el.getAttribute('aria-label')) ||
+        text.slice(0, 90);
+      if (!title) return;
+
+      seen.push(el);
+      items.push({ el: el, title: title.slice(0, 140), text: text.slice(0, 1200) });
+    });
+
+    /* حذف البطاقة الأب إذا ظهر عنوانها كعنصر مستقل بنفس النص تقريبًا */
+    return items.filter(function (item, i) {
+      return !items.some(function (other, j) {
+        return j !== i && other.el !== item.el &&
+          item.el.contains && item.el.contains(other.el) &&
+          normalize(other.title) === normalize(item.title);
+      });
+    }).slice(0, 400);
+  }
+
+  function prefersReducedMotion() {
+    return !!(global.matchMedia &&
+      global.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  }
+
+  function init() {
+    if (!document.body) return;
+
+    /* شريط تقدم القراءة */
+    var progress = document.createElement('div');
+    progress.className = 'mx-reading-progress';
+    progress.setAttribute('aria-hidden', 'true');
+    progress.innerHTML = '<span></span>';
+    document.body.appendChild(progress);
+    var progressFill = progress.firstChild;
+    var ticking = false;
+
+    function updateProgress() {
+      ticking = false;
+      var doc = document.documentElement;
+      var max = Math.max(0, doc.scrollHeight - global.innerHeight);
+      var ratio = max > 0 ? Math.min(1, Math.max(0, global.scrollY / max)) : 0;
+      progressFill.style.transform = 'scaleX(' + ratio + ')';
+    }
+    global.addEventListener('scroll', function () {
+      if (!ticking) { ticking = true; global.requestAnimationFrame(updateProgress); }
+    }, { passive: true });
+    global.addEventListener('resize', updateProgress, { passive: true });
+    updateProgress();
+
+    /* حماية الامتحان: تحذير فقط عند وجود امتحان نشط/مؤقت ظاهر */
+    global.addEventListener('beforeunload', function (event) {
+      if (!isExamActive(document)) return;
+      event.preventDefault();
+      event.returnValue = 'لديك امتحان نشط. هل تريد المغادرة؟';
+      return event.returnValue;
+    });
+
+    /* زر البحث */
+    var button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'mx-search-btn';
+    button.setAttribute('aria-label', 'بحث شامل (Ctrl+K)');
+    button.setAttribute('aria-haspopup', 'dialog');
+    button.innerHTML = '<span aria-hidden="true">⌕</span><span>بحث</span><kbd>Ctrl K</kbd>';
+    document.body.appendChild(button);
+
+    /* طبقة البحث */
+    var overlay = document.createElement('div');
+    overlay.className = 'mx-search-overlay';
+    overlay.hidden = true;
+    overlay.innerHTML =
+      '<div class="mx-search-box" role="dialog" aria-modal="true" ' +
+      'aria-label="بحث شامل" dir="rtl" lang="ar">' +
+        '<div class="mx-search-head">' +
+          '<input class="mx-search-input" type="search" dir="rtl" lang="ar" ' +
+            'placeholder="ابحث في العناوين والمحتوى الظاهر…" ' +
+            'aria-label="ابحث في الصفحة" autocomplete="off" ' +
+            'role="combobox" aria-expanded="true" aria-controls="mx-search-results">' +
+          '<button type="button" class="mx-search-close" aria-label="إغلاق البحث">✕</button>' +
+        '</div>' +
+        '<p class="mx-search-hint">يبحث في محتوى الصفحة الحالي فقط · الأسهم للتنقل · Enter للفتح · Esc للإغلاق</p>' +
+        '<ul class="mx-search-results" id="mx-search-results" role="listbox" aria-label="نتائج البحث"></ul>' +
+        '<p class="mx-search-empty" hidden>لا توجد نتائج مطابقة في الصفحة الحالية.</p>' +
+      '</div>';
+    document.body.appendChild(overlay);
+
+    var input = overlay.querySelector('.mx-search-input');
+    var list = overlay.querySelector('.mx-search-results');
+    var empty = overlay.querySelector('.mx-search-empty');
+    var closeBtn = overlay.querySelector('.mx-search-close');
+    var results = [];
+    var activeIndex = -1;
+    var lastFocus = null;
+
+    function render() {
+      var query = input.value;
+      results = searchItems(collectItems(), query, 30);
+      activeIndex = results.length ? 0 : -1;
+      list.innerHTML = '';
+      empty.hidden = !(normalize(query) && results.length === 0);
+
+      results.forEach(function (item, i) {
+        var li = document.createElement('li');
+        li.className = 'mx-search-result' + (i === activeIndex ? ' is-active' : '');
+        li.setAttribute('role', 'option');
+        li.setAttribute('aria-selected', i === activeIndex ? 'true' : 'false');
+
+        var title = document.createElement('strong');
+        title.textContent = item.title;
+        var snippet = document.createElement('span');
+        snippet.textContent = item.text.slice(0, 160);
+        li.appendChild(title);
+        li.appendChild(snippet);
+        li.addEventListener('click', function () { goTo(item); });
+        li.addEventListener('mousemove', function () { setActive(i); });
+        list.appendChild(li);
+      });
+    }
+
+    function setActive(i) {
+      if (!results.length) return;
+      activeIndex = (i + results.length) % results.length;
+      Array.prototype.forEach.call(list.children, function (li, j) {
+        li.classList.toggle('is-active', j === activeIndex);
+        li.setAttribute('aria-selected', j === activeIndex ? 'true' : 'false');
+      });
+      var active = list.children[activeIndex];
+      if (active && active.scrollIntoView) active.scrollIntoView({ block: 'nearest' });
+    }
+
+    function goTo(item) {
+      close();
+      if (!item || !item.el) return;
+      var el = item.el;
+      el.classList.add('mx-search-highlight');
+      if (el.scrollIntoView) {
+        el.scrollIntoView({
+          behavior: prefersReducedMotion() ? 'auto' : 'smooth',
+          block: 'center'
+        });
+      }
+      if (!el.hasAttribute('tabindex')) el.setAttribute('tabindex', '-1');
+      if (el.focus) {
+        try { el.focus({ preventScroll: true }); } catch (e) { el.focus(); }
+      }
+      global.setTimeout(function () {
+        el.classList.remove('mx-search-highlight');
+      }, prefersReducedMotion() ? 1200 : 2600);
+    }
+
+    function open() {
+      if (!overlay.hidden) return;
+      lastFocus = document.activeElement;
+      overlay.hidden = false;
+      document.body.classList.add('mx-search-open');
+      input.value = '';
+      render();
+      input.focus();
+    }
+
+    function close() {
+      if (overlay.hidden) return;
+      overlay.hidden = true;
+      document.body.classList.remove('mx-search-open');
+      if (lastFocus && lastFocus.focus && document.contains(lastFocus)) lastFocus.focus();
+    }
+
+    button.addEventListener('click', open);
+    closeBtn.addEventListener('click', close);
+    overlay.addEventListener('click', function (event) {
+      if (event.target === overlay) close();
+    });
+    input.addEventListener('input', render);
+
+    document.addEventListener('keydown', function (event) {
+      var key = String(event.key || '').toLowerCase();
+      if ((event.ctrlKey || event.metaKey) && key === 'k') {
+        event.preventDefault();
+        if (overlay.hidden) open(); else close();
+        return;
+      }
+      if (overlay.hidden) return;
+      if (event.key === 'Escape') { event.preventDefault(); close(); }
+      else if (event.key === 'ArrowDown') { event.preventDefault(); setActive(activeIndex + 1); }
+      else if (event.key === 'ArrowUp') { event.preventDefault(); setActive(activeIndex - 1); }
+      else if (event.key === 'Enter' && results[activeIndex]) {
+        event.preventDefault();
+        goTo(results[activeIndex]);
+      }
+    });
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init, { once: true });
+  } else {
+    init();
+  }
+})(typeof window !== 'undefined' ? window : globalThis);
+
+/* Batch 41 — continue where you left + weekly planner (content sections) */
+/*
+ * MATRIX — Batch 41: Library "continue" + weekly study planner (snippet only)
+ * عربي RTL، أسود/أحمر. يُضمَّن مع snippet.css.
+ *
+ * 1) «أكمل من حيث وقفت»: يتتبّع نقرات روابط/بطاقات المواد والملفات والأقسام،
+ *    بالعنوان الحقيقي الظاهر في DOM، ويحفظ آخر 8 محليًا فقط (localStorage).
+ *    البطاقة لا تظهر إطلاقًا إن لم توجد بيانات، وفيها زر «حذف الكل».
+ * 2) مخطط أسبوعي بسيط: الطالب يكتب مواده ويختار أيامه المتاحة، فيُولَّد
+ *    جدول جلسات محلي قابل للنسخ والطباعة. لا مواعيد امتحانات ولا تواريخ
+ *    مخترعة — أيام أسبوع فقط كما اختارها الطالب.
+ *
+ * آمن عند غياب أي عنصر، محمي من التحميل المزدوج، وكل بيانات المستخدم
+ * تُعرض عبر textContent فقط (لا innerHTML ببيانات خارجية).
+ * نقطة تركيب اختيارية: <div data-matrix-library-plan></div>
+ * إيقاف تتبّع عنصر بعينه: data-matrix-no-recent
+ * بطاقة بلا رابط: data-href="/path" أو id للقسم + data-title اختياري.
+ */
+(function () {
+  'use strict';
+
+  /* ================= منطق نقي (قابل للاختبار في Node) ================= */
+
+  var MAX_RECENT = 8;
+  var MAX_SUBJECTS = 20;
+  var MAX_TITLE = 120;
+  var RECENT_KEY = 'matrix.library.recent.v1';
+  var PLAN_KEY = 'matrix.library.plan.v1';
+
+  /* ترتيب الأسبوع المصري: السبت أولًا */
+  var DAYS = [
+    { id: 'sat', label: 'السبت' },
+    { id: 'sun', label: 'الأحد' },
+    { id: 'mon', label: 'الاثنين' },
+    { id: 'tue', label: 'الثلاثاء' },
+    { id: 'wed', label: 'الأربعاء' },
+    { id: 'thu', label: 'الخميس' },
+    { id: 'fri', label: 'الجمعة' }
+  ];
+
+  var GENERIC_TITLES = [
+    'ابدأ', 'ابدأ الآن', 'افتح', 'فتح', 'عرض', 'عرض الملف', 'عرض الكل',
+    'تحميل', 'تنزيل', 'حمّل', 'اقرأ المزيد', 'المزيد', 'التفاصيل', 'دخول',
+    'اضغط هنا', 'هنا', 'التالي', 'السابق', 'رجوع', 'إغلاق', 'بحث',
+    'open', 'download', 'view', 'view all', 'start', 'start now',
+    'read more', 'details', 'click here', 'here', 'next', 'back', 'close'
+  ];
+
+  function cleanText(value) {
+    return String(value == null ? '' : value).replace(/\s+/g, ' ').trim();
+  }
+
+  function hasMeaningfulText(value) {
+    return /[\p{L}\p{N}]/u.test(cleanText(value));
+  }
+
+  function isGenericTitle(value) {
+    var t = cleanText(value).toLowerCase().replace(/[.!؟?…:：|«»"']/g, '').trim();
+    if (!t || t.length < 2) return true;
+    if (!hasMeaningfulText(t)) return true;
+    return GENERIC_TITLES.indexOf(t) !== -1;
+  }
+
+  function clampInt(value, min, max, fallback) {
+    var n = parseInt(value, 10);
+    if (!isFinite(n)) return fallback;
+    if (n < min) return min;
+    if (n > max) return max;
+    return n;
+  }
+
+  /* مواد الطالب: سطر لكل مادة أو فواصل، بلا تكرار، بحد أقصى واضح */
+  function parseSubjects(text) {
+    var parts = String(text == null ? '' : text).split(/[\n\r,،;؛]+/);
+    var seen = {};
+    var out = [];
+    for (var i = 0; i < parts.length && out.length < MAX_SUBJECTS; i++) {
+      var name = cleanText(parts[i]).slice(0, 60);
+      if (!name || !hasMeaningfulText(name)) continue;
+      var key = name.toLowerCase();
+      if (seen[key]) continue;
+      seen[key] = true;
+      out.push(name);
+    }
+    return out;
+  }
+
+  function orderedDays(dayIds) {
+    var wanted = {};
+    (dayIds || []).forEach(function (id) { wanted[String(id)] = true; });
+    return DAYS.filter(function (d) { return wanted[d.id]; });
+  }
+
+  /*
+   * توزيع دائري متوازن: المؤشر يستمر عبر الأيام فلا تتكدّس مادة في يوم
+   * واحد ما دامت المواد كافية. حتمي تمامًا من مدخلات الطالب فقط.
+   */
+  function buildPlan(subjects, dayIds, sessionsPerDay, minutes) {
+    var subs = parseSubjects((subjects || []).join('\n'));
+    var days = orderedDays(dayIds);
+    var perDay = clampInt(sessionsPerDay, 1, 6, 2);
+    var mins = clampInt(minutes, 10, 180, 45);
+    if (!subs.length || !days.length) return [];
+    var cursor = 0;
+    return days.map(function (day) {
+      var sessions = [];
+      for (var s = 0; s < perDay; s++) {
+        sessions.push({ subject: subs[cursor % subs.length], minutes: mins });
+        cursor++;
+      }
+      return { dayId: day.id, dayLabel: day.label, sessions: sessions };
+    });
+  }
+
+  function planToText(plan) {
+    if (!plan || !plan.length) return '';
+    var lines = ['جدول المذاكرة الأسبوعي'];
+    plan.forEach(function (row) {
+      var cells = row.sessions.map(function (s, i) {
+        return (i + 1) + ') ' + s.subject + ' (' + s.minutes + ' دقيقة)';
+      });
+      lines.push(row.dayLabel + ': ' + cells.join(' | '));
+    });
+    lines.push('جدول أسبوعي عام من اختيارك — لا يتضمن مواعيد امتحانات.');
+    return lines.join('\n');
+  }
+
+  function validHref(href) {
+    var h = cleanText(href);
+    if (!h) return '';
+    if (/^(javascript|data|blob|mailto|tel):/i.test(h)) return '';
+    if (h === '#') return '';
+    return h.slice(0, 2048);
+  }
+
+  function sanitizeRecent(raw) {
+    if (!Array.isArray(raw)) return [];
+    var seen = {};
+    var out = [];
+    for (var i = 0; i < raw.length && out.length < MAX_RECENT; i++) {
+      var item = raw[i] || {};
+      var href = validHref(item.href);
+      var title = cleanText(item.title).slice(0, MAX_TITLE);
+      if (!href || isGenericTitle(title) || seen[href]) continue;
+      seen[href] = true;
+      out.push({
+        href: href,
+        title: title,
+        kind: ['file', 'section', 'subject'].indexOf(item.kind) !== -1 ? item.kind : 'subject',
+        at: isFinite(item.at) ? Number(item.at) : 0
+      });
+    }
+    return out;
+  }
+
+  /* إضافة عنصر في المقدمة، حذف تكرار نفس الرابط، قصّ عند الحد الأقصى */
+  function addRecent(list, entry) {
+    var href = validHref(entry && entry.href);
+    var title = cleanText(entry && entry.title).slice(0, MAX_TITLE);
+    var current = sanitizeRecent(list);
+    if (!href || isGenericTitle(title)) return current;
+    var rest = current.filter(function (item) { return item.href !== href; });
+    rest.unshift({
+      href: href,
+      title: title,
+      kind: ['file', 'section', 'subject'].indexOf(entry.kind) !== -1 ? entry.kind : 'subject',
+      at: isFinite(entry.at) ? Number(entry.at) : 0
+    });
+    return rest.slice(0, MAX_RECENT);
+  }
+
+  function titleFromHref(href) {
+    try {
+      var path = String(href || '').split('#')[0].split('?')[0];
+      var last = path.split('/').filter(Boolean).pop() || '';
+      last = decodeURIComponent(last).replace(/\.[a-z0-9]{2,5}$/i, '');
+      return cleanText(last.replace(/[-_+]+/g, ' '));
+    } catch (e) {
+      return '';
+    }
+  }
+
+  function kindFromHref(href, explicit) {
+    if (['file', 'section', 'subject'].indexOf(explicit) !== -1) return explicit;
+    var h = String(href || '');
+    if (/\.(pdf|docx?|pptx?|xlsx?|zip|rar|mp4|mp3|wav|png|jpe?g|webp|txt)(\?|#|$)/i.test(h)) {
+      return 'file';
+    }
+    if (h.charAt(0) === '#' || /#[^/]/.test(h)) return 'section';
+    return 'subject';
+  }
+
+  var pure = {
+    DAYS: DAYS,
+    MAX_RECENT: MAX_RECENT,
+    parseSubjects: parseSubjects,
+    buildPlan: buildPlan,
+    planToText: planToText,
+    addRecent: addRecent,
+    sanitizeRecent: sanitizeRecent,
+    isGenericTitle: isGenericTitle,
+    titleFromHref: titleFromHref,
+    kindFromHref: kindFromHref,
+    orderedDays: orderedDays
+  };
+
+  if (typeof module !== 'undefined' && module.exports) {
+    module.exports = pure;
+  }
+  if (typeof window === 'undefined' || typeof document === 'undefined') return;
+  if (window.__matrixLibraryPlan41) return;
+  window.__matrixLibraryPlan41 = true;
+  window.MatrixLibraryPlan41 = pure;
+
+  /* ================= تخزين محلي آمن ================= */
+
+  function storageGet(key) {
+    try {
+      var raw = window.localStorage && window.localStorage.getItem(key);
+      return raw ? JSON.parse(raw) : null;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function storageSet(key, value) {
+    try {
+      if (window.localStorage) window.localStorage.setItem(key, JSON.stringify(value));
+    } catch (e) { /* وضع خاص/ممتلئ: الميزة تعمل للجلسة فقط */ }
+  }
+
+  function storageRemove(key) {
+    try {
+      if (window.localStorage) window.localStorage.removeItem(key);
+    } catch (e) { /* تجاهل */ }
+  }
+
+  /* ================= أدوات DOM ================= */
+
+  function el(tag, className, text) {
+    var node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text != null) node.textContent = text;
+    return node;
+  }
+
+  function hasClass(node, name) {
+    return !!node && typeof node.className === 'string' &&
+      (' ' + node.className + ' ').indexOf(' ' + name + ' ') !== -1;
+  }
+
+  function attr(node, name) {
+    return node && typeof node.getAttribute === 'function'
+      ? cleanText(node.getAttribute(name)) : '';
+  }
+
+  function hasAttr(node, name) {
+    return !!node && typeof node.hasAttribute === 'function' &&
+      node.hasAttribute(name);
+  }
+
+  function ancestors(node, max) {
+    var out = [];
+    var cur = node;
+    while (cur && cur !== document && out.length < (max || 10)) {
+      out.push(cur);
+      cur = cur.parentNode;
+    }
+    return out;
+  }
+
+  /* ================= الحالة والواجهة ================= */
+
+  var recent = sanitizeRecent(storageGet(RECENT_KEY));
+  var savedPlanState = storageGet(PLAN_KEY) || {};
+  var currentPlan = Array.isArray(savedPlanState.plan) ? savedPlanState.plan : [];
+
+  var container = null;
+  var recentSection = null;
+  var recentList = null;
+  var statusEl = null;
+  var subjectsInput = null;
+  var sessionsInput = null;
+  var minutesInput = null;
+  var dayCheckboxes = {};
+  var planWrap = null;
+  var planActions = null;
+
+  function setStatus(text) {
+    if (statusEl) statusEl.textContent = text || '';
+  }
+
+  function kindLabel(kind) {
+    if (kind === 'file') return 'ملف';
+    if (kind === 'section') return 'قسم';
+    return 'محتوى';
+  }
+
+  function timeLabel(at) {
+    if (!at) return '';
+    try {
+      return new Intl.DateTimeFormat('ar-EG', {
+        day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit'
+      }).format(new Date(at));
+    } catch (e) {
+      return '';
+    }
+  }
+
+  function renderRecent() {
+    if (!recentSection || !recentList) return;
+    /* البطاقة تظهر فقط لو فيه بيانات فعلًا */
+    recentSection.hidden = recent.length === 0;
+    while (recentList.firstChild) recentList.removeChild(recentList.firstChild);
+    recent.forEach(function (item) {
+      var li = el('li', 'matrix-libplan-recent-item');
+      var link = el('a', 'matrix-libplan-recent-link');
+      link.setAttribute('href', item.href);
+      link.setAttribute('data-matrix-recent-link', '1');
+      var title = el('span', 'matrix-libplan-recent-title', item.title);
+      var metaText = kindLabel(item.kind);
+      var when = timeLabel(item.at);
+      if (when) metaText += ' · ' + when;
+      var meta = el('span', 'matrix-libplan-recent-meta', metaText);
+      link.appendChild(title);
+      link.appendChild(meta);
+      li.appendChild(link);
+      recentList.appendChild(li);
+    });
+  }
+
+  function renderPlan(plan) {
+    currentPlan = Array.isArray(plan) ? plan : [];
+    if (!planWrap || !planActions) return;
+    while (planWrap.firstChild) planWrap.removeChild(planWrap.firstChild);
+    planActions.hidden = currentPlan.length === 0;
+    if (!currentPlan.length) return;
+
+    var table = el('table', 'matrix-libplan-table');
+    var caption = el('caption', '', 'جدول جلسات المذاكرة الأسبوعي');
+    table.appendChild(caption);
+
+    var maxSessions = 0;
+    currentPlan.forEach(function (row) {
+      maxSessions = Math.max(maxSessions, row.sessions ? row.sessions.length : 0);
+    });
+
+    var thead = el('thead');
+    var headRow = el('tr');
+    var dayHead = el('th', '', 'اليوم');
+    dayHead.setAttribute('scope', 'col');
+    headRow.appendChild(dayHead);
+    for (var i = 0; i < maxSessions; i++) {
+      var th = el('th', '', 'الجلسة ' + (i + 1));
+      th.setAttribute('scope', 'col');
+      headRow.appendChild(th);
+    }
+    thead.appendChild(headRow);
+    table.appendChild(thead);
+
+    var tbody = el('tbody');
+    currentPlan.forEach(function (row) {
+      var tr = el('tr');
+      var dayCell = el('th', 'matrix-libplan-day-cell', row.dayLabel);
+      dayCell.setAttribute('scope', 'row');
+      tr.appendChild(dayCell);
+      (row.sessions || []).forEach(function (session) {
+        var td = el('td');
+        td.appendChild(el('span', 'matrix-libplan-session-subject', session.subject));
+        td.appendChild(el('span', 'matrix-libplan-session-mins',
+          session.minutes + ' دقيقة'));
+        tr.appendChild(td);
+      });
+      tbody.appendChild(tr);
+    });
+    table.appendChild(tbody);
+    planWrap.appendChild(table);
+  }
+
+  function selectedDayIds() {
+    return DAYS.filter(function (d) {
+      return dayCheckboxes[d.id] && dayCheckboxes[d.id].checked;
+    }).map(function (d) { return d.id; });
+  }
+
+  function generatePlan() {
+    var subjects = parseSubjects(subjectsInput ? subjectsInput.value : '');
+    var days = selectedDayIds();
+    if (!subjects.length) {
+      setStatus('اكتب مادة واحدة على الأقل أولًا.');
+      if (subjectsInput && subjectsInput.focus) subjectsInput.focus();
+      return;
+    }
+    if (!days.length) {
+      setStatus('اختر يومًا متاحًا واحدًا على الأقل.');
+      var first = dayCheckboxes[DAYS[0].id];
+      if (first && first.focus) first.focus();
+      return;
+    }
+    var perDay = clampInt(sessionsInput && sessionsInput.value, 1, 6, 2);
+    var mins = clampInt(minutesInput && minutesInput.value, 10, 180, 45);
+    if (sessionsInput) sessionsInput.value = String(perDay);
+    if (minutesInput) minutesInput.value = String(mins);
+    var plan = buildPlan(subjects, days, perDay, mins);
+    renderPlan(plan);
+    storageSet(PLAN_KEY, {
+      subjects: subjects.join('\n'),
+      days: days,
+      sessionsPerDay: perDay,
+      minutes: mins,
+      plan: plan
+    });
+    setStatus('تم إنشاء جدولك الأسبوعي وحفظه على هذا الجهاز.');
+  }
+
+  function copyPlan() {
+    var text = planToText(currentPlan);
+    if (!text) return;
+    function done() { setStatus('تم نسخ الجدول. الصقه في أي مكان.'); }
+    function fallback() {
+      try {
+        var ta = el('textarea', 'matrix-libplan-copy-fallback');
+        ta.value = text;
+        ta.setAttribute('readonly', '');
+        document.body.appendChild(ta);
+        ta.select();
+        var ok = document.execCommand && document.execCommand('copy');
+        document.body.removeChild(ta);
+        setStatus(ok ? 'تم نسخ الجدول. الصقه في أي مكان.'
+          : 'تعذّر النسخ التلقائي — حدّد الجدول وانسخه يدويًا.');
+      } catch (e) {
+        setStatus('تعذّر النسخ التلقائي — حدّد الجدول وانسخه يدويًا.');
+      }
+    }
+    if (window.navigator && window.navigator.clipboard &&
+        window.navigator.clipboard.writeText) {
+      window.navigator.clipboard.writeText(text).then(done, fallback);
+    } else {
+      fallback();
+    }
+  }
+
+  function printPlan() {
+    if (!currentPlan.length || !document.body) return;
+    document.body.className = cleanText(
+      (document.body.className || '') + ' matrix-libplan-printing');
+    function cleanup() {
+      document.body.className = cleanText(
+        String(document.body.className || '').replace(/\bmatrix-libplan-printing\b/g, ''));
+      if (window.removeEventListener) window.removeEventListener('afterprint', cleanup);
+    }
+    if (window.addEventListener) window.addEventListener('afterprint', cleanup);
+    window.setTimeout(cleanup, 1000);
+    window.print();
+  }
+
+  function buildUI() {
+    container = el('section', 'matrix-libplan');
+    container.setAttribute('dir', 'rtl');
+    container.setAttribute('lang', 'ar');
+    container.setAttribute('aria-label', 'أكمل من حيث وقفت والمخطط الأسبوعي');
+
+    /* ---- أكمل من حيث وقفت ---- */
+    recentSection = el('div', 'matrix-libplan-card matrix-libplan-recent');
+    var recentHead = el('div', 'matrix-libplan-head');
+    recentHead.appendChild(el('h2', 'matrix-libplan-title', 'أكمل من حيث وقفت'));
+    var clearBtn = el('button', 'matrix-libplan-btn matrix-libplan-btn-ghost', 'حذف الكل');
+    clearBtn.setAttribute('type', 'button');
+    clearBtn.addEventListener('click', function () {
+      recent = [];
+      storageRemove(RECENT_KEY);
+      renderRecent();
+      setStatus('تم حذف آخر ما فتحته من هذا الجهاز.');
+    });
+    recentHead.appendChild(clearBtn);
+    recentSection.appendChild(recentHead);
+    recentSection.appendChild(el('p', 'matrix-libplan-note',
+      'آخر ما فتحته هنا، محفوظ على هذا الجهاز فقط.'));
+    recentList = el('ul', 'matrix-libplan-recent-list');
+    recentSection.appendChild(recentList);
+    container.appendChild(recentSection);
+
+    /* ---- المخطط الأسبوعي ---- */
+    var planner = el('div', 'matrix-libplan-card matrix-libplan-planner');
+    planner.appendChild(el('h2', 'matrix-libplan-title', 'مخططك الأسبوعي'));
+    planner.appendChild(el('p', 'matrix-libplan-note',
+      'اكتب موادك واختر أيامك المتاحة، وسنوزّع الجلسات عليها. ' +
+      'جدول أسبوعي عام من اختيارك — لا يتضمن مواعيد امتحانات.'));
+
+    var subjectsLabel = el('label', 'matrix-libplan-label', 'موادك (مادة في كل سطر)');
+    subjectsLabel.setAttribute('for', 'matrix-libplan-subjects');
+    planner.appendChild(subjectsLabel);
+    subjectsInput = el('textarea', 'matrix-libplan-input matrix-libplan-subjects');
+    subjectsInput.setAttribute('id', 'matrix-libplan-subjects');
+    subjectsInput.setAttribute('rows', '4');
+    subjectsInput.setAttribute('placeholder', 'مثال:\nرياضيات\nفيزياء\nلغة عربية');
+    if (savedPlanState.subjects) subjectsInput.value = String(savedPlanState.subjects);
+    planner.appendChild(subjectsInput);
+
+    var daysField = el('fieldset', 'matrix-libplan-days');
+    daysField.appendChild(el('legend', 'matrix-libplan-label', 'أيامك المتاحة'));
+    var savedDays = Array.isArray(savedPlanState.days) ? savedPlanState.days : [];
+    DAYS.forEach(function (day) {
+      var label = el('label', 'matrix-libplan-day-option');
+      var box = el('input', 'matrix-libplan-day-box');
+      box.setAttribute('type', 'checkbox');
+      box.setAttribute('value', day.id);
+      box.checked = savedDays.indexOf(day.id) !== -1;
+      dayCheckboxes[day.id] = box;
+      label.appendChild(box);
+      label.appendChild(el('span', '', day.label));
+      daysField.appendChild(label);
+    });
+    planner.appendChild(daysField);
+
+    var options = el('div', 'matrix-libplan-options');
+    var sessionsWrap = el('div', 'matrix-libplan-option');
+    var sessionsLabel = el('label', 'matrix-libplan-label', 'جلسات في اليوم');
+    sessionsLabel.setAttribute('for', 'matrix-libplan-sessions');
+    sessionsInput = el('input', 'matrix-libplan-input');
+    sessionsInput.setAttribute('id', 'matrix-libplan-sessions');
+    sessionsInput.setAttribute('type', 'number');
+    sessionsInput.setAttribute('min', '1');
+    sessionsInput.setAttribute('max', '6');
+    sessionsInput.setAttribute('inputmode', 'numeric');
+    sessionsInput.value = String(clampInt(savedPlanState.sessionsPerDay, 1, 6, 2));
+    sessionsWrap.appendChild(sessionsLabel);
+    sessionsWrap.appendChild(sessionsInput);
+    options.appendChild(sessionsWrap);
+
+    var minutesWrap = el('div', 'matrix-libplan-option');
+    var minutesLabel = el('label', 'matrix-libplan-label', 'مدة الجلسة (دقيقة)');
+    minutesLabel.setAttribute('for', 'matrix-libplan-minutes');
+    minutesInput = el('input', 'matrix-libplan-input');
+    minutesInput.setAttribute('id', 'matrix-libplan-minutes');
+    minutesInput.setAttribute('type', 'number');
+    minutesInput.setAttribute('min', '10');
+    minutesInput.setAttribute('max', '180');
+    minutesInput.setAttribute('step', '5');
+    minutesInput.setAttribute('inputmode', 'numeric');
+    minutesInput.value = String(clampInt(savedPlanState.minutes, 10, 180, 45));
+    minutesWrap.appendChild(minutesLabel);
+    minutesWrap.appendChild(minutesInput);
+    options.appendChild(minutesWrap);
+    planner.appendChild(options);
+
+    var generateBtn = el('button', 'matrix-libplan-btn matrix-libplan-btn-primary',
+      'أنشئ الجدول');
+    generateBtn.setAttribute('type', 'button');
+    generateBtn.addEventListener('click', generatePlan);
+    planner.appendChild(generateBtn);
+
+    planWrap = el('div', 'matrix-libplan-table-wrap');
+    planner.appendChild(planWrap);
+
+    planActions = el('div', 'matrix-libplan-actions');
+    var copyBtn = el('button', 'matrix-libplan-btn', 'نسخ الجدول');
+    copyBtn.setAttribute('type', 'button');
+    copyBtn.addEventListener('click', copyPlan);
+    var printBtn = el('button', 'matrix-libplan-btn', 'طباعة الجدول');
+    printBtn.setAttribute('type', 'button');
+    printBtn.addEventListener('click', printPlan);
+    var clearPlanBtn = el('button', 'matrix-libplan-btn matrix-libplan-btn-ghost',
+      'مسح الجدول');
+    clearPlanBtn.setAttribute('type', 'button');
+    clearPlanBtn.addEventListener('click', function () {
+      renderPlan([]);
+      storageRemove(PLAN_KEY);
+      setStatus('تم مسح الجدول المحفوظ من هذا الجهاز.');
+    });
+    planActions.appendChild(copyBtn);
+    planActions.appendChild(printBtn);
+    planActions.appendChild(clearPlanBtn);
+    planner.appendChild(planActions);
+
+    container.appendChild(planner);
+
+    statusEl = el('p', 'matrix-libplan-status');
+    statusEl.setAttribute('role', 'status');
+    statusEl.setAttribute('aria-live', 'polite');
+    container.appendChild(statusEl);
+
+    renderRecent();
+    renderPlan(currentPlan);
+    return container;
+  }
+
+  function mountParent() {
+    if (!document.body) return null;
+    var placeholder = document.querySelector('[data-matrix-library-plan]');
+    if (placeholder && !hasClass(placeholder, 'matrix-libplan')) return placeholder;
+    /* Overnight integration: content sections only, never home */
+    return document.querySelector('#contentSection') || null;
+  }
+
+  function ensureMounted() {
+    if (!document.body) return;
+    if (!container) buildUI();
+    var parent = mountParent();
+    if (!parent) return;
+    if (container.parentNode !== parent) parent.appendChild(container);
+  }
+
+  /* ================= تتبّع النقرات ================= */
+
+  var CARD_CLASS = /(^|\s)(subject-card|file-card|material-card|lesson-card|course-card|library-card)(\s|$)/;
+
+  function isOurUI(node) {
+    return ancestors(node, 12).some(function (n) { return hasClass(n, 'matrix-libplan'); });
+  }
+
+  function inNav(node) {
+    return ancestors(node, 12).some(function (n) {
+      var tag = String(n.tagName || '').toLowerCase();
+      return tag === 'nav' || tag === 'header' || tag === 'footer' ||
+        attr(n, 'role') === 'navigation';
+    });
+  }
+
+  function headingTitle(node) {
+    if (!node || typeof node.querySelector !== 'function') return '';
+    var heading = node.querySelector(
+      'h1, h2, h3, h4, [data-title], .card-title, .subject-title, .file-title, .title');
+    if (!heading) return '';
+    return attr(heading, 'data-title') || cleanText(heading.textContent);
+  }
+
+  function extractTitle(clicked, card) {
+    var candidates = [
+      attr(clicked, 'data-title'),
+      card ? attr(card, 'data-title') : '',
+      card ? headingTitle(card) : '',
+      headingTitle(clicked),
+      attr(clicked, 'aria-label'),
+      cleanText(clicked.textContent),
+      attr(clicked, 'title')
+    ];
+    for (var i = 0; i < candidates.length; i++) {
+      var title = cleanText(candidates[i]).slice(0, MAX_TITLE);
+      if (!isGenericTitle(title)) return title;
+    }
+    return '';
+  }
+
+  function absoluteHref(raw) {
+    var href = validHref(raw);
+    if (!href) return '';
+    try {
+      var url = new URL(href, window.location.href);
+      if (!/^https?:$/.test(url.protocol)) return '';
+      /* روابط خارجية لا تُتتبَّع إلا بوسم صريح على العنصر */
+      return url.href;
+    } catch (e) {
+      return href.charAt(0) === '#' || href.charAt(0) === '/' ? href : '';
+    }
+  }
+
+  function sameOrigin(href) {
+    try {
+      return new URL(href, window.location.href).origin === window.location.origin;
+    } catch (e) {
+      return true;
+    }
+  }
+
+  function onDocumentClick(event) {
+    var target = event && event.target;
+    if (!target || target === document) return;
+    var chain = ancestors(target, 10);
+    if (!chain.length) return;
+
+    /* إيقاف صريح في أي مستوى */
+    if (chain.some(function (n) { return hasAttr(n, 'data-matrix-no-recent'); })) return;
+
+    /* داخل واجهتنا: نتتبّع روابط «أكمل» فقط لتحديث ترتيبها */
+    var ours = isOurUI(target);
+    var recentLink = null;
+    chain.forEach(function (n) {
+      if (!recentLink && attr(n, 'data-matrix-recent-link')) recentLink = n;
+    });
+    if (ours && !recentLink) return;
+
+    /* نقرة على زر/حقل داخل بطاقة ليست فتحًا للمادة */
+    var firstTag = String(chain[0].tagName || '').toLowerCase();
+    if (!recentLink && /^(button|input|select|textarea|label)$/.test(firstTag)) return;
+    var nestedControl = chain.slice(0, 3).some(function (n) {
+      return /^(button|input|select|textarea)$/.test(String(n.tagName || '').toLowerCase());
+    });
+    if (!recentLink && nestedControl) return;
+
+    var clicked = recentLink;
+    var card = null;
+    var rawHref = '';
+    var explicit = false;
+
+    if (clicked) {
+      rawHref = attr(clicked, 'href');
+      explicit = true;
+    } else {
+      for (var i = 0; i < chain.length; i++) {
+        var node = chain[i];
+        var tag = String(node.tagName || '').toLowerCase();
+        if (!card && (CARD_CLASS.test(String(node.className || '')) ||
+            attr(node, 'data-subject') || attr(node, 'data-file-id') ||
+            attr(node, 'data-section'))) {
+          card = node;
+        }
+        if (hasAttr(node, 'data-matrix-recent')) explicit = true;
+        if (!clicked && tag === 'a' && attr(node, 'href')) {
+          clicked = node;
+          rawHref = attr(node, 'href');
+        }
+        if (!rawHref && (attr(node, 'data-href') || attr(node, 'data-url'))) {
+          clicked = clicked || node;
+          rawHref = attr(node, 'data-href') || attr(node, 'data-url');
+          explicit = true;
+        }
+      }
+      if (!clicked && card) {
+        clicked = card;
+        if (attr(card, 'id')) {
+          rawHref = window.location.pathname + window.location.search +
+            '#' + attr(card, 'id');
+        }
+      }
+    }
+
+    if (!clicked || !rawHref) return;
+    if (!explicit && inNav(target)) return;
+    if (/\/(login|logout|register|sign-in|sign-out)(\/|\?|#|$)/i.test(rawHref)) return;
+
+    var href = absoluteHref(rawHref);
+    if (!href) return;
+    if (!explicit && !sameOrigin(href)) return;
+
+    var title = extractTitle(clicked, card);
+    if (isGenericTitle(title)) title = titleFromHref(href);
+    if (isGenericTitle(title)) return; /* بلا عنوان حقيقي لا نسجّل شيئًا */
+
+    var explicitKind = attr(clicked, 'data-kind') || (card ? attr(card, 'data-kind') : '');
+    recent = addRecent(recent, {
+      href: href,
+      title: title,
+      kind: kindFromHref(href, explicitKind),
+      at: Date.now()
+    });
+    storageSet(RECENT_KEY, recent);
+    renderRecent();
+  }
+
+  /* ================= الإقلاع ================= */
+
+  function init() {
+    ensureMounted();
+    document.addEventListener('click', onDocumentClick, true);
+
+    /* مزامنة بين تبويبات نفس الجهاز */
+    if (window.addEventListener) {
+      window.addEventListener('storage', function (event) {
+        if (event && event.key === RECENT_KEY) {
+          recent = sanitizeRecent(storageGet(RECENT_KEY));
+          renderRecent();
+        }
+      });
+    }
+
+    /* SPA: إعادة تركيب هادئة إن استُبدل المحتوى الرئيسي */
+    if (typeof MutationObserver !== 'undefined' && document.body) {
+      var timer = null;
+      var observer = new MutationObserver(function () {
+        if (timer) return;
+        timer = window.setTimeout(function () {
+          timer = null;
+          ensureMounted();
+        }, 200);
+      });
+      observer.observe(document.body, { childList: true, subtree: true });
+    }
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+})();
+
+/* Batch 42 — guardian report + daily dhikr (content sections) */
+/* MATRIX Batch 42 — guardian report + daily dhikr (snippet only).
+   Honesty rules:
+   - XP / streak / rank come ONLY from a real `matrix:progress` event
+     received in this session. No event yet => explicit absence, no
+     invented number, no reading XP back out of other local keys.
+   - Tasks / notes are read-only from their known device-local keys
+     (matrix_today_tasks, matrix_quick_notes). Absent key, empty list,
+     and unreadable value are three different, explicitly stated cases.
+   - The dhikr card is a short traditional list rotating by calendar
+     day. It makes NO prayer-time claim of any kind.
+   IIFE, idempotent, safe when host elements / storage / clipboard
+   are missing. Additive only; writes nothing to localStorage. */
+(function (root) {
+  'use strict';
+
+  var TASKS_KEY = 'matrix_today_tasks';
+  var NOTES_KEY = 'matrix_quick_notes';
+
+  /* Short, well-known traditional adhkar / du'as. */
+  var DHIKR = [
+    'سُبْحَانَ اللهِ وَبِحَمْدِهِ',
+    'لَا إِلَهَ إِلَّا اللهُ',
+    'اللهُ أَكْبَرُ',
+    'أَسْتَغْفِرُ اللهَ',
+    'لَا حَوْلَ وَلَا قُوَّةَ إِلَّا بِاللهِ',
+    'حَسْبُنَا اللهُ وَنِعْمَ الْوَكِيلُ',
+    'اللَّهُمَّ صَلِّ وَسَلِّمْ عَلَى نَبِيِّنَا مُحَمَّدٍ',
+    'رَبِّ اشْرَحْ لِي صَدْرِي وَيَسِّرْ لِي أَمْرِي',
+    'اللَّهُمَّ إِنِّي أَسْأَلُكَ عِلْمًا نَافِعًا وَرِزْقًا طَيِّبًا وَعَمَلًا مُتَقَبَّلًا',
+    'يَا مُقَلِّبَ الْقُلُوبِ ثَبِّتْ قَلْبِي عَلَى دِينِكَ'
+  ];
+
+  /* ---------- pure logic (unit-testable in Node) ---------- */
+
+  function dayOrdinal(d) {
+    /* Whole days since epoch in local time — stable within a day. */
+    return Math.floor(
+      (new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime()) / 86400000
+    );
+  }
+
+  function dhikrIndexForDate(d, offset) {
+    var n = DHIKR.length;
+    var i = (dayOrdinal(d) + (Number(offset) || 0)) % n;
+    return i < 0 ? i + n : i;
+  }
+
+  function dhikrForDate(d, offset) {
+    return DHIKR[dhikrIndexForDate(d, offset)];
+  }
+
+  function num(v) {
+    var n = Number(v);
+    return isFinite(n) && n >= 0 ? Math.floor(n) : null;
+  }
+
+  /* Normalize a matrix:progress detail; null fields stay null. */
+  function normalizeProgress(detail) {
+    if (!detail || typeof detail !== 'object') return null;
+    var xp = num(detail.total_xp);
+    var streak = num(detail.current_streak);
+    var rank = (typeof detail.rank === 'string' && detail.rank.trim())
+      ? detail.rank.trim().slice(0, 24) : null;
+    if (xp === null && streak === null && !rank) return null;
+    return { xp: xp, streak: streak, rank: rank };
+  }
+
+  /* raw: the exact localStorage string, or null when the key is absent.
+     Returns {present, readable, day, items:[{text,done}]}. */
+  function parseTasks(raw) {
+    if (raw == null) return { present: false, readable: false, day: null, items: [] };
+    try {
+      var v = JSON.parse(raw);
+      if (!v || !Array.isArray(v.tasks)) {
+        return { present: true, readable: false, day: null, items: [] };
+      }
+      var items = v.tasks.filter(function (t) {
+        return t && typeof t.text === 'string' && t.text.trim();
+      }).slice(0, 12).map(function (t) {
+        return { text: t.text.trim().slice(0, 120), done: !!t.done };
+      });
+      return {
+        present: true, readable: true,
+        day: (typeof v.day === 'string' && v.day) ? v.day : null,
+        items: items
+      };
+    } catch (e) {
+      return { present: true, readable: false, day: null, items: [] };
+    }
+  }
+
+  /* Returns {present, readable, items:[{text,at}]} (newest first). */
+  function parseNotes(raw) {
+    if (raw == null) return { present: false, readable: false, items: [] };
+    try {
+      var v = JSON.parse(raw);
+      if (!Array.isArray(v)) return { present: true, readable: false, items: [] };
+      var items = v.filter(function (n) {
+        return n && typeof n.text === 'string' && n.text.trim();
+      }).slice(0, 20).map(function (n) {
+        return { text: n.text.trim().slice(0, 280), at: Number(n.at) || 0 };
+      });
+      return { present: true, readable: true, items: items };
+    } catch (e) {
+      return { present: true, readable: false, items: [] };
+    }
+  }
+
+  /* data: {dateLabel, progress|null, tasks, notes} -> plain-text report. */
+  function buildReportText(data) {
+    var lines = [];
+    lines.push('تقرير تقدم MATRIX — لولي الأمر');
+    if (data.dateLabel) lines.push('التاريخ: ' + data.dateLabel);
+    lines.push('');
+
+    var p = data.progress;
+    if (!p) {
+      lines.push('نقاط XP والسلسلة: لم يصل حدث تقدم (matrix:progress) في هذه الجلسة بعد — لا توجد أرقام لعرضها، ولم يتم اختراع أي رقم.');
+    } else {
+      lines.push('نقاط XP: ' + (p.xp === null ? 'غير مذكورة في حدث التقدم' : p.xp));
+      lines.push('سلسلة المذاكرة: ' + (p.streak === null
+        ? 'غير مذكورة في حدث التقدم' : p.streak + ' يوم'));
+      if (p.rank) lines.push('الرتبة: ' + p.rank);
+    }
+    lines.push('');
+
+    var t = data.tasks;
+    if (!t || !t.present) {
+      lines.push('مهام اليوم: لا توجد بيانات محلية (المفتاح ' + TASKS_KEY + ' غير موجود على هذا الجهاز).');
+    } else if (!t.readable) {
+      lines.push('مهام اليوم: توجد بيانات محلية لكنها غير قابلة للقراءة — لم يتم عرض أي مهام منها.');
+    } else if (!t.items.length) {
+      lines.push('مهام اليوم: القائمة المحلية موجودة لكنها فارغة.');
+    } else {
+      var done = t.items.filter(function (i) { return i.done; }).length;
+      lines.push('مهام اليوم' + (t.day ? ' (مسجلة ليوم ' + t.day + ')' : '') +
+        ': أُنجز ' + done + ' من ' + t.items.length);
+      t.items.forEach(function (i) {
+        lines.push((i.done ? '✓ ' : '○ ') + i.text);
+      });
+    }
+    lines.push('');
+
+    var n = data.notes;
+    if (!n || !n.present) {
+      lines.push('الملاحظات السريعة: لا توجد بيانات محلية (المفتاح ' + NOTES_KEY + ' غير موجود على هذا الجهاز).');
+    } else if (!n.readable) {
+      lines.push('الملاحظات السريعة: توجد بيانات محلية لكنها غير قابلة للقراءة — لم يتم عرض أي ملاحظات منها.');
+    } else if (!n.items.length) {
+      lines.push('الملاحظات السريعة: القائمة المحلية موجودة لكنها فارغة.');
+    } else {
+      lines.push('الملاحظات السريعة: ' + n.items.length + ' ملاحظة محلية، أحدثها:');
+      n.items.slice(0, 3).forEach(function (i) { lines.push('- ' + i.text); });
+    }
+    lines.push('');
+    lines.push('ملحوظة: هذا الملخص من بيانات هذا الجهاز وهذه الجلسة فقط، وليس سجلًا رسميًا من الخادم.');
+    return lines.join('\n');
+  }
+
+  var api = {
+    DHIKR: DHIKR,
+    TASKS_KEY: TASKS_KEY,
+    NOTES_KEY: NOTES_KEY,
+    dhikrForDate: dhikrForDate,
+    dhikrIndexForDate: dhikrIndexForDate,
+    normalizeProgress: normalizeProgress,
+    parseTasks: parseTasks,
+    parseNotes: parseNotes,
+    buildReportText: buildReportText
+  };
+
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  if (!root || typeof root.document === 'undefined') return;
+  root.MATRIXGuardianFaith = api;
+  if (root.__matrixGuardianFaith) return;
+  root.__matrixGuardianFaith = true;
+
+  /* ---------- browser layer ---------- */
+  var doc = root.document;
+  var progress = null;      /* only ever set by a real event */
+  var dhikrOffset = 0;
+  var card = null;
+
+  /* All user/local text is rendered via textContent, never innerHTML. */
+  function readKey(key) {
+    try { return root.localStorage.getItem(key); }
+    catch (e) { return null; }
+  }
+
+  function dateLabel() {
+    try {
+      return new Date().toLocaleDateString('ar-EG', {
+        weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'
+      });
+    } catch (e) {
+      var d = new Date();
+      return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
+    }
+  }
+
+  function currentData() {
+    return {
+      dateLabel: dateLabel(),
+      progress: progress,
+      tasks: parseTasks(readKey(TASKS_KEY)),
+      notes: parseNotes(readKey(NOTES_KEY))
+    };
+  }
+
+  function setStatus(msg) {
+    if (!card) return;
+    var el = card.querySelector('.mgf-status');
+    if (el) el.textContent = msg || '';
+  }
+
+  function copyText(text, okMsg) {
+    function fallback() {
+      try {
+        var ta = doc.createElement('textarea');
+        ta.value = text;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        doc.body.appendChild(ta);
+        ta.select();
+        var ok = doc.execCommand && doc.execCommand('copy');
+        ta.remove();
+        setStatus(ok ? okMsg : 'تعذّر النسخ التلقائي — حدّد النص وانسخه يدويًا.');
+      } catch (e) {
+        setStatus('تعذّر النسخ التلقائي — حدّد النص وانسخه يدويًا.');
+      }
+    }
+    try {
+      if (root.navigator && root.navigator.clipboard &&
+          root.navigator.clipboard.writeText) {
+        root.navigator.clipboard.writeText(text).then(
+          function () { setStatus(okMsg); }, fallback);
+      } else fallback();
+    } catch (e) { fallback(); }
+  }
+
+  function render() {
+    if (!card) return;
+    var data = currentData();
+    var reportEl = card.querySelector('.mgf-report-text');
+    if (reportEl) reportEl.textContent = buildReportText(data);
+    var dhikrEl = card.querySelector('.mgf-dhikr-text');
+    if (dhikrEl) dhikrEl.textContent = dhikrForDate(new Date(), dhikrOffset);
+  }
+
+  function build() {
+    var el = doc.createElement('section');
+    el.className = 'mgf-card';
+    el.setAttribute('dir', 'rtl');
+    el.setAttribute('aria-label', 'تقرير ولي الأمر وذكر اليوم');
+    el.innerHTML =
+      '<div class="mgf-report">' +
+        '<div class="mgf-head"><span>🧾 تقرير ولي الأمر — ملخص التقدم</span>' +
+        '<small>بيانات حقيقية من هذا الجهاز فقط</small></div>' +
+        '<pre class="mgf-report-text" aria-label="نص تقرير التقدم"></pre>' +
+        '<div class="mgf-actions mgf-no-print">' +
+          '<button type="button" class="mgf-btn" data-mgf="print">🖨️ طباعة التقرير</button>' +
+          '<button type="button" class="mgf-btn" data-mgf="copy-report">📋 نسخ التقرير</button>' +
+          '<button type="button" class="mgf-btn" data-mgf="refresh">↻ تحديث</button>' +
+        '</div>' +
+      '</div>' +
+      '<div class="mgf-dhikr mgf-no-print">' +
+        '<div class="mgf-head"><span>🤲 ذكر / دعاء اليوم</span>' +
+        '<small>يتغيّر كل يوم</small></div>' +
+        '<p class="mgf-dhikr-text" aria-live="polite"></p>' +
+        '<div class="mgf-actions">' +
+          '<button type="button" class="mgf-btn" data-mgf="copy-dhikr">📋 نسخ الذكر</button>' +
+          '<button type="button" class="mgf-btn" data-mgf="next-dhikr">ذكر آخر ←</button>' +
+        '</div>' +
+      '</div>' +
+      '<p class="mgf-status mgf-no-print" aria-live="polite"></p>';
+
+    el.addEventListener('click', function (e) {
+      try {
+        var btn = e.target && e.target.closest
+          ? e.target.closest('[data-mgf]') : null;
+        if (!btn) return;
+        var act = btn.getAttribute('data-mgf');
+        if (act === 'print') {
+          render();
+          try { root.print(); }
+          catch (err) { setStatus('تعذّرت الطباعة من هنا — جرّب نسخ التقرير.'); }
+        } else if (act === 'copy-report') {
+          copyText(buildReportText(currentData()), 'تم نسخ التقرير ✅');
+        } else if (act === 'refresh') {
+          render();
+          setStatus('تم تحديث التقرير من البيانات المحلية الحالية.');
+        } else if (act === 'copy-dhikr') {
+          copyText(dhikrForDate(new Date(), dhikrOffset), 'تم نسخ الذكر ✅');
+        } else if (act === 'next-dhikr') {
+          dhikrOffset += 1;
+          render();
+          setStatus('');
+        }
+      } catch (err) { /* never break the host page */ }
+    });
+    return el;
+  }
+
+  function ensureCard() {
+    try {
+      if (card && doc.contains(card)) { render(); return true; }
+      var existing = doc.querySelector('.mgf-card');
+      if (existing) { card = existing; render(); return true; }
+      var host = doc.querySelector('#contentSection');
+      card = build();
+      if (host) {
+        host.appendChild(card);
+      } else {
+        card = null;
+        return false;
+      }
+      render();
+      return true;
+    } catch (e) { return false; }
+  }
+
+  try {
+    root.addEventListener('matrix:progress', function (e) {
+      try {
+        var p = normalizeProgress(e && e.detail);
+        if (p) { progress = p; render(); }
+      } catch (err) {}
+    });
+  } catch (e) {}
+
+  var tries = 0;
+  var timer = setInterval(function () {
+    if (ensureCard() || ++tries > 40) clearInterval(timer);
+  }, 250);
+  try {
+    doc.addEventListener('visibilitychange', function () {
+      if (!doc.hidden) ensureCard();
+    });
+    if (doc.readyState === 'loading') {
+      doc.addEventListener('DOMContentLoaded', ensureCard);
+    }
+  } catch (e) {}
+  ensureCard();
+
+  api.refresh = function () { ensureCard(); };
+})(typeof window !== 'undefined' ? window : null);

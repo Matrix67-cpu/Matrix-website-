@@ -1207,3 +1207,661 @@ button[data-matrix-a11y-label="1"],
     transform: none;
   }
 }
+
+/* Batch 40 — global search */
+/* MATRIX Batch 40 — بحث شامل + حماية امتحان. RTL، أسود/أحمر، لمس ≥44px. */
+
+/* شريط تقدم القراءة */
+.mx-reading-progress {
+  position: fixed;
+  inset: 0 0 auto 0;
+  height: 3px;
+  z-index: 2147483000;
+  background: rgba(255, 255, 255, .08);
+  pointer-events: none;
+}
+.mx-reading-progress > span {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, #7f1d1d, #e11d2e, #ff4d4d);
+  transform: scaleX(0);
+  transform-origin: right center; /* RTL: يمتلئ من اليمين */
+}
+
+/* زر البحث */
+.mx-search-btn {
+  position: fixed;
+  inset-inline-start: 16px;
+  bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  z-index: 2147483000;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 44px;
+  min-height: 48px;
+  padding: 10px 16px;
+  direction: rtl;
+  font: 700 15px/1.2 system-ui, "Segoe UI", Tahoma, Arial, sans-serif;
+  color: #fff;
+  background: #0a0a0a;
+  border: 1px solid rgba(225, 29, 46, .65);
+  border-radius: 999px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, .55), 0 0 0 1px rgba(0, 0, 0, .4);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.mx-search-btn:hover { border-color: #e11d2e; background: #160607; }
+.mx-search-btn:focus-visible,
+.mx-search-close:focus-visible,
+.mx-search-input:focus-visible {
+  outline: 3px solid #ff4d4d;
+  outline-offset: 2px;
+}
+.mx-search-btn kbd {
+  font: 600 11px/1 system-ui, sans-serif;
+  color: #ffb3b8;
+  border: 1px solid rgba(255, 255, 255, .25);
+  border-radius: 6px;
+  padding: 3px 6px;
+}
+@media (max-width: 560px) { .mx-search-btn kbd { display: none; } }
+
+/* طبقة البحث */
+.mx-search-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483001;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: max(16px, env(safe-area-inset-top, 0px)) 16px 16px;
+  direction: rtl;
+  background: rgba(0, 0, 0, .72);
+  backdrop-filter: blur(6px);
+}
+.mx-search-overlay[hidden] { display: none; }
+body.mx-search-open { overflow: hidden; }
+
+.mx-search-box {
+  width: min(680px, 100%);
+  max-height: min(82dvh, 760px);
+  display: flex;
+  flex-direction: column;
+  margin-top: clamp(8px, 8dvh, 72px);
+  color: #f5f5f5;
+  background: #0a0a0a;
+  border: 1px solid rgba(225, 29, 46, .55);
+  border-radius: 18px;
+  box-shadow: 0 24px 70px rgba(0, 0, 0, .7);
+  overflow: hidden;
+  font-family: system-ui, "Segoe UI", Tahoma, Arial, sans-serif;
+}
+.mx-search-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px;
+  border-bottom: 1px solid rgba(255, 255, 255, .1);
+}
+.mx-search-input {
+  flex: 1;
+  min-width: 0;
+  min-height: 48px;
+  padding: 10px 14px;
+  direction: rtl;
+  text-align: right;
+  font: 500 17px/1.4 inherit;
+  color: #fff;
+  background: #141414;
+  border: 1px solid rgba(255, 255, 255, .18);
+  border-radius: 12px;
+}
+.mx-search-input::placeholder { color: #a3a3a3; }
+.mx-search-close {
+  flex: 0 0 auto;
+  width: 48px;
+  height: 48px;
+  min-width: 44px;
+  min-height: 44px;
+  font-size: 18px;
+  color: #fff;
+  background: #1a0507;
+  border: 1px solid rgba(225, 29, 46, .5);
+  border-radius: 12px;
+  cursor: pointer;
+}
+.mx-search-hint {
+  margin: 0;
+  padding: 9px 16px 0;
+  font-size: 12.5px;
+  color: #bdbdbd;
+}
+.mx-search-results {
+  margin: 0;
+  padding: 10px;
+  list-style: none;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.mx-search-result {
+  display: block;
+  min-height: 44px;
+  padding: 12px 14px;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  cursor: pointer;
+  text-align: right;
+}
+.mx-search-result strong {
+  display: block;
+  font-size: 16px;
+  line-height: 1.45;
+  color: #fff;
+}
+.mx-search-result span {
+  display: block;
+  margin-top: 3px;
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: #bdbdbd;
+  overflow-wrap: anywhere;
+}
+.mx-search-result.is-active,
+.mx-search-result:hover {
+  background: #1c0608;
+  border-color: rgba(225, 29, 46, .65);
+}
+.mx-search-empty {
+  margin: 0;
+  padding: 22px 16px 28px;
+  text-align: center;
+  color: #d4d4d4;
+}
+
+/* إبراز النتيجة بعد التمرير إليها */
+.mx-search-highlight {
+  outline: 3px solid #e11d2e !important;
+  outline-offset: 4px;
+  border-radius: 8px;
+  box-shadow: 0 0 0 6px rgba(225, 29, 46, .22) !important;
+  transition: box-shadow .25s ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mx-search-highlight { transition: none; }
+  .mx-search-overlay { backdrop-filter: none; }
+}
+
+.mx-search-btn{bottom:calc(96px + env(safe-area-inset-bottom,0px))!important}
+
+/* Batch 41 — library plan */
+/*
+ * MATRIX — Batch 41: Library "continue" + weekly study planner (snippet only)
+ * عربي RTL، أسود/أحمر. يُضمَّن مع snippet.js.
+ * كل القواعد محصورة داخل .matrix-libplan عدا وضع الطباعة الصريح.
+ */
+
+.matrix-libplan {
+  --matrix-libplan-bg: #0a0a0a;
+  --matrix-libplan-surface: #141414;
+  --matrix-libplan-surface-2: #1c1c1c;
+  --matrix-libplan-text: #ffffff;
+  --matrix-libplan-muted: #d6d6d6;
+  --matrix-libplan-accent: #e50914;
+  --matrix-libplan-accent-bright: #ff3348;
+  --matrix-libplan-border: rgba(255, 51, 72, 0.45);
+  --matrix-libplan-shadow: 0 8px 28px rgba(0, 0, 0, 0.65);
+
+  direction: rtl;
+  box-sizing: border-box;
+  display: grid;
+  gap: 16px;
+  width: 100%;
+  max-width: 860px;
+  margin: 16px auto;
+  padding: 0 12px;
+  color: var(--matrix-libplan-text);
+  font-size: 16px;
+  line-height: 1.6;
+}
+
+.matrix-libplan *,
+.matrix-libplan *::before,
+.matrix-libplan *::after {
+  box-sizing: border-box;
+}
+
+.matrix-libplan-card {
+  background: var(--matrix-libplan-surface);
+  border: 1px solid var(--matrix-libplan-border);
+  border-radius: 16px;
+  box-shadow: var(--matrix-libplan-shadow);
+  padding: 18px;
+}
+
+.matrix-libplan-card[hidden],
+.matrix-libplan-actions[hidden] {
+  display: none;
+}
+
+.matrix-libplan-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.matrix-libplan-title {
+  margin: 0 0 6px;
+  font-size: 22px;
+  font-weight: 800;
+  color: var(--matrix-libplan-text);
+}
+
+.matrix-libplan-note {
+  margin: 0 0 14px;
+  color: var(--matrix-libplan-muted);
+  font-size: 16px;
+}
+
+.matrix-libplan-label {
+  display: block;
+  margin: 14px 0 8px;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--matrix-libplan-text);
+}
+
+/* ---------- أكمل من حيث وقفت ---------- */
+
+.matrix-libplan-recent-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+
+.matrix-libplan-recent-link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  min-height: 44px;
+  padding: 10px 14px;
+  background: var(--matrix-libplan-surface-2);
+  border: 1px solid var(--matrix-libplan-border);
+  border-inline-start: 4px solid var(--matrix-libplan-accent);
+  border-radius: 12px;
+  color: var(--matrix-libplan-text);
+  font-size: 16px;
+  text-decoration: none;
+  transition: border-color 160ms ease, background-color 160ms ease;
+}
+
+.matrix-libplan-recent-link:hover {
+  border-color: var(--matrix-libplan-accent-bright);
+  background: #241114;
+  color: var(--matrix-libplan-text);
+}
+
+.matrix-libplan-recent-title {
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.matrix-libplan-recent-meta {
+  color: var(--matrix-libplan-muted);
+  font-size: 16px;
+  white-space: nowrap;
+}
+
+/* ---------- حقول المخطط ---------- */
+
+.matrix-libplan-input {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 12px;
+  background: var(--matrix-libplan-bg);
+  border: 1px solid var(--matrix-libplan-border);
+  border-radius: 12px;
+  color: var(--matrix-libplan-text);
+  font: inherit;
+  font-size: 16px;
+}
+
+.matrix-libplan-subjects {
+  resize: vertical;
+}
+
+.matrix-libplan-input::placeholder {
+  color: #9a9a9a;
+}
+
+.matrix-libplan-days {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.matrix-libplan-days legend {
+  padding: 0;
+}
+
+.matrix-libplan-day-option {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 8px 14px;
+  background: var(--matrix-libplan-surface-2);
+  border: 1px solid var(--matrix-libplan-border);
+  border-radius: 999px;
+  color: var(--matrix-libplan-text);
+  font-size: 16px;
+  cursor: pointer;
+}
+
+.matrix-libplan-day-box {
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  accent-color: var(--matrix-libplan-accent);
+  cursor: pointer;
+}
+
+.matrix-libplan-day-option:has(.matrix-libplan-day-box:checked) {
+  border-color: var(--matrix-libplan-accent-bright);
+  background: #2a0d10;
+  font-weight: 700;
+}
+
+.matrix-libplan-options {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px;
+}
+
+/* ---------- أزرار: لمس 44px على الأقل ---------- */
+
+.matrix-libplan-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 10px 20px;
+  margin-top: 16px;
+  background: var(--matrix-libplan-surface-2);
+  border: 1px solid var(--matrix-libplan-accent);
+  border-radius: 999px;
+  color: var(--matrix-libplan-text);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 160ms ease, border-color 160ms ease;
+}
+
+.matrix-libplan-btn:hover {
+  border-color: var(--matrix-libplan-accent-bright);
+  background: #2a0d10;
+}
+
+.matrix-libplan-btn-primary {
+  background: var(--matrix-libplan-accent);
+  color: #ffffff;
+}
+
+.matrix-libplan-btn-primary:hover {
+  background: var(--matrix-libplan-accent-bright);
+}
+
+.matrix-libplan-btn-ghost {
+  margin-top: 0;
+  background: transparent;
+  border-color: var(--matrix-libplan-border);
+  color: var(--matrix-libplan-muted);
+}
+
+.matrix-libplan-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.matrix-libplan-actions .matrix-libplan-btn {
+  margin-top: 12px;
+}
+
+.matrix-libplan :focus-visible {
+  outline: 3px solid var(--matrix-libplan-accent-bright);
+  outline-offset: 3px;
+  box-shadow: 0 0 0 6px rgba(229, 9, 20, 0.28);
+}
+
+/* ---------- جدول الجلسات ---------- */
+
+.matrix-libplan-table-wrap {
+  margin-top: 16px;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.matrix-libplan-table-wrap:empty {
+  margin-top: 0;
+}
+
+.matrix-libplan-table {
+  width: 100%;
+  min-width: 520px;
+  border-collapse: collapse;
+  font-size: 16px;
+  color: var(--matrix-libplan-text);
+}
+
+.matrix-libplan-table caption {
+  padding: 8px;
+  font-weight: 800;
+  text-align: start;
+}
+
+.matrix-libplan-table th,
+.matrix-libplan-table td {
+  border: 1px solid var(--matrix-libplan-border);
+  padding: 10px 12px;
+  text-align: start;
+  vertical-align: top;
+  background: var(--matrix-libplan-bg);
+}
+
+.matrix-libplan-table thead th {
+  background: #2a0d10;
+  color: #ffffff;
+}
+
+.matrix-libplan-day-cell {
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.matrix-libplan-session-subject {
+  display: block;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.matrix-libplan-session-mins {
+  display: block;
+  color: var(--matrix-libplan-muted);
+}
+
+.matrix-libplan-status {
+  margin: 0;
+  min-height: 1.6em;
+  color: var(--matrix-libplan-muted);
+  font-size: 16px;
+}
+
+.matrix-libplan-copy-fallback {
+  position: fixed;
+  inset-inline-start: -9999px;
+  top: 0;
+  opacity: 0;
+}
+
+/* ---------- شاشات ضيقة ---------- */
+
+@media (max-width: 560px) {
+  .matrix-libplan-card {
+    padding: 14px;
+  }
+
+  .matrix-libplan-recent-link {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+  }
+
+  .matrix-libplan-btn-primary {
+    width: 100%;
+  }
+}
+
+/* ---------- حركة مخفّضة ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .matrix-libplan *,
+  .matrix-libplan *::before,
+  .matrix-libplan *::after {
+    transition: none !important;
+    animation: none !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* ---------- طباعة الجدول فقط (عند ضغط زر الطباعة حصرًا) ---------- */
+
+@media print {
+  body.matrix-libplan-printing * {
+    visibility: hidden;
+  }
+
+  body.matrix-libplan-printing .matrix-libplan-planner,
+  body.matrix-libplan-printing .matrix-libplan-planner * {
+    visibility: visible;
+  }
+
+  body.matrix-libplan-printing .matrix-libplan-planner {
+    position: absolute;
+    inset-inline: 0;
+    top: 0;
+    background: #ffffff;
+    border: 0;
+    box-shadow: none;
+    color: #000000;
+  }
+
+  body.matrix-libplan-printing .matrix-libplan-title,
+  body.matrix-libplan-printing .matrix-libplan-note,
+  body.matrix-libplan-printing .matrix-libplan-table,
+  body.matrix-libplan-printing .matrix-libplan-session-mins {
+    color: #000000;
+  }
+
+  body.matrix-libplan-printing .matrix-libplan-table th,
+  body.matrix-libplan-printing .matrix-libplan-table td,
+  body.matrix-libplan-printing .matrix-libplan-table thead th {
+    background: #ffffff;
+    color: #000000;
+    border-color: #000000;
+  }
+
+  body.matrix-libplan-printing .matrix-libplan-btn,
+  body.matrix-libplan-printing .matrix-libplan-input,
+  body.matrix-libplan-printing .matrix-libplan-days,
+  body.matrix-libplan-printing .matrix-libplan-options,
+  body.matrix-libplan-printing .matrix-libplan-label {
+    display: none !important;
+  }
+
+  body.matrix-libplan-printing .matrix-libplan-table {
+    min-width: 0;
+  }
+}
+
+/* Batch 42 — guardian/faith */
+/* MATRIX Batch 42 — guardian report + daily dhikr. RTL, black/red. */
+.mgf-card{
+  direction:rtl;text-align:right;box-sizing:border-box;
+  margin-top:12px;padding:14px;border-radius:18px;
+  background:#0a0a0c;color:#f5f5f7;
+  border:1px solid rgba(255,45,45,.35);
+  font-family:inherit;
+}
+.mgf-card *{box-sizing:border-box}
+.mgf-head{
+  display:flex;align-items:baseline;justify-content:space-between;
+  gap:10px;flex-wrap:wrap;font-size:14px;font-weight:800;
+}
+.mgf-head small{font-size:11.5px;font-weight:700;color:#ff8a8a}
+.mgf-report-text{
+  margin:10px 0 0;padding:12px;border-radius:14px;
+  background:rgba(255,255,255,.04);
+  border:1px solid rgba(255,255,255,.09);
+  font-family:inherit;font-size:13.5px;line-height:1.9;
+  white-space:pre-wrap;overflow-wrap:anywhere;
+}
+.mgf-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.mgf-btn{
+  min-height:44px;min-width:44px;padding:10px 16px;
+  border-radius:14px;cursor:pointer;
+  border:1px solid rgba(255,80,80,.45);
+  background:linear-gradient(135deg,rgba(255,45,45,.28),rgba(255,45,45,.10));
+  color:#fff;font-family:inherit;font-size:13px;font-weight:800;
+  transition:transform .15s ease,background .15s ease;
+}
+.mgf-btn:hover{background:linear-gradient(135deg,rgba(255,45,45,.42),rgba(255,45,45,.16))}
+.mgf-btn:active{transform:scale(.96)}
+.mgf-btn:focus-visible{outline:2px solid #ff2d2d;outline-offset:2px}
+.mgf-dhikr{
+  margin-top:14px;padding-top:14px;
+  border-top:1px solid rgba(255,45,45,.22);
+}
+.mgf-dhikr-text{
+  margin:10px 0 0;padding:16px 12px;border-radius:14px;text-align:center;
+  background:radial-gradient(120% 160% at 50% 0%,rgba(255,45,45,.16),rgba(255,255,255,.03));
+  border:1px solid rgba(255,80,80,.25);
+  font-size:20px;font-weight:800;line-height:2;
+  overflow-wrap:anywhere;
+}
+.mgf-status{margin:8px 0 0;font-size:12.5px;color:#ffb3b3;min-height:1em}
+.mgf-status:empty{margin:0;min-height:0}
+
+@media (prefers-reduced-motion:reduce){
+  .mgf-btn{transition:none}
+  .mgf-btn:active{transform:none}
+}
+
+/* Print: only the guardian report, ink-friendly. */
+@media print{
+  body *{visibility:hidden !important}
+  .mgf-card,.mgf-card *{visibility:visible !important}
+  .mgf-card{
+    position:absolute;inset:0 auto auto 0;width:100%;
+    margin:0;padding:0;border:0;border-radius:0;
+    background:#fff;color:#000;
+  }
+  .mgf-head small{color:#000}
+  .mgf-report-text{
+    background:#fff;color:#000;border:1px solid #999;
+    font-size:14px;
+  }
+  .mgf-no-print{display:none !important}
+}
