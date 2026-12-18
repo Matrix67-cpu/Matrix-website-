@@ -2511,3 +2511,1294 @@ new MutationObserver(function(){nickFix();
  if(dq&&!dq.dataset.b34){dq.dataset.b34='1';dq.addEventListener('click',function(){setTimeout(function(){if(!document.querySelector('.matrix-dq-panel')){var b=document.querySelector('[data-dq-open],.matrix-dq-open');if(b)b.click();}},400);});}
 }).observe(document.body,{childList:true,subtree:true});
 nickFix();})();
+
+/* Batch 36 — hero two buttons only */
+(function(){function clean(){['.matrix-live-progress','.matrix-achievements','.matrix-analytics','.matrix-daily-goal','.matrix-resume','.matrix-focus','.matrix-notes','.matrix-tasks','#matrixDailyQuestHomeButton'].forEach(function(s){document.querySelectorAll(s).forEach(function(e){e.remove();});});}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',clean);else clean();
+setTimeout(clean,800);setTimeout(clean,2000);})();
+
+/* Batch 37 — countdown instant search/filter/calendar export */
+/* MATRIX Batch 37A — THE COUNTDOWN: بحث فوري + فلاتر + تصدير .ics
+ * Snippet مستقل (IIFE). آمن إن غابت العناصر: لا يرمي أخطاء ولا يعدّل شيئًا.
+ * العناصر المتوقعة: #countdownSection ، #countdownRows tr ، #countdownStats (اختياري، لا يُعدَّل).
+ * التصدير من نص الصفوف فقط: صف بلا تاريخ قابل للقراءة يُتخطّى ولا تُخترع له بيانات.
+ */
+(function () {
+  'use strict';
+
+  /* ---------- منطق نقي (قابل للاختبار بـ Node) ---------- */
+
+  var ARABIC_DIGITS = '٠١٢٣٤٥٦٧٨٩';
+  var EASTERN_DIGITS = '۰۱۲۳۴۵۶۷۸۹';
+
+  function toLatinDigits(s) {
+    return String(s == null ? '' : s).replace(/[٠-٩۰-۹]/g, function (ch) {
+      var i = ARABIC_DIGITS.indexOf(ch);
+      if (i !== -1) return String(i);
+      return String(EASTERN_DIGITS.indexOf(ch));
+    });
+  }
+
+  /* تطبيع عربي للبحث الجزئي:
+   * همزات (أ إ آ ٱ→ا، ؤ→و، ئ→ي، ء تُحذف)، تاء مربوطة ة→ه، ألف مقصورة ى→ي،
+   * أرقام عربية/مشرقية→لاتينية، حذف التشكيل والتطويل، توحيد المسافات وحالة الأحرف. */
+  function normalizeArabic(input) {
+    var s = toLatinDigits(input == null ? '' : input);
+    try { s = s.normalize('NFKC'); } catch (e) { /* بيئات قديمة */ }
+    s = s
+      .replace(/[ً-ٰٟ]/g, '')          // تشكيل + ألف خنجرية
+      .replace(/ـ/g, '')                     // تطويل ـ
+      .replace(/[أإآٱ]/g, 'ا')
+      .replace(/ؤ/g, 'و')
+      .replace(/ئ/g, 'ي')
+      .replace(/ء/g, '')
+      .replace(/ة/g, 'ه')
+      .replace(/ى/g, 'ي')
+      .toLowerCase()
+      .replace(/[^\p{L}\p{N}\s\/\-.:]/gu, ' ') // إبقاء فواصل التاريخ/الوقت فقط
+      .replace(/\s+/g, ' ')
+      .trim();
+    return s;
+  }
+
+  /* بحث جزئي: كل كلمات الاستعلام (بعد التطبيع) يجب أن تظهر داخل نص الصف، بأي ترتيب. */
+  function matchesQuery(rowText, query) {
+    var q = normalizeArabic(query);
+    if (!q) return true;
+    var hay = normalizeArabic(rowText);
+    return q.split(' ').every(function (tok) { return hay.indexOf(tok) !== -1; });
+  }
+
+  var MONTHS = {
+    // عربية (بعد التطبيع: أبريل→ابريل، أغسطس→اغسطس)
+    'يناير': 1, 'فبراير': 2, 'مارس': 3, 'ابريل': 4, 'مايو': 5, 'يونيو': 6,
+    'يوليو': 7, 'اغسطس': 8, 'سبتمبر': 9, 'اكتوبر': 10, 'نوفمبر': 11, 'ديسمبر': 12,
+    // شامية شائعة في جداول الامتحانات
+    'كانون الثاني': 1, 'شباط': 2, 'اذار': 3, 'نيسان': 4, 'ايار': 5, 'حزيران': 6,
+    'تموز': 7, 'اب': 8, 'ايلول': 9, 'تشرين الاول': 10, 'تشرين الثاني': 11, 'كانون الاول': 12,
+    // إنجليزية
+    'january': 1, 'jan': 1, 'february': 2, 'feb': 2, 'march': 3, 'mar': 3,
+    'april': 4, 'apr': 4, 'may': 5, 'june': 6, 'jun': 6, 'july': 7, 'jul': 7,
+    'august': 8, 'aug': 8, 'september': 9, 'sep': 9, 'sept': 9, 'october': 10, 'oct': 10,
+    'november': 11, 'nov': 11, 'december': 12, 'dec': 12
+  };
+  // الأطول أولًا حتى لا يسبق «كانون» المركّبَ «كانون الثاني»
+  var MONTH_NAMES = Object.keys(MONTHS).sort(function (a, b) { return b.length - a.length; });
+
+  function validDate(y, m, d) {
+    if (m < 1 || m > 12 || d < 1 || d > 31 || y < 1970 || y > 2100) return false;
+    var dt = new Date(y, m - 1, d);
+    return dt.getFullYear() === y && dt.getMonth() === m - 1 && dt.getDate() === d;
+  }
+
+  /* استخراج وقت HH:MM من النص (اختياري). يُتجاهل نمط العدّاد HH:MM:SS.
+   * يدعم ص/م، صباحًا/مساءً، AM/PM. بدون مؤشر: كما هو (24 ساعة). */
+  function parseTime(text) {
+    // ملحوظة: النص مُطبَّع قبل الوصول هنا (مساءً→مسا، صباحًا→صباحا)، والحدّ بعد اللاحقة
+    // يمنع التقاط أول حرف من كلمة تالية مثل «09:00 مادة…»
+    var re = /(\d{1,2}):(\d{2})(?::(\d{2}))?(?:\s*(صباحا|مسا|ص|م|am|pm)(?=\s|$))?/gi;
+    var m;
+    while ((m = re.exec(text)) !== null) {
+      if (m[3] !== undefined) continue; // عدّاد متبقٍّ بثوانٍ، ليس موعدًا
+      var h = parseInt(m[1], 10), min = parseInt(m[2], 10);
+      if (min > 59 || h > 23) continue;
+      var suffix = (m[4] || '').toLowerCase();
+      if (suffix === 'م' || suffix === 'مسا' || suffix === 'pm') { if (h < 12) h += 12; }
+      if (suffix === 'ص' || suffix === 'صباحا' || suffix === 'am') { if (h === 12) h = 0; }
+      return { hours: h, minutes: min };
+    }
+    return null;
+  }
+
+  /* تحليل تاريخ من نص الصف فقط. يُرجع {year,month,day,hours,minutes,hasTime} أو null.
+   * صيغ مدعومة: YYYY-MM-DD[THH:MM]، DD/MM/YYYY وDD-MM-YYYY وDD.MM.YYYY (اليوم أولًا)،
+   * YYYY/MM/DD، «12 يناير 2027»، «12 Jan 2027»، «Jan 12, 2027». سنة من 4 أرقام فقط. */
+  function parseDateFromText(rawText) {
+    var text = normalizeArabic(rawText);
+    if (!text) return null;
+    var y, mo, d, m;
+
+    if ((m = text.match(/\b(\d{4})-(\d{1,2})-(\d{1,2})(?:[t ](\d{1,2}):(\d{2}))?\b/))) {
+      y = +m[1]; mo = +m[2]; d = +m[3];
+      if (!validDate(y, mo, d)) return null;
+      if (m[4] !== undefined && +m[4] <= 23 && +m[5] <= 59) {
+        var h = +m[4];
+        // لاحقة ص/م بعد الوقت مباشرة (النص مُطبَّع: مساءً→مسا)
+        var suf = text.slice(m.index + m[0].length).match(/^\s*(صباحا|مسا|ص|م|am|pm)(?=\s|$)/);
+        if (suf && (suf[1] === 'م' || suf[1] === 'مسا' || suf[1] === 'pm') && h < 12) h += 12;
+        if (suf && (suf[1] === 'ص' || suf[1] === 'صباحا' || suf[1] === 'am') && h === 12) h = 0;
+        return { year: y, month: mo, day: d, hours: h, minutes: +m[5], hasTime: true };
+      }
+      return finish(y, mo, d, text);
+    }
+    if ((m = text.match(/\b(\d{4})[\/.](\d{1,2})[\/.](\d{1,2})\b/))) {
+      y = +m[1]; mo = +m[2]; d = +m[3];
+      return validDate(y, mo, d) ? finish(y, mo, d, text) : null;
+    }
+    if ((m = text.match(/\b(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{4})\b/))) {
+      d = +m[1]; mo = +m[2]; y = +m[3];
+      return validDate(y, mo, d) ? finish(y, mo, d, text) : null;
+    }
+    for (var i = 0; i < MONTH_NAMES.length; i++) {
+      var name = MONTH_NAMES[i];
+      var esc = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      if ((m = text.match(new RegExp('(?:^|\\s)(\\d{1,2})\\s+' + esc + '\\s+(\\d{4})(?=\\s|$)')))) {
+        d = +m[1]; mo = MONTHS[name]; y = +m[2];
+        return validDate(y, mo, d) ? finish(y, mo, d, text) : null;
+      }
+      if ((m = text.match(new RegExp('(?:^|\\s)' + esc + '\\s+(\\d{1,2})\\s+(\\d{4})(?=\\s|$)')))) {
+        mo = MONTHS[name]; d = +m[1]; y = +m[2];
+        return validDate(y, mo, d) ? finish(y, mo, d, text) : null;
+      }
+    }
+    return null;
+
+    function finish(yy, mm, dd, fullText) {
+      var t = parseTime(fullText);
+      if (t) return { year: yy, month: mm, day: dd, hours: t.hours, minutes: t.minutes, hasTime: true };
+      return { year: yy, month: mm, day: dd, hours: 0, minutes: 0, hasTime: false };
+    }
+  }
+
+  /* تصنيف الصف: 'upcoming' | 'expired'. علامات نصية صريحة أولًا، ثم التاريخ.
+   * بلا تاريخ وبلا علامة: 'upcoming' (لا يُثبَت انتهاؤه). امتحان اليوم بلا وقت: قادم. */
+  function classifyRow(rowText, now) {
+    var t = normalizeArabic(rowText);
+    if (/(منتهي|انتهي|انتهت|expired|passed|finished|done)/.test(t)) return 'expired';
+    if (/(قادم|upcoming|active|متبقي)/.test(t)) {
+      var p0 = parseDateFromText(rowText);
+      if (!p0) return 'upcoming';
+      // علامة «متبقي/قادم» مع تاريخ ماضٍ صريح: التاريخ أصدق
+      return isPast(p0, now) ? 'expired' : 'upcoming';
+    }
+    var p = parseDateFromText(rowText);
+    if (!p) return 'upcoming';
+    return isPast(p, now) ? 'expired' : 'upcoming';
+  }
+
+  function isPast(p, now) {
+    var ref = now instanceof Date ? now : new Date();
+    if (p.hasTime) return new Date(p.year, p.month - 1, p.day, p.hours, p.minutes) < ref;
+    var today = new Date(ref.getFullYear(), ref.getMonth(), ref.getDate());
+    return new Date(p.year, p.month - 1, p.day) < today;
+  }
+
+  /* ---------- ICS ---------- */
+
+  function escapeICSText(s) {
+    return String(s == null ? '' : s)
+      .replace(/\\/g, '\\\\')
+      .replace(/;/g, '\\;')
+      .replace(/,/g, '\\,')
+      .replace(/\r\n|\r|\n/g, '\\n');
+  }
+
+  function pad2(n) { return (n < 10 ? '0' : '') + n; }
+
+  /* طيّ السطر عند 75 بايت (RFC 5545) دون كسر حرف متعدد البايتات. */
+  function foldLine(line) {
+    var out = [], cur = '', bytes = 0;
+    for (var i = 0; i < line.length; i++) {
+      var ch = line[i];
+      var len = ch.charCodeAt(0) < 128 ? 1 : (typeof TextEncoder !== 'undefined'
+        ? new TextEncoder().encode(ch).length : 2);
+      if (bytes + len > 73 && cur) { out.push(cur); cur = ' ' + ch; bytes = 1 + len; }
+      else { cur += ch; bytes += len; }
+    }
+    out.push(cur);
+    return out.join('\r\n');
+  }
+
+  function hashCode(s) {
+    var h = 5381;
+    for (var i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) >>> 0;
+    return h.toString(36);
+  }
+
+  /* بناء ICS من صفوف {title, description, text}. صف بلا تاريخ صالح يُتخطّى ويُعدّ.
+   * بلا وقت في النص: حدث يوم كامل (DATE) — لا يُخترع وقت ولا مدة.
+   * بوقت: DATE-TIME محلي عائم بلا DTEND (لا تُخترع مدة). */
+  function buildICS(rows, now) {
+    var stamp = now instanceof Date ? now : new Date();
+    var dtstamp = stamp.getUTCFullYear() + pad2(stamp.getUTCMonth() + 1) + pad2(stamp.getUTCDate()) +
+      'T' + pad2(stamp.getUTCHours()) + pad2(stamp.getUTCMinutes()) + pad2(stamp.getUTCSeconds()) + 'Z';
+    var lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//MATRIX//Countdown Export//AR', 'CALSCALE:GREGORIAN'];
+    var exported = 0, skipped = 0;
+
+    (rows || []).forEach(function (row) {
+      var parsed = parseDateFromText(row.text);
+      if (!parsed) { skipped++; return; }
+      var title = String(row.title || '').replace(/\s+/g, ' ').trim() || 'امتحان';
+      var desc = String(row.description || row.text || '').replace(/\s+/g, ' ').trim();
+      var ymd = parsed.year + pad2(parsed.month) + pad2(parsed.day);
+      lines.push('BEGIN:VEVENT');
+      lines.push('UID:matrix-countdown-' + hashCode(title + '|' + ymd + '|' + desc) + '@matrix.local');
+      lines.push('DTSTAMP:' + dtstamp);
+      if (parsed.hasTime) {
+        lines.push('DTSTART:' + ymd + 'T' + pad2(parsed.hours) + pad2(parsed.minutes) + '00');
+      } else {
+        var next = new Date(parsed.year, parsed.month - 1, parsed.day + 1);
+        lines.push('DTSTART;VALUE=DATE:' + ymd);
+        lines.push('DTEND;VALUE=DATE:' + next.getFullYear() + pad2(next.getMonth() + 1) + pad2(next.getDate()));
+      }
+      lines.push('SUMMARY:' + escapeICSText(title));
+      if (desc && desc !== title) lines.push('DESCRIPTION:' + escapeICSText(desc));
+      lines.push('END:VEVENT');
+      exported++;
+    });
+
+    lines.push('END:VCALENDAR');
+    return {
+      ics: lines.map(foldLine).join('\r\n') + '\r\n',
+      exported: exported,
+      skipped: skipped
+    };
+  }
+
+  var api = {
+    normalizeArabic: normalizeArabic,
+    toLatinDigits: toLatinDigits,
+    matchesQuery: matchesQuery,
+    parseDateFromText: parseDateFromText,
+    parseTime: parseTime,
+    classifyRow: classifyRow,
+    escapeICSText: escapeICSText,
+    buildICS: buildICS
+  };
+
+  var root = typeof window !== 'undefined' ? window : (typeof globalThis !== 'undefined' ? globalThis : this);
+  if (root) root.__MATRIX_COUNTDOWN_37A__ = api;
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+
+  /* ---------- DOM (المتصفح فقط) ---------- */
+  if (typeof document === 'undefined') return;
+
+  var FILTERS = [
+    { key: 'all', label: 'الكل' },
+    { key: 'upcoming', label: 'القادمة' },
+    { key: 'expired', label: 'المنتهية' }
+  ];
+
+  var state = { query: '', filter: 'all' };
+  var els = null;               // {section, rowsBox, toolbar, input, counter, empty, status, buttons}
+  var prevDisplay = new WeakMap();
+  var visibleRows = [];
+  var applyTimer = null;
+  var injecting = false;
+
+  function rowText(row) { return (row.textContent || '').replace(/\s+/g, ' ').trim(); }
+
+  function getRows() {
+    if (!els || !els.rowsBox) return [];
+    return Array.prototype.slice.call(els.rowsBox.querySelectorAll('tr'));
+  }
+
+  function setRowVisible(row, show) {
+    if (!prevDisplay.has(row)) prevDisplay.set(row, row.style.display || '');
+    row.style.display = show ? prevDisplay.get(row) : 'none';
+    row.classList.toggle('mx37a-row-hidden', !show);
+  }
+
+  function apply() {
+    if (!els) return;
+    var rows = getRows();
+    var now = new Date();
+    visibleRows = [];
+    rows.forEach(function (row) {
+      var text = rowText(row);
+      if (!text) { setRowVisible(row, false); return; }
+      var cls = (row.dataset && row.dataset.status)
+        ? (normalizeArabic(row.dataset.status) === 'expired' || normalizeArabic(row.dataset.status) === 'منتهي' ? 'expired' : 'upcoming')
+        : classifyRow(text, now);
+      var show = (state.filter === 'all' || state.filter === cls) && matchesQuery(text, state.query);
+      setRowVisible(row, show);
+      if (show) visibleRows.push(row);
+    });
+    els.counter.textContent = 'النتائج: ' + visibleRows.length + ' من ' + rows.length;
+    if (rows.length === 0) {
+      els.empty.textContent = 'لا توجد امتحانات في الجدول حاليًا.';
+      els.empty.hidden = false;
+    } else if (visibleRows.length === 0) {
+      els.empty.textContent = 'لا توجد نتائج مطابقة لبحثك أو الفلتر الحالي.';
+      els.empty.hidden = false;
+    } else {
+      els.empty.hidden = true;
+    }
+    els.exportBtn.disabled = visibleRows.length === 0;
+  }
+
+  function scheduleApply() {
+    if (applyTimer) clearTimeout(applyTimer);
+    applyTimer = setTimeout(function () { applyTimer = null; apply(); }, 60);
+  }
+
+  function exportICS() {
+    var data = visibleRows.map(function (row) {
+      var cells = Array.prototype.slice.call(row.querySelectorAll('td, th'))
+        .map(function (c) { return (c.textContent || '').replace(/\s+/g, ' ').trim(); })
+        .filter(Boolean);
+      var text = rowText(row);
+      // العنوان: أول خلية ليست تاريخًا/رقمًا خالصًا، وإلا أول خلية، وإلا نص الصف
+      var title = cells.filter(function (c) {
+        return !parseDateFromText(c) && !/^[\d\s\/\-.:]+$/.test(toLatinDigits(c));
+      })[0] || cells[0] || text;
+      return { title: title, description: cells.join(' | ') || text, text: text };
+    });
+    var result = buildICS(data, new Date());
+    if (result.exported === 0) {
+      els.status.textContent = 'لا توجد صفوف ظاهرة بتاريخ قابل للقراءة للتصدير' +
+        (result.skipped ? ' (تم تخطي ' + result.skipped + ' صف بلا تاريخ واضح).' : '.');
+      return;
+    }
+    try {
+      var blob = new Blob([result.ics], { type: 'text/calendar;charset=utf-8' });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = url;
+      a.download = 'matrix-countdown-exams.ics';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+      els.status.textContent = 'تم تصدير ' + result.exported + ' امتحانًا إلى ملف تقويم .ics' +
+        (result.skipped ? '، وتم تخطي ' + result.skipped + ' صف بلا تاريخ قابل للقراءة.' : '.');
+    } catch (e) {
+      els.status.textContent = 'تعذّر إنشاء ملف التصدير في هذا المتصفح.';
+    }
+  }
+
+  function buildToolbar(section, rowsBox) {
+    var existing = section.querySelector('#mx37a-toolbar');
+    if (existing) return existing;
+
+    injecting = true;
+    var bar = document.createElement('div');
+    bar.id = 'mx37a-toolbar';
+    bar.className = 'mx37a-toolbar';
+    bar.setAttribute('dir', 'rtl');
+
+    var searchWrap = document.createElement('div');
+    searchWrap.className = 'mx37a-search';
+    var label = document.createElement('label');
+    label.className = 'mx37a-sr-only';
+    label.htmlFor = 'mx37a-search-input';
+    label.textContent = 'ابحث في جدول الامتحانات';
+    var input = document.createElement('input');
+    input.id = 'mx37a-search-input';
+    input.className = 'mx37a-input';
+    input.type = 'search';
+    input.placeholder = 'ابحث عن امتحان…';
+    input.setAttribute('autocomplete', 'off');
+    input.setAttribute('aria-label', 'ابحث في جدول الامتحانات');
+    var clearBtn = document.createElement('button');
+    clearBtn.type = 'button';
+    clearBtn.className = 'mx37a-clear';
+    clearBtn.textContent = 'مسح';
+    clearBtn.hidden = true;
+    clearBtn.setAttribute('aria-label', 'مسح البحث');
+    searchWrap.appendChild(label);
+    searchWrap.appendChild(input);
+    searchWrap.appendChild(clearBtn);
+
+    var group = document.createElement('div');
+    group.className = 'mx37a-filters';
+    group.setAttribute('role', 'group');
+    group.setAttribute('aria-label', 'تصفية الامتحانات');
+    var buttons = {};
+    FILTERS.forEach(function (f) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'mx37a-filter-btn';
+      b.textContent = f.label;
+      b.dataset.filter = f.key;
+      b.setAttribute('aria-pressed', f.key === state.filter ? 'true' : 'false');
+      if (f.key === state.filter) b.classList.add('mx37a-active');
+      b.addEventListener('click', function () {
+        state.filter = f.key;
+        Object.keys(buttons).forEach(function (k) {
+          buttons[k].classList.toggle('mx37a-active', k === f.key);
+          buttons[k].setAttribute('aria-pressed', k === f.key ? 'true' : 'false');
+        });
+        apply();
+      });
+      buttons[f.key] = b;
+      group.appendChild(b);
+    });
+
+    var counter = document.createElement('span');
+    counter.className = 'mx37a-counter';
+    counter.setAttribute('aria-live', 'polite');
+
+    var exportBtn = document.createElement('button');
+    exportBtn.type = 'button';
+    exportBtn.className = 'mx37a-export-btn';
+    exportBtn.textContent = 'تصدير الظاهرة (.ics)';
+    exportBtn.addEventListener('click', exportICS);
+
+    var status = document.createElement('span');
+    status.className = 'mx37a-status';
+    status.setAttribute('aria-live', 'polite');
+
+    var empty = document.createElement('div');
+    empty.className = 'mx37a-empty';
+    empty.setAttribute('role', 'status');
+    empty.hidden = true;
+
+    bar.appendChild(searchWrap);
+    bar.appendChild(group);
+    bar.appendChild(counter);
+    bar.appendChild(exportBtn);
+    bar.appendChild(status);
+
+    // الإدراج: بعد #countdownStats إن كان داخل القسم، وإلا قبل الجدول، وإلا أول القسم
+    var stats = section.querySelector('#countdownStats');
+    var table = rowsBox.closest ? rowsBox.closest('table') : null;
+    var anchor = stats || table || rowsBox;
+    if (anchor && anchor.parentNode && anchor !== section) {
+      if (stats) anchor.parentNode.insertBefore(bar, anchor.nextSibling);
+      else anchor.parentNode.insertBefore(bar, anchor);
+    } else {
+      section.insertBefore(bar, section.firstChild);
+    }
+    // حالة «لا نتائج» بعد الجدول مباشرة
+    if (table && table.parentNode) table.parentNode.insertBefore(empty, table.nextSibling);
+    else section.appendChild(empty);
+    injecting = false;
+
+    input.addEventListener('input', function () {
+      state.query = input.value;
+      clearBtn.hidden = !input.value;
+      scheduleApply();
+    });
+    clearBtn.addEventListener('click', function () {
+      input.value = '';
+      state.query = '';
+      clearBtn.hidden = true;
+      apply();
+      input.focus();
+    });
+
+    return { bar: bar, input: input, counter: counter, empty: empty, status: status, exportBtn: exportBtn, buttons: buttons };
+  }
+
+  function init() {
+    var section = document.getElementById('countdownSection');
+    var rowsBox = document.getElementById('countdownRows');
+    if (!section || !rowsBox) return false;
+    if (els && els.section === section && document.contains(els.bar)) { apply(); return true; }
+
+    var ui = buildToolbar(section, rowsBox);
+    if (!ui || !ui.bar) return true; // شريط موجود مسبقًا من نسخة سابقة
+    els = {
+      section: section, rowsBox: rowsBox, bar: ui.bar, input: ui.input,
+      counter: ui.counter, empty: ui.empty, status: ui.status,
+      exportBtn: ui.exportBtn, buttons: ui.buttons
+    };
+    apply();
+    observeSection(section);
+    return true;
+  }
+
+  /* مراقبة حذرة بلا حلقات: نراقب childList فقط (لا attributes)،
+   * فإخفاء/إظهار الصفوف لا يُطلق المراقب. نتجاهل طفرات شريطنا وحالة الفراغ،
+   * ونعيد التطبيق بعد تهدئة قصيرة. */
+  var sectionObserver = null;
+  function observeSection(section) {
+    if (sectionObserver || typeof MutationObserver === 'undefined') return;
+    sectionObserver = new MutationObserver(function (mutations) {
+      if (injecting) return;
+      var relevant = mutations.some(function (mu) {
+        var t = mu.target;
+        if (els && (els.bar.contains(t) || els.empty.contains(t))) return false;
+        if (t === els.rowsBox) return true;
+        return Array.prototype.some.call(mu.addedNodes, function (n) {
+          return n.nodeType === 1 && (n.tagName === 'TR' || n.id === 'countdownRows' ||
+            (n.querySelector && n.querySelector('#countdownRows, tr')));
+        }) || Array.prototype.some.call(mu.removedNodes, function (n) {
+          return n.nodeType === 1 && n.tagName === 'TR';
+        });
+      });
+      if (!relevant) return;
+      // قد يكون جسم الصفوف نفسه استُبدل
+      var fresh = document.getElementById('countdownRows');
+      if (fresh && els && fresh !== els.rowsBox) els.rowsBox = fresh;
+      scheduleApply();
+    });
+    sectionObserver.observe(section, { childList: true, subtree: true });
+  }
+
+  function boot() {
+    if (init()) return;
+    // القسم لم يظهر بعد (تحميل متأخر): راقب الجسم حتى يظهر، بحد أقصى دقيقتين
+    if (typeof MutationObserver === 'undefined' || !document.body) return;
+    var bodyObserver = new MutationObserver(function () {
+      if (init()) bodyObserver.disconnect();
+    });
+    bodyObserver.observe(document.body, { childList: true, subtree: true });
+    setTimeout(function () { bodyObserver.disconnect(); }, 120000);
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', boot, { once: true });
+  } else {
+    boot();
+  }
+})();
+
+/* Batch 38 — accessibility + PWA install/offline */
+/*
+ * MATRIX — Batch 37b: Accessibility + PWA snippet
+ * عربي RTL، أسود/أحمر. يُضمَّن مع snippet.css.
+ * آمن عند غياب أي عنصر: لا يفترض وجود main أو بحث أو حوار أو PWA.
+ */
+(function () {
+  'use strict';
+
+  if (typeof window === 'undefined' || typeof document === 'undefined') return;
+  if (window.__matrixA11yPwa37b) return;
+  window.__matrixA11yPwa37b = true;
+
+  var SKIP_TEXT = 'تخطَّ إلى المحتوى الرئيسي';
+  var INSTALL_TEXT = 'تثبيت التطبيق';
+  var OFFLINE_TEXT = 'أنت غير متصل بالإنترنت — قد لا تُحدَّث بعض المحتويات';
+  var ONLINE_TEXT = 'عاد الاتصال بالإنترنت';
+
+  var deferredInstallPrompt = null;
+  var installButton = null;
+  var statusBar = null;
+  var statusTimer = null;
+  var wasOffline = false;
+  var labelTimer = null;
+
+  /* ---------- أدوات عامة ---------- */
+
+  function toArray(list) {
+    return Array.prototype.slice.call(list || []);
+  }
+
+  function isVisible(el) {
+    if (!el) return false;
+    if (el.hidden) return false;
+    if (typeof el.getClientRects === 'function' && el.getClientRects().length === 0) {
+      return false;
+    }
+    if (typeof window.getComputedStyle === 'function') {
+      var style = window.getComputedStyle(el);
+      if (style && (style.display === 'none' || style.visibility === 'hidden' ||
+          style.visibility === 'collapse')) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  function cleanText(value) {
+    return String(value == null ? '' : value).replace(/\s+/g, ' ').trim();
+  }
+
+  /* نص «حقيقي» = فيه حرف أو رقم، وليس مجرد أيقونة/رمز مثل × أو ☰ */
+  function hasMeaningfulText(value) {
+    return /[\p{L}\p{N}]/u.test(cleanText(value));
+  }
+
+  function isStandalone() {
+    try {
+      return !!(
+        (typeof window.matchMedia === 'function' &&
+          window.matchMedia('(display-mode: standalone)').matches) ||
+        window.navigator.standalone === true
+      );
+    } catch (e) {
+      return false;
+    }
+  }
+
+  /* ---------- 1) رابط التخطي ---------- */
+
+  function findMainContent() {
+    var selectors = [
+      'main',
+      '[role="main"]',
+      '#main-content',
+      '#main',
+      '#content',
+      '.main-content'
+    ];
+    for (var i = 0; i < selectors.length; i++) {
+      var el = document.querySelector(selectors[i]);
+      if (el) return el;
+    }
+    return null;
+  }
+
+  function ensureSkipLink() {
+    if (!document.body) return;
+    if (document.querySelector('.matrix-a11y-skip-link')) return;
+
+    var main = findMainContent();
+    if (!main) return; /* لا محتوى رئيسي بعد — سيُعاد المحاولة مع تغيّر الصفحة */
+
+    if (!main.id) main.id = 'matrix-main-content';
+    if (!main.hasAttribute('tabindex')) main.setAttribute('tabindex', '-1');
+
+    var link = document.createElement('a');
+    link.className = 'matrix-a11y-skip-link';
+    link.href = '#' + main.id;
+    link.textContent = SKIP_TEXT;
+    link.addEventListener('click', function () {
+      /* نقل التركيز فعليًا، لا مجرد التمرير */
+      window.setTimeout(function () {
+        try { main.focus({ preventScroll: false }); } catch (e) { main.focus(); }
+      }, 0);
+    });
+
+    if (document.body.firstChild) {
+      document.body.insertBefore(link, document.body.firstChild);
+    } else {
+      document.body.appendChild(link);
+    }
+  }
+
+  /* ---------- 2) تسمية الأزرار الأيقونية بلا اسم ---------- */
+
+  var LABEL_HINTS = [
+    [/close|dismiss|إغلاق|اغلاق/i, 'إغلاق'],
+    [/search|بحث/i, 'بحث'],
+    [/menu|hamburger|nav-toggle|قائمة/i, 'فتح القائمة'],
+    [/notif|bell|إشعار|اشعار/i, 'الإشعارات'],
+    [/setting|gear|cog|إعداد|اعداد/i, 'الإعدادات'],
+    [/profile|account|user|حساب|ملف/i, 'الملف الشخصي'],
+    [/theme|dark|light|moon|sun|مظهر|وضع/i, 'تغيير المظهر'],
+    [/home|رئيسية/i, 'الصفحة الرئيسية'],
+    [/back|رجوع|عودة/i, 'رجوع'],
+    [/next|التالي/i, 'التالي'],
+    [/prev|previous|السابق/i, 'السابق'],
+    [/play|تشغيل/i, 'تشغيل'],
+    [/pause|إيقاف مؤقت/i, 'إيقاف مؤقت'],
+    [/download|تنزيل|تحميل/i, 'تنزيل'],
+    [/share|مشاركة/i, 'مشاركة'],
+    [/edit|pencil|تعديل/i, 'تعديل'],
+    [/delete|trash|remove|حذف/i, 'حذف'],
+    [/add|plus|إضافة|اضافة/i, 'إضافة'],
+    [/filter|تصفية|فلتر/i, 'تصفية'],
+    [/sort|ترتيب/i, 'ترتيب'],
+    [/refresh|reload|تحديث/i, 'تحديث'],
+    [/logout|sign-out|تسجيل الخروج/i, 'تسجيل الخروج'],
+    [/login|sign-in|تسجيل الدخول/i, 'تسجيل الدخول'],
+    [/install|تثبيت/i, 'تثبيت التطبيق'],
+    [/cart|basket|سلة/i, 'سلة التسوق'],
+    [/favou?rite|heart|مفضلة/i, 'المفضلة'],
+    [/bookmark|حفظ/i, 'حفظ'],
+    [/calendar|تقويم/i, 'التقويم'],
+    [/message|chat|رسائل|محادثة/i, 'الرسائل'],
+    [/help|question|مساعدة/i, 'مساعدة'],
+    [/more|ellipsis|dots|المزيد/i, 'المزيد من الخيارات']
+  ];
+
+  function accessibleName(el) {
+    var label = cleanText(el.getAttribute && el.getAttribute('aria-label'));
+    if (label) return label;
+
+    var labelledBy = cleanText(el.getAttribute && el.getAttribute('aria-labelledby'));
+    if (labelledBy) {
+      var parts = labelledBy.split(' ').map(function (id) {
+        var ref = document.getElementById(id);
+        return ref ? cleanText(ref.textContent) : '';
+      }).filter(Boolean);
+      if (parts.length) return parts.join(' ');
+    }
+
+    if (hasMeaningfulText(el.textContent)) return cleanText(el.textContent);
+
+    var img = el.querySelector ? el.querySelector('img[alt]') : null;
+    if (img && cleanText(img.getAttribute('alt'))) return cleanText(img.getAttribute('alt'));
+
+    return '';
+  }
+
+  var SYMBOL_LABELS = [
+    [/^[×✕✖✗]$/, 'إغلاق'],
+    [/^[☰≡]$/, 'فتح القائمة'],
+    [/^\+$/, 'إضافة'],
+    [/^[🔍🔎]$/u, 'بحث'],
+    [/^[⚙️⚙]$/u, 'الإعدادات'],
+    [/^[🔔]$/u, 'الإشعارات'],
+    [/^[👤]$/u, 'الملف الشخصي'],
+    [/^[🏠]$/u, 'الصفحة الرئيسية'],
+    [/^[⬇️⬇]$/u, 'تنزيل'],
+    [/^[▶️▶]$/u, 'تشغيل'],
+    [/^[⏸️⏸]$/u, 'إيقاف مؤقت'],
+    [/^[♥❤️❤⭐★]$/u, 'المفضلة']
+  ];
+
+  function deriveLabel(el) {
+    var symbol = cleanText(el.textContent);
+    for (var s = 0; s < SYMBOL_LABELS.length; s++) {
+      if (SYMBOL_LABELS[s][0].test(symbol)) return SYMBOL_LABELS[s][1];
+    }
+
+    var hints = [];
+    ['title', 'data-label', 'data-action', 'data-testid', 'name', 'id'].forEach(function (attr) {
+      var value = el.getAttribute && el.getAttribute(attr);
+      if (value) hints.push(value);
+    });
+    if (typeof el.className === 'string') hints.push(el.className);
+
+    var svgTitle = el.querySelector ? el.querySelector('svg title') : null;
+    if (svgTitle && cleanText(svgTitle.textContent)) {
+      var titleText = cleanText(svgTitle.textContent);
+      if (/[\u0600-\u06FF]/.test(titleText)) return titleText;
+      hints.push(titleText);
+    }
+    var icon = el.querySelector ? el.querySelector('i, span') : null;
+    if (icon && typeof icon.className === 'string') hints.push(icon.className);
+
+    var hintText = hints.join(' ');
+    for (var i = 0; i < LABEL_HINTS.length; i++) {
+      if (LABEL_HINTS[i][0].test(hintText)) return LABEL_HINTS[i][1];
+    }
+
+    var title = cleanText(el.getAttribute && el.getAttribute('title'));
+    if (title) return title;
+
+    return 'زر';
+  }
+
+  function labelIconButtons() {
+    if (!document.querySelectorAll) return;
+    /* لا نغيّر أي نص ظاهر — aria-label فقط، وفقط لمن لا اسم له أصلًا */
+    toArray(document.querySelectorAll('button, [role="button"]')).forEach(function (el) {
+      if (el.classList && el.classList.contains('matrix-a11y-install')) return;
+      if (accessibleName(el)) return;
+      el.setAttribute('aria-label', deriveLabel(el));
+      el.setAttribute('data-matrix-a11y-label', '1');
+    });
+  }
+
+  function scheduleRefresh() {
+    if (labelTimer) return;
+    labelTimer = window.setTimeout(function () {
+      labelTimer = null;
+      ensureSkipLink();
+      labelIconButtons();
+    }, 150);
+  }
+
+  /* ---------- 3) اختصارات لوحة المفاتيح ---------- */
+
+  function isTypingTarget(el) {
+    if (!el) return false;
+    var tag = (el.tagName || '').toLowerCase();
+    return tag === 'input' || tag === 'textarea' || tag === 'select' ||
+      el.isContentEditable === true;
+  }
+
+  function findVisibleSearch() {
+    var selectors = [
+      'input[type="search"]',
+      '[role="searchbox"]',
+      'input[placeholder*="بحث"]',
+      'input[aria-label*="بحث"]',
+      'input[aria-label*="search" i]',
+      'input[name="q"]',
+      'input[name="search"]',
+      'input[name="query"]'
+    ];
+    var seen = [];
+    var candidates = [];
+    selectors.forEach(function (selector) {
+      toArray(document.querySelectorAll(selector)).forEach(function (el) {
+        if (seen.indexOf(el) === -1) { seen.push(el); candidates.push(el); }
+      });
+    });
+    /* ترتيب الظهور في الصفحة، لا ترتيب المحدّدات */
+    candidates.sort(function (a, b) {
+      if (a === b || !a.compareDocumentPosition) return 0;
+      /* DOCUMENT_POSITION_FOLLOWING = 4 */
+      return (a.compareDocumentPosition(b) & 4) ? -1 : 1;
+    });
+    for (var i = 0; i < candidates.length; i++) {
+      var el = candidates[i];
+      if (!el.disabled && isVisible(el)) return el;
+    }
+    return null;
+  }
+
+  function closeTopDialog() {
+    var dialogs = toArray(document.querySelectorAll(
+      'dialog[open], [role="dialog"], [role="alertdialog"], [aria-modal="true"]'
+    )).filter(isVisible);
+    if (!dialogs.length) return false;
+
+    /* الأعلى بصريًا: أكبر z-index، وعند التعادل الأخير في DOM */
+    dialogs.sort(function (a, b) {
+      var za = 0, zb = 0;
+      if (typeof window.getComputedStyle === 'function') {
+        za = parseInt(window.getComputedStyle(a).zIndex, 10) || 0;
+        zb = parseInt(window.getComputedStyle(b).zIndex, 10) || 0;
+      }
+      return za - zb;
+    });
+    var dialog = dialogs[dialogs.length - 1];
+
+    /* 1) حوار أصلي: إغلاقه بطريقته الرسمية */
+    if ((dialog.tagName || '').toLowerCase() === 'dialog' &&
+        typeof dialog.close === 'function') {
+      try { dialog.close(); return true; } catch (e) { /* نكمل للبديل */ }
+    }
+
+    /* 2) زر إغلاق واضح داخل الحوار — نضغطه كما يفعل المستخدم.
+       لا نخفي العنصر يدويًا أبدًا حتى لا نكسر حالة التطبيق. */
+    var controls = toArray(dialog.querySelectorAll(
+      'button, [role="button"], a, [data-close], [data-dismiss]'
+    ));
+    for (var i = 0; i < controls.length; i++) {
+      var control = controls[i];
+      var name = cleanText(
+        (control.getAttribute && (control.getAttribute('aria-label') ||
+          control.getAttribute('title'))) || control.textContent || ''
+      );
+      var cls = typeof control.className === 'string' ? control.className : '';
+      if (/^(إغلاق|اغلاق|close|×|✕|✖|x)$/i.test(name) ||
+          /(^|[\s_-])close([\s_-]|$)/i.test(cls) ||
+          control.hasAttribute('data-close') ||
+          control.hasAttribute('data-dismiss')) {
+        control.click();
+        return true;
+      }
+    }
+    return false;
+  }
+
+  function onKeydown(event) {
+    if (event.defaultPrevented) return;
+
+    if (event.key === 'Escape' || event.key === 'Esc') {
+      if (closeTopDialog()) event.preventDefault();
+      return;
+    }
+
+    if (event.key === '/' && !event.ctrlKey && !event.metaKey && !event.altKey) {
+      if (isTypingTarget(event.target) || isTypingTarget(document.activeElement)) return;
+      var search = findVisibleSearch();
+      if (!search) return;
+      event.preventDefault();
+      search.focus();
+      if (typeof search.select === 'function') {
+        try { search.select(); } catch (e) { /* بعض الأنواع لا تدعم select */ }
+      }
+    }
+  }
+
+  /* ---------- 4) زر تثبيت PWA — فقط عند توفّره فعليًا ---------- */
+
+  function ensureInstallButton() {
+    if (installButton || !document.body) return installButton;
+    installButton = document.createElement('button');
+    installButton.type = 'button';
+    installButton.className = 'matrix-a11y-install';
+    installButton.textContent = INSTALL_TEXT;
+    installButton.hidden = true; /* يبقى مخفيًا حتى يصل beforeinstallprompt فعلًا */
+    installButton.addEventListener('click', onInstallClick);
+    document.body.appendChild(installButton);
+    return installButton;
+  }
+
+  function hideInstallButton() {
+    if (installButton) installButton.hidden = true;
+  }
+
+  function onInstallClick() {
+    if (!deferredInstallPrompt) { hideInstallButton(); return; }
+    var promptEvent = deferredInstallPrompt;
+    deferredInstallPrompt = null;
+    hideInstallButton();
+    try {
+      var shown = promptEvent.prompt();
+      if (shown && typeof shown.catch === 'function') shown.catch(function () {});
+      if (promptEvent.userChoice &&
+          typeof promptEvent.userChoice.catch === 'function') {
+        promptEvent.userChoice.catch(function () {});
+      }
+    } catch (e) {
+      /* المتصفح رفض العرض — الزر مخفي أصلًا، ولا وعد كاذب للمستخدم */
+    }
+  }
+
+  function onBeforeInstallPrompt(event) {
+    if (isStandalone()) return;
+    event.preventDefault();
+    deferredInstallPrompt = event;
+    var button = ensureInstallButton();
+    if (button) button.hidden = false;
+  }
+
+  function onAppInstalled() {
+    deferredInstallPrompt = null;
+    hideInstallButton();
+  }
+
+  /* ---------- 5) شريط حالة الاتصال الهادئ ---------- */
+
+  function ensureStatusBar() {
+    if (statusBar || !document.body) return statusBar;
+    statusBar = document.createElement('div');
+    statusBar.className = 'matrix-a11y-status';
+    statusBar.setAttribute('role', 'status');
+    statusBar.setAttribute('aria-live', 'polite');
+    statusBar.hidden = true;
+    document.body.appendChild(statusBar);
+    return statusBar;
+  }
+
+  function showStatus(text, autoHideMs) {
+    var bar = ensureStatusBar();
+    if (!bar) return;
+    if (statusTimer) { window.clearTimeout(statusTimer); statusTimer = null; }
+    bar.textContent = text;
+    bar.hidden = false;
+    if (autoHideMs) {
+      statusTimer = window.setTimeout(function () {
+        statusTimer = null;
+        if (statusBar) statusBar.hidden = true;
+      }, autoHideMs);
+    }
+  }
+
+  function onOffline() {
+    wasOffline = true;
+    showStatus(OFFLINE_TEXT, 0);
+  }
+
+  function onOnline() {
+    if (!wasOffline) return; /* لا ضجيج عند تحميل الصفحة وهي متصلة */
+    wasOffline = false;
+    showStatus(ONLINE_TEXT, 3500);
+  }
+
+  /* ---------- الإقلاع ---------- */
+
+  function init() {
+    ensureSkipLink();
+    labelIconButtons();
+    ensureStatusBar();
+    if (window.navigator && window.navigator.onLine === false) onOffline();
+
+    document.addEventListener('keydown', onKeydown, false);
+    window.addEventListener('beforeinstallprompt', onBeforeInstallPrompt);
+    window.addEventListener('appinstalled', onAppInstalled);
+    window.addEventListener('offline', onOffline);
+    window.addEventListener('online', onOnline);
+
+    /* صفحات SPA: عناصر جديدة (أزرار/محتوى رئيسي) تُعالج بهدوء */
+    if (typeof MutationObserver === 'function' && document.body) {
+      var observer = new MutationObserver(scheduleRefresh);
+      observer.observe(document.body, { childList: true, subtree: true });
+    }
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init, { once: true });
+  } else {
+    init();
+  }
+})();
+
+/* Batch 39 — MATRIX Media optional Supabase sync layer (silent until migration applied) */
+/* MATRIX Media sync layer (Batch 37c) -- OPTIONAL, local-first.
+ *
+ * Drop-in: load AFTER the site's Supabase client + auth are set up.
+ * It only activates when a Supabase client (window.db, or a global `db`)
+ * AND a signed-in user (window.currentUser, or a global `currentUser`
+ * with an `id`) are present AND public.matrix_chat_messages answers.
+ * If anything is missing it stays completely silent: no throws, no console
+ * noise, and the existing local MATRIX Media keeps working as-is.
+ *
+ * It never claims success without a real response: every method resolves
+ * { ok: true, ... } only after Supabase confirms, otherwise
+ * { ok: false, reason } and NO success event is dispatched.
+ *
+ * Events (on window): CustomEvent 'matrix:media-sync', detail.type one of
+ *   'messages'     { channel, room, messages }  after a successful fetch
+ *   'message-sent' { channel, room, message }   after a confirmed insert
+ *   'realtime'     { channel, room, eventType, new, old }
+ *   'subscribed'   { channel, room }            realtime channel joined
+ *
+ * API: window.MatrixMediaSync = { ready, fetchMessages, sendMessage,
+ *        subscribe, unsubscribe, uploadAttachment, start, stop }
+ * Surfaces: channel 'chat' (main chat) | 'channel' (official, admin-only
+ * publishing enforced by RLS); room defaults to 'main'.
+ */
+(function () {
+  'use strict';
+  if (window.MatrixMediaSync) return;
+
+  var TABLE = 'matrix_chat_messages';
+  var BUCKET = 'matrix-media';
+  var channels = {};        // key "channel:room" -> realtime channel object
+  var tableOk = null;       // null = unprobed, true/false after a real answer
+  var hasRoomCols = true;   // false once the DB says channel/room are missing
+  var pollTimer = null;
+  var pollTries = 0;
+
+  function getDb() {
+    try {
+      if (window.db && typeof window.db.from === 'function') return window.db;
+    } catch (e) {}
+    try {
+      if (typeof db !== 'undefined' && db && typeof db.from === 'function') return db;
+    } catch (e) {}
+    return null;
+  }
+
+  function getUser() {
+    try {
+      if (window.currentUser && window.currentUser.id) return window.currentUser;
+    } catch (e) {}
+    try {
+      if (typeof currentUser !== 'undefined' && currentUser && currentUser.id) return currentUser;
+    } catch (e) {}
+    return null;
+  }
+
+  function ready() { return !!(getDb() && getUser()); }
+
+  function emit(detail) {
+    try {
+      window.dispatchEvent(new CustomEvent('matrix:media-sync', { detail: detail }));
+    } catch (e) {}
+  }
+
+  function displayName(user) {
+    var m = (user && user.user_metadata) || {};
+    var n = m.full_name || m.name || (user && user.display_name) || '';
+    n = String(n).trim();
+    return n ? n.split(/\s+/)[0] : 'طالب MATRIX';
+  }
+
+  function isMissingColumn(err) {
+    if (!err) return false;
+    if (err.code === '42703' || err.code === 'PGRST204') return true;
+    return /column .* does not exist|Could not find the .* column/i.test(err.message || '');
+  }
+
+  /* Fetch latest messages for a surface. Resolves {ok:true,messages}
+     (oldest -> newest) or {ok:false,reason}; silent either way. */
+  function fetchMessages(opts) {
+    opts = opts || {};
+    var channel = opts.channel || 'chat';
+    var room = opts.room || 'main';
+    var limit = Math.min(Math.max(opts.limit || 50, 1), 200);
+    var client = getDb();
+    if (!client || !getUser()) return Promise.resolve({ ok: false, reason: 'unavailable' });
+    if (tableOk === false) return Promise.resolve({ ok: false, reason: 'table-unavailable' });
+
+    function run(withCols) {
+      var q = client.from(TABLE).select('*');
+      if (withCols) q = q.eq('channel', channel).eq('room', room);
+      return q.order('created_at', { ascending: false }).limit(limit);
+    }
+
+    return run(hasRoomCols).then(function (res) {
+      if (res.error && hasRoomCols && isMissingColumn(res.error)) {
+        hasRoomCols = false;               // pre-migration table: retry plain
+        return run(false);
+      }
+      return res;
+    }).then(function (res) {
+      if (res.error) {
+        if (res.error.code === '42P01' || res.error.code === 'PGRST205') tableOk = false;
+        return { ok: false, reason: 'query-failed', error: res.error };
+      }
+      tableOk = true;
+      var messages = (res.data || []).slice().reverse();
+      emit({ type: 'messages', channel: channel, room: room, messages: messages });
+      return { ok: true, channel: channel, room: room, messages: messages };
+    }).catch(function (err) {
+      return { ok: false, reason: 'query-failed', error: err };
+    });
+  }
+
+  /* Send one message/post. Channel-surface posts from non-admins are
+     rejected by RLS; that surfaces here as {ok:false} -- never faked.
+     Attachment-only posts get body 'مرفق' (DB requires 1..2000 chars). */
+  function sendMessage(opts) {
+    opts = opts || {};
+    var channel = opts.channel || 'chat';
+    var room = opts.room || 'main';
+    var client = getDb();
+    var user = getUser();
+    if (!client || !user) return Promise.resolve({ ok: false, reason: 'unavailable' });
+    if (tableOk === false) return Promise.resolve({ ok: false, reason: 'table-unavailable' });
+
+    var body = String(opts.body || '').trim();
+    var attachmentUrl = opts.attachmentUrl || opts.attachment_url || null;
+    if (!body && !attachmentUrl) return Promise.resolve({ ok: false, reason: 'empty' });
+    if (!body) body = 'مرفق';
+    if (body.length > 2000) body = body.slice(0, 2000);
+
+    function row(withCols) {
+      var r = {
+        user_id: user.id,
+        display_name: String(opts.displayName || displayName(user)).slice(0, 64),
+        body: body,
+        attachment_url: attachmentUrl
+      };
+      if (withCols) { r.channel = channel; r.room = room; }
+      return r;
+    }
+
+    function run(withCols) {
+      return client.from(TABLE).insert(row(withCols)).select().single();
+    }
+
+    return run(hasRoomCols).then(function (res) {
+      if (res.error && hasRoomCols && isMissingColumn(res.error)) {
+        hasRoomCols = false;
+        return run(false);
+      }
+      return res;
+    }).then(function (res) {
+      if (res.error || !res.data) {
+        return { ok: false, reason: 'insert-failed', error: res.error || null };
+      }
+      tableOk = true;
+      emit({ type: 'message-sent', channel: channel, room: room, message: res.data });
+      return { ok: true, channel: channel, room: room, message: res.data };
+    }).catch(function (err) {
+      return { ok: false, reason: 'insert-failed', error: err };
+    });
+  }
+
+  /* Realtime subscription for one surface. Safe to call repeatedly.
+     Resolves {ok:true} only once Supabase reports SUBSCRIBED. */
+  function subscribe(opts) {
+    opts = opts || {};
+    var channel = opts.channel || 'chat';
+    var room = opts.room || 'main';
+    var key = channel + ':' + room;
+    var client = getDb();
+    if (!client || !getUser() || typeof client.channel !== 'function') {
+      return Promise.resolve({ ok: false, reason: 'unavailable' });
+    }
+    if (channels[key]) return Promise.resolve({ ok: true, channel: channel, room: room, already: true });
+
+    return new Promise(function (resolve) {
+      var settled = false;
+      function done(v) { if (!settled) { settled = true; resolve(v); } }
+      var ch;
+      try {
+        ch = client.channel('matrix-media-' + channel + '-' + room);
+        var binding = { event: '*', schema: 'public', table: TABLE };
+        if (hasRoomCols) binding.filter = 'room=eq.' + room;
+        ch.on('postgres_changes', binding, function (payload) {
+          var rowNew = payload.new || null;
+          var rowOld = payload.old || null;
+          var rowChannel = (rowNew && rowNew.channel) || (rowOld && rowOld.channel);
+          if (rowChannel && rowChannel !== channel) return;
+          emit({
+            type: 'realtime', channel: channel, room: room,
+            eventType: payload.eventType, new: rowNew, old: rowOld
+          });
+        });
+        channels[key] = ch;
+        ch.subscribe(function (status) {
+          if (status === 'SUBSCRIBED') {
+            emit({ type: 'subscribed', channel: channel, room: room });
+            done({ ok: true, channel: channel, room: room });
+          } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
+            if (channels[key] === ch) delete channels[key];
+            done({ ok: false, reason: 'subscribe-failed', status: status });
+          }
+        });
+        setTimeout(function () { done({ ok: false, reason: 'subscribe-timeout' }); }, 10000);
+      } catch (e) {
+        if (channels[key] === ch) delete channels[key];
+        done({ ok: false, reason: 'subscribe-failed', error: e });
+      }
+    });
+  }
+
+  function unsubscribe(opts) {
+    opts = opts || {};
+    var client = getDb();
+    var keys = (opts.channel || opts.room)
+      ? [(opts.channel || 'chat') + ':' + (opts.room || 'main')]
+      : Object.keys(channels);
+    keys.forEach(function (key) {
+      var ch = channels[key];
+      if (!ch) return;
+      delete channels[key];
+      try {
+        if (client && typeof client.removeChannel === 'function') client.removeChannel(ch);
+        else if (typeof ch.unsubscribe === 'function') ch.unsubscribe();
+      } catch (e) {}
+    });
+    return { ok: true };
+  }
+
+  /* Upload an attachment to matrix-media/<user_id>/<ts>-<name> and resolve
+     its public URL -- only after Storage confirms the upload. */
+  function uploadAttachment(file) {
+    var client = getDb();
+    var user = getUser();
+    if (!client || !user || !file || !client.storage) {
+      return Promise.resolve({ ok: false, reason: 'unavailable' });
+    }
+    var safe = String(file.name || 'file').replace(/[^\w.\-]+/g, '_').slice(-80);
+    var path = user.id + '/' + Date.now() + '-' + safe;
+    return client.storage.from(BUCKET)
+      .upload(path, file, { upsert: false })
+      .then(function (res) {
+        if (res.error) return { ok: false, reason: 'upload-failed', error: res.error };
+        var pub = client.storage.from(BUCKET).getPublicUrl(path);
+        var url = pub && pub.data && pub.data.publicUrl;
+        if (!url) return { ok: false, reason: 'no-public-url', path: path };
+        return { ok: true, path: path, url: url };
+      })
+      .catch(function (err) { return { ok: false, reason: 'upload-failed', error: err }; });
+  }
+
+  /* Auto-start: wait quietly (max ~20s) for db + signed-in user, then fetch
+     and subscribe both surfaces. If they never appear, stop silently and
+     leave local mode untouched. Calling start() again re-arms the wait. */
+  function start() {
+    if (pollTimer) return;
+    pollTries = 0;
+    function tick() {
+      pollTimer = null;
+      if (ready()) {
+        fetchMessages({ channel: 'chat', room: 'main' });
+        fetchMessages({ channel: 'channel', room: 'main' });
+        subscribe({ channel: 'chat', room: 'main' });
+        subscribe({ channel: 'channel', room: 'main' });
+        return;
+      }
+      if (++pollTries >= 20) return;      // give up silently; local mode stays
+      pollTimer = setTimeout(tick, 1000);
+    }
+    tick();
+  }
+
+  function stop() {
+    if (pollTimer) { clearTimeout(pollTimer); pollTimer = null; }
+    unsubscribe();
+  }
+
+  window.MatrixMediaSync = {
+    ready: ready,
+    fetchMessages: fetchMessages,
+    sendMessage: sendMessage,
+    subscribe: subscribe,
+    unsubscribe: unsubscribe,
+    uploadAttachment: uploadAttachment,
+    start: start,
+    stop: stop
+  };
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', start);
+  } else {
+    start();
+  }
+})();
