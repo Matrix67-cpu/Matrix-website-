@@ -5601,3 +5601,594 @@ setTimeout(clean,800);setTimeout(clean,2000);})();
   } catch (e) {}
   ensure();
 })();
+
+/* Batch 46 — exam revision plan: student sets exam date + topics, tool
+   splits remaining topics over remaining days (real entries only).
+   Batch 47 — grade tracker + analysis (real scores only, no fake data).
+   Batch 48 — smart local reminders (fire only while site is open; honest
+   note in UI, no push server claimed).
+   Additive only: mounts inside #contentSection under a collapsed details,
+   never on home, so the Batch 36 hero stays exactly two buttons.
+   Device-local, free, no XP invented. User text via textContent. */
+(function () {
+  'use strict';
+  var PLAN_KEY = 'matrix_exam_plan_v1';
+  var GRADES_KEY = 'matrix_grades_v1', MAX_GRADES = 100;
+  var REM_KEY = 'matrix_smart_reminders_v1', MAX_REM = 10;
+  var DAY = 86400000;
+
+  function clean(v, max) { return String(v == null ? '' : v).replace(/\s+/g, ' ').trim().slice(0, max); }
+  function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
+  function loadJSON(key, fallback) {
+    try { var v = JSON.parse(localStorage.getItem(key) || 'null'); return v == null ? fallback : v; }
+    catch (e) { return fallback; }
+  }
+  function saveJSON(key, v) {
+    try { localStorage.setItem(key, JSON.stringify(v)); return true; } catch (e) { return false; }
+  }
+
+  /* --- pure logic (tested in Node) --- */
+  function dayStr(ts) {
+    var d = new Date(ts);
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' +
+      String(d.getDate()).padStart(2, '0');
+  }
+  function daysLeft(dateStr, todayStr) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(String(dateStr || ''))) return null;
+    var a = Date.parse(dateStr + 'T00:00:00'), b = Date.parse(todayStr + 'T00:00:00');
+    if (isNaN(a) || isNaN(b)) return null;
+    return Math.round((a - b) / DAY);
+  }
+  function sanitizePlan(p) {
+    if (!p || typeof p !== 'object') return { subject: '', date: '', topics: [] };
+    var topics = Array.isArray(p.topics) ? p.topics.slice(0, 60).map(function (t) {
+      if (!t || typeof t.t !== 'string') return null;
+      var txt = clean(t.t, 120); if (!txt) return null;
+      return { id: String(t.id || uid()), t: txt, done: !!t.done };
+    }).filter(Boolean) : [];
+    return { subject: clean(p.subject, 60),
+      date: /^\d{4}-\d{2}-\d{2}$/.test(String(p.date || '')) ? p.date : '', topics: topics };
+  }
+  function planStats(plan, todayStr) {
+    var p = sanitizePlan(plan);
+    var total = p.topics.length;
+    var done = p.topics.filter(function (t) { return t.done; }).length;
+    var left = daysLeft(p.date, todayStr);
+    var remaining = total - done;
+    var perDay = (left != null && left >= 0 && remaining > 0)
+      ? Math.ceil(remaining / Math.max(left, 1)) : 0;
+    return { total: total, done: done, remaining: remaining, daysLeft: left,
+      pct: total ? Math.round(done / total * 100) : 0,
+      todayQuota: Math.min(remaining, perDay) };
+  }
+  function sanitizeGrade(g) {
+    if (!g || typeof g.subject !== 'string') return null;
+    var subject = clean(g.subject, 60); if (!subject) return null;
+    var score = Number(g.score), total = Number(g.total);
+    if (!isFinite(score) || !isFinite(total) || total <= 0 || score < 0 || score > total) return null;
+    return { id: String(g.id || uid()), subject: subject, score: score, total: total,
+      at: Number(g.at) || Date.now() };
+  }
+  function gradeStats(list) {
+    var gs = (Array.isArray(list) ? list : []).map(sanitizeGrade).filter(Boolean)
+      .sort(function (a, b) { return a.at - b.at; });
+    if (!gs.length) return { count: 0, avg: 0, best: 0, worst: 0, trend: null, bySubject: [] };
+    var pcts = gs.map(function (g) { return g.score / g.total * 100; });
+    var by = {};
+    gs.forEach(function (g, i) {
+      by[g.subject] = by[g.subject] || { subject: g.subject, sum: 0, n: 0 };
+      by[g.subject].sum += pcts[i]; by[g.subject].n++;
+    });
+    var bySubject = Object.keys(by).map(function (k) {
+      return { subject: k, avg: Math.round(by[k].sum / by[k].n), n: by[k].n };
+    }).sort(function (a, b) { return b.avg - a.avg; }).slice(0, 6);
+    return { count: gs.length,
+      avg: Math.round(pcts.reduce(function (s, x) { return s + x; }, 0) / pcts.length),
+      best: Math.round(Math.max.apply(null, pcts)),
+      worst: Math.round(Math.min.apply(null, pcts)),
+      trend: pcts.length > 1 ? Math.round(pcts[pcts.length - 1] - pcts[pcts.length - 2]) : null,
+      bySubject: bySubject };
+  }
+  function sanitizeReminder(r) {
+    if (!r || typeof r.label !== 'string') return null;
+    var label = clean(r.label, 80); if (!label) return null;
+    if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(String(r.time || ''))) return null;
+    return { id: String(r.id || uid()), label: label, time: r.time,
+      enabled: r.enabled !== false,
+      lastFired: /^\d{4}-\d{2}-\d{2}$/.test(String(r.lastFired || '')) ? r.lastFired : '' };
+  }
+  function dueReminders(list, nowTs) {
+    var d = new Date(nowTs);
+    var hm = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+    var today = dayStr(nowTs);
+    return (Array.isArray(list) ? list : []).map(sanitizeReminder).filter(Boolean)
+      .filter(function (r) { return r.enabled && r.time === hm && r.lastFired !== today; });
+  }
+  /* --- end pure logic --- */
+
+  function el(tag, cls, text) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text != null) n.textContent = text;
+    return n;
+  }
+  function btn(text) { var b = el('button', 'mx4648-btn', text); b.type = 'button'; return b; }
+  function input(ph, type) {
+    var i = el('input', 'mx4648-input'); i.type = type || 'text';
+    if (ph) i.placeholder = ph; i.setAttribute('aria-label', ph || type || 'إدخال');
+    return i;
+  }
+  function notify(msg) {
+    try { if (typeof window.MATRIXNotify === 'function') window.MATRIXNotify(msg, 'success'); } catch (e) {}
+  }
+
+  var root = null, sections = [];
+  function render() { sections.forEach(function (s) { try { s.__render(); } catch (e) {} }); }
+
+  /* Batch 46 UI */
+  function renderPlan(host) {
+    host.textContent = '';
+    var plan = sanitizePlan(loadJSON(PLAN_KEY, null));
+    var st = planStats(plan, dayStr(Date.now()));
+    host.appendChild(el('p', 'mx4648-note',
+      'حط تاريخ امتحانك ومواضيع المراجعة، وهنقسم الباقي على الأيام اللي فاضلة. على جهازك بس.'));
+    var row = el('div', 'mx4648-row');
+    var subj = input('المادة (مثال: أحياء)'); subj.value = plan.subject; subj.maxLength = 60;
+    var date = input('تاريخ الامتحان', 'date'); date.value = plan.date;
+    var save = btn('💾 حفظ');
+    save.addEventListener('click', function () {
+      plan.subject = clean(subj.value, 60); plan.date = date.value || '';
+      saveJSON(PLAN_KEY, plan); render();
+    });
+    row.append(subj, date, save); host.appendChild(row);
+    if (plan.date) {
+      var msg;
+      if (st.daysLeft == null) msg = 'التاريخ مش صالح.';
+      else if (st.daysLeft < 0) msg = 'تاريخ الامتحان عدى — حدّثه لو عندك امتحان جاي.';
+      else if (st.daysLeft === 0) msg = 'الامتحان النهاردة! بالتوفيق 💪';
+      else msg = 'باقي ' + st.daysLeft + ' يوم على امتحان ' + (plan.subject || 'المادة') + '.';
+      if (st.total) msg += ' خلصت ' + st.done + '/' + st.total + ' موضوع (' + st.pct + '٪).';
+      if (st.todayQuota > 0) msg += ' هدف النهاردة: حوالي ' + st.todayQuota + ' موضوع.';
+      if (st.total && st.remaining === 0) msg += ' خلصت كل المواضيع 🎉';
+      host.appendChild(el('p', 'mx4648-stat', msg));
+      var bar = el('div', 'mx4648-bar'); var fill = el('div', 'mx4648-fill');
+      fill.style.width = st.pct + '%'; bar.appendChild(fill); host.appendChild(bar);
+    }
+    var trow = el('div', 'mx4648-row');
+    var topic = input('موضوع مراجعة جديد…'); topic.maxLength = 120;
+    var add = btn('➕ إضافة');
+    function addTopic() {
+      var t = clean(topic.value, 120); if (!t || plan.topics.length >= 60) return;
+      plan.topics.push({ id: uid(), t: t, done: false });
+      saveJSON(PLAN_KEY, plan); render();
+    }
+    add.addEventListener('click', addTopic);
+    topic.addEventListener('keydown', function (e) { if (e.key === 'Enter') addTopic(); });
+    trow.append(topic, add); host.appendChild(trow);
+    if (!plan.topics.length) host.appendChild(el('p', 'mx4648-empty', 'لسه مفيش مواضيع — ضيف أول موضوع.'));
+    plan.topics.forEach(function (t) {
+      var item = el('div', 'mx4648-item' + (t.done ? ' is-done' : ''));
+      var chk = el('input', 'mx4648-check'); chk.type = 'checkbox'; chk.checked = t.done;
+      chk.setAttribute('aria-label', 'خلصت: ' + t.t);
+      chk.addEventListener('change', function () {
+        t.done = chk.checked; saveJSON(PLAN_KEY, plan); render();
+      });
+      var del = btn('🗑️'); del.setAttribute('aria-label', 'حذف ' + t.t);
+      del.addEventListener('click', function () {
+        plan.topics = plan.topics.filter(function (x) { return x.id !== t.id; });
+        saveJSON(PLAN_KEY, plan); render();
+      });
+      item.append(chk, el('span', 'mx4648-item-text', t.t), del);
+      host.appendChild(item);
+    });
+  }
+
+  /* Batch 47 UI */
+  function renderGrades(host) {
+    host.textContent = '';
+    var grades = (loadJSON(GRADES_KEY, []) || []).map(sanitizeGrade).filter(Boolean);
+    var st = gradeStats(grades);
+    host.appendChild(el('p', 'mx4648-note',
+      'سجّل درجات امتحاناتك الحقيقية وشوف متوسطك واتجاهك. على جهازك بس، من غير أي أرقام وهمية.'));
+    var row = el('div', 'mx4648-row');
+    var subj = input('المادة'); subj.maxLength = 60;
+    var score = input('الدرجة', 'number'); score.min = '0'; score.inputMode = 'decimal';
+    var total = input('من كام؟', 'number'); total.min = '1'; total.inputMode = 'decimal';
+    var add = btn('➕ تسجيل');
+    add.addEventListener('click', function () {
+      var g = sanitizeGrade({ subject: subj.value, score: score.value, total: total.value });
+      if (!g) { notify('اتأكد من المادة والدرجة (الدرجة لازم تكون أقل من أو تساوي المجموع)'); return; }
+      grades.push(g); saveJSON(GRADES_KEY, grades.slice(-MAX_GRADES)); render();
+    });
+    row.append(subj, score, total, add); host.appendChild(row);
+    if (!st.count) {
+      host.appendChild(el('p', 'mx4648-empty', 'لسه مسجلتش درجات — سجّل أول امتحان.'));
+      return;
+    }
+    var msg = 'عدد الامتحانات: ' + st.count + ' • المتوسط: ' + st.avg + '٪ • الأفضل: ' +
+      st.best + '٪ • الأقل: ' + st.worst + '٪';
+    if (st.trend != null) msg += ' • آخر امتحان ' + (st.trend >= 0 ? 'أعلى بـ' : 'أقل بـ') +
+      Math.abs(st.trend) + '٪ من اللي قبله';
+    host.appendChild(el('p', 'mx4648-stat', msg));
+    st.bySubject.forEach(function (s) {
+      var line = el('div', 'mx4648-subject');
+      line.appendChild(el('span', 'mx4648-item-text', s.subject + ' (' + s.n + ') — ' + s.avg + '٪'));
+      var bar = el('div', 'mx4648-bar'); var fill = el('div', 'mx4648-fill');
+      fill.style.width = s.avg + '%'; bar.appendChild(fill); line.appendChild(bar);
+      host.appendChild(line);
+    });
+    grades.slice().sort(function (a, b) { return b.at - a.at; }).slice(0, 20).forEach(function (g) {
+      var item = el('div', 'mx4648-item');
+      var pct = Math.round(g.score / g.total * 100);
+      item.appendChild(el('span', 'mx4648-item-text',
+        g.subject + ': ' + g.score + '/' + g.total + ' (' + pct + '٪) — ' + dayStr(g.at)));
+      var del = btn('🗑️'); del.setAttribute('aria-label', 'حذف درجة ' + g.subject);
+      del.addEventListener('click', function () {
+        saveJSON(GRADES_KEY, grades.filter(function (x) { return x.id !== g.id; })); render();
+      });
+      item.appendChild(del); host.appendChild(item);
+    });
+  }
+
+  /* Batch 48 UI + engine */
+  function fireReminder(r) {
+    notify('⏰ ' + r.label);
+    try {
+      if ('Notification' in window && Notification.permission === 'granted')
+        new Notification('MATRIX ⏰', { body: r.label });
+    } catch (e) {}
+  }
+  function checkReminders() {
+    var list = (loadJSON(REM_KEY, []) || []).map(sanitizeReminder).filter(Boolean);
+    var due = dueReminders(list, Date.now());
+    if (!due.length) return;
+    var today = dayStr(Date.now());
+    due.forEach(function (d) {
+      list.forEach(function (r) { if (r.id === d.id) r.lastFired = today; });
+      fireReminder(d);
+    });
+    saveJSON(REM_KEY, list);
+  }
+  setInterval(checkReminders, 20000);
+
+  function renderReminders(host) {
+    host.textContent = '';
+    var list = (loadJSON(REM_KEY, []) || []).map(sanitizeReminder).filter(Boolean);
+    host.appendChild(el('p', 'mx4648-note',
+      'تذكير يومي بوقت تختاره (مذاكرة/راحة/مية). بصراحة: بيشتغل والموقع أو التطبيق مفتوح بس — مفيش سيرفر إشعارات.'));
+    var row = el('div', 'mx4648-row');
+    var label = input('نص التذكير (مثال: وقت المذاكرة)'); label.maxLength = 80;
+    var time = input('الوقت', 'time');
+    var add = btn('➕ إضافة');
+    add.addEventListener('click', function () {
+      var r = sanitizeReminder({ label: label.value, time: time.value });
+      if (!r || list.length >= MAX_REM) { notify('اتأكد من النص والوقت'); return; }
+      list.push(r); saveJSON(REM_KEY, list); render();
+    });
+    row.append(label, time, add); host.appendChild(row);
+    if ('Notification' in window && Notification.permission === 'default') {
+      var perm = btn('🔔 تفعيل إشعارات النظام');
+      perm.addEventListener('click', function () {
+        try { Notification.requestPermission().then(function () { render(); }); } catch (e) {}
+      });
+      host.appendChild(perm);
+    }
+    if (!list.length) host.appendChild(el('p', 'mx4648-empty', 'لسه مفيش تذكيرات — ضيف أول واحد.'));
+    list.forEach(function (r) {
+      var item = el('div', 'mx4648-item' + (r.enabled ? '' : ' is-done'));
+      item.appendChild(el('span', 'mx4648-item-text', '⏰ ' + r.time + ' — ' + r.label));
+      var tog = btn(r.enabled ? 'إيقاف' : 'تشغيل');
+      tog.addEventListener('click', function () {
+        r.enabled = !r.enabled; saveJSON(REM_KEY, list); render();
+      });
+      var del = btn('🗑️'); del.setAttribute('aria-label', 'حذف تذكير ' + r.label);
+      del.addEventListener('click', function () {
+        saveJSON(REM_KEY, list.filter(function (x) { return x.id !== r.id; })); render();
+      });
+      item.append(tog, del); host.appendChild(item);
+    });
+  }
+
+  function section(title, renderFn) {
+    var s = el('section', 'mx4648-card');
+    s.appendChild(el('h3', 'mx4648-title', title));
+    var body = el('div', 'mx4648-body'); s.appendChild(body);
+    s.__render = function () { renderFn(body); };
+    return s;
+  }
+  function build() {
+    root = el('details', 'mx4648-wrap');
+    root.appendChild(el('summary', 'mx4648-summary',
+      '🎯 خطة الامتحان • درجاتي • تذكيرات'));
+    sections = [
+      section('🎯 خطة مراجعة قبل الامتحان', renderPlan),
+      section('📊 درجاتي وتحليلها', renderGrades),
+      section('⏰ تذكيراتي اليومية', renderReminders)
+    ];
+    sections.forEach(function (s) { root.appendChild(s); });
+    root.addEventListener('toggle', function () { if (root.open) render(); });
+    render();
+    return root;
+  }
+  function ensure() {
+    try {
+      if (root && document.contains(root)) return true;
+      var existing = document.querySelector('.mx4648-wrap');
+      if (existing) { root = existing; return true; }
+      var host = document.querySelector('#contentSection');
+      if (!host) return false;
+      host.appendChild(build());
+      return true;
+    } catch (e) { return false; }
+  }
+  var tries = 0;
+  var timer = setInterval(function () { if (ensure() || ++tries > 40) clearInterval(timer); }, 250);
+  try {
+    document.addEventListener('visibilitychange', function () {
+      if (!document.hidden) { ensure(); checkReminders(); }
+    });
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ensure);
+  } catch (e) {}
+  ensure();
+})();
+
+/* Batch 49 — weak-points radar from real local grades + open mistakes.
+   Batch 50 — quick 10-minute revision session built from real due
+   flashcards, open mistakes and remaining exam-plan topics.
+   Batch 51 — personal weekly challenge (own target + own logged minutes).
+   Additive only: mounts inside #contentSection under a collapsed details,
+   never on home, so the Batch 36 hero stays exactly two buttons.
+   Device-local, free, no XP invented, no fake data. textContent only. */
+(function () {
+  'use strict';
+  var WK_KEY = 'matrix_weekly_challenge_v1';
+  var DAY = 86400000;
+
+  function clean(v, max) { return String(v == null ? '' : v).replace(/\s+/g, ' ').trim().slice(0, max); }
+  function loadJSON(key, fallback) {
+    try { var v = JSON.parse(localStorage.getItem(key) || 'null'); return v == null ? fallback : v; }
+    catch (e) { return fallback; }
+  }
+  function saveJSON(key, v) {
+    try { localStorage.setItem(key, JSON.stringify(v)); return true; } catch (e) { return false; }
+  }
+  function dayStr(ts) {
+    var d = new Date(ts);
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' +
+      String(d.getDate()).padStart(2, '0');
+  }
+
+  /* --- pure logic (tested in Node) --- */
+  function weakPoints(grades, mistakes) {
+    var by = {};
+    (Array.isArray(grades) ? grades : []).forEach(function (g) {
+      if (!g || typeof g.subject !== 'string') return;
+      var s = clean(g.subject, 60); var sc = Number(g.score), tot = Number(g.total);
+      if (!s || !isFinite(sc) || !isFinite(tot) || tot <= 0 || sc < 0 || sc > tot) return;
+      by[s] = by[s] || { subject: s, pctSum: 0, n: 0, openMistakes: 0 };
+      by[s].pctSum += sc / tot * 100; by[s].n++;
+    });
+    (Array.isArray(mistakes) ? mistakes : []).forEach(function (m) {
+      if (!m || m.resolved || typeof m.subject !== 'string') return;
+      var s = clean(m.subject, 60); if (!s) return;
+      by[s] = by[s] || { subject: s, pctSum: 0, n: 0, openMistakes: 0 };
+      by[s].openMistakes++;
+    });
+    return Object.keys(by).map(function (k) {
+      var e = by[k];
+      var avg = e.n ? Math.round(e.pctSum / e.n) : null;
+      /* priority: lower avg + more open mistakes = higher score */
+      var priority = (avg == null ? 40 : (100 - avg)) + e.openMistakes * 8;
+      return { subject: e.subject, avg: avg, exams: e.n,
+        openMistakes: e.openMistakes, priority: priority };
+    }).sort(function (a, b) { return b.priority - a.priority; }).slice(0, 6);
+  }
+  function quickSession(cards, mistakes, plan, now) {
+    now = Number(now) || Date.now();
+    var items = [];
+    (Array.isArray(cards) ? cards : []).forEach(function (c) {
+      if (c && typeof c.q === 'string' && clean(c.q, 200) && (Number(c.due) || 0) <= now)
+        items.push({ kind: 'بطاقة', text: clean(c.q, 200) });
+    });
+    (Array.isArray(mistakes) ? mistakes : []).forEach(function (m) {
+      if (m && !m.resolved && typeof m.topic === 'string' && clean(m.topic, 160))
+        items.push({ kind: 'غلطة', text: (clean(m.subject, 60) ? clean(m.subject, 60) + ': ' : '') + clean(m.topic, 160) });
+    });
+    if (plan && Array.isArray(plan.topics)) plan.topics.forEach(function (t) {
+      if (t && !t.done && typeof t.t === 'string' && clean(t.t, 120))
+        items.push({ kind: 'موضوع', text: clean(t.t, 120) });
+    });
+    /* interleave kinds so the session is varied, cap 10 items (~10 min) */
+    var out = [], pools = { 'بطاقة': [], 'غلطة': [], 'موضوع': [] };
+    items.forEach(function (i) { pools[i.kind].push(i); });
+    while (out.length < 10) {
+      var added = false;
+      ['بطاقة', 'غلطة', 'موضوع'].forEach(function (k) {
+        if (pools[k].length && out.length < 10) { out.push(pools[k].shift()); added = true; }
+      });
+      if (!added) break;
+    }
+    return out;
+  }
+  function sanitizeChallenge(c) {
+    if (!c || typeof c !== 'object') return { target: 300, entries: [] };
+    var target = Math.max(30, Math.min(3000, Number(c.target) || 300));
+    var entries = (Array.isArray(c.entries) ? c.entries : []).slice(-60).map(function (e) {
+      if (!e || !/^\d{4}-\d{2}-\d{2}$/.test(String(e.day || ''))) return null;
+      var mins = Math.max(0, Math.min(600, Number(e.minutes) || 0));
+      return mins > 0 ? { day: e.day, minutes: mins } : null;
+    }).filter(Boolean);
+    return { target: target, entries: entries };
+  }
+  function weekStartStr(todayStr) {
+    var t = Date.parse(todayStr + 'T00:00:00');
+    if (isNaN(t)) return todayStr;
+    var dow = new Date(t).getDay(); /* 0 Sun .. 6 Sat; week starts Saturday */
+    var back = (dow + 1) % 7;
+    return dayStr(t - back * DAY);
+  }
+  function challengeStats(c, todayStr) {
+    var ch = sanitizeChallenge(c);
+    var start = weekStartStr(todayStr);
+    var week = ch.entries.filter(function (e) { return e.day >= start && e.day <= todayStr; });
+    var minutes = week.reduce(function (s, e) { return s + e.minutes; }, 0);
+    var days = {};
+    week.forEach(function (e) { days[e.day] = true; });
+    return { target: ch.target, minutes: minutes,
+      pct: Math.min(100, Math.round(minutes / ch.target * 100)),
+      activeDays: Object.keys(days).length,
+      remaining: Math.max(0, ch.target - minutes), weekStart: start };
+  }
+  try {
+    globalThis.__mx4951 = { weakPoints: weakPoints, quickSession: quickSession,
+      sanitizeChallenge: sanitizeChallenge, challengeStats: challengeStats,
+      weekStartStr: weekStartStr };
+  } catch (e) {}
+  if (typeof document === 'undefined') return;
+
+  function el(tag, cls, text) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text != null) n.textContent = text;
+    return n;
+  }
+  function btn(text) { var b = el('button', 'mx4951-btn', text); b.type = 'button'; return b; }
+  function input(ph, type) {
+    var i = el('input', 'mx4951-input'); i.type = type || 'text';
+    if (ph) i.placeholder = ph; i.setAttribute('aria-label', ph || type || 'إدخال');
+    return i;
+  }
+  function notify(msg) {
+    try { if (typeof window.MATRIXNotify === 'function') window.MATRIXNotify(msg, 'success'); } catch (e) {}
+  }
+
+  var root = null, sections = [], sessionDone = {};
+  function render() { sections.forEach(function (s) { try { s.__render(); } catch (e) {} }); }
+
+  function renderWeak(host) {
+    host.textContent = '';
+    host.appendChild(el('p', 'mx4951-note',
+      'من درجاتك وغلطاتك الحقيقية المسجلة على جهازك — المادة الأعلى أولوية هي اللي محتاجة شغل أكتر.'));
+    var list = weakPoints(loadJSON('matrix_grades_v1', []), loadJSON('matrix_mistakes_v1', []));
+    if (!list.length) {
+      host.appendChild(el('p', 'mx4951-empty',
+        'لسه مفيش بيانات — سجّل درجاتك في «درجاتي» وغلطاتك في «دفتر الغلطات» وهنرتب لك أولوياتك هنا.'));
+      return;
+    }
+    list.forEach(function (w, i) {
+      var line = el('div', 'mx4951-item');
+      var txt = (i + 1) + '. ' + w.subject;
+      if (w.avg != null) txt += ' — متوسط ' + w.avg + '٪ (' + w.exams + ' امتحان)';
+      if (w.openMistakes) txt += ' • ' + w.openMistakes + ' غلطة مفتوحة';
+      line.appendChild(el('span', 'mx4951-item-text', txt));
+      host.appendChild(line);
+    });
+  }
+
+  function renderSession(host) {
+    host.textContent = '';
+    host.appendChild(el('p', 'mx4951-note',
+      'جلسة سريعة من بطاقاتك المستحقة وغلطاتك المفتوحة ومواضيع خطتك — علّم على اللي خلصته.'));
+    var items = quickSession(loadJSON('matrix_flashcards_v1', []),
+      loadJSON('matrix_mistakes_v1', []), loadJSON('matrix_exam_plan_v1', null), Date.now());
+    if (!items.length) {
+      host.appendChild(el('p', 'mx4951-empty',
+        'مفيش حاجة مستحقة دلوقتي 🎉 ضيف بطاقات أو مواضيع خطة عشان نبني لك جلسة.'));
+      return;
+    }
+    var doneCount = items.filter(function (it, i) { return sessionDone[i + ':' + it.text]; }).length;
+    host.appendChild(el('p', 'mx4951-stat',
+      'خلصت ' + doneCount + '/' + items.length + ' من جلسة النهاردة السريعة'));
+    var bar = el('div', 'mx4951-bar'); var fill = el('div', 'mx4951-fill');
+    fill.style.width = Math.round(doneCount / items.length * 100) + '%';
+    bar.appendChild(fill); host.appendChild(bar);
+    items.forEach(function (it, i) {
+      var key = i + ':' + it.text;
+      var item = el('div', 'mx4951-item' + (sessionDone[key] ? ' is-done' : ''));
+      var chk = el('input', 'mx4951-check'); chk.type = 'checkbox';
+      chk.checked = !!sessionDone[key];
+      chk.setAttribute('aria-label', 'خلصت: ' + it.text);
+      chk.addEventListener('change', function () {
+        sessionDone[key] = chk.checked;
+        if (chk.checked && items.every(function (x, j) { return sessionDone[j + ':' + x.text]; }))
+          notify('🎉 خلصت جلسة المراجعة السريعة كلها!');
+        render();
+      });
+      item.append(chk, el('span', 'mx4951-item-text', it.kind + ': ' + it.text));
+      host.appendChild(item);
+    });
+  }
+
+  function renderChallenge(host) {
+    host.textContent = '';
+    var ch = sanitizeChallenge(loadJSON(WK_KEY, null));
+    var st = challengeStats(ch, dayStr(Date.now()));
+    host.appendChild(el('p', 'mx4951-note',
+      'حط هدف دقائق مذاكرة للأسبوع (بيبدأ السبت) وسجّل دقائقك الحقيقية. على جهازك بس.'));
+    host.appendChild(el('p', 'mx4951-stat',
+      'الأسبوع ده: ' + st.minutes + '/' + st.target + ' دقيقة (' + st.pct + '٪) • أيام نشطة: ' +
+      st.activeDays + (st.remaining ? ' • باقي ' + st.remaining + ' دقيقة' : ' • حققت الهدف 🎉')));
+    var bar = el('div', 'mx4951-bar'); var fill = el('div', 'mx4951-fill');
+    fill.style.width = st.pct + '%'; bar.appendChild(fill); host.appendChild(bar);
+    var row = el('div', 'mx4951-row');
+    var mins = input('دقائق ذاكرتها النهاردة', 'number');
+    mins.min = '1'; mins.max = '600'; mins.inputMode = 'numeric';
+    var add = btn('➕ تسجيل دقائق');
+    add.addEventListener('click', function () {
+      var m = Math.max(0, Math.min(600, Number(mins.value) || 0));
+      if (!m) { notify('اكتب عدد الدقائق'); return; }
+      ch.entries.push({ day: dayStr(Date.now()), minutes: m });
+      saveJSON(WK_KEY, sanitizeChallenge(ch)); render();
+    });
+    row.append(mins, add); host.appendChild(row);
+    var row2 = el('div', 'mx4951-row');
+    var target = input('هدف الأسبوع بالدقائق', 'number');
+    target.min = '30'; target.max = '3000'; target.inputMode = 'numeric';
+    target.value = String(ch.target);
+    var saveT = btn('🎯 حفظ الهدف');
+    saveT.addEventListener('click', function () {
+      ch.target = Number(target.value) || ch.target;
+      saveJSON(WK_KEY, sanitizeChallenge(ch)); render();
+    });
+    row2.append(target, saveT); host.appendChild(row2);
+  }
+
+  function section(title, renderFn) {
+    var s = el('section', 'mx4951-card');
+    s.appendChild(el('h3', 'mx4951-title', title));
+    var body = el('div', 'mx4951-body'); s.appendChild(body);
+    s.__render = function () { renderFn(body); };
+    return s;
+  }
+  function build() {
+    root = el('details', 'mx4951-wrap');
+    root.appendChild(el('summary', 'mx4951-summary',
+      '🧭 نقاط ضعفي • جلسة سريعة • تحدي الأسبوع'));
+    sections = [
+      section('🧭 رادار نقاط الضعف', renderWeak),
+      section('⚡ جلسة مراجعة سريعة', renderSession),
+      section('🏆 تحدي الأسبوع', renderChallenge)
+    ];
+    sections.forEach(function (s) { root.appendChild(s); });
+    root.addEventListener('toggle', function () { if (root.open) render(); });
+    render();
+    return root;
+  }
+  function ensure() {
+    try {
+      if (root && document.contains(root)) return true;
+      var existing = document.querySelector('.mx4951-wrap');
+      if (existing) { root = existing; return true; }
+      var host = document.querySelector('#contentSection');
+      if (!host) return false;
+      host.appendChild(build());
+      return true;
+    } catch (e) { return false; }
+  }
+  var tries = 0;
+  var timer = setInterval(function () { if (ensure() || ++tries > 40) clearInterval(timer); }, 250);
+  try {
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ensure);
+  } catch (e) {}
+  ensure();
+})();
