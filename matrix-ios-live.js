@@ -6600,3 +6600,303 @@ setTimeout(clean,800);setTimeout(clean,2000);})();
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});
   else boot();
 })();
+
+/* Batch 57 — full study backup v2: covers ALL device-local study keys
+   (syllabus/formulas/grades/exam-plan/reminders/challenge/schedule were
+   missing from the Batch 45 whitelist). Whitelist only, marker-checked,
+   preview + confirm before overwrite. No account/server data touched.
+   Batch 58 — daily time-block schedule: today's study blocks by hour,
+   overlap warning, tick-done, device-local.
+   Batch 59 — target-grade calculator: from real saved grades only,
+   what average is needed in the next N exams to reach a target %;
+   honest "impossible" when it would need >100%.
+   Additive only: mounts inside #contentSection under a collapsed
+   details, never on home, so the Batch 36 hero stays two buttons.
+   Device-local, free, no XP invented. textContent only. */
+(function () {
+  'use strict';
+  var ALL_KEYS = ['matrix_quick_notes', 'matrix_today_tasks',
+    'matrix_flashcards_v1', 'matrix_mistakes_v1',
+    'matrix.library.recent.v1', 'matrix.library.plan.v1',
+    'matrix_focus_log', 'matrix_exam_plan_v1', 'matrix_grades_v1',
+    'matrix_smart_reminders_v1', 'matrix_syllabus_v1',
+    'matrix_formulas_v1', 'matrix_weekly_challenge_v1',
+    'matrix_day_schedule_v1'];
+  var SCH_KEY = 'matrix_day_schedule_v1';
+
+  function clean(v, max) { return String(v == null ? '' : v).replace(/\s+/g, ' ').trim().slice(0, max); }
+  function loadJSON(key, fallback) {
+    try { var v = JSON.parse(localStorage.getItem(key) || 'null'); return v == null ? fallback : v; }
+    catch (e) { return fallback; }
+  }
+  function saveJSON(key, v) {
+    try { localStorage.setItem(key, JSON.stringify(v)); return true; } catch (e) { return false; }
+  }
+  function dayKey(d) {
+    d = d || new Date();
+    return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2);
+  }
+
+  /* --- pure logic (tested in Node) --- */
+  function buildBackup(store, nowIso) {
+    var data = {}, present = 0;
+    ALL_KEYS.forEach(function (k) {
+      var raw = store ? store[k] : null;
+      if (raw == null || raw === '') return;
+      try { data[k] = JSON.parse(raw); present++; } catch (e) { /* skip corrupt */ }
+    });
+    return { app: 'MATRIX', kind: 'matrix-study-backup', version: 2,
+      exportedAt: nowIso || null, keys: present, data: data };
+  }
+  function validateBackup(obj) {
+    if (!obj || typeof obj !== 'object') return { ok: false, reason: 'مش ملف MATRIX' };
+    if (obj.app !== 'MATRIX' || obj.kind !== 'matrix-study-backup' ||
+        !obj.data || typeof obj.data !== 'object')
+      return { ok: false, reason: 'مش نسخة MATRIX الاحتياطية' };
+    var keys = Object.keys(obj.data).filter(function (k) { return ALL_KEYS.indexOf(k) >= 0; });
+    if (!keys.length) return { ok: false, reason: 'النسخة فاضية' };
+    var counts = {};
+    keys.forEach(function (k) {
+      var v = obj.data[k];
+      counts[k] = Array.isArray(v) ? v.length : 1;
+    });
+    return { ok: true, keys: keys, counts: counts,
+      total: keys.reduce(function (s, k) { return s + counts[k]; }, 0) };
+  }
+  function toMin(t) {
+    var m = /^(\d{1,2}):(\d{2})$/.exec(String(t || ''));
+    if (!m) return -1;
+    var h = Number(m[1]), mi = Number(m[2]);
+    if (h > 23 || mi > 59) return -1;
+    return h * 60 + mi;
+  }
+  function sanitizeSchedule(list) {
+    return (Array.isArray(list) ? list : []).slice(0, 16).map(function (b) {
+      if (!b) return null;
+      var title = clean(b.title, 80), start = clean(b.start, 5), end = clean(b.end, 5);
+      if (!title || toMin(start) < 0 || toMin(end) <= toMin(start)) return null;
+      return { id: clean(b.id, 40) || (start + '-' + title), title: title,
+        start: start, end: end, done: !!b.done };
+    }).filter(Boolean).sort(function (a, b) { return toMin(a.start) - toMin(b.start); });
+  }
+  function scheduleStats(list) {
+    var items = sanitizeSchedule(list), overlaps = 0, minutes = 0, done = 0;
+    items.forEach(function (b, i) {
+      minutes += toMin(b.end) - toMin(b.start);
+      if (b.done) done++;
+      if (i > 0 && toMin(b.start) < toMin(items[i - 1].end)) overlaps++;
+    });
+    return { items: items, overlaps: overlaps, minutes: minutes,
+      done: done, total: items.length };
+  }
+  function targetCalc(grades, targetPct, nextCount) {
+    var valid = (Array.isArray(grades) ? grades : []).filter(function (g) {
+      return g && isFinite(Number(g.score)) && isFinite(Number(g.total)) &&
+        Number(g.total) > 0 && Number(g.score) >= 0 && Number(g.score) <= Number(g.total);
+    });
+    var target = Number(targetPct), n = Math.floor(Number(nextCount));
+    if (!(target > 0 && target <= 100) || !(n >= 1 && n <= 50))
+      return { ok: false, reason: 'دخّل هدف 1-100 وعدد امتحانات 1-50' };
+    var pcts = valid.map(function (g) { return Number(g.score) / Number(g.total) * 100; });
+    var sum = pcts.reduce(function (s, p) { return s + p; }, 0);
+    var currentAvg = pcts.length ? sum / pcts.length : null;
+    var neededAvg = (target * (pcts.length + n) - sum) / n;
+    return { ok: true, count: pcts.length, currentAvg: currentAvg,
+      target: target, nextCount: n, neededAvg: neededAvg,
+      possible: neededAvg <= 100, alreadyThere: neededAvg <= 0 };
+  }
+  try {
+    globalThis.__mx5759 = { ALL_KEYS: ALL_KEYS, buildBackup: buildBackup,
+      validateBackup: validateBackup, sanitizeSchedule: sanitizeSchedule,
+      scheduleStats: scheduleStats, targetCalc: targetCalc, toMin: toMin };
+  } catch (e) {}
+
+  /* --- DOM --- */
+  var root = null, sections = [], pendingRestore = null;
+  function el(tag, cls, text) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text != null) n.textContent = text;
+    return n;
+  }
+  function btn(label, cls, fn) {
+    var b = el('button', 'mx5759-btn' + (cls ? ' ' + cls : ''), label);
+    b.type = 'button';
+    if (fn) b.addEventListener('click', fn);
+    return b;
+  }
+  function input(ph, type) {
+    var i = el('input', 'mx5759-input');
+    i.type = type || 'text'; i.placeholder = ph; i.setAttribute('aria-label', ph);
+    return i;
+  }
+  function render() { sections.forEach(function (s) { if (s.__render) s.__render(); }); }
+
+  function renderBackup(host) {
+    host.textContent = '';
+    var store = {};
+    ALL_KEYS.forEach(function (k) {
+      try { store[k] = localStorage.getItem(k); } catch (e) {}
+    });
+    var snap = buildBackup(store, null);
+    host.appendChild(el('p', 'mx5759-meta',
+      'نسخة واحدة فيها كل أدوات مذاكرتك على الجهاز ده (' + snap.keys +
+      ' نوع بيانات): ملاحظات، مهام، بطاقات، أخطاء، منهج، قوانين، درجات، خطة امتحان، تذكيرات، جدول. مش بيانات حساب ولا امتحانات الموقع.'));
+    var status = el('p', 'mx5759-meta'); status.setAttribute('aria-live', 'polite');
+    var exp = btn('⬇️ نزّل النسخة الكاملة', '', function () {
+      var full = buildBackup(store, new Date().toISOString());
+      var blob = new Blob([JSON.stringify(full, null, 2)], { type: 'application/json' });
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'matrix-backup-' + dayKey() + '.json';
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
+      status.textContent = 'اتنزّلت ✅ احفظها في مكان أمين.';
+    });
+    var file = input('اختار ملف النسخة للاسترجاع', 'file');
+    file.accept = 'application/json,.json';
+    file.addEventListener('change', function () {
+      var f = file.files && file.files[0];
+      if (!f) return;
+      if (f.size > 2 * 1024 * 1024) { status.textContent = 'الملف كبير زيادة (أكتر من 2MB).'; return; }
+      var r = new FileReader();
+      r.onload = function () {
+        var obj = null;
+        try { obj = JSON.parse(String(r.result || '')); } catch (e) {}
+        var v = validateBackup(obj);
+        if (!v.ok) { pendingRestore = null; status.textContent = '❌ ' + v.reason; render(); return; }
+        pendingRestore = { obj: obj, v: v };
+        render();
+      };
+      r.readAsText(f);
+    });
+    var row = el('div', 'mx5759-row'); row.append(exp, file); host.appendChild(row);
+    if (pendingRestore) {
+      var v = pendingRestore.v;
+      host.appendChild(el('p', 'mx5759-meta',
+        'النسخة فيها ' + v.keys.length + ' نوع بيانات (' + v.total +
+        ' عنصر). الاسترجاع هيستبدل بيانات الأدوات دي على الجهاز ده بس.'));
+      var row2 = el('div', 'mx5759-row');
+      row2.appendChild(btn('✅ استرجع واستبدل', '', function () {
+        v.keys.forEach(function (k) { saveJSON(k, pendingRestore.obj.data[k]); });
+        pendingRestore = null;
+        render();
+        var s2 = host.querySelector('.mx5759-meta');
+        if (s2) s2.textContent = 'اتسترجعت ✅ حدّث الصفحة عشان كل الأدوات تقرأ البيانات الجديدة.';
+      }));
+      row2.appendChild(btn('إلغاء', 'mx5759-ghost', function () {
+        pendingRestore = null; render();
+      }));
+      host.appendChild(row2);
+    }
+    host.appendChild(status);
+  }
+
+  function renderSchedule(host) {
+    host.textContent = '';
+    var saved = loadJSON(SCH_KEY, null);
+    var list = (saved && saved.day === dayKey()) ? sanitizeSchedule(saved.items) : [];
+    var st = scheduleStats(list);
+    host.appendChild(el('p', 'mx5759-meta',
+      st.total ? ('النهاردة: ' + st.done + '/' + st.total + ' بلوك خلص • ' +
+        st.minutes + ' دقيقة مخططة' +
+        (st.overlaps ? ' • ⚠️ فيه ' + st.overlaps + ' تعارض في المواعيد' : ' • مفيش تعارض ✅'))
+        : 'قسّم يومك بلوكات بالساعة (مثال: 16:00 لحد 17:30 فيزياء). على جهازك بس، وبيتصفّر كل يوم جديد.'));
+    st.items.forEach(function (b) {
+      var item = el('div', 'mx5759-item' + (b.done ? ' is-done' : ''));
+      var tick = btn(b.done ? '✅' : '⬜', 'mx5759-ghost', function () {
+        b.done = !b.done;
+        saveJSON(SCH_KEY, { day: dayKey(), items: st.items }); render();
+      });
+      tick.setAttribute('aria-label', 'علّم البلوك كمخلّص');
+      var txt = el('span', 'mx5759-item-text', b.start + ' ← ' + b.end + ' • ' + b.title);
+      var del = btn('🗑️', 'mx5759-ghost', function () {
+        saveJSON(SCH_KEY, { day: dayKey(),
+          items: st.items.filter(function (x) { return x.id !== b.id; }) });
+        render();
+      });
+      del.setAttribute('aria-label', 'حذف البلوك');
+      item.append(tick, txt, del); host.appendChild(item);
+    });
+    var title = input('هتذاكر إيه؟');
+    var start = input('من', 'time'), end = input('لحد', 'time');
+    var add = btn('➕ ضيف بلوك', '', function () {
+      var next = sanitizeSchedule(st.items.concat([{
+        id: Date.now() + '', title: title.value, start: start.value, end: end.value
+      }]));
+      if (next.length === st.items.length) {
+        title.value = ''; title.placeholder = 'اكتب عنوان ووقت نهاية بعد البداية';
+        return;
+      }
+      saveJSON(SCH_KEY, { day: dayKey(), items: next }); render();
+    });
+    var form = el('div', 'mx5759-form'); form.append(title, start, end, add);
+    host.appendChild(form);
+  }
+
+  function renderTarget(host) {
+    host.textContent = '';
+    var grades = loadJSON('matrix_grades_v1', []);
+    var probe = targetCalc(grades, 90, 1);
+    host.appendChild(el('p', 'mx5759-meta',
+      probe.count ? ('متوسطك الحالي من ' + probe.count + ' درجة مسجلة: ' +
+          probe.currentAvg.toFixed(1) + '%')
+        : 'لسه مفيش درجات مسجلة في «درجاتي» — سجّل درجاتك الأول أو جرّب الحساب من الصفر.'));
+    var target = input('هدفك % (مثال 90)', 'number');
+    var next = input('عدد الامتحانات الجاية', 'number');
+    var out = el('p', 'mx5759-meta'); out.setAttribute('aria-live', 'polite');
+    var calc = btn('🎯 احسب محتاج كام', '', function () {
+      var r = targetCalc(grades, target.value, next.value);
+      if (!r.ok) { out.textContent = '❌ ' + r.reason; return; }
+      if (r.alreadyThere)
+        out.textContent = '🎉 إنت أصلًا فوق الهدف — حافظ على مستواك.';
+      else if (!r.possible)
+        out.textContent = 'الهدف ده محتاج متوسط ' + r.neededAvg.toFixed(1) +
+          '% في الجاي، وده فوق 100% — زوّد عدد الامتحانات أو قلّل الهدف شوية وخليه واقعي.';
+      else
+        out.textContent = 'محتاج متوسط ' + r.neededAvg.toFixed(1) + '% في الـ' +
+          r.nextCount + ' امتحان الجايين عشان توصل ' + r.target + '%. تقدر 💪';
+    });
+    var form = el('div', 'mx5759-form'); form.append(target, next, calc);
+    host.append(form, out);
+  }
+
+  function section(title, renderFn) {
+    var s = el('section', 'mx5759-card');
+    s.appendChild(el('h3', 'mx5759-title', title));
+    var body = el('div', 'mx5759-body'); s.appendChild(body);
+    s.__render = function () { renderFn(body); };
+    return s;
+  }
+  function build() {
+    root = el('details', 'mx5759-wrap');
+    root.appendChild(el('summary', 'mx5759-summary',
+      '🗓️ جدولي اليومي • هدفي • نسخة كاملة'));
+    sections = [
+      section('🗓️ جدولي اليومي بالساعات', renderSchedule),
+      section('🎯 حاسبة الدرجة المستهدفة', renderTarget),
+      section('💾 النسخة الاحتياطية الكاملة', renderBackup)
+    ];
+    sections.forEach(function (s) { root.appendChild(s); });
+    root.addEventListener('toggle', function () { if (root.open) render(); });
+    render();
+    return root;
+  }
+  function ensure() {
+    try {
+      if (root && document.contains(root)) return true;
+      var existing = document.querySelector('.mx5759-wrap');
+      if (existing) { root = existing; return true; }
+      var host = document.querySelector('#contentSection');
+      if (!host) return false;
+      host.appendChild(build());
+      return true;
+    } catch (e) { return false; }
+  }
+  var tries = 0;
+  var timer = setInterval(function () { if (ensure() || ++tries > 40) clearInterval(timer); }, 250);
+  try {
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ensure);
+  } catch (e) {}
+  ensure();
+})();
