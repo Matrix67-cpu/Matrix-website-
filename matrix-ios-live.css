@@ -2007,3 +2007,27 @@ body.mx-search-open { overflow: hidden; }
 
 /* Batch 56 — Matrix Media removed from UI (Mohammed: ملهاش لازمة). Data untouched. */
 .matrix-media-card,.matrix-media-page,.mxm-page,.matrix-chat-fab,.matrix-chat-sheet{display:none!important}
+
+/* Batches 57-59 — full backup / daily schedule / target calculator */
+.mx5759-wrap{margin:14px 0;border:1px solid rgba(255,45,45,.28);border-radius:18px;
+  background:rgba(255,255,255,.03);padding:6px 14px 14px}
+.mx5759-summary{cursor:pointer;font-weight:700;font-size:16px;padding:12px 2px;
+  min-height:48px;display:flex;align-items:center}
+.mx5759-card{border-top:1px solid rgba(255,255,255,.08);padding:12px 0 4px}
+.mx5759-title{font-size:16px;margin:0 0 8px}
+.mx5759-meta{font-size:14px;line-height:1.8;opacity:.85;margin:6px 0}
+.mx5759-row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:8px 0}
+.mx5759-form{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0}
+.mx5759-input{flex:1 1 130px;min-height:48px;border-radius:14px;padding:10px 12px;
+  font-size:16px;border:1px solid rgba(255,255,255,.16);
+  background:rgba(0,0,0,.22);color:inherit}
+.mx5759-btn{min-height:48px;padding:10px 16px;border-radius:14px;cursor:pointer;
+  border:1px solid rgba(255,45,45,.45);background:rgba(255,45,45,.14);
+  color:inherit;font-size:15px;font-weight:600;touch-action:manipulation}
+.mx5759-btn:active{transform:scale(.97)}
+.mx5759-ghost{background:transparent;border-color:rgba(255,255,255,.16)}
+.mx5759-item{display:flex;align-items:center;gap:10px;padding:8px 4px;
+  border-top:1px solid rgba(255,255,255,.07)}
+.mx5759-item.is-done .mx5759-item-text{opacity:.5;text-decoration:line-through}
+.mx5759-item-text{flex:1;font-size:15px;line-height:1.6;word-break:break-word}
+@media (prefers-reduced-motion:reduce){.mx5759-btn:active{transform:none}}
