@@ -2031,3 +2031,18 @@ body.mx-search-open { overflow: hidden; }
 .mx5759-item.is-done .mx5759-item-text{opacity:.5;text-decoration:line-through}
 .mx5759-item-text{flex:1;font-size:15px;line-height:1.6;word-break:break-word}
 @media (prefers-reduced-motion:reduce){.mx5759-btn:active{transform:none}}
+
+/* Batches 60-62 */
+.mx6062-wrap{margin:14px 0;border:1px solid rgba(255,60,80,.35);border-radius:18px;background:rgba(20,8,12,.72);padding:10px 14px}
+.mx6062-summary{cursor:pointer;font-weight:800;padding:8px 2px}
+.mx6062-card{border-top:1px solid rgba(255,255,255,.08);padding:12px 0}
+.mx6062-title{margin:0 0 8px;font-size:1rem}
+.mx6062-meta{opacity:.85;line-height:1.7}
+.mx6062-list{margin:8px 0;padding-inline-start:22px;line-height:2}
+.mx6062-form{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.mx6062-input{flex:1 1 130px;min-height:48px;border-radius:14px;border:1px solid rgba(255,255,255,.18);background:rgba(0,0,0,.35);color:inherit;padding:0 14px;font-size:16px}
+.mx6062-btn{min-height:48px;border:0;border-radius:14px;padding:0 18px;font-weight:800;background:linear-gradient(135deg,#e11d48,#991b1b);color:#fff;cursor:pointer}
+.mx6062-btn-ghost{background:rgba(255,255,255,.12)}
+.mx6062-q{font-size:1.1rem;font-weight:800;line-height:1.8}
+.mx6062-a{line-height:1.8;color:#fda4af}
+@media (prefers-reduced-motion:reduce){.mx6062-wrap *{animation:none!important;transition:none!important}}

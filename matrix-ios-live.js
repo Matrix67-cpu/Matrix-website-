@@ -6900,3 +6900,196 @@ setTimeout(clean,800);setTimeout(clean,2000);})();
   } catch (e) {}
   ensure();
 })();
+
+/* Batches 60-62: smart today plan, study session log, timed self-test */
+(function () {
+  'use strict';
+  if (window.__mx6062) return; window.__mx6062 = true;
+  var SESS_KEY = 'matrix_study_sessions_v1';
+  function load(k, d) { try { var v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } }
+  function save(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+  function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function todayKey(d) { d = d || new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+
+  /* Pure logic (also used by tests via window.__mx6062logic) */
+  function smartPlan(data, now) {
+    data = data || {}; now = now || Date.now();
+    var items = [];
+    var cards = Array.isArray(data.flashcards) ? data.flashcards : [];
+    var due = cards.filter(function (c) { return c && (Number(c.due) || 0) <= now; }).length;
+    if (due) items.push({ icon: '🃏', text: 'راجع ' + due + ' بطاقة مستحقة', weight: 90 });
+    var mistakes = (Array.isArray(data.mistakes) ? data.mistakes : []).filter(function (m) { return m && !m.resolved; });
+    if (mistakes.length) items.push({ icon: '🧯', text: 'صلّح ' + mistakes.length + ' غلطة مفتوحة في دفتر الأخطاء', weight: 80 });
+    var syllabus = Array.isArray(data.syllabus) ? data.syllabus : [];
+    var working = syllabus.filter(function (s) { return s && s.status === 1; });
+    var notStarted = syllabus.filter(function (s) { return s && !s.status; });
+    working.slice(0, 2).forEach(function (s) { items.push({ icon: '📖', text: 'كمّل: ' + (s.subject ? s.subject + ' — ' : '') + (s.chapter || s.title || 'فصل'), weight: 70 }); });
+    if (!working.length && notStarted.length) items.push({ icon: '🚀', text: 'ابدأ: ' + (notStarted[0].subject ? notStarted[0].subject + ' — ' : '') + (notStarted[0].chapter || notStarted[0].title || 'فصل جديد'), weight: 60 });
+    var tasks = (Array.isArray(data.tasks) ? data.tasks : []).filter(function (t) { return t && !t.done; });
+    tasks.slice(0, 2).forEach(function (t) { items.push({ icon: '✅', text: 'مهمة النهاردة: ' + (t.text || t.title || ''), weight: 50 }); });
+    items.sort(function (a, b) { return b.weight - a.weight; });
+    return items.slice(0, 5);
+  }
+  function sanitizeSession(s) {
+    if (!s || typeof s !== 'object') return null;
+    var subject = String(s.subject || '').trim().slice(0, 60);
+    var minutes = Math.round(Number(s.minutes));
+    if (!subject || !isFinite(minutes) || minutes < 1 || minutes > 600) return null;
+    var day = /^\d{4}-\d{2}-\d{2}$/.test(s.day || '') ? s.day : todayKey();
+    return { subject: subject, minutes: minutes, day: day, at: Number(s.at) || Date.now() };
+  }
+  function sessionStats(sessions, day) {
+    sessions = (Array.isArray(sessions) ? sessions : []).map(sanitizeSession).filter(Boolean);
+    day = day || todayKey();
+    var today = sessions.filter(function (s) { return s.day === day; });
+    var bySubject = {};
+    sessions.forEach(function (s) { bySubject[s.subject] = (bySubject[s.subject] || 0) + s.minutes; });
+    var top = Object.keys(bySubject).sort(function (a, b) { return bySubject[b] - bySubject[a]; })[0] || null;
+    return {
+      count: sessions.length,
+      todayMinutes: today.reduce(function (a, s) { return a + s.minutes; }, 0),
+      totalMinutes: sessions.reduce(function (a, s) { return a + s.minutes; }, 0),
+      topSubject: top, topMinutes: top ? bySubject[top] : 0
+    };
+  }
+  function selfTestPick(cards, count, now) {
+    cards = (Array.isArray(cards) ? cards : []).filter(function (c) { return c && String(c.q || c.question || '').trim() && String(c.a || c.answer || '').trim(); });
+    now = now || Date.now();
+    var due = cards.filter(function (c) { return (Number(c.due) || 0) <= now; });
+    var rest = cards.filter(function (c) { return (Number(c.due) || 0) > now; });
+    return due.concat(rest).slice(0, Math.max(1, Math.min(20, Number(count) || 5)));
+  }
+  window.__mx6062logic = { smartPlan: smartPlan, sanitizeSession: sanitizeSession, sessionStats: sessionStats, selfTestPick: selfTestPick };
+
+  var root = null, sections = [];
+  function render() { sections.forEach(function (s) { try { s.__render(); } catch (e) {} }); }
+
+  function renderPlan(body) {
+    body.innerHTML = '';
+    var items = smartPlan({
+      flashcards: load('matrix_flashcards_v1', []),
+      mistakes: load('matrix_mistakes_v1', []),
+      syllabus: load('matrix_syllabus_v1', []),
+      tasks: load('matrix_today_tasks', [])
+    });
+    if (!items.length) {
+      body.appendChild(el('p', 'mx6062-meta', 'لسه مفيش بيانات كفاية لخطة ذكية — ضيف بطاقات أو فصول منهج أو مهام، وهتظهر هنا أولوياتك الحقيقية.'));
+      return;
+    }
+    var list = el('ol', 'mx6062-list');
+    items.forEach(function (it) { var li = el('li', '', it.icon + ' ' + it.text); list.appendChild(li); });
+    body.appendChild(list);
+    body.appendChild(el('p', 'mx6062-meta', 'الأولوية من بياناتك الحقيقية على الجهاز بس، من غير أي أرقام مخترعة.'));
+  }
+
+  function renderSessions(body) {
+    body.innerHTML = '';
+    var sessions = load(SESS_KEY, []);
+    var st = sessionStats(sessions);
+    body.appendChild(el('p', 'mx6062-meta',
+      'النهاردة: ' + st.todayMinutes + ' دقيقة • الكل: ' + st.totalMinutes + ' دقيقة في ' + st.count + ' جلسة' +
+      (st.topSubject ? ' • أكتر مادة: ' + st.topSubject + ' (' + st.topMinutes + ' د)' : '')));
+    var subject = el('input', 'mx6062-input'); subject.placeholder = 'المادة (مثال: أحياء)'; subject.maxLength = 60;
+    var minutes = el('input', 'mx6062-input'); minutes.type = 'number'; minutes.min = '1'; minutes.max = '600'; minutes.placeholder = 'الدقائق';
+    var add = el('button', 'mx6062-btn', '＋ سجّل جلسة');
+    add.type = 'button';
+    add.addEventListener('click', function () {
+      var s = sanitizeSession({ subject: subject.value, minutes: minutes.value, day: todayKey(), at: Date.now() });
+      if (!s) { subject.focus(); return; }
+      var all = load(SESS_KEY, []); all.push(s); save(SESS_KEY, all.slice(-300)); render();
+    });
+    var form = el('div', 'mx6062-form'); form.append(subject, minutes, add); body.appendChild(form);
+    var recent = (Array.isArray(sessions) ? sessions : []).slice(-5).reverse();
+    if (recent.length) {
+      var ul = el('ul', 'mx6062-list');
+      recent.forEach(function (s) { ul.appendChild(el('li', '', '📚 ' + s.subject + ' — ' + s.minutes + ' دقيقة (' + s.day + ')')); });
+      body.appendChild(ul);
+    }
+  }
+
+  function renderSelfTest(body) {
+    body.innerHTML = '';
+    var cards = load('matrix_flashcards_v1', []);
+    var picked = selfTestPick(cards, 5);
+    if (!picked.length) {
+      body.appendChild(el('p', 'mx6062-meta', 'اعمل بطاقات مراجعة الأول في «أدوات مذاكرة إضافية»، وبعدين ارجع اختبر نفسك هنا بوقت.'));
+      return;
+    }
+    var idx = 0, score = 0, started = null, timer = null;
+    var meta = el('p', 'mx6062-meta', picked.length + ' أسئلة من بطاقاتك، 30 ثانية للسؤال.');
+    var q = el('p', 'mx6062-q', '');
+    var a = el('p', 'mx6062-a', '');
+    var clock = el('p', 'mx6062-meta', '');
+    var show = el('button', 'mx6062-btn', '▶️ ابدأ الاختبار'); show.type = 'button';
+    var know = el('button', 'mx6062-btn', '✅ عرفتها'); know.type = 'button'; know.hidden = true;
+    var miss = el('button', 'mx6062-btn mx6062-btn-ghost', '❌ معرفتهاش'); miss.type = 'button'; miss.hidden = true;
+    function stopTimer() { if (timer) { clearInterval(timer); timer = null; } }
+    function next() {
+      stopTimer();
+      if (idx >= picked.length) {
+        q.textContent = 'خلصت! نتيجتك ' + score + ' من ' + picked.length + (score === picked.length ? ' 🏆' : ' 💪');
+        a.textContent = ''; clock.textContent = '';
+        know.hidden = miss.hidden = true; show.hidden = false; show.textContent = '↻ اختبار تاني';
+        idx = 0; score = 0; return;
+      }
+      var card = picked[idx];
+      q.textContent = 'سؤال ' + (idx + 1) + '/' + picked.length + ': ' + (card.q || card.question);
+      a.textContent = ''; show.hidden = false; show.textContent = '👀 ورّيني الإجابة';
+      know.hidden = miss.hidden = true;
+      started = Date.now();
+      clock.textContent = '⏳ 30 ثانية';
+      timer = setInterval(function () {
+        var left = 30 - Math.floor((Date.now() - started) / 1000);
+        clock.textContent = left > 0 ? '⏳ ' + left + ' ثانية' : '⏰ الوقت خلص — شوف الإجابة';
+        if (left <= 0) stopTimer();
+      }, 500);
+    }
+    show.addEventListener('click', function () {
+      if (idx >= picked.length || !started) { idx = 0; score = 0; picked = selfTestPick(load('matrix_flashcards_v1', []), 5); next(); return; }
+      var card = picked[idx];
+      a.textContent = 'الإجابة: ' + (card.a || card.answer);
+      show.hidden = true; know.hidden = miss.hidden = false; stopTimer(); clock.textContent = '';
+    });
+    know.addEventListener('click', function () { score++; idx++; started = null; next(); });
+    miss.addEventListener('click', function () { idx++; started = null; next(); });
+    var row = el('div', 'mx6062-form'); row.append(show, know, miss);
+    body.append(meta, q, a, clock, row);
+  }
+
+  function section(title, renderFn) {
+    var s = el('section', 'mx6062-card');
+    s.appendChild(el('h3', 'mx6062-title', title));
+    var body = el('div', 'mx6062-body'); s.appendChild(body);
+    s.__render = function () { renderFn(body); };
+    return s;
+  }
+  function build() {
+    root = el('details', 'mx6062-wrap');
+    root.appendChild(el('summary', 'mx6062-summary', '🧭 خطة النهاردة • جلساتي • اختبار ذاتي'));
+    sections = [
+      section('🧭 خطة النهاردة الذكية', renderPlan),
+      section('📚 سجل جلسات المذاكرة', renderSessions),
+      section('⏱️ اختبار ذاتي مؤقت', renderSelfTest)
+    ];
+    sections.forEach(function (s) { root.appendChild(s); });
+    root.addEventListener('toggle', function () { if (root.open) render(); });
+    render();
+    return root;
+  }
+  function ensure() {
+    try {
+      if (root && document.contains(root)) return true;
+      var existing = document.querySelector('.mx6062-wrap');
+      if (existing) { root = existing; return true; }
+      var host = document.querySelector('#contentSection');
+      if (!host) return false;
+      host.appendChild(build());
+      return true;
+    } catch (e) { return false; }
+  }
+  var tries = 0;
+  var timer = setInterval(function () { if (ensure() || ++tries > 40) clearInterval(timer); }, 250);
+  try { if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ensure); } catch (e) {}
+  ensure();
+})();
