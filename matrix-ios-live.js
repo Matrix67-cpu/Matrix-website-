@@ -7093,3 +7093,171 @@ setTimeout(clean,800);setTimeout(clean,2000);})();
   try { if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ensure); } catch (e) {}
   ensure();
 })();
+
+/* Batches 63-65: 7-day study minutes, pages log, study habits streak */
+(function () {
+  'use strict';
+  if (window.__mx6365) return; window.__mx6365 = true;
+  var PAGES_KEY = 'matrix_pages_log_v1', HABITS_KEY = 'matrix_study_habits_v1';
+  function load(k, d) { try { var v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } }
+  function save(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+  function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
+  function dayKey(d) { d = d || new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+  function shiftDay(key, delta) { var p = key.split('-'); var d = new Date(+p[0], +p[1] - 1, +p[2] + delta); return dayKey(d); }
+
+  /* Pure logic (tests via window.__mx6365logic) */
+  function last7Days(sessions, today) {
+    today = /^\d{4}-\d{2}-\d{2}$/.test(today || '') ? today : dayKey();
+    var byDay = {};
+    (Array.isArray(sessions) ? sessions : []).forEach(function (s) {
+      if (!s || !/^\d{4}-\d{2}-\d{2}$/.test(s.day || '')) return;
+      var m = Math.round(Number(s.minutes)); if (!isFinite(m) || m < 1 || m > 600) return;
+      byDay[s.day] = (byDay[s.day] || 0) + m;
+    });
+    var out = [];
+    for (var i = 6; i >= 0; i--) { var k = shiftDay(today, -i); out.push({ day: k, minutes: byDay[k] || 0 }); }
+    return out;
+  }
+  function sanitizePage(p) {
+    if (!p || typeof p !== 'object') return null;
+    var subject = String(p.subject || '').trim().slice(0, 60);
+    var pages = Math.round(Number(p.pages));
+    if (!subject || !isFinite(pages) || pages < 1 || pages > 500) return null;
+    var day = /^\d{4}-\d{2}-\d{2}$/.test(p.day || '') ? p.day : dayKey();
+    return { subject: subject, pages: pages, day: day, at: Number(p.at) || Date.now() };
+  }
+  function pagesStats(log, today) {
+    log = (Array.isArray(log) ? log : []).map(sanitizePage).filter(Boolean);
+    today = today || dayKey();
+    var bySubject = {};
+    log.forEach(function (p) { bySubject[p.subject] = (bySubject[p.subject] || 0) + p.pages; });
+    var top = Object.keys(bySubject).sort(function (a, b) { return bySubject[b] - bySubject[a]; })[0] || null;
+    return {
+      count: log.length,
+      todayPages: log.filter(function (p) { return p.day === today; }).reduce(function (a, p) { return a + p.pages; }, 0),
+      totalPages: log.reduce(function (a, p) { return a + p.pages; }, 0),
+      topSubject: top, topPages: top ? bySubject[top] : 0
+    };
+  }
+  function sanitizeHabit(h) {
+    if (!h || typeof h !== 'object') return null;
+    var name = String(h.name || '').trim().slice(0, 60);
+    if (!name) return null;
+    var days = (Array.isArray(h.days) ? h.days : []).filter(function (d) { return /^\d{4}-\d{2}-\d{2}$/.test(d || ''); });
+    days = Array.from(new Set(days)).sort().slice(-366);
+    return { name: name, days: days };
+  }
+  function habitStreak(habit, today) {
+    habit = sanitizeHabit(habit); if (!habit) return 0;
+    today = today || dayKey();
+    var set = new Set(habit.days), cur = set.has(today) ? today : shiftDay(today, -1), streak = 0;
+    while (set.has(cur)) { streak++; cur = shiftDay(cur, -1); }
+    return streak;
+  }
+  window.__mx6365logic = { last7Days: last7Days, sanitizePage: sanitizePage, pagesStats: pagesStats, sanitizeHabit: sanitizeHabit, habitStreak: habitStreak };
+
+  var root = null, sections = [];
+  function render() { sections.forEach(function (s) { try { s.__render(); } catch (e) {} }); }
+  var DAY_NAMES = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
+
+  function renderWeek(body) {
+    body.innerHTML = '';
+    var days = last7Days(load('matrix_study_sessions_v1', []));
+    var total = days.reduce(function (a, d) { return a + d.minutes; }, 0);
+    if (!total) { body.appendChild(el('p', 'mx6365-meta', 'لسه مفيش جلسات مذاكرة مسجلة آخر 7 أيام — سجّل جلسة في «جلساتي» وهتظهر هنا دقائقك الحقيقية.')); return; }
+    var max = Math.max.apply(null, days.map(function (d) { return d.minutes; }).concat([1]));
+    days.forEach(function (d) {
+      var p = d.day.split('-'); var name = DAY_NAMES[new Date(+p[0], +p[1] - 1, +p[2]).getDay()];
+      var row = el('div', 'mx6365-bar-row');
+      row.appendChild(el('span', 'mx6365-bar-name', name));
+      var track = el('span', 'mx6365-bar-track'); var fill = el('span', 'mx6365-bar-fill');
+      fill.style.width = Math.round(d.minutes / max * 100) + '%'; track.appendChild(fill); row.appendChild(track);
+      row.appendChild(el('span', 'mx6365-bar-val', d.minutes + ' د'));
+      body.appendChild(row);
+    });
+    body.appendChild(el('p', 'mx6365-meta', 'المجموع آخر 7 أيام: ' + total + ' دقيقة من جلساتك المسجلة على الجهاز بس.'));
+  }
+
+  function renderPages(body) {
+    body.innerHTML = '';
+    var log = load(PAGES_KEY, []), st = pagesStats(log);
+    body.appendChild(el('p', 'mx6365-meta', 'النهاردة: ' + st.todayPages + ' صفحة • الكل: ' + st.totalPages + ' صفحة في ' + st.count + ' مرة' + (st.topSubject ? ' • أكتر مادة: ' + st.topSubject + ' (' + st.topPages + ' صفحة)' : '')));
+    var subject = el('input', 'mx6365-input'); subject.placeholder = 'المادة أو الكتاب'; subject.maxLength = 60;
+    var pages = el('input', 'mx6365-input'); pages.type = 'number'; pages.min = '1'; pages.max = '500'; pages.placeholder = 'عدد الصفحات';
+    var add = el('button', 'mx6365-btn', '＋ سجّل صفحات'); add.type = 'button';
+    add.addEventListener('click', function () {
+      var p = sanitizePage({ subject: subject.value, pages: pages.value, day: dayKey(), at: Date.now() });
+      if (!p) { subject.focus(); return; }
+      var all = load(PAGES_KEY, []); all.push(p); save(PAGES_KEY, all.slice(-300)); render();
+    });
+    var form = el('div', 'mx6365-form'); form.append(subject, pages, add); body.appendChild(form);
+    var recent = (Array.isArray(log) ? log : []).slice(-5).reverse();
+    if (recent.length) { var ul = el('ul', 'mx6365-list'); recent.forEach(function (p) { ul.appendChild(el('li', '', '📄 ' + p.subject + ' — ' + p.pages + ' صفحة (' + p.day + ')')); }); body.appendChild(ul); }
+  }
+
+  function renderHabits(body) {
+    body.innerHTML = '';
+    var habits = (Array.isArray(load(HABITS_KEY, [])) ? load(HABITS_KEY, []) : []).map(sanitizeHabit).filter(Boolean).slice(0, 8);
+    if (!habits.length) body.appendChild(el('p', 'mx6365-meta', 'ضيف عادة مذاكرة صغيرة (مثال: 20 كلمة إنجليزي) وعلّم عليها كل يوم عشان تبني سلسلة.'));
+    habits.forEach(function (h, idx) {
+      var doneToday = h.days.indexOf(dayKey()) !== -1;
+      var row = el('div', 'mx6365-habit');
+      var toggle = el('button', 'mx6365-btn' + (doneToday ? '' : ' mx6365-btn-ghost'), doneToday ? '✅ اتعملت النهاردة' : '⬜ علّم النهاردة'); toggle.type = 'button';
+      toggle.addEventListener('click', function () {
+        var all = load(HABITS_KEY, []).map(sanitizeHabit).filter(Boolean).slice(0, 8);
+        if (!all[idx]) return;
+        var t = dayKey(), pos = all[idx].days.indexOf(t);
+        if (pos === -1) all[idx].days.push(t); else all[idx].days.splice(pos, 1);
+        save(HABITS_KEY, all); render();
+      });
+      var del = el('button', 'mx6365-btn mx6365-btn-ghost', '🗑️'); del.type = 'button'; del.setAttribute('aria-label', 'حذف العادة');
+      del.addEventListener('click', function () {
+        var all = load(HABITS_KEY, []).map(sanitizeHabit).filter(Boolean).slice(0, 8);
+        all.splice(idx, 1); save(HABITS_KEY, all); render();
+      });
+      row.append(el('span', 'mx6365-habit-name', h.name + ' • 🔥 ' + habitStreak(h) + ' يوم • الكل ' + h.days.length), toggle, del);
+      body.appendChild(row);
+    });
+    if (habits.length < 8) {
+      var name = el('input', 'mx6365-input'); name.placeholder = 'عادة جديدة (مثال: مراجعة قبل النوم)'; name.maxLength = 60;
+      var add = el('button', 'mx6365-btn', '＋ ضيف عادة'); add.type = 'button';
+      add.addEventListener('click', function () {
+        var h = sanitizeHabit({ name: name.value, days: [] }); if (!h) { name.focus(); return; }
+        var all = load(HABITS_KEY, []).map(sanitizeHabit).filter(Boolean).slice(0, 8); all.push(h); save(HABITS_KEY, all); render();
+      });
+      var form = el('div', 'mx6365-form'); form.append(name, add); body.appendChild(form);
+    }
+  }
+
+  function section(title, renderFn) {
+    var s = el('section', 'mx6365-card');
+    s.appendChild(el('h3', 'mx6365-title', title));
+    var body = el('div', 'mx6365-body'); s.appendChild(body);
+    s.__render = function () { renderFn(body); };
+    return s;
+  }
+  function build() {
+    root = el('details', 'mx6365-wrap');
+    root.appendChild(el('summary', 'mx6365-summary', '📊 أسبوعي • صفحاتي • عاداتي'));
+    sections = [section('📊 دقائق مذاكرتي آخر 7 أيام', renderWeek), section('📄 سجل الصفحات', renderPages), section('🔥 عادات المذاكرة', renderHabits)];
+    sections.forEach(function (s) { root.appendChild(s); });
+    root.addEventListener('toggle', function () { if (root.open) render(); });
+    render();
+    return root;
+  }
+  function ensure() {
+    try {
+      if (root && document.contains(root)) return true;
+      var existing = document.querySelector('.mx6365-wrap');
+      if (existing) { root = existing; return true; }
+      var host = document.querySelector('#contentSection');
+      if (!host) return false;
+      host.appendChild(build());
+      return true;
+    } catch (e) { return false; }
+  }
+  var tries = 0;
+  var timer = setInterval(function () { if (ensure() || ++tries > 40) clearInterval(timer); }, 250);
+  try { if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ensure); } catch (e) {}
+  ensure();
+})();
