@@ -7261,3 +7261,291 @@ setTimeout(clean,800);setTimeout(clean,2000);})();
   try { if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ensure); } catch (e) {}
   ensure();
 })();
+
+/* Batch 66 — full study backup v3: Batch 57 whitelist missed the newer
+   keys (study sessions 61, pages log 64, habits 65) plus the two new
+   keys below; v3 covers every device-local study key. Whitelist only,
+   marker-checked, preview + confirm before overwrite, 2MB cap.
+   Batch 67 — vocabulary bank: word + meaning (+ optional example),
+   known/still-learning flag, Arabic-normalized search, honest counts
+   from real saved words only, device-local.
+   Batch 68 — questions to ask my teacher: subject + question, answered
+   toggle, copy the unanswered list to send/ask, device-local.
+   Additive only: mounts inside #contentSection under a collapsed
+   details, never on home, so the Batch 36 hero stays two buttons.
+   Free, no XP invented, textContent only, Matrix Media untouched. */
+(function () {
+  'use strict';
+  var VOCAB_KEY = 'matrix_vocab_v1';
+  var TQ_KEY = 'matrix_teacher_questions_v1';
+  var ALL_KEYS = ['matrix_quick_notes', 'matrix_today_tasks',
+    'matrix_flashcards_v1', 'matrix_mistakes_v1',
+    'matrix.library.recent.v1', 'matrix.library.plan.v1',
+    'matrix_focus_log', 'matrix_exam_plan_v1', 'matrix_grades_v1',
+    'matrix_smart_reminders_v1', 'matrix_syllabus_v1',
+    'matrix_formulas_v1', 'matrix_weekly_challenge_v1',
+    'matrix_day_schedule_v1', 'matrix_study_sessions_v1',
+    'matrix_pages_log_v1', 'matrix_study_habits_v1',
+    VOCAB_KEY, TQ_KEY];
+
+  function clean(v, max) { return String(v == null ? '' : v).replace(/\s+/g, ' ').trim().slice(0, max); }
+  function loadJSON(key, fallback) {
+    try { var v = JSON.parse(localStorage.getItem(key) || 'null'); return v == null ? fallback : v; }
+    catch (e) { return fallback; }
+  }
+  function saveJSON(key, value) { try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) {} }
+  function normalizeAr(s) {
+    return String(s || '').toLowerCase()
+      .replace(/[إأآا]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي')
+      .replace(/[ً-ٰٟ]/g, '').replace(/\s+/g, ' ').trim();
+  }
+
+  /* ---- Batch 66 pure logic ---- */
+  function buildBackup(read) {
+    var data = {}, count = 0;
+    ALL_KEYS.forEach(function (k) {
+      var raw = null;
+      try { raw = read(k); } catch (e) { raw = null; }
+      if (raw == null || raw === '') return;
+      try { JSON.parse(raw); } catch (e) { return; }
+      data[k] = raw; count++;
+    });
+    return { app: 'MATRIX', kind: 'study-backup-v3', exportedAt: new Date().toISOString(), keys: count, data: data };
+  }
+  function validateBackup(obj) {
+    if (!obj || typeof obj !== 'object') return null;
+    if (obj.app !== 'MATRIX') return null;
+    if (obj.kind !== 'study-backup-v3' && obj.kind !== 'study-backup-v2' && obj.kind !== 'study-backup') return null;
+    if (!obj.data || typeof obj.data !== 'object') return null;
+    var entries = [];
+    ALL_KEYS.forEach(function (k) {
+      var raw = obj.data[k];
+      if (typeof raw !== 'string' || raw.length > 500000) return;
+      try { JSON.parse(raw); } catch (e) { return; }
+      entries.push({ key: k, raw: raw });
+    });
+    return entries.length ? entries : null;
+  }
+
+  /* ---- Batch 67 pure logic ---- */
+  function sanitizeWord(w) {
+    if (!w || typeof w !== 'object') return null;
+    var word = clean(w.word, 60), meaning = clean(w.meaning, 160);
+    if (!word || !meaning) return null;
+    return { word: word, meaning: meaning, example: clean(w.example, 200), known: !!w.known, at: +w.at || Date.now() };
+  }
+  function vocabStats(list) {
+    var words = (Array.isArray(list) ? list : []).map(sanitizeWord).filter(Boolean);
+    var known = words.filter(function (w) { return w.known; }).length;
+    return { total: words.length, known: known, learning: words.length - known };
+  }
+  function searchVocab(list, q) {
+    var words = (Array.isArray(list) ? list : []).map(sanitizeWord).filter(Boolean);
+    var nq = normalizeAr(q);
+    if (!nq) return words;
+    return words.filter(function (w) {
+      return normalizeAr(w.word + ' ' + w.meaning + ' ' + w.example).indexOf(nq) !== -1;
+    });
+  }
+
+  /* ---- Batch 68 pure logic ---- */
+  function sanitizeQuestion(q) {
+    if (!q || typeof q !== 'object') return null;
+    var text = clean(q.text, 240);
+    if (!text) return null;
+    return { subject: clean(q.subject, 60), text: text, answered: !!q.answered, at: +q.at || Date.now() };
+  }
+  function unansweredText(list) {
+    var open = (Array.isArray(list) ? list : []).map(sanitizeQuestion).filter(Boolean)
+      .filter(function (q) { return !q.answered; });
+    if (!open.length) return '';
+    return open.map(function (q, i) {
+      return (i + 1) + '. ' + (q.subject ? '[' + q.subject + '] ' : '') + q.text;
+    }).join('\n');
+  }
+
+  try {
+    window.__mx6668 = { ALL_KEYS: ALL_KEYS, buildBackup: buildBackup, validateBackup: validateBackup,
+      sanitizeWord: sanitizeWord, vocabStats: vocabStats, searchVocab: searchVocab,
+      sanitizeQuestion: sanitizeQuestion, unansweredText: unansweredText };
+  } catch (e) {}
+
+  /* ---- UI ---- */
+  function el(tag, cls, text) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text != null) n.textContent = text;
+    return n;
+  }
+  var root = null, sections = [];
+  function render() { sections.forEach(function (s) { try { s.__render(); } catch (e) {} }); }
+
+  function renderBackup(body) {
+    body.innerHTML = '';
+    var present = ALL_KEYS.filter(function (k) { try { return !!localStorage.getItem(k); } catch (e) { return false; } }).length;
+    body.appendChild(el('p', 'mx6668-meta', 'نسخة واحدة فيها كل بيانات مذاكرتك على الجهاز (' + present + ' من ' + ALL_KEYS.length + ' قسم فيه بيانات): ملاحظات، مهام، بطاقات، أخطاء، درجات، جلسات، صفحات، عادات، كلمات وأسئلة. نزّلها قبل تغيير الموبايل أو مسح المتصفح.'));
+    var dl = el('button', 'mx6668-btn', '⬇️ نزّل النسخة الكاملة'); dl.type = 'button';
+    dl.addEventListener('click', function () {
+      var backup = buildBackup(function (k) { return localStorage.getItem(k); });
+      var blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'matrix-study-backup-' + new Date().toISOString().slice(0, 10) + '.json';
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
+    });
+    var file = el('input', 'mx6668-input'); file.type = 'file'; file.accept = '.json,application/json';
+    file.setAttribute('aria-label', 'اختر ملف النسخة الاحتياطية');
+    var status = el('p', 'mx6668-meta', '');
+    file.addEventListener('change', function () {
+      var f = file.files && file.files[0];
+      if (!f) return;
+      if (f.size > 2000000) { status.textContent = 'الملف أكبر من 2MB، مش نسخة MATRIX صالحة.'; return; }
+      var reader = new FileReader();
+      reader.onload = function () {
+        var entries = null;
+        try { entries = validateBackup(JSON.parse(String(reader.result || ''))); } catch (e) { entries = null; }
+        if (!entries) { status.textContent = 'الملف ده مش نسخة MATRIX صالحة، ما اتغيرش أي حاجة.'; return; }
+        if (!window.confirm('النسخة فيها ' + entries.length + ' قسم بيانات. الاسترجاع هيستبدل البيانات الحالية على الجهاز. أكمل؟')) {
+          status.textContent = 'اتلغى الاسترجاع، بياناتك زي ما هي.'; return;
+        }
+        entries.forEach(function (en) { try { localStorage.setItem(en.key, en.raw); } catch (e) {} });
+        status.textContent = '✅ تم استرجاع ' + entries.length + ' قسم. حدّث الصفحة عشان كل الأدوات تقرأ البيانات الجديدة.';
+        render();
+      };
+      reader.readAsText(f);
+    });
+    var form = el('div', 'mx6668-form'); form.append(dl, file);
+    body.append(form, status);
+  }
+
+  function renderVocab(body) {
+    body.innerHTML = '';
+    var list = (Array.isArray(loadJSON(VOCAB_KEY, [])) ? loadJSON(VOCAB_KEY, []) : []).map(sanitizeWord).filter(Boolean).slice(-200);
+    var st = vocabStats(list);
+    body.appendChild(el('p', 'mx6668-meta', st.total
+      ? 'كلماتك: ' + st.total + ' • عارفها ✅ ' + st.known + ' • لسه بتعلمها 📖 ' + st.learning + ' (على جهازك بس)'
+      : 'ضيف الكلمات الجديدة اللي بتقابلك في المذاكرة (إنجليزي أو مصطلحات) وراجعها لحد ما تبقى عارفها.'));
+    var word = el('input', 'mx6668-input'); word.placeholder = 'الكلمة'; word.maxLength = 60;
+    var meaning = el('input', 'mx6668-input'); meaning.placeholder = 'معناها'; meaning.maxLength = 160;
+    var example = el('input', 'mx6668-input'); example.placeholder = 'مثال (اختياري)'; example.maxLength = 200;
+    var add = el('button', 'mx6668-btn', '＋ ضيف كلمة'); add.type = 'button';
+    add.addEventListener('click', function () {
+      var w = sanitizeWord({ word: word.value, meaning: meaning.value, example: example.value, known: false });
+      if (!w) { (word.value ? meaning : word).focus(); return; }
+      var all = loadJSON(VOCAB_KEY, []).map(sanitizeWord).filter(Boolean);
+      all.push(w); saveJSON(VOCAB_KEY, all.slice(-200)); render();
+    });
+    var form = el('div', 'mx6668-form'); form.append(word, meaning, example, add); body.appendChild(form);
+    var search = el('input', 'mx6668-input mx6668-search'); search.placeholder = '🔍 دور في كلماتك…'; search.maxLength = 60;
+    body.appendChild(search);
+    var listBox = el('div', 'mx6668-items'); body.appendChild(listBox);
+    function draw() {
+      listBox.innerHTML = '';
+      var shown = searchVocab(list, search.value).slice(-30).reverse();
+      if (!shown.length) { listBox.appendChild(el('p', 'mx6668-meta', list.length ? 'مفيش كلمة مطابقة لبحثك.' : '')); return; }
+      shown.forEach(function (w) {
+        var idx = list.indexOf(w);
+        var row = el('div', 'mx6668-item');
+        var toggle = el('button', 'mx6668-btn' + (w.known ? '' : ' mx6668-btn-ghost'), w.known ? '✅ عارفها' : '📖 لسه'); toggle.type = 'button';
+        toggle.addEventListener('click', function () {
+          var all = loadJSON(VOCAB_KEY, []).map(sanitizeWord).filter(Boolean).slice(-200);
+          if (!all[idx]) return;
+          all[idx].known = !all[idx].known; saveJSON(VOCAB_KEY, all); render();
+        });
+        var del = el('button', 'mx6668-btn mx6668-btn-ghost', '🗑️'); del.type = 'button'; del.setAttribute('aria-label', 'حذف الكلمة');
+        del.addEventListener('click', function () {
+          var all = loadJSON(VOCAB_KEY, []).map(sanitizeWord).filter(Boolean).slice(-200);
+          all.splice(idx, 1); saveJSON(VOCAB_KEY, all); render();
+        });
+        row.append(el('span', 'mx6668-item-text', '🔤 ' + w.word + ' = ' + w.meaning + (w.example ? ' • ' + w.example : '')), toggle, del);
+        listBox.appendChild(row);
+      });
+    }
+    search.addEventListener('input', draw);
+    draw();
+  }
+
+  function renderQuestions(body) {
+    body.innerHTML = '';
+    var list = (Array.isArray(loadJSON(TQ_KEY, [])) ? loadJSON(TQ_KEY, []) : []).map(sanitizeQuestion).filter(Boolean).slice(-50);
+    var open = list.filter(function (q) { return !q.answered; }).length;
+    body.appendChild(el('p', 'mx6668-meta', list.length
+      ? 'أسئلتك: ' + list.length + ' • لسه ما اتجاوبتش ❓ ' + open + ' (على جهازك بس)'
+      : 'أي حاجة وقفت معاك في الدرس اكتبها هنا واسألها للمدرس بدل ما تنساها.'));
+    var subject = el('input', 'mx6668-input'); subject.placeholder = 'المادة (اختياري)'; subject.maxLength = 60;
+    var text = el('input', 'mx6668-input'); text.placeholder = 'سؤالك للمدرس…'; text.maxLength = 240;
+    var add = el('button', 'mx6668-btn', '＋ ضيف سؤال'); add.type = 'button';
+    function addQ() {
+      var q = sanitizeQuestion({ subject: subject.value, text: text.value, answered: false });
+      if (!q) { text.focus(); return; }
+      var all = loadJSON(TQ_KEY, []).map(sanitizeQuestion).filter(Boolean);
+      all.push(q); saveJSON(TQ_KEY, all.slice(-50)); render();
+    }
+    add.addEventListener('click', addQ);
+    text.addEventListener('keydown', function (e) { if (e.key === 'Enter') addQ(); });
+    var form = el('div', 'mx6668-form'); form.append(subject, text, add); body.appendChild(form);
+    if (open) {
+      var copy = el('button', 'mx6668-btn mx6668-btn-ghost', '📋 انسخ الأسئلة اللي لسه ما اتجاوبتش'); copy.type = 'button';
+      var note = el('p', 'mx6668-meta', '');
+      copy.addEventListener('click', function () {
+        var txt = unansweredText(loadJSON(TQ_KEY, []));
+        function done() { note.textContent = '✅ اتنسخت، الصقها في أي مكان.'; }
+        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(done, function () { note.textContent = txt; });
+        else note.textContent = txt;
+      });
+      var cf = el('div', 'mx6668-form'); cf.appendChild(copy); body.append(cf, note);
+    }
+    list.slice().reverse().forEach(function (q) {
+      var idx = list.indexOf(q);
+      var row = el('div', 'mx6668-item');
+      var toggle = el('button', 'mx6668-btn' + (q.answered ? '' : ' mx6668-btn-ghost'), q.answered ? '✅ اتجاوب' : '❓ لسه'); toggle.type = 'button';
+      toggle.addEventListener('click', function () {
+        var all = loadJSON(TQ_KEY, []).map(sanitizeQuestion).filter(Boolean).slice(-50);
+        if (!all[idx]) return;
+        all[idx].answered = !all[idx].answered; saveJSON(TQ_KEY, all); render();
+      });
+      var del = el('button', 'mx6668-btn mx6668-btn-ghost', '🗑️'); del.type = 'button'; del.setAttribute('aria-label', 'حذف السؤال');
+      del.addEventListener('click', function () {
+        var all = loadJSON(TQ_KEY, []).map(sanitizeQuestion).filter(Boolean).slice(-50);
+        all.splice(idx, 1); saveJSON(TQ_KEY, all); render();
+      });
+      row.append(el('span', 'mx6668-item-text', (q.subject ? '[' + q.subject + '] ' : '') + q.text), toggle, del);
+      body.appendChild(row);
+    });
+  }
+
+  function section(title, renderFn) {
+    var s = el('section', 'mx6668-card');
+    s.appendChild(el('h3', 'mx6668-title', title));
+    var body = el('div', 'mx6668-body'); s.appendChild(body);
+    s.__render = function () { renderFn(body); };
+    return s;
+  }
+  function build() {
+    root = el('details', 'mx6668-wrap');
+    root.appendChild(el('summary', 'mx6668-summary', '💾 نسختي الكاملة • كلماتي • أسئلة للمدرس'));
+    sections = [section('💾 نسخة احتياطية كاملة v3', renderBackup),
+      section('🔤 بنك كلماتي', renderVocab),
+      section('🙋 أسئلة أسألها للمدرس', renderQuestions)];
+    sections.forEach(function (s) { root.appendChild(s); });
+    root.addEventListener('toggle', function () { if (root.open) render(); });
+    render();
+    return root;
+  }
+  function ensure() {
+    try {
+      if (root && document.contains(root)) return true;
+      var existing = document.querySelector('.mx6668-wrap');
+      if (existing) { root = existing; return true; }
+      var host = document.querySelector('#contentSection');
+      if (!host) return false;
+      host.appendChild(build());
+      return true;
+    } catch (e) { return false; }
+  }
+  var tries = 0;
+  var timer = setInterval(function () { if (ensure() || ++tries > 40) clearInterval(timer); }, 250);
+  try { if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ensure); } catch (e) {}
+  ensure();
+})();
