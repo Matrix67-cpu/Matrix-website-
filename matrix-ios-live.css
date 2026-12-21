@@ -2067,3 +2067,19 @@ body.mx-search-open { overflow: hidden; }
 .mx6365-habit{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 0;border-top:1px solid rgba(255,255,255,.07)}
 .mx6365-habit-name{flex:1 1 160px;line-height:1.7}
 @media (prefers-reduced-motion:reduce){.mx6365-wrap *{animation:none!important;transition:none!important}.mx6365-btn:active{transform:none}}
+
+/* Batches 66-68 */
+.mx6668-wrap{margin:14px 0;border:1px solid rgba(255,60,80,.35);border-radius:18px;background:rgba(20,8,12,.72);padding:10px 14px}
+.mx6668-summary{cursor:pointer;font-weight:800;padding:8px 2px;min-height:48px;display:flex;align-items:center}
+.mx6668-card{border-top:1px solid rgba(255,255,255,.08);padding:12px 0}
+.mx6668-title{margin:0 0 8px;font-size:1rem}
+.mx6668-meta{opacity:.85;line-height:1.7;white-space:pre-line}
+.mx6668-form{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.mx6668-input{flex:1 1 130px;min-height:48px;border-radius:14px;border:1px solid rgba(255,255,255,.18);background:rgba(0,0,0,.35);color:inherit;padding:0 14px;font-size:16px}
+.mx6668-search{width:100%;margin-top:10px;box-sizing:border-box}
+.mx6668-btn{min-height:48px;border:0;border-radius:14px;padding:0 18px;font-weight:800;background:linear-gradient(135deg,#e11d48,#991b1b);color:#fff;cursor:pointer;touch-action:manipulation}
+.mx6668-btn:active{transform:scale(.97)}
+.mx6668-btn-ghost{background:rgba(255,255,255,.12)}
+.mx6668-item{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 0;border-top:1px solid rgba(255,255,255,.07)}
+.mx6668-item-text{flex:1 1 160px;line-height:1.7}
+@media (prefers-reduced-motion:reduce){.mx6668-wrap *{animation:none!important;transition:none!important}.mx6668-btn:active{transform:none}}
