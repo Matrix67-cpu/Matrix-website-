@@ -2279,3 +2279,7 @@ textarea.mx77-prompt-field{min-height:120px;resize:vertical;line-height:1.6}
 .mx8385-card details{border-top:1px solid rgba(255,255,255,.12);padding:12px 0}.mx8385-card summary{cursor:pointer;font-weight:900;min-height:44px}
 @media(max-width:640px){.mx8385-plans,.mx8385-form{grid-template-columns:1fr}.mx8385-hero,.mx8385-card{padding:16px;border-radius:20px}}
 @media(prefers-reduced-motion:reduce){.mx8385-wrap *{transition:none!important;animation:none!important}}
+
+
+/* Happy New Year island fix: no fixed banner, transient island only. */
+.matrix-xmas-bar{display:none!important}
