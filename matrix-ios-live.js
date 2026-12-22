@@ -8772,6 +8772,7 @@ setTimeout(clean,800);setTimeout(clean,2000);})();
 /* Batch 89 approved MATRIX icon + intro */
 (function(){try{
   document.querySelectorAll('link[rel~="icon"],link[rel="apple-touch-icon"]').forEach(function(l){l.href='./icons/matrix-icon.svg?v=90';l.type='image/svg+xml';});
+  if(/MATRIXApp\//.test(navigator.userAgent||''))return; /* Batch 91: no intro inside the Android app (Mohammed request) */
   if(sessionStorage.getItem('mx89-intro'))return;sessionStorage.setItem('mx89-intro','1');
   var d=document.createElement('div');d.className='mx89-intro';d.setAttribute('aria-hidden','true');
   d.innerHTML='<img src="./icons/matrix-icon.svg?v=90" alt="">';
@@ -8781,3 +8782,5 @@ setTimeout(clean,800);setTimeout(clean,2000);})();
 
 /* Batch 90: purge any legacy fixed New Year banner (cached code) so site returns full-screen */
 (function(){function purge(){document.querySelectorAll('.matrix-xmas-bar').forEach(function(b){b.remove();});}purge();var n=0;var iv=setInterval(function(){purge();if(++n>20)clearInterval(iv);},500);try{new MutationObserver(purge).observe(document.documentElement,{childList:true,subtree:true});}catch(e){}})();
+
+/* Batch 91: app session persistence + no app intro */
