@@ -1,5 +1,65 @@
 
     'use strict';
+    /* MATRIX dialogs: no browser alert/confirm/prompt anywhere on the site.
+       matrixAlert = toast, matrixConfirm/matrixPrompt = elegant modal (Promise). */
+    (function installMatrixDialogs(){
+      if(window.__matrixDialogsInstalled)return;window.__matrixDialogsInstalled=true;
+      function toast(message){
+        try{
+          if(typeof window.showMatrixToast==='function'){window.showMatrixToast(String(message==null?'':message));return;}
+        }catch(e){}
+        var old=document.querySelector('.mx77-toast');if(old)old.remove();
+        var box=document.createElement('div');box.className='mx77-toast';
+        box.setAttribute('role','status');box.setAttribute('aria-live','polite');
+        var mark=document.createElement('span');mark.className='mx77-toast-mark';mark.textContent='M';
+        var text=document.createElement('span');text.textContent=String(message==null?'':message);
+        box.append(mark,text);document.body.appendChild(box);
+        requestAnimationFrame(function(){box.classList.add('show');});
+        setTimeout(function(){box.classList.remove('show');setTimeout(function(){box.remove();},320);},5200);
+      }
+      function dialog(message,options){
+        options=options||{};
+        return new Promise(function(resolve){
+          var back=document.createElement('div');back.className='mx77-confirm-back';
+          var card=document.createElement('div');card.className='mx77-confirm';
+          card.setAttribute('role','alertdialog');card.setAttribute('aria-modal','true');
+          var mark=document.createElement('div');mark.className='mx77-confirm-mark';mark.textContent='M';
+          var title=document.createElement('h3');title.textContent=options.title||'MATRIX';
+          var body=document.createElement('p');body.textContent=String(message==null?'':message);
+          card.append(mark,title,body);
+          var field=null;
+          if(options.prompt){
+            var multiline=String(options.defaultValue||'').indexOf('\n')>=0||options.multiline;
+            field=document.createElement(multiline?'textarea':'input');
+            field.className='mx77-prompt-field';
+            if(!multiline)field.type='text';
+            field.value=options.defaultValue==null?'':String(options.defaultValue);
+            field.setAttribute('aria-label',String(message==null?'':message));
+            card.appendChild(field);
+          }
+          var actions=document.createElement('div');actions.className='mx77-confirm-actions';
+          var cancel=document.createElement('button');cancel.type='button';cancel.className='mx77-cancel';cancel.textContent='إلغاء';
+          var ok=document.createElement('button');ok.type='button';ok.className='mx77-ok';ok.textContent=options.okLabel||'تأكيد';
+          actions.append(cancel,ok);card.appendChild(actions);back.appendChild(card);
+          function done(value){document.removeEventListener('keydown',onKey,true);back.remove();resolve(value);}
+          function onKey(e){
+            if(e.key==='Escape'){e.preventDefault();done(options.prompt?null:false);}
+            else if(e.key==='Enter'&&(!field||field.tagName!=='TEXTAREA')){e.preventDefault();done(options.prompt?field.value:true);}
+          }
+          cancel.addEventListener('click',function(){done(options.prompt?null:false);});
+          ok.addEventListener('click',function(){done(options.prompt?field.value:true);});
+          back.addEventListener('click',function(e){if(e.target===back)done(options.prompt?null:false);});
+          document.addEventListener('keydown',onKey,true);
+          document.body.appendChild(back);
+          requestAnimationFrame(function(){back.classList.add('show');(field||cancel).focus();if(field)field.select();});
+        });
+      }
+      window.matrixAlert=toast;
+      window.matrixToast=toast;
+      window.matrixConfirm=function(message){return dialog(message,{title:'تأكيد',okLabel:'تأكيد'});};
+      window.matrixPrompt=function(message,defaultValue){return dialog(message,{title:'MATRIX',okLabel:'حفظ',prompt:true,defaultValue:defaultValue});};
+      window.alert=toast;
+    })();
     let CATEGORY_NAMES = {summaries:'المذاكرة والشرح',solutions:'حل الشيتات',library:'تجميعات الاختبارات',exams:'الامتحانات'};
     let CATEGORY_DESCRIPTIONS = {summaries:'ملخصات وشرح المواد',solutions:'الشيتات والحلول الخاصة بها',library:'تجميعات وروابط الاختبارات حسب المادة والفصل',exams:'اختبارات تفاعلية وملفات امتحانات'};
     const MATRIX_DEFAULT_CATEGORIES=[
@@ -93,7 +153,7 @@
         if(error)throw error;
         siteSettings=settings;syncMatrixCategoryMaps();if(!getMatrixCategories().some(item=>item.key===manageSelectedCategory))manageSelectedCategory='';renderHomeCategoryCards();renderCategoryCards();renderCategoryOptions();updateCounts();if(!getMatrixCategories().some(item=>item.key===activeCategory&&item.visible!==false)){const first=getMatrixCategories().find(item=>item.visible!==false);if(first){activeCategory=first.key;document.getElementById('panelTitle').textContent=first.label;document.getElementById('panelSubtitle').textContent=first.description||'';}}renderContent();await renderManage();
         return true;
-      }catch(error){alert('تعذر حفظ الأقسام: '+(error.message||'حاول مرة أخرى.'));return false;}
+      }catch(error){window.matrixAlert('تعذر حفظ الأقسام: '+(error.message||'حاول مرة أخرى.'));return false;}
     }
     let editingMatrixCategoryKey=null;
     function openMatrixCategoryEditor(key=null){
@@ -112,9 +172,9 @@
       const label=document.getElementById('matrixCategoryName').value.trim();
       const description=document.getElementById('matrixCategoryDescription').value.trim();
       const icon=document.getElementById('matrixCategoryIcon').value;
-      if(!label){alert('اكتب اسم القسم أولًا.');return;}
+      if(!label){window.matrixAlert('اكتب اسم القسم أولًا.');return;}
       const normalizedLabel=label.toLocaleLowerCase('ar').trim();
-      if(getMatrixCategories().some(item=>item.key!==editingMatrixCategoryKey&&item.label.toLocaleLowerCase('ar').trim()===normalizedLabel)){alert('يوجد قسم بنفس الاسم بالفعل. اختر اسمًا مختلفًا.');return;}
+      if(getMatrixCategories().some(item=>item.key!==editingMatrixCategoryKey&&item.label.toLocaleLowerCase('ar').trim()===normalizedLabel)){window.matrixAlert('يوجد قسم بنفس الاسم بالفعل. اختر اسمًا مختلفًا.');return;}
       const next=getMatrixCategories().map(({core, ...item})=>item);
       if(editingMatrixCategoryKey){
         const index=next.findIndex(item=>item.key===editingMatrixCategoryKey);
@@ -130,7 +190,7 @@
     async function toggleMatrixCategoryVisibility(key){
       if(!ensureAdmin())return;
       const current=getMatrixCategories().find(item=>item.key===key);
-      if(current?.visible!==false&&getMatrixCategories().filter(item=>item.visible!==false).length<=1){alert('لازم يفضل قسم واحد على الأقل ظاهرًا للطلاب.');return;}
+      if(current?.visible!==false&&getMatrixCategories().filter(item=>item.visible!==false).length<=1){window.matrixAlert('لازم يفضل قسم واحد على الأقل ظاهرًا للطلاب.');return;}
       const next=getMatrixCategories().map(({core,...item})=>item.key===key?{...item,visible:item.visible===false}:item);
       await persistMatrixCategories(next);
     }
@@ -139,8 +199,8 @@
       const item=getMatrixCategories().find(x=>x.key===key);if(!item)return;
       if(item.core){await toggleMatrixCategoryVisibility(key);return;}
       const count=resources.filter(x=>x.category===key).length;
-      if(count){alert('القسم يحتوي على '+count+' ملف. انقل الملفات أولًا إلى قسم آخر من خلال «تعديل البيانات»، ثم احذف القسم. لم يتم حذف أي محتوى.');return;}
-      if(!confirm('حذف قسم «'+item.label+'»؟ لن يتم حذف أي ملفات أو بيانات.'))return;
+      if(count){window.matrixAlert('القسم يحتوي على '+count+' ملف. انقل الملفات أولًا إلى قسم آخر من خلال «تعديل البيانات»، ثم احذف القسم. لم يتم حذف أي محتوى.');return;}
+      if(!await window.matrixConfirm('حذف قسم «'+item.label+'»؟ لن يتم حذف أي ملفات أو بيانات.'))return;
       const next=getMatrixCategories().filter(x=>x.key!==key).map(({core,...entry})=>entry);
       await persistMatrixCategories(next);
     }
@@ -456,10 +516,10 @@
         node.setAttribute('aria-label',count+' إشعارات جديدة');
       });
     }
-    function clearMatrixNotificationsToday(){
+    async function clearMatrixNotificationsToday(){
       const rows=matrixVisibleTodayNotifications();
       if(!rows.length||matrixNotificationsCleared())return;
-      if(!confirm('مسح كل إشعارات اليوم؟ لن تُحذف الملفات أو الامتحانات من MATRIX، وستظهر إشعارات اليوم الجديد تلقائيًا.'))return;
+      if(!await window.matrixConfirm('مسح كل إشعارات اليوم؟ لن تُحذف الملفات أو الامتحانات من MATRIX، وستظهر إشعارات اليوم الجديد تلقائيًا.'))return;
       try{localStorage.setItem(matrixNotificationsStorageKey(),'1');}
       catch(error){if(window.MATRIXNotify)window.MATRIXNotify('تعذر حفظ حالة مسح الإشعارات على هذا الجهاز.','error');return;}
       openLatestUpdates();
@@ -782,7 +842,7 @@
     }
     function editCountdownExam(id){const x=(siteSettings.countdownExams||[]).find(e=>e.id===id);if(!x)return;editingCountdownId=id;document.getElementById('cdSubject').value=x.subject;document.getElementById('cdDate').value=x.date;document.getElementById('cdStart').value=x.start;document.getElementById('cdEnd').value=x.end;document.getElementById('cdSaveButton').textContent='حفظ التعديل';document.getElementById('cdCancelButton').style.display='inline-flex';document.getElementById('cdSubject').scrollIntoView({behavior:'smooth',block:'center'});}
     function cancelCountdownEdit(){editingCountdownId=null;['cdSubject','cdDate'].forEach(id=>document.getElementById(id).value='');document.getElementById('cdStart').value='09:00';document.getElementById('cdEnd').value='12:00';document.getElementById('cdSaveButton').textContent='إضافة الامتحان للجدول';document.getElementById('cdCancelButton').style.display='none';}
-    async function deleteCountdownExam(id){if(!ensureAdmin()||!confirm('هل تريد حذف هذا الامتحان من الجدول؟'))return;siteSettings={...siteSettings,countdownExams:(siteSettings.countdownExams||[]).filter(x=>x.id!==id)};if(await persistCountdown()){renderCountdown();renderCountdownAdminList();showMessage('countdownAdminMessage','تم حذف الامتحان.');}}
+    async function deleteCountdownExam(id){if(!ensureAdmin()||!await window.matrixConfirm('هل تريد حذف هذا الامتحان من الجدول؟'))return;siteSettings={...siteSettings,countdownExams:(siteSettings.countdownExams||[]).filter(x=>x.id!==id)};if(await persistCountdown()){renderCountdown();renderCountdownAdminList();showMessage('countdownAdminMessage','تم حذف الامتحان.');}}
     function renderCountdownAdminList(){const box=document.getElementById('countdownAdminList');if(!box)return;const list=(siteSettings.countdownExams||[]).slice().sort((a,b)=>countdownDateTime(a)-countdownDateTime(b));box.innerHTML=list.length?'<h4>الامتحانات المسجلة</h4>'+list.map(x=>`<div class="countdown-admin-item"><span><strong>${safeText(x.subject)}</strong><br><small>${safeText(formatExamDate(x.date))} · ${safeText(x.start)} – ${safeText(x.end)}</small></span><span><button class="btn btn-ghost btn-small" onclick="editCountdownExam('${escapeAttr(x.id)}')">تعديل</button> <button class="btn btn-ghost btn-small" onclick="deleteCountdownExam('${escapeAttr(x.id)}')">حذف</button></span></div>`).join(''):'<p class="hint">لم تتم إضافة امتحانات بعد.</p>';}
      function startCountdownTicker(){
        if(countdownTimer){clearInterval(countdownTimer);countdownTimer=null;}
@@ -900,7 +960,7 @@
         if(existing?.reaction===reaction){const {error}=await db.from('matrix_exam_post_reactions').delete().eq('exam_id',examId).eq('user_id',currentUser.id);if(error)throw error;}
         else{const {error}=await db.from('matrix_exam_post_reactions').upsert({exam_id:examId,user_id:currentUser.id,reaction},{onConflict:'exam_id,user_id'});if(error)throw error;}
         await loadMatrixExamSocial(examBanks.filter(x=>document.querySelector('[data-exam-post="'+x.id+'"]')));
-      }catch(error){alert('تعذر تسجيل التفاعل: '+(error.message||'حاول مرة أخرى.'));}
+      }catch(error){window.matrixAlert('تعذر تسجيل التفاعل: '+(error.message||'حاول مرة أخرى.'));}
     }
     async function toggleMatrixExamComments(examId){
       const panel=document.getElementById('matrixExamComments-'+examId);if(!panel)return;
@@ -985,7 +1045,7 @@
         let offset=0,batch=[];
         do{
           const {data,error}=await db.from('matrix_exam_post_comments').select('id').eq('exam_id',examId).order('created_at',{ascending:true}).order('id',{ascending:true}).range(offset,offset+499);
-          if(error){alert('تعذر تحميل قائمة التعليقات: '+(error.message||''));return;}
+          if(error){window.matrixAlert('تعذر تحميل قائمة التعليقات: '+(error.message||''));return;}
           batch=data||[];batch.forEach(row=>selected.add(row.id));offset+=batch.length;
         }while(batch.length===500);
       }
@@ -995,14 +1055,14 @@
     async function deleteSelectedMatrixExamComments(examId){
       if(!(isAdmin||isPrimaryAdminUser()))return;
       const ids=[...(matrixExamSelectedComments.get(examId)||new Set())];if(!ids.length)return;
-      if(!confirm('حذف '+ids.length+' تعليق/تعليقات والردود التابعة لها؟'))return;
+      if(!await window.matrixConfirm('حذف '+ids.length+' تعليق/تعليقات والردود التابعة لها؟'))return;
       try{
         for(let i=0;i<ids.length;i+=100){
           const {error}=await db.from('matrix_exam_post_comments').delete().in('id',ids.slice(i,i+100));
           if(error)throw error;
         }
         matrixExamSelectedComments.delete(examId);await loadMatrixExamComments(examId);
-      }catch(error){alert('تعذر حذف التعليقات المحددة: '+(error.message||''));}
+      }catch(error){window.matrixAlert('تعذر حذف التعليقات المحددة: '+(error.message||''));}
     }
     function matrixExamCommentContextMenu(examId,commentId){
       const article=document.querySelector('.matrix-exam-comment[data-comment-id="'+commentId+'"]');if(!article)return;
@@ -1029,25 +1089,25 @@
         const aiReply=reviewed?.ai_reply||null;
         await loadMatrixExamComments(examId);
         showMatrixToast(aiReply?'تم اعتماد التعليق وMATRIX AI رد على صاحبه في الخاص.':'تم اعتماد التعليق ونشره');
-      }catch(error){alert('تعذر اعتماد التعليق: '+(error.message||''));}
+      }catch(error){window.matrixAlert('تعذر اعتماد التعليق: '+(error.message||''));}
     }
     async function banMatrixExamCommentAuthor(examId,commentId){
       if(!(isAdmin||isPrimaryAdminUser()))return;
-      if(!confirm('إيقاف صاحب التعليق عن كتابة تعليقات لمدة 24 ساعة؟'))return;
+      if(!await window.matrixConfirm('إيقاف صاحب التعليق عن كتابة تعليقات لمدة 24 ساعة؟'))return;
       try{const {error}=await db.functions.invoke('matrix-exam-comment-moderation',{body:{action:'admin_moderate',moderation_action:'ban',comment_id:commentId,hours:24}});if(error)throw error;await loadMatrixExamComments(examId);showMatrixToast('تم إيقاف الحساب عن التعليق لمدة 24 ساعة');}
-      catch(error){alert('تعذر تنفيذ الإيقاف: '+(error.message||''));}
+      catch(error){window.matrixAlert('تعذر تنفيذ الإيقاف: '+(error.message||''));}
     }
     async function deleteMatrixExamComment(examId,commentId){
       if(!(isAdmin||isPrimaryAdminUser()))return;
-      if(!confirm('حذف هذا التعليق وكل الردود التابعة له؟'))return;
+      if(!await window.matrixConfirm('حذف هذا التعليق وكل الردود التابعة له؟'))return;
       try{const {error}=await db.from('matrix_exam_post_comments').delete().eq('id',commentId);if(error)throw error;await loadMatrixExamComments(examId);await loadMatrixExamSocial(examBanks.filter(x=>document.querySelector('[data-exam-post="'+x.id+'"]')));}
-      catch(error){alert('تعذر حذف التعليق: '+(error.message||''));}
+      catch(error){window.matrixAlert('تعذر حذف التعليق: '+(error.message||''));}
     }
     async function clearMatrixExamComments(examId){
       if(!(isAdmin||isPrimaryAdminUser()))return;
-      if(!confirm('تأكيد مسح كل تعليقات وردود هذا المنشور نهائيًا؟ لا يمكن التراجع عن ذلك.'))return;
+      if(!await window.matrixConfirm('تأكيد مسح كل تعليقات وردود هذا المنشور نهائيًا؟ لا يمكن التراجع عن ذلك.'))return;
       try{const {error}=await db.from('matrix_exam_post_comments').delete().eq('exam_id',examId);if(error)throw error;matrixExamReplyTargets.delete(examId);await loadMatrixExamComments(examId);await loadMatrixExamSocial(examBanks.filter(x=>document.querySelector('[data-exam-post="'+x.id+'"]')));}
-      catch(error){alert('تعذر مسح النقاش: '+(error.message||''));}
+      catch(error){window.matrixAlert('تعذر مسح النقاش: '+(error.message||''));}
     }
     async function setMatrixExamCommentReaction(commentId,examId,reaction){
       if(!currentUser){openStudentAuth();return;}
@@ -1057,7 +1117,7 @@
         if(existing?.reaction===reaction){const {error}=await db.from('matrix_exam_post_comment_reactions').delete().eq('comment_id',commentId).eq('user_id',currentUser.id);if(error)throw error;}
         else{const {error}=await db.from('matrix_exam_post_comment_reactions').upsert({comment_id:commentId,user_id:currentUser.id,reaction},{onConflict:'comment_id,user_id'});if(error)throw error;}
         await loadMatrixExamComments(examId);
-      }catch(error){alert('تعذر تسجيل تفاعل التعليق: '+(error.message||''));}
+      }catch(error){window.matrixAlert('تعذر تسجيل تفاعل التعليق: '+(error.message||''));}
     }
     async function watchMatrixExamAiReply(examId,commentId,attempt=0){
       if(attempt>=28||!matrixExamCommentsOpen.has(examId))return;
@@ -1077,7 +1137,7 @@
     async function sendMatrixExamComment(examId){
       if(!currentUser){openStudentAuth();return;}
       const input=document.getElementById('matrixExamCommentInput-'+examId),body=String(input?.value||'').trim();
-      if(!body)return;if(body.length>1200){alert('التعليق أطول من الحد المسموح.');return;}
+      if(!body)return;if(body.length>1200){window.matrixAlert('التعليق أطول من الحد المسموح.');return;}
       const parent_id=matrixExamReplyTargets.get(examId)||null;
       try{
         const {data:created,error}=await db.from('matrix_exam_post_comments').insert({exam_id:examId,user_id:currentUser.id,body,parent_id}).select('id').single();
@@ -1088,7 +1148,7 @@
         await loadMatrixExamSocial(examBanks.filter(x=>document.querySelector('[data-exam-post="'+x.id+'"]')));
         db.functions.invoke('matrix-exam-comment-moderation',{body:{comment_id:created.id}}).then(result=>{if(result.error)throw result.error;if(result.data?.status==='warning')showMatrixToast('تم إخفاء التعليق لمخالفته قواعد النقاش.');}).catch(error=>console.warn('MATRIX background moderation:',error));
         watchMatrixExamAiReply(examId,created.id);
-      }catch(error){alert('تعذر إرسال التعليق: '+(error.message||'حاول مرة أخرى.'));}
+      }catch(error){window.matrixAlert('تعذر إرسال التعليق: '+(error.message||'حاول مرة أخرى.'));}
     }
     async function shareMatrixExam(examId){
       const exam=examBanks.find(x=>x.id===examId);if(!exam)return;
@@ -1167,12 +1227,12 @@
     function closeMatrixEdit(){closeOverlay('matrixEditOverlay');}
     async function saveMatrixEdit(){
       if(!ensureAdmin())return;const id=document.getElementById('matrixEditId').value,kind=document.getElementById('matrixEditKind').value,title=document.getElementById('matrixEditTitleField').value.trim(),subject=document.getElementById('matrixEditSubject').value.trim(),description=document.getElementById('matrixEditDescription').value.trim(),url=document.getElementById('matrixEditUrl').value.trim();
-      if(!title||!subject){alert('اسم الملف والمادة مطلوبان.');return;}let parsed='';if(url){try{const u=new URL(url);if(!['https:','http:'].includes(u.protocol))throw 0;parsed=u.href}catch{alert('اكتب رابطًا صحيحًا يبدأ بـ https:// أو http://');return;}}
+      if(!title||!subject){window.matrixAlert('اسم الملف والمادة مطلوبان.');return;}let parsed='';if(url){try{const u=new URL(url);if(!['https:','http:'].includes(u.protocol))throw 0;parsed=u.href}catch{window.matrixAlert('اكتب رابطًا صحيحًا يبدأ بـ https:// أو http://');return;}}
       const btn=document.getElementById('matrixEditSave'),progress=document.getElementById('matrixEditProgress');btn.disabled=true;progress.classList.add('show');progress.querySelector('span').style.width='35%';
       try{const table=kind==='file'?'materials':'exams',patch={title,subject};if(kind==='file'){patch.category=document.getElementById('matrixEditCategory').value;patch.description=description;patch.external_url=parsed||null;/* Keep file_url and storage_path intact: editing metadata must never orphan an uploaded file. */}else patch.html_url=parsed||null;const {error}=await db.from(table).update(patch).eq('id',id);if(error)throw error;progress.querySelector('span').style.width='100%';await loadPublicContent();await renderManage();closeMatrixEdit();showMatrixToast();}
-      catch(error){alert('تعذر حفظ التعديلات: '+(error.message||'حاول مرة أخرى.'));}finally{btn.disabled=false;setTimeout(()=>{progress.classList.remove('show');progress.querySelector('span').style.width='0'},350);}
+      catch(error){window.matrixAlert('تعذر حفظ التعديلات: '+(error.message||'حاول مرة أخرى.'));}finally{btn.disabled=false;setTimeout(()=>{progress.classList.remove('show');progress.querySelector('span').style.width='0'},350);}
     }
-    async function toggleMatrixPin(id){if(!ensureAdmin())return;const pins=Array.isArray(siteSettings.matrixPinned)?siteSettings.matrixPinned.slice():[],next=pins.includes(id)?pins.filter(x=>x!==id):[...pins,id],settings={...siteSettings,matrixPinned:next};try{const {error}=await db.from('site_settings').upsert({id:true,settings},{onConflict:'id'});if(error)throw error;siteSettings=settings;renderContent();showMatrixToast(next.includes(id)?'تم تثبيت الملف ✓':'تم إلغاء التثبيت ✓');}catch(error){alert('تعذر حفظ التثبيت: '+error.message);}}
+    async function toggleMatrixPin(id){if(!ensureAdmin())return;const pins=Array.isArray(siteSettings.matrixPinned)?siteSettings.matrixPinned.slice():[],next=pins.includes(id)?pins.filter(x=>x!==id):[...pins,id],settings={...siteSettings,matrixPinned:next};try{const {error}=await db.from('site_settings').upsert({id:true,settings},{onConflict:'id'});if(error)throw error;siteSettings=settings;renderContent();showMatrixToast(next.includes(id)?'تم تثبيت الملف ✓':'تم إلغاء التثبيت ✓');}catch(error){window.matrixAlert('تعذر حفظ التثبيت: '+error.message);}}
     let matrixScrollFrame=0,matrixProgressHideTimer=0;
     function updateMatrixScrollUI(){
       if(matrixScrollFrame)return;
@@ -1613,7 +1673,7 @@
         if(typeof showMatrixToast==='function')showMatrixToast('تم تسجيل الخروج بنجاح');
       }catch(error){
         console.error('تعذر تسجيل الخروج:',error);
-        alert('تعذر تسجيل الخروج الآن. تحقق من اتصال الإنترنت وحاول مرة أخرى.');
+        window.matrixAlert('تعذر تسجيل الخروج الآن. تحقق من اتصال الإنترنت وحاول مرة أخرى.');
       }
     }
 
@@ -1654,7 +1714,7 @@
       const message=examExpiresAt
         ?'هل أنت متأكد أنك تريد الخروج من الامتحان؟ سيتم إنهاء المحاولة الحالية، وعند دخولك مرة أخرى ستبدأ من السؤال الأول. سيستمر الاحتفاظ بنتائجك وإنجازاتك السابقة.'
         :'هل أنت متأكد أنك تريد الخروج من الامتحان؟ سيتم إنهاء المحاولة الحالية، وعند دخولك مرة أخرى ستبدأ من السؤال الأول. ستظل نتائجك وإنجازاتك السابقة محفوظة.';
-      if(!confirm(message))return false;
+      if(!await window.matrixConfirm(message))return false;
       const abandoned=await abandonExamAttempt();
       if(!abandoned)return false;
       if(progressKey){try{localStorage.removeItem(progressKey);}catch(error){console.warn('تعذر مسح تقدم المحاولة المنتهية:',error);}}
@@ -1814,7 +1874,7 @@
       const confirmMessage=english
         ?'Clear all conversations and requests from your student account? They will disappear from your history, but the original records and messages will remain available to MATRIX administration.'
         :'مسح كل المحادثات والطلبات من سجل حسابك؟ ستختفي من عندك، لكن النسخة الأصلية والرسائل ستظل محفوظة لدى إدارة MATRIX.';
-      if(!confirm(confirmMessage))return;
+      if(!await window.matrixConfirm(confirmMessage))return;
       const button=document.querySelector('.assistant-history-buttons button[onclick="clearStudentAssistantHistory()"]');
       if(button){button.disabled=true;button.textContent='Clearing...';}
       try{
@@ -1832,7 +1892,7 @@
         if(list)list.innerHTML='<div class="hint">'+(english?'Your history is empty. Start a new conversation.':'سجل المحادثات فارغ. ابدأ محادثة جديدة.')+'</div>';
         await loadStudentAssistantThreads(true);
       }catch(error){
-        alert((english?'Could not clear history: ':'تعذر مسح السجل: ')+(error.message||(english?'Please try again.':'حاول مرة أخرى.')));
+        window.matrixAlert((english?'Could not clear history: ':'تعذر مسح السجل: ')+(error.message||(english?'Please try again.':'حاول مرة أخرى.')));
       }finally{
         if(button){button.disabled=false;button.textContent='Clear History';}
       }
@@ -1946,7 +2006,7 @@
     }
     async function sendMatrixAssistantMessage(){
       if(assistantBusy)return;
-      if(!currentUser||currentRole!=='student'){alert('سجّل الدخول بحساب الطالب أولًا.');return;}
+      if(!currentUser||currentRole!=='student'){window.matrixAlert('سجّل الدخول بحساب الطالب أولًا.');return;}
       const input=document.getElementById('matrixAssistantInput'),button=document.getElementById('matrixAssistantSend'),status=document.getElementById('matrixAssistantStatus');
       const attachmentInput=document.getElementById('matrixAssistantAttachment');
       const selectedFile=attachmentInput?.files?.[0]||null;
@@ -2032,24 +2092,24 @@
     async function toggleAssistantTrash(showTrash){if(!ensureAdmin())return;assistantTrashMode=!!showTrash;assistantHistoryMode=false;assistantSelectedThread=null;const d=document.getElementById('assistantThreadDetail');if(d)d.innerHTML='<div class="empty">اختار محادثة لعرض تفاصيلها.</div>';await loadAssistantInbox();}
     async function toggleAssistantHistory(){if(!ensureAdmin())return;assistantHistoryMode=true;assistantTrashMode=false;assistantSelectedThread=null;const d=document.getElementById('assistantThreadDetail');if(d)d.innerHTML='<div class="empty">اختار محادثة محفوظة لعرضها.</div>';await loadAssistantInbox();}
     async function clearAssistantHistory(){
-      if(!ensureAdmin()||assistantTrashMode||assistantHistoryMode)return;if(!assistantInboxCache.length){alert('لا توجد محادثات في الوارد لنقلها.');return;}
-      if(!confirm('هننقل كل محادثات الوارد إلى سلة المهملات. تقدر تستعيدها أو تحذفها نهائيًا لاحقًا. نكمل؟'))return;
-      try{const {error}=await db.from('matrix_support_threads').update({deleted_at:new Date().toISOString()}).is('deleted_at',null).neq('status','conversation');if(error)throw error;assistantSelectedThread=null;document.getElementById('assistantThreadDetail').innerHTML='<div class="empty">تم نقل سجل الوارد إلى سلة المهملات.</div>';await loadAssistantInbox();alert('تم نقل المحادثات إلى سلة المهملات.');}catch(error){alert('تعذر مسح السجل: '+(error.message||'حاول مرة أخرى.'));}
+      if(!ensureAdmin()||assistantTrashMode||assistantHistoryMode)return;if(!assistantInboxCache.length){window.matrixAlert('لا توجد محادثات في الوارد لنقلها.');return;}
+      if(!await window.matrixConfirm('هننقل كل محادثات الوارد إلى سلة المهملات. تقدر تستعيدها أو تحذفها نهائيًا لاحقًا. نكمل؟'))return;
+      try{const {error}=await db.from('matrix_support_threads').update({deleted_at:new Date().toISOString()}).is('deleted_at',null).neq('status','conversation');if(error)throw error;assistantSelectedThread=null;document.getElementById('assistantThreadDetail').innerHTML='<div class="empty">تم نقل سجل الوارد إلى سلة المهملات.</div>';await loadAssistantInbox();window.matrixAlert('تم نقل المحادثات إلى سلة المهملات.');}catch(error){window.matrixAlert('تعذر مسح السجل: '+(error.message||'حاول مرة أخرى.'));}
     }
-    async function softDeleteAssistantThread(id){if(!ensureAdmin()||!id||!confirm('نقل المحادثة إلى سلة المهملات؟'))return;try{const {error}=await db.from('matrix_support_threads').update({deleted_at:new Date().toISOString()}).eq('id',id);if(error)throw error;assistantSelectedThread=null;await loadAssistantInbox();document.getElementById('assistantThreadDetail').innerHTML='<div class="empty">تم نقل المحادثة إلى سلة المهملات.</div>';}catch(error){alert('تعذر نقل المحادثة: '+(error.message||'حاول مرة أخرى.'));}}
-    async function restoreAssistantThread(id){if(!ensureAdmin()||!id)return;try{const {error}=await db.from('matrix_support_threads').update({deleted_at:null}).eq('id',id);if(error)throw error;assistantSelectedThread=null;await loadAssistantInbox();document.getElementById('assistantThreadDetail').innerHTML='<div class="success-msg">تمت استعادة المحادثة إلى الوارد.</div>';}catch(error){alert('تعذرت الاستعادة: '+(error.message||'حاول مرة أخرى.'));}}
+    async function softDeleteAssistantThread(id){if(!ensureAdmin()||!id||!await window.matrixConfirm('نقل المحادثة إلى سلة المهملات؟'))return;try{const {error}=await db.from('matrix_support_threads').update({deleted_at:new Date().toISOString()}).eq('id',id);if(error)throw error;assistantSelectedThread=null;await loadAssistantInbox();document.getElementById('assistantThreadDetail').innerHTML='<div class="empty">تم نقل المحادثة إلى سلة المهملات.</div>';}catch(error){window.matrixAlert('تعذر نقل المحادثة: '+(error.message||'حاول مرة أخرى.'));}}
+    async function restoreAssistantThread(id){if(!ensureAdmin()||!id)return;try{const {error}=await db.from('matrix_support_threads').update({deleted_at:null}).eq('id',id);if(error)throw error;assistantSelectedThread=null;await loadAssistantInbox();document.getElementById('assistantThreadDetail').innerHTML='<div class="success-msg">تمت استعادة المحادثة إلى الوارد.</div>';}catch(error){window.matrixAlert('تعذرت الاستعادة: '+(error.message||'حاول مرة أخرى.'));}}
     async function permanentlyDeleteAssistantBatch(){
       if(!ensureAdmin()||!isPrimaryAdminUser()||(!assistantTrashMode&&!assistantHistoryMode))return;
       const inTrash=assistantTrashMode,label=inTrash?'كل محادثات سلة المهملات ورسائلها':'كل محادثات الأرشيف ورسائلها';
-      if(!confirm('هل أنت متأكد من حذف '+label+' نهائيًا؟ لا يمكن التراجع عن هذه الخطوة.'))return;
+      if(!await window.matrixConfirm('هل أنت متأكد من حذف '+label+' نهائيًا؟ لا يمكن التراجع عن هذه الخطوة.'))return;
       try{
         const {data:deletedCount,error}=await db.rpc('matrix_admin_delete_support_threads',{p_thread_id:null,p_scope:inTrash?'trash':'history'});
         if(error)throw error;
         assistantSelectedThread=null;assistantSelectedMessages=[];const detail=document.getElementById('assistantThreadDetail');if(detail)detail.innerHTML='<div class="success-msg">تم الحذف الجماعي بنجاح.</div>';
-        await loadAssistantInbox();alert('تم حذف '+(deletedCount||0)+' محادثة ورسائلها نهائيًا.');
-      }catch(error){alert('تعذر الحذف الجماعي: '+(error.message||'حاول مرة أخرى.'));}
+        await loadAssistantInbox();window.matrixAlert('تم حذف '+(deletedCount||0)+' محادثة ورسائلها نهائيًا.');
+      }catch(error){window.matrixAlert('تعذر الحذف الجماعي: '+(error.message||'حاول مرة أخرى.'));}
     }
-    async function permanentlyDeleteAssistantThread(id){if(!ensureAdmin()||!isPrimaryAdminUser()||!id||!confirm('هل أنت متأكد من حذف المحادثة نهائيًا مع جميع رسائلها؟'))return;try{const {data:deletedCount,error}=await db.rpc('matrix_admin_delete_support_threads',{p_thread_id:id,p_scope:null});if(error)throw error;if(!deletedCount)throw new Error('المحادثة غير موجودة أو تم حذفها بالفعل.');assistantSelectedThread=null;await loadAssistantInbox();document.getElementById('assistantThreadDetail').innerHTML='<div class="success-msg">تم حذف المحادثة نهائيًا.</div>';}catch(error){alert('تعذر الحذف النهائي: '+(error.message||'حاول مرة أخرى.'));}}
+    async function permanentlyDeleteAssistantThread(id){if(!ensureAdmin()||!isPrimaryAdminUser()||!id||!await window.matrixConfirm('هل أنت متأكد من حذف المحادثة نهائيًا مع جميع رسائلها؟'))return;try{const {data:deletedCount,error}=await db.rpc('matrix_admin_delete_support_threads',{p_thread_id:id,p_scope:null});if(error)throw error;if(!deletedCount)throw new Error('المحادثة غير موجودة أو تم حذفها بالفعل.');assistantSelectedThread=null;await loadAssistantInbox();document.getElementById('assistantThreadDetail').innerHTML='<div class="success-msg">تم حذف المحادثة نهائيًا.</div>';}catch(error){window.matrixAlert('تعذر الحذف النهائي: '+(error.message||'حاول مرة أخرى.'));}}
     function assistantStatusLabel(status){return ({conversation:'محادثة محفوظة',pending:'بانتظار المراجعة',in_review:'قيد المراجعة',approved:'تمت الموافقة',rejected:'مرفوض',closed:'مغلق'})[status]||status;}
     async function openAssistantThread(id){
       if(!ensureAdmin())return;assistantSelectedThread=id;const thread=assistantInboxCache.find(x=>x.id===id),detail=document.getElementById('assistantThreadDetail');if(!thread||!detail)return;detail.innerHTML='<div class="empty">جارٍ تحميل المحادثة...</div>';
@@ -2078,29 +2138,29 @@
       try{
         const {error}=await db.from('matrix_support_messages').insert({thread_id:threadId,sender_id:currentUser.id,sender_role:'admin',body});
         if(error)throw error;
-        input.value='';await openAssistantThread(threadId);alert('تم إرسال الرد. سيظهر للطالب عند فتح المحادثة أو إرسال رسالة جديدة.');
-      }catch(error){alert('تعذر إرسال الرد: '+(error.message||'حاول مرة أخرى.'));}
+        input.value='';await openAssistantThread(threadId);window.matrixAlert('تم إرسال الرد. سيظهر للطالب عند فتح المحادثة أو إرسال رسالة جديدة.');
+      }catch(error){window.matrixAlert('تعذر إرسال الرد: '+(error.message||'حاول مرة أخرى.'));}
     }
     async function copyAssistantThread(){
       const content=assistantSelectedMessages.map(message=>(message.sender_role==='admin'?'الإدارة':message.sender_role==='assistant'?'مساعد MATRIX':'الطالب')+': '+message.body).join('\\n\\n');
-      try{await navigator.clipboard.writeText(content||'لا توجد رسائل لنسخها.');alert('تم نسخ المحادثة.');}
-      catch{prompt('انسخ المحادثة:',content);}
+      try{await navigator.clipboard.writeText(content||'لا توجد رسائل لنسخها.');window.matrixAlert('تم نسخ المحادثة.');}
+      catch{await window.matrixPrompt('انسخ المحادثة:',content);}
     }
     async function updateAssistantThreadStatus(id,status){
       if(!ensureAdmin())return;
       try{const {error}=await db.from('matrix_support_threads').update({status}).eq('id',id);if(error)throw error;await loadAssistantInbox();await openAssistantThread(id);}
-      catch(error){alert('تعذر تحديث حالة الطلب: '+(error.message||'حاول مرة أخرى.'));}
+      catch(error){window.matrixAlert('تعذر تحديث حالة الطلب: '+(error.message||'حاول مرة أخرى.'));}
     }
     async function setAssistantMute(userId,hours){
       if(!ensureAdmin())return;
       const reason='إيقاف مؤقت للمحادثة بواسطة الإدارة';
-      try{const {error}=await db.from('matrix_chat_restrictions').upsert({user_id:userId,banned_until:new Date(Date.now()+hours*3600000).toISOString(),reason,updated_by:currentUser.id,updated_at:new Date().toISOString()},{onConflict:'user_id'});if(error)throw error;alert('تم إيقاف المحادثة لمدة '+hours+' ساعة.');await loadAssistantInbox();if(assistantSelectedThread)await openAssistantThread(assistantSelectedThread);}
-      catch(error){alert('تعذر إيقاف المحادثة: '+(error.message||'حاول مرة أخرى.'));}
+      try{const {error}=await db.from('matrix_chat_restrictions').upsert({user_id:userId,banned_until:new Date(Date.now()+hours*3600000).toISOString(),reason,updated_by:currentUser.id,updated_at:new Date().toISOString()},{onConflict:'user_id'});if(error)throw error;window.matrixAlert('تم إيقاف المحادثة لمدة '+hours+' ساعة.');await loadAssistantInbox();if(assistantSelectedThread)await openAssistantThread(assistantSelectedThread);}
+      catch(error){window.matrixAlert('تعذر إيقاف المحادثة: '+(error.message||'حاول مرة أخرى.'));}
     }
     async function clearAssistantMute(userId){
       if(!ensureAdmin())return;
-      try{const {error}=await db.from('matrix_chat_restrictions').upsert({user_id:userId,banned_until:null,reason:'تم فك الإيقاف بواسطة الإدارة',updated_by:currentUser.id,updated_at:new Date().toISOString()},{onConflict:'user_id'});if(error)throw error;alert('تم فك إيقاف المحادثة.');await loadAssistantInbox();if(assistantSelectedThread)await openAssistantThread(assistantSelectedThread);}
-      catch(error){alert('تعذر فك الإيقاف: '+(error.message||'حاول مرة أخرى.'));}
+      try{const {error}=await db.from('matrix_chat_restrictions').upsert({user_id:userId,banned_until:null,reason:'تم فك الإيقاف بواسطة الإدارة',updated_by:currentUser.id,updated_at:new Date().toISOString()},{onConflict:'user_id'});if(error)throw error;window.matrixAlert('تم فك إيقاف المحادثة.');await loadAssistantInbox();if(assistantSelectedThread)await openAssistantThread(assistantSelectedThread);}
+      catch(error){window.matrixAlert('تعذر فك الإيقاف: '+(error.message||'حاول مرة أخرى.'));}
     }
     async function loadStudentAccounts(){
       if(!ensureAdmin())return;
@@ -2143,7 +2203,7 @@
       if(!filtered.length){box.innerHTML='<div class="empty">لا توجد حسابات تطابق البحث أو التصفية المحددة.</div>';return;}
       box.innerHTML='<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;min-width:620px"><thead><tr><th style="text-align:right;padding:10px;border-bottom:1px solid #444">البريد الإلكتروني</th><th style="padding:10px;border-bottom:1px solid #444">حالة البريد</th><th style="padding:10px;border-bottom:1px solid #444">تاريخ التسجيل</th><th style="padding:10px;border-bottom:1px solid #444">معرّف الحساب</th></tr></thead><tbody>'+filtered.map(student=>'<tr><td dir="ltr" style="text-align:left;padding:10px;border-bottom:1px solid #333">'+safeText(student.email||'غير متاح')+'</td><td style="text-align:center;padding:10px;border-bottom:1px solid #333">'+(student.email_confirmed_at?'<span style="color:#86e5a7">مؤكد</span>':'<span style="color:#ffb4b8">غير مؤكد</span>')+'</td><td style="text-align:center;padding:10px;border-bottom:1px solid #333">'+safeText(student.created_at?new Date(student.created_at).toLocaleString('ar-EG'):'غير متاح')+'</td><td dir="ltr" style="text-align:left;padding:10px;border-bottom:1px solid #333;font-size:.72rem;word-break:break-all">'+safeText(student.id)+'</td></tr>').join('')+'</tbody></table></div>';
     }
-    function ensureAdmin(){if(!db||!currentUser||!isAdmin||currentRole!=='admin'){alert('سجّل الدخول بحساب أدمن MATRIX أولًا.');return false;}return true;}
+    function ensureAdmin(){if(!db||!currentUser||!isAdmin||currentRole!=='admin'){window.matrixAlert('سجّل الدخول بحساب أدمن MATRIX أولًا.');return false;}return true;}
     function safeFileName(name){const raw=String(name||'file');const dot=raw.lastIndexOf('.');const ext=dot>0?raw.slice(dot+1).toLowerCase().replace(/[^a-z0-9]/g,'').slice(0,10):'';const stem=(dot>0?raw.slice(0,dot):raw).normalize('NFKD').replace(/[^a-zA-Z0-9_-]+/g,'_').replace(/^_+|_+$/g,'').slice(0,48)||'file';return 'matrix-'+stem+(ext?'.'+ext:'');}
     let matrixJSZipLoadPromise=null;
     function ensureMatrixJSZip(){
@@ -2199,7 +2259,7 @@
     async function matrixBatchAddSubjectForFile(index){
       if(!ensureAdmin())return;
       const file=matrixBatchFiles[index];if(!file)return;
-      const name=matrixBatchMeta(file).subject.trim()||prompt('اكتب اسم المادة الجديدة:');
+      const name=matrixBatchMeta(file).subject.trim()||await window.matrixPrompt('اكتب اسم المادة الجديدة:');
       if(name===null||name===undefined)return;
       const clean=String(name).trim();if(!clean){showMessage('uploadMessage','اكتب اسم المادة أولًا.','error');return;}
       const current=matrixBatchSubjectCatalog();
@@ -2212,12 +2272,12 @@
     async function matrixBatchRemoveSubject(){
       if(!ensureAdmin())return;
       const current=matrixBatchSubjectCatalog();if(!current.length){showMessage('uploadMessage','لا توجد مواد لإزالتها.','error');return;}
-      const name=prompt('اكتب اسم المادة التي تريد إزالتها من قائمة المواد:');if(name===null)return;
+      const name=await window.matrixPrompt('اكتب اسم المادة التي تريد إزالتها من قائمة المواد:');if(name===null)return;
       const clean=name.trim(),exists=current.some(x=>x===clean);
       if(!exists){showMessage('uploadMessage','لم يتم العثور على المادة في القائمة.','error');return;}
       if(resources.some(item=>String(item.subject||'').trim()===clean)||examBanks.some(item=>String(item.subject||'').trim()===clean)){showMessage('uploadMessage','هذه المادة مرتبطة بمحتوى منشور. لا يمكن إزالتها قبل نقل المحتوى المرتبط بها.','error');return;}
       if(matrixBatchFiles.some(file=>matrixBatchMeta(file).subject.trim()===clean)){showMessage('uploadMessage','المادة محددة لملف في الدفعة الحالية. غيّرها أولًا.','error');return;}
-      if(!confirm('إزالة «'+clean+'» من قائمة المواد؟'))return;
+      if(!await window.matrixConfirm('إزالة «'+clean+'» من قائمة المواد؟'))return;
       try{await matrixBatchPersistSubjects(current.filter(x=>x!==clean));showMessage('uploadMessage','تمت إزالة المادة من القائمة.');}
       catch(error){showMessage('uploadMessage','تعذرت إزالة المادة: '+(error.message||'خطأ غير معروف'),'error');}
     }
@@ -2238,10 +2298,10 @@
           +'<div class="hint matrix-slot-name" id="matrixFileSlotName'+index+'">'+(file?'تم الاختيار: '+safeText(file.name):'Choose Your File — لم يتم اختيار ملف بعد')+'</div></div>';
       }).join('');
     }
-    function matrixBatchSetSlotCount(value){
+    async function matrixBatchSetSlotCount(value){
       let next=Math.floor(Number(value));if(!Number.isFinite(next)||next<1)next=1;next=Math.min(50,next);
       if(next<matrixBatchSlotCount&&matrixBatchSlotFiles.slice(next).some(Boolean)){
-        if(!confirm('تقليل العدد سيزيل الملفات الموجودة في الخانات الأخيرة. هل تريد المتابعة؟')){
+        if(!await window.matrixConfirm('تقليل العدد سيزيل الملفات الموجودة في الخانات الأخيرة. هل تريد المتابعة؟')){
           const control=document.getElementById('fileSlotCount');if(control)control.value=matrixBatchSlotCount;return;
         }
       }
@@ -2280,7 +2340,7 @@
       const records=pendingFiles.map(file=>({file,...matrixBatchMeta(file),index:files.indexOf(file)}));
       if(records.some(item=>!String(item.subject||'').trim()||!String(item.title||'').trim())){showMessage('uploadMessage','أكمل المادة وعنوان كل ملف قبل الرفع.','error');return;}
       const duplicate=records.filter(item=>item.file.__matrixDuplicate&&!item.file.__matrixUploaded);
-      if(duplicate.length&&!confirm('يوجد '+duplicate.length+' ملف يحتمل أنه مكرر. هل تريد المتابعة بعد مراجعة القائمة؟'))return;
+      if(duplicate.length&&!await window.matrixConfirm('يوجد '+duplicate.length+' ملف يحتمل أنه مكرر. هل تريد المتابعة بعد مراجعة القائمة؟'))return;
       const btn=document.getElementById('uploadButton'),progress=document.getElementById('fileUploadProgress'),bar=progress?.querySelector('span');
       if(!btn||!progress||!bar){showMessage('uploadMessage','واجهة الرفع غير مكتملة. حدّث الصفحة وأعد المحاولة.','error');return;}
       matrixBatchUploadInProgress=true;btn.disabled=true;btn.textContent='جارٍ رفع الملفات...';progress.classList.add('show');bar.style.width='0%';
@@ -2427,32 +2487,32 @@
       if(!ensureAdmin())return;
       const item=kind==='file'?resources.find(x=>x.id===id):examBanks.find(x=>x.id===id);
       if(!item)return;
-      const title=prompt('عنوان المحتوى:',item.title||'');if(title===null)return;
-      const subject=prompt('اسم المادة:',item.subject||'');if(subject===null)return;
+      const title=await window.matrixPrompt('عنوان المحتوى:',item.title||'');if(title===null)return;
+      const subject=await window.matrixPrompt('اسم المادة:',item.subject||'');if(subject===null)return;
       const patch={title:title.trim(),subject:subject.trim()};
       if(kind==='file'){
-        const description=prompt('الوصف:',item.description||'');if(description===null)return;
+        const description=await window.matrixPrompt('الوصف:',item.description||'');if(description===null)return;
         patch.description=description.trim();
       }
-      if(!patch.title||!patch.subject){alert('العنوان واسم المادة مطلوبان.');return;}
+      if(!patch.title||!patch.subject){window.matrixAlert('العنوان واسم المادة مطلوبان.');return;}
       try{
         const table=kind==='file'?'materials':'exams';
         const {error}=await db.from(table).update(patch).eq('id',id);
         if(error)throw error;
         await loadPublicContent();await renderManage();
-        alert('تم حفظ تعديل المحتوى.');
-      }catch(error){alert('تعذر تعديل المحتوى: '+(error.message||'حاول مرة أخرى.'));}
+        window.matrixAlert('تم حفظ تعديل المحتوى.');
+      }catch(error){window.matrixAlert('تعذر تعديل المحتوى: '+(error.message||'حاول مرة أخرى.'));}
     }
     async function deleteResource(id){if(!ensureAdmin())return;await deleteContent('file',id);}
     async function deleteContent(kind,id){
-      if(!ensureAdmin()||!confirm('تأكيد حذف المحتوى؟'))return;
+      if(!ensureAdmin()||!await window.matrixConfirm('تأكيد حذف المحتوى؟'))return;
       try{
         if(kind==='file'){const item=resources.find(x=>x.id===id);const {error}=await db.from('materials').delete().eq('id',id);if(error)throw error;if(item?.storage_path){const removed=await db.storage.from('matrix-files').remove([item.storage_path]);if(removed.error)console.warn(removed.error);}}
         else{const exam=examBanks.find(x=>x.id===id);const {error}=await db.from('exams').delete().eq('id',id);if(error)throw error;if(exam?.exam_type==='html'){const paths=Array.isArray(exam.html_assets)?exam.html_assets:(exam.html_path?[exam.html_path]:[]);if(paths.length){const removed=await db.storage.from('matrix-files').remove(paths);if(removed.error)console.warn('تعذر حذف بعض ملفات الامتحان',removed.error);}}}
         await loadPublicContent();await renderManage();
-      }catch(error){alert('تعذر حذف المحتوى: '+error.message);}
+      }catch(error){window.matrixAlert('تعذر حذف المحتوى: '+error.message);}
     }
-    function openHtmlExam(id){const exam=examBanks.find(x=>x.id===id);if(!exam?.html_url){alert('رابط الامتحان غير متاح.');return;}try{const url=new URL(exam.html_url);if(!['https:','http:'].includes(url.protocol))throw new Error('invalid protocol');const link=document.createElement('a');link.href=url.href;link.target='_blank';link.rel='noopener noreferrer';link.setAttribute('aria-label','فتح امتحان '+(exam.title||'')+' في تبويب جديد');document.body.appendChild(link);link.click();link.remove();}catch{alert('رابط الامتحان غير صالح.');}}     function stopMatrixExamTimer(){
+    function openHtmlExam(id){const exam=examBanks.find(x=>x.id===id);if(!exam?.html_url){window.matrixAlert('رابط الامتحان غير متاح.');return;}try{const url=new URL(exam.html_url);if(!['https:','http:'].includes(url.protocol))throw new Error('invalid protocol');const link=document.createElement('a');link.href=url.href;link.target='_blank';link.rel='noopener noreferrer';link.setAttribute('aria-label','فتح امتحان '+(exam.title||'')+' في تبويب جديد');document.body.appendChild(link);link.click();link.remove();}catch{window.matrixAlert('رابط الامتحان غير صالح.');}}     function stopMatrixExamTimer(){
        if(examTimerInterval){clearInterval(examTimerInterval);examTimerInterval=null;}
        stopMatrixQuestionClock();
      }
@@ -2798,7 +2858,7 @@ async function submitExam(autoSubmit=false){
  if(!activeExam||examSubmitted||!examAttemptId)return;
  stopMatrixQuestionClock();matrixQuestionToken++;
  const unanswered=examAnswers.filter(x=>x===null).length;
- if(unanswered&&!autoSubmit&&!confirm('هناك '+unanswered+' سؤال بدون إجابة. هل تريد تسليم الامتحان؟'))return;
+ if(unanswered&&!autoSubmit&&!await window.matrixConfirm('هناك '+unanswered+' سؤال بدون إجابة. هل تريد تسليم الامتحان؟'))return;
  stopMatrixExamTimer();
  const box=document.getElementById('examRunner');box.innerHTML='<div class="empty"><strong>جارٍ تصحيح الامتحان</strong>يتم التحقق من جلسة الامتحان وحفظ النتيجة...</div>';
  try{
@@ -2829,7 +2889,7 @@ function renderExamHistoryCards(rows){
  }).join('');
 }
 async function loadExamHistory(){
- if(!currentUser||!db||!['student','admin'].includes(currentRole)){alert('سجّل الدخول بحساب MATRIX لعرض سجل محاولاتك.');return;}
+ if(!currentUser||!db||!['student','admin'].includes(currentRole)){window.matrixAlert('سجّل الدخول بحساب MATRIX لعرض سجل محاولاتك.');return;}
  showMatrixOverlay('examOverlay');const box=document.getElementById('examRunner');box.innerHTML='<div class="empty"><strong>جارٍ تحميل سجل المحاولات</strong></div>';
  try{
   const {data,error}=await db.functions.invoke('matrix-exams',{body:{action:'history',offset:0}});if(error)throw error;
@@ -2978,15 +3038,15 @@ function initMatrixVisitorTracking(){
       if(!ensureAdmin()||!matrixMemberActionId)return;const m=matrixMembersCache.find(x=>x.id===matrixMemberActionId);if(!m)return;
       const labels={logout:'تسجيل خروج العضو من كل الأجهزة؟',promote:'تعيين هذا العضو كأدمن؟',demote:'إلغاء صلاحية الأدمن لهذا العضو؟',ban:'حظر هذا العضو نهائيًا من استخدام MATRIX؟',unban:'فك الحظر عن هذا العضو؟'};
       let durationMinutes=null;
-      if(action==='temporary-ban'){const raw=prompt('مدة الإيقاف بالدقائق (60 = ساعة، 1440 = يوم):','60');if(raw===null)return;durationMinutes=Number(raw);if(!Number.isInteger(durationMinutes)||durationMinutes<1||durationMinutes>43200){alert('أدخل مدة صحيحة من دقيقة واحدة إلى 30 يومًا.');return;}}
-      if(!confirm(action==='temporary-ban'?'إيقاف '+m.name+' لمدة '+durationMinutes+' دقيقة مع تسجيل خروجه الآن؟':(labels[action]||'تأكيد الإجراء؟')))return;
+      if(action==='temporary-ban'){const raw=await window.matrixPrompt('مدة الإيقاف بالدقائق (60 = ساعة، 1440 = يوم):','60');if(raw===null)return;durationMinutes=Number(raw);if(!Number.isInteger(durationMinutes)||durationMinutes<1||durationMinutes>43200){window.matrixAlert('أدخل مدة صحيحة من دقيقة واحدة إلى 30 يومًا.');return;}}
+      if(!await window.matrixConfirm(action==='temporary-ban'?'إيقاف '+m.name+' لمدة '+durationMinutes+' دقيقة مع تسجيل خروجه الآن؟':(labels[action]||'تأكيد الإجراء؟')))return;
       try{
         const {data,error}=await db.functions.invoke('matrix-admin-members',{body:{action,userId:m.id,duration_minutes:durationMinutes,reason:action==='ban'?'حظر دائم بواسطة مالك MATRIX':action==='temporary-ban'?'إيقاف مؤقت بواسطة مالك MATRIX':''}});
         if(error)throw error;if(data?.error)throw new Error(data.error);
         closeMatrixMemberActions();
         showMatrixToast(({logout:'تم طلب تسجيل خروج العضو من كل الأجهزة.',promote:'تم تعيين العضو كأدمن.',demote:'تم إلغاء صلاحية الأدمن.',ban:'تم حظر العضو نهائيًا وإنهاء جلساته.','temporary-ban':'تم إيقاف العضو مؤقتًا وتسجيل خروجه.',unban:'تم فك الحظر.'})[action]||'تم تنفيذ الإجراء.');
         await loadMatrixMembers(true);
-      }catch(error){console.error(error);alert('تعذر تنفيذ الإجراء: '+(error.message||'تحقق من الصلاحيات وحاول مرة أخرى.'));}
+      }catch(error){console.error(error);window.matrixAlert('تعذر تنفيذ الإجراء: '+(error.message||'تحقق من الصلاحيات وحاول مرة أخرى.'));}
     }
     function openMatrixGuardian(){
       const title=document.getElementById('infoTitle'),content=document.getElementById('infoContent');title.textContent='MATRIX Guardian — حماية الحساب';
@@ -2994,16 +3054,16 @@ function initMatrixVisitorTracking(){
       content.innerHTML='<div class="matrix-guardian-content"><div class="guardian-shield">✓</div><h3>مركز أمان الحساب</h3><p>مراجعة حالة الحساب وإرشادات تحمي بيانات تسجيل الدخول.</p>'+account+'<div class="guardian-tips"><strong>نصائح لحماية حسابك</strong><ul><li>استخدم كلمة مرور قوية وفريدة.</li><li>لا تشارك كلمة المرور أو رمز التحقق مع أي شخص.</li><li>سجّل الخروج عند استخدام جهاز مشترك.</li><li>تأكد من صحة الروابط قبل فتحها أو تنزيل الملفات.</li></ul></div></div>';showMatrixOverlay('infoOverlay');
     }
     async function endOtherMatrixSessions(){
-      if(!db||!currentUser||!confirm('هل تريد إنهاء جلسات حسابك على الأجهزة الأخرى؟ سيظل هذا الجهاز مسجلًا.'))return;
+      if(!db||!currentUser||!await window.matrixConfirm('هل تريد إنهاء جلسات حسابك على الأجهزة الأخرى؟ سيظل هذا الجهاز مسجلًا.'))return;
       try{const {error}=await db.auth.signOut({scope:'others'});if(error)throw error;showMatrixToast('تم طلب إنهاء الجلسات على الأجهزة الأخرى ✓');}
-      catch(error){alert('تعذر إنهاء الجلسات الأخرى: '+(error.message||'حاول مرة أخرى.'));}
+      catch(error){window.matrixAlert('تعذر إنهاء الجلسات الأخرى: '+(error.message||'حاول مرة أخرى.'));}
     }
     async function updateMatrixGuardianPassword(){
-      if(!db||!currentUser){alert('سجّل الدخول أولًا.');return;}
+      if(!db||!currentUser){window.matrixAlert('سجّل الدخول أولًا.');return;}
       const field=document.getElementById('guardianNewPassword'),password=field?.value||'';
-      if(password.length<8){alert('اكتب كلمة مرور جديدة لا تقل عن 8 أحرف.');field?.focus();return;}
+      if(password.length<8){window.matrixAlert('اكتب كلمة مرور جديدة لا تقل عن 8 أحرف.');field?.focus();return;}
       try{const {error}=await db.auth.updateUser({password});if(error)throw error;field.value='';showMatrixToast('تم تحديث كلمة المرور بنجاح.');}
-      catch(error){alert('تعذر تحديث كلمة المرور: '+(error.message||'حاول مرة أخرى.'));}
+      catch(error){window.matrixAlert('تعذر تحديث كلمة المرور: '+(error.message||'حاول مرة أخرى.'));}
     }
     function openComingSoon(title){
       const safeTitle=String(title||'MATRIX').replace(/[<>"']/g,'');
@@ -3052,7 +3112,7 @@ function initMatrixVisitorTracking(){
     function matrixSupportAmountLabel(value){const en=document.documentElement.lang==='en';const amount=value.toLocaleString(en?'en-US':'ar-EG')+(en?' EGP':' جنيه');return amount+' (≈ $'+(value/MATRIX_SUPPORT_USD_RATE).toFixed(2)+')';}
     function selectMatrixSupportAmount(amount){const value=Number(amount);if(!Number.isSafeInteger(value)||value<30)return;matrixSupportAmount=value;const field=document.getElementById('matrixSupportCustomAmount');if(field)field.value='';document.querySelectorAll('.matrix-support-amount').forEach(button=>button.classList.toggle('active',Number(button.dataset.amount)===value));const label=document.getElementById('matrixSupportSelectedAmount');if(label)label.textContent=matrixSupportAmountLabel(value);}
     function setMatrixSupportCustomAmount(raw){const value=Number(raw);document.querySelectorAll('.matrix-support-amount').forEach(button=>button.classList.remove('active'));const label=document.getElementById('matrixSupportSelectedAmount');const en=document.documentElement.lang==='en';if(raw===''||!Number.isFinite(value)){matrixSupportAmount=0;if(label)label.textContent=en?'Not selected yet':'لم يتم الاختيار بعد';return;}if(!Number.isSafeInteger(value)||value<30){matrixSupportAmount=0;if(label)label.textContent=en?'Minimum amount is EGP 30':'الحد الأدنى 30 جنيه';return;}matrixSupportAmount=value;if(label)label.textContent=matrixSupportAmountLabel(value);}
-    async function copySupportNumber(){try{await navigator.clipboard.writeText('01028068881');alert(document.documentElement.lang==='en'?'InstaPay number copied.':'تم نسخ رقم InstaPay.');}catch{alert((document.documentElement.lang==='en'?'InstaPay number: ':'رقم InstaPay: ')+'01028068881');}}
+    async function copySupportNumber(){try{await navigator.clipboard.writeText('01028068881');window.matrixAlert(document.documentElement.lang==='en'?'InstaPay number copied.':'تم نسخ رقم InstaPay.');}catch{window.matrixAlert((document.documentElement.lang==='en'?'InstaPay number: ':'رقم InstaPay: ')+'01028068881');}}
 
     document.addEventListener('keydown',e=>{if(e.key==='Escape'){const open=[...document.querySelectorAll('.overlay.show')];if(open.length)closeOverlay(open[open.length-1].id);}});
     document.addEventListener('click',event=>{

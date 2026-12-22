@@ -2230,3 +2230,24 @@ body:has(#matrixAssistantOverlay.show) .matrix-xmas-bar,body.admin-ai-open .matr
 .mx73-tile{font-size:.58rem!important}
 #matrixAssistantOverlay.mx73-chat .assistant-bubble.bot:not(.mx73-welcome),.matrix-admin-ai.mx73-chat .admin-ai-bubble.bot{margin-bottom:40px!important}
 .mx73-actions button{width:32px!important;height:32px!important;font-size:.95rem!important}
+
+/* Batch 77 fix: elegant MATRIX toast + confirm for assistant history clear */
+.mx77-toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom,0px));transform:translate(-50%,16px);z-index:30000;display:flex;align-items:center;gap:10px;max-width:min(92vw,430px);padding:12px 16px;border-radius:18px;background:rgba(18,18,22,.94);border:1px solid rgba(255,70,80,.45);box-shadow:0 18px 44px rgba(0,0,0,.55),0 0 24px rgba(229,9,20,.18);color:#fff;font-size:14px;line-height:1.55;opacity:0;pointer-events:none;transition:opacity .28s ease,transform .28s cubic-bezier(.2,.9,.25,1.2);direction:rtl;text-align:right}
+.mx77-toast.show{opacity:1;transform:translate(-50%,0)}
+.mx77-toast-mark{flex:0 0 auto;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 35% 30%,#ff5964,#c4000d 70%);font-weight:800;font-size:15px;box-shadow:0 0 14px rgba(229,9,20,.55)}
+.mx77-confirm-back{position:fixed;inset:0;z-index:30001;display:grid;place-items:center;padding:20px;background:rgba(0,0,0,.62);opacity:0;transition:opacity .25s ease;direction:rtl}
+.mx77-confirm-back.show{opacity:1}
+.mx77-confirm{width:min(92vw,380px);padding:24px 20px 18px;border-radius:26px;background:linear-gradient(165deg,#1b1b21,#101014);border:1px solid rgba(255,70,80,.35);box-shadow:0 28px 70px rgba(0,0,0,.65),0 0 34px rgba(229,9,20,.16);color:#fff;text-align:center;transform:translateY(14px) scale(.97);transition:transform .3s cubic-bezier(.2,.9,.25,1.15)}
+.mx77-confirm-back.show .mx77-confirm{transform:none}
+.mx77-confirm-mark{width:52px;height:52px;margin:0 auto 12px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 35% 30%,#ff5964,#c4000d 70%);font-size:24px;font-weight:800;box-shadow:0 0 22px rgba(229,9,20,.55)}
+.mx77-confirm h3{margin:0 0 8px;font-size:19px}
+.mx77-confirm p{margin:0;color:rgba(255,255,255,.78);font-size:14px;line-height:1.7}
+.mx77-confirm-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:20px}
+.mx77-confirm-actions button{min-height:48px;border-radius:16px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.07);color:#fff;font:inherit;font-weight:700;cursor:pointer}
+.mx77-confirm-actions .mx77-ok{background:linear-gradient(160deg,#f3121f,#b8000c);border-color:rgba(255,90,100,.6);box-shadow:0 10px 24px rgba(229,9,20,.35)}
+.mx77-confirm-actions button:focus-visible{outline:2px solid #ff5964;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){.mx77-toast,.mx77-confirm-back,.mx77-confirm{transition:none}}
+.mx77-prompt-field{width:100%;box-sizing:border-box;margin-top:16px;padding:13px 14px;border-radius:16px;border:1px solid rgba(255,90,100,.4);background:rgba(255,255,255,.06);color:#fff;font:inherit;font-size:16px;text-align:right;direction:rtl}
+textarea.mx77-prompt-field{min-height:120px;resize:vertical;line-height:1.6}
+.mx77-prompt-field:focus{outline:2px solid #ff5964;outline-offset:1px}
+.mx77-confirm,.mx77-toast{box-sizing:border-box}
