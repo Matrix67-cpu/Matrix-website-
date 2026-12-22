@@ -8386,6 +8386,8 @@ setTimeout(clean,800);setTimeout(clean,2000);})();
   function soundOn() { try { return localStorage.getItem('matrix-live-sound') === '1'; } catch (e) { return false; } }
   var audioCtx = null, musicStarted = false;
   function playMelody() {
+    /* Batch 94: Christmas melody ONLY on Dec 25 (Mohammed); snow/island unchanged. */
+    var d=new Date(); if(!(d.getMonth()===11&&d.getDate()===25))return;
     if (musicStarted || !soundOn()) return;
     try {
       var AC = window.AudioContext || window.webkitAudioContext;
