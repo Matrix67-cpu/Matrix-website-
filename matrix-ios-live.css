@@ -2251,3 +2251,12 @@ body:has(#matrixAssistantOverlay.show) .matrix-xmas-bar,body.admin-ai-open .matr
 textarea.mx77-prompt-field{min-height:120px;resize:vertical;line-height:1.6}
 .mx77-prompt-field:focus{outline:2px solid #ff5964;outline-offset:1px}
 .mx77-confirm,.mx77-toast{box-sizing:border-box}
+
+/* Batch 79 — Happy New Year with MATRIX */
+.mx79-island{position:fixed;z-index:30000;top:calc(12px + env(safe-area-inset-top));left:50%;transform:translate(-50%,-24px) scale(.82);opacity:0;display:flex;align-items:center;gap:10px;padding:12px 20px;border-radius:999px;background:rgba(5,5,9,.92);border:1px solid rgba(255,70,85,.65);box-shadow:0 0 34px rgba(255,0,45,.42),0 18px 44px rgba(0,0,0,.55);color:#fff;font-weight:900;letter-spacing:.02em;white-space:nowrap;pointer-events:none;transition:transform 1.6s cubic-bezier(.22,1,.36,1),opacity 1.6s ease}
+.mx79-island.show{transform:translate(-50%,0) scale(1);opacity:1}
+.mx79-island.hide{transform:translate(-50%,-18px) scale(.88);opacity:0;transition-duration:2.2s}
+.mx79-m{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;font-style:italic;background:radial-gradient(circle at 35% 30%,#ff5964,#8f0018 72%);box-shadow:0 0 16px rgba(255,0,45,.65)}
+.mx79-snow{position:fixed;inset:0;z-index:29999;width:100%;height:100%;pointer-events:none}
+@media(max-width:520px){.mx79-island{font-size:.86rem;padding:10px 14px;max-width:94vw}}
+@media(prefers-reduced-motion:reduce){.mx79-island{transition:opacity .3s ease;transform:translate(-50%,0)}.mx79-snow{display:none}}

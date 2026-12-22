@@ -8369,3 +8369,91 @@ setTimeout(clean,800);setTimeout(clean,2000);})();
   } catch (e) {}
   window.__mx78 = { instantReply: instantReply, norm: norm };
 })();
+
+/* Batch 79 — Happy New Year with MATRIX moment on refresh.
+   Dynamic Island greeting in slow motion, 30s lightweight snow, and a
+   generated We Wish You a Merry Christmas melody only when MATRIX sound
+   is enabled (browsers block autoplay otherwise; first tap also starts
+   it if sound is on). Everything removes itself and the UI returns. */
+(function () {
+  'use strict';
+  if (window.__mx79) return; window.__mx79 = true;
+  var reduced = false;
+  try { reduced = matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
+  function soundOn() { try { return localStorage.getItem('matrix-live-sound') === '1'; } catch (e) { return false; } }
+  var audioCtx = null, musicStarted = false;
+  function playMelody() {
+    if (musicStarted || !soundOn()) return;
+    try {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      audioCtx = audioCtx || new AC();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      if (audioCtx.state !== 'running') return;
+      musicStarted = true;
+      /* We Wish You a Merry Christmas (public-domain carol), generated tones. */
+      var notes = [[392,.75],[523,.5],[523,.25],[587,.25],[523,.25],[494,.25],[440,1],
+        [440,.75],[587,.5],[587,.25],[659,.25],[587,.25],[523,.25],[494,1],
+        [494,.75],[659,.5],[659,.25],[698,.25],[659,.25],[587,.25],[523,1],
+        [523,.5],[523,.5],[587,1],[494,1],[523,2]];
+      var t = audioCtx.currentTime + 0.05, beat = 0.42;
+      notes.forEach(function (n) {
+        var o = audioCtx.createOscillator(), g = audioCtx.createGain();
+        o.type = 'triangle'; o.frequency.value = n[0];
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.exponentialRampToValueAtTime(0.12, t + 0.04);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + n[1] * beat);
+        o.connect(g); g.connect(audioCtx.destination);
+        o.start(t); o.stop(t + n[1] * beat + 0.05);
+        t += n[1] * beat;
+      });
+    } catch (e) {}
+  }
+  function island() {
+    var el = document.createElement('div');
+    el.className = 'mx79-island'; el.setAttribute('role', 'status');
+    el.innerHTML = '<span class="mx79-m">M</span><span>Happy New Year with MATRIX</span><span aria-hidden="true">✦</span>';
+    document.body.appendChild(el);
+    requestAnimationFrame(function () { el.classList.add('show'); });
+    setTimeout(function () { el.classList.remove('show'); el.classList.add('hide'); }, reduced ? 2500 : 5200);
+    setTimeout(function () { el.remove(); }, reduced ? 3200 : 7600);
+  }
+  function snow() {
+    if (reduced) return;
+    var canvas = document.createElement('canvas');
+    canvas.className = 'mx79-snow'; canvas.setAttribute('aria-hidden', 'true');
+    document.body.appendChild(canvas);
+    var ctx = canvas.getContext('2d'), W, H, flakes = [], start = performance.now(), raf = 0;
+    function size() {
+      W = canvas.width = Math.min(innerWidth, 1600);
+      H = canvas.height = Math.min(innerHeight, 1200);
+    }
+    size(); addEventListener('resize', size);
+    var count = innerWidth < 600 ? 55 : 85;
+    for (var i = 0; i < count; i++) flakes.push({
+      x: Math.random() * W, y: Math.random() * H, r: 1 + Math.random() * 2.6,
+      s: 0.35 + Math.random() * 0.9, drift: Math.random() * Math.PI * 2, o: 0.35 + Math.random() * 0.6
+    });
+    function frame(now) {
+      var elapsed = now - start;
+      if (elapsed > 30000 || document.hidden && elapsed > 30000) { cleanup(); return; }
+      ctx.clearRect(0, 0, W, H);
+      ctx.fillStyle = '#fff';
+      flakes.forEach(function (f) {
+        f.y += f.s; f.drift += 0.008; f.x += Math.sin(f.drift) * 0.35;
+        if (f.y > H + 4) { f.y = -4; f.x = Math.random() * W; }
+        ctx.globalAlpha = f.o * Math.min(1, (30000 - elapsed) / 2500);
+        ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, 6.283); ctx.fill();
+      });
+      ctx.globalAlpha = 1;
+      raf = requestAnimationFrame(frame);
+    }
+    function cleanup() { cancelAnimationFrame(raf); removeEventListener('resize', size); canvas.remove(); }
+    raf = requestAnimationFrame(frame);
+    setTimeout(cleanup, 30500);
+  }
+  function run() { island(); snow(); playMelody(); }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', run);
+  else run();
+  addEventListener('pointerdown', playMelody, { once: true });
+})();
