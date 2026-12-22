@@ -7792,8 +7792,7 @@ setTimeout(clean,800);setTimeout(clean,2000);})();
     return user ? 'student' : 'guest';
   }
   function roleLabel(role) {
-    return { owner: 'المالك • صلاحيات كاملة', admin: 'الأدمن • أوامر آمنة بتأكيد',
-      student: 'الطالب • يرد فورًا', guest: 'زائر • يرد فورًا' }[role] || '';
+    return 'متصل الآن • يرد فورًا';
   }
   function adminNow() { try { return !!(typeof isAdmin !== 'undefined' && isAdmin &&
     typeof currentRole !== 'undefined' && currentRole === 'admin' &&
@@ -7803,13 +7802,13 @@ setTimeout(clean,800);setTimeout(clean,2000);})();
   function roleNow() { return classifyRole(adminNow(), userNow(), ownerNow()); }
   function el(tag, cls, text) { var n = document.createElement(tag);
     if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
-  function timeNow() { return new Date().toLocaleTimeString('ar-EG', { hour: 'numeric', minute: '2-digit' }); }
+  function timeNow() { return new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: false }); }
   function stamp(b, mine) {
     if (!b || b.querySelector('.mx73-time')) return;
     b.appendChild(el('span', 'mx73-time', timeNow() + (mine ? ' ✓✓' : '')));
   }
   function addActions(b) {
-    if (!b || b.querySelector('.mx73-actions')) return;
+    if (!b || b.classList.contains('mx73-welcome') || b.querySelector('.mx73-actions')) return;
     var row = el('span', 'mx73-actions');
     [['⧉', 'نسخ الرد'], ['👍', 'رد مفيد'], ['👎', 'رد غير مفيد']].forEach(function (a) {
       var btn = el('button', '', a[0]); btn.type = 'button'; btn.title = a[1]; btn.setAttribute('aria-label', a[1]);
@@ -7833,22 +7832,25 @@ setTimeout(clean,800);setTimeout(clean,2000);})();
     });
     root.querySelectorAll(userSel).forEach(function (b) { b.classList.add('mx73-bubble-in'); stamp(b, true); });
   }
-  function header(role, onClose, onHistory, onNew) {
+  function header(role, onClose, onHistory, onNew, onVoice) {
     var head = el('div', 'mx73-head');
-    var back = el('button', 'mx73-icon-btn', '›'); back.type = 'button';
+    var back = el('button', 'mx73-icon-btn mx76-back'); back.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>'; back.type = 'button';
     back.setAttribute('aria-label', 'رجوع وإغلاق المساعد'); back.addEventListener('click', onClose);
     var ava = el('span', 'mx73-ava', 'M'); ava.setAttribute('aria-hidden', 'true');
     var titles = el('span', 'mx73-titles');
     var name = el('strong', 'mx73-name'); name.innerHTML = 'MATRIX <em>AI</em>';
     titles.append(name, el('small', 'mx73-status', '● ' + roleLabel(role)));
     var pill = el('span', 'mx73-ai-pill', '✦ AI');
-    var hist = el('button', 'mx73-icon-btn', '◷'); hist.type = 'button';
+    var dots = el('button', 'mx73-icon-btn', '⋮'); dots.type = 'button';
+    dots.title = 'محادثة جديدة'; dots.setAttribute('aria-label', 'محادثة جديدة');
+    dots.addEventListener('click', onNew);
+    var phone = el('button', 'mx73-icon-btn'); phone.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.13.96.36 1.9.7 2.8a2 2 0 0 1-.45 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.45c.9.34 1.84.57 2.8.7A2 2 0 0 1 22 16.9z"/></svg>'; phone.type = 'button';
+    phone.title = 'تكلم بالصوت'; phone.setAttribute('aria-label', 'تكلم بالصوت');
+    phone.addEventListener('click', function () { if (onVoice) onVoice(); });
+    var hist = el('button', 'mx73-icon-btn'); hist.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2h12M6 22h12M8 2v4l4 4 4-4V2M8 22v-4l4-4 4 4v4"/></svg>'; hist.type = 'button';
     hist.title = 'سجل المحادثات'; hist.setAttribute('aria-label', 'سجل المحادثات');
     hist.addEventListener('click', onHistory);
-    var nw = el('button', 'mx73-icon-btn', '＋'); nw.type = 'button';
-    nw.title = 'محادثة جديدة'; nw.setAttribute('aria-label', 'محادثة جديدة');
-    nw.addEventListener('click', onNew);
-    head.append(back, ava, titles, pill, hist, nw);
+    head.append(back, ava, titles, pill, dots, phone, hist);
     return head;
   }
   function quickTiles(input) {
@@ -7892,7 +7894,8 @@ setTimeout(clean,800);setTimeout(clean,2000);})();
         function () { if (typeof window.closeOverlay === 'function') window.closeOverlay('matrixAssistantOverlay');
           else overlay.classList.remove('show'); },
         function () { dialog.classList.toggle('mx73-show-history'); },
-        function () { if (typeof window.newMatrixAssistantConversation === 'function') window.newMatrixAssistantConversation(); }),
+        function () { if (typeof window.newMatrixAssistantConversation === 'function') window.newMatrixAssistantConversation(); },
+        function () { var m = overlay.querySelector('.mx73-mic'); if (m) m.click(); }),
         dialog.firstChild);
     } else {
       var st = dialog.querySelector('.mx73-status');
@@ -7924,10 +7927,15 @@ setTimeout(clean,800);setTimeout(clean,2000);})();
         plus.addEventListener('click', function () { var f = overlay.querySelector('#matrixAssistantAttachment'); if (f) f.click(); });
         form.insertBefore(plus, form.firstChild);
       }
-      if (!form.querySelector('.mx73-mic')) form.appendChild(micButton(input));
+      var mic = overlay.querySelector('.mx73-mic') || micButton(input);
+      var row = overlay.querySelector('.mx76-composer-row');
+      if (!row) { row = el('div', 'mx76-composer-row');
+        form.parentNode.insertBefore(row, form); row.append(mic, form); }
+      [send, input, form.querySelector('.mx73-plus'), attach].forEach(function (n) {
+        if (n) form.appendChild(n); });
       if (!overlay.querySelector('.mx73-disclaimer')) {
-        form.parentNode.insertBefore(el('p', 'mx73-disclaimer',
-          'قد يخطئ، تحقّق دائمًا من مصدرك • لا ترسل كلمات مرور أو بيانات حساسة'), form.nextSibling);
+        row.parentNode.insertBefore(el('p', 'mx73-disclaimer',
+          'قد يخطئ، تحقّق دائمًا من مصدرك'), row.nextSibling);
       }
     }
     decorateBubbles(overlay, '.assistant-bubble.bot', '.assistant-bubble.user,.assistant-bubble.me');
@@ -7950,7 +7958,8 @@ setTimeout(clean,800);setTimeout(clean,2000);})();
       card.insertBefore(header(role,
         function () { if (window.matrixAdminAI) window.matrixAdminAI.close(); },
         function () { var m = sheet.querySelector('.admin-ai-msgs'); if (m) m.scrollTop = 0; },
-        function () { var i = sheet.querySelector('.admin-ai-form input'); if (i) { i.value = ''; i.focus(); } }),
+        function () { var i = sheet.querySelector('.admin-ai-form input'); if (i) { i.value = ''; i.focus(); } },
+        function () { var m = sheet.querySelector('.admin-ai-mic'); if (m) m.click(); }),
         card.firstChild);
       var msgs = sheet.querySelector('.admin-ai-msgs');
       if (msgs && !msgs.querySelector('.mx73-system')) {
@@ -7959,7 +7968,7 @@ setTimeout(clean,800);setTimeout(clean,2000);})();
       var form = sheet.querySelector('.admin-ai-form');
       if (form && !card.querySelector('.mx73-disclaimer')) {
         form.parentNode.insertBefore(el('p', 'mx73-disclaimer',
-          'كل تنفيذ بيطلب تأكيدك الأول • الصلاحيات محمية من الخادم'), form.nextSibling);
+          'قد يخطئ، تحقّق دائمًا من مصدرك'), form.nextSibling);
       }
     }
     var input = sheet.querySelector('.admin-ai-form input');
@@ -7967,6 +7976,14 @@ setTimeout(clean,800);setTimeout(clean,2000);})();
     var send = sheet.querySelector('.admin-ai-send');
     if (send && !send.dataset.mx73) { send.dataset.mx73 = '1'; send.textContent = '➤';
       send.setAttribute('aria-label', 'إرسال'); send.classList.add('mx73-send'); }
+    var aform = sheet.querySelector('.admin-ai-form');
+    var amic = sheet.querySelector('.admin-ai-mic');
+    if (aform && input && send && amic) {
+      var arow = sheet.querySelector('.mx76-composer-row');
+      if (!arow) { arow = el('div', 'mx76-composer-row');
+        aform.parentNode.insertBefore(arow, aform); arow.append(amic, aform); }
+      aform.append(send, input);
+    }
     decorateBubbles(sheet, '.admin-ai-bubble.bot', '.admin-ai-bubble.user');
     if (!sheet.__mx73Observed && typeof MutationObserver !== 'undefined') {
       sheet.__mx73Observed = true;
