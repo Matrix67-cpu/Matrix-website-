@@ -281,10 +281,25 @@
        survives WebView storage loss / process death while Google sign-in happens
        in the external browser. Restored into localStorage before createClient. */
     function matrixAndroidBridge(){try{return /MATRIXApp\//.test(navigator.userAgent||'')?(window.MatrixAndroid||null):null;}catch(e){return null;}}
+    function matrixHandoffAppAuthCode(){
+      // Batch 92: Google sign-in started in the app returns to the site root in
+      // Chrome (the allowlisted redirect). The PKCE verifier for that flow lives
+      // in the app WebView, not in Chrome, so a code here with no verifier in
+      // this browser belongs to the app: hand it back via auth-return.html.
+      try{
+        if(/MATRIXApp\//.test(navigator.userAgent||''))return false;
+        const code=new URLSearchParams(window.location.search).get('code');
+        if(code&&!localStorage.getItem('matrix-supabase-auth-v1-code-verifier')){
+          window.location.replace(window.location.origin+'/auth-return.html'+window.location.search+window.location.hash);
+          return true;
+        }
+      }catch(e){}
+      return false;
+    }
     function matrixRestoreNativeAuthStorage(){
       const bridge=matrixAndroidBridge();if(!bridge)return;
       try{
-        if(!localStorage.getItem('matrix-supabase-auth-v1')&&bridge.loadSession){
+        if(bridge.loadSession){
           const saved=bridge.loadSession();
           if(saved){JSON.parse(saved);localStorage.setItem('matrix-supabase-auth-v1',saved);}
         }
@@ -298,6 +313,7 @@
     function matrixPersistNativeSession(session){const bridge=matrixAndroidBridge();try{if(bridge&&session&&bridge.saveSession)bridge.saveSession(JSON.stringify(session));}catch(e){}}
     function matrixClearNativeSession(){const bridge=matrixAndroidBridge();try{if(bridge&&bridge.clearSession)bridge.clearSession();}catch(e){}}
     async function init(){
+      if(matrixHandoffAppAuthCode())return;
       syncMatrixCategoryMaps();renderHomeCategoryCards();renderCategoryCards();renderCategoryOptions();
       if(cloudConfigured()&&window.supabase?.createClient){
         matrixRestoreNativeAuthStorage();
@@ -1614,7 +1630,7 @@
         // to auth-return.html, which deep-links the PKCE code back into the app
         // (the code verifier stays in the app WebView storage).
         const inMatrixApp=/MATRIXApp\//.test(navigator.userAgent||'');
-        const redirectTo=inMatrixApp?window.location.origin+'/auth-return.html':window.location.origin+window.location.pathname;
+        const redirectTo=window.location.origin+'/';
         const {data,error}=await db.auth.signInWithOAuth({
           provider,
           options:{redirectTo,skipBrowserRedirect:inMatrixApp}
@@ -1691,6 +1707,7 @@
         if(studentAuthMode==='signup'){
           const {data,error}=await db.auth.signUp({email:identifier,password});if(error)throw error;if(data.user&&Array.isArray(data.user.identities)&&data.user.identities.length===0)throw new Error('البريد الإلكتروني مسجل بالفعل. سجّل الدخول بدل إنشاء حساب جديد.');
           if(data.session&&data.user){
+            matrixPersistNativeSession(data.session);
             const ok=await restoreAuthSession(data.user);
             if(!ok||!currentRole)throw new Error('تم إنشاء الحساب، لكن تعذر التحقق من صلاحياته. حاول تسجيل الدخول مرة أخرى أو تواصل مع إدارة MATRIX.');
             document.getElementById('studentAuthForm').style.display='none';document.getElementById('studentSignedInPanel').style.display='block';document.getElementById('studentSignedInText').textContent='تم إنشاء حسابك وتسجيل الدخول بنجاح.';showMessage('studentAuthMessage','أهلًا بك في MATRIX!');
@@ -1698,6 +1715,7 @@
         }else{
           const {data,error}=await db.auth.signInWithPassword({email:identifier,password});
           if(error)throw error;
+          if(data.session)matrixPersistNativeSession(data.session);
           const ok=await restoreAuthSession(data.user);
           if(!ok){throw new Error('تعذر التحقق من صلاحية الحساب. إذا كانت المشكلة مؤقتة فستظل جلسة الدخول محفوظة ويمكن إعادة المحاولة دون إدخال كلمة المرور.');}if(!currentRole){showMessage('studentAuthMessage','تم حفظ جلسة الدخول، لكن التحقق من دور الحساب متعذر مؤقتًا. أعد تحميل الصفحة بعد لحظات دون تسجيل الدخول مجددًا.','error');}
           document.getElementById('studentAuthForm').style.display='none';document.getElementById('studentSignedInPanel').style.display='block';

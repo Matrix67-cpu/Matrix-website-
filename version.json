@@ -1,6 +1,6 @@
 {
-  "versionCode": 5,
-  "versionName": "1.4",
+  "versionCode": 6,
+  "versionName": "1.5",
   "apkUrl": "https://matrix.mohammedsamianwer.workers.dev/matrix.apk",
-  "notes": "إصلاح ثبات تسجيل الدخول في التطبيق وإزالة شاشة البداية"
+  "notes": "إصلاح إكمال تسجيل الدخول بجوجل والإيميل داخل التطبيق"
 }

@@ -39,12 +39,13 @@
   var q = window.location.search || '';
   var h = window.location.hash || '';
   var deep = 'matrixapp://auth' + q + h;
+  var intentDeep = 'intent://auth' + q + '#Intent;scheme=matrixapp;package=com.matrix.app;end';
   var openApp = document.getElementById('openApp');
   var stayWeb = document.getElementById('stayWeb');
   openApp.href = deep;
   stayWeb.href = '/' + q + h;
   if (q || h) {
-    setTimeout(function () { window.location.href = deep; }, 350);
+    setTimeout(function () { window.location.href = intentDeep; }, 350);
   }
 })();
 </script>
