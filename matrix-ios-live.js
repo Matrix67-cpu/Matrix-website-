@@ -8768,3 +8768,13 @@ setTimeout(clean,800);setTimeout(clean,2000);})();
     var iv = setInterval(function () { if (mount() || ++tries > 40) clearInterval(iv); }, 500);
   }
 })();
+
+/* Batch 89 approved MATRIX icon + intro */
+(function(){try{
+  document.querySelectorAll('link[rel~="icon"],link[rel="apple-touch-icon"]').forEach(function(l){l.href='./icons/matrix-icon.svg';l.type='image/svg+xml';});
+  if(sessionStorage.getItem('mx89-intro'))return;sessionStorage.setItem('mx89-intro','1');
+  var d=document.createElement('div');d.className='mx89-intro';d.setAttribute('aria-hidden','true');
+  d.innerHTML='<img src="./icons/matrix-icon.svg" alt="">';
+  (document.body||document.documentElement).appendChild(d);
+  setTimeout(function(){d.classList.add('mx89-out');setTimeout(function(){d.remove();},700);},1500);
+}catch(e){}})();
