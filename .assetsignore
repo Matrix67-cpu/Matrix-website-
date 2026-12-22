@@ -25,7 +25,7 @@ docs
 docs/**
 wrangler-legacy-redirect.jsonc
 
-# Retired service workers (current: sw-v159.js) must not stay published
+# Retired service workers (current: sw-v158.js) must not stay published
 sw.js
 sw-v108.js
 sw-v109.js
@@ -80,4 +80,4 @@ sw-v156.js
 # Duplicate of matrix-exam-studio-v21.js (the only copy index.html loads); keep in repo for quality checks, never publish
 matrix-exam-studio.js
 sw-v157.js
-sw-v158.js
+sw-v159.js
