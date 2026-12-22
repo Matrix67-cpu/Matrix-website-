@@ -8369,7 +8369,7 @@ setTimeout(clean,800);setTimeout(clean,2000);})();
   window.__mx78 = { instantReply: instantReply, norm: norm };
 })();
 
-/* Batch 79 fix — Happy New Year — MATRIX transient island on refresh.
+/* Batch 79 fix — Happy New Year with MATRIX transient island on refresh.
    Dynamic Island greeting in slow motion, 30s lightweight snow, and a
    generated We Wish You a Merry Christmas melody only when MATRIX sound
    is enabled (browsers block autoplay otherwise; first tap also starts
@@ -8415,7 +8415,7 @@ setTimeout(clean,800);setTimeout(clean,2000);})();
   function island() {
     var el = document.createElement('div');
     el.className = 'mx79-island'; el.setAttribute('role', 'status');
-    el.innerHTML = '<span class="mx79-m">M</span><span>Happy New Year — MATRIX</span><span aria-hidden="true">✦</span>';
+    el.innerHTML = '<span class="mx79-m">M</span><span>Happy New Year with MATRIX</span><span aria-hidden="true">✦</span>';
     document.body.appendChild(el);
     requestAnimationFrame(function () { el.classList.add('show'); });
     setTimeout(function () { el.classList.remove('show'); el.classList.add('hide'); }, reduced ? 2200 : 4200);
@@ -8771,10 +8771,13 @@ setTimeout(clean,800);setTimeout(clean,2000);})();
 
 /* Batch 89 approved MATRIX icon + intro */
 (function(){try{
-  document.querySelectorAll('link[rel~="icon"],link[rel="apple-touch-icon"]').forEach(function(l){l.href='./icons/matrix-icon.svg';l.type='image/svg+xml';});
+  document.querySelectorAll('link[rel~="icon"],link[rel="apple-touch-icon"]').forEach(function(l){l.href='./icons/matrix-icon.svg?v=90';l.type='image/svg+xml';});
   if(sessionStorage.getItem('mx89-intro'))return;sessionStorage.setItem('mx89-intro','1');
   var d=document.createElement('div');d.className='mx89-intro';d.setAttribute('aria-hidden','true');
-  d.innerHTML='<img src="./icons/matrix-icon.svg" alt="">';
+  d.innerHTML='<img src="./icons/matrix-icon.svg?v=90" alt="">';
   (document.body||document.documentElement).appendChild(d);
   setTimeout(function(){d.classList.add('mx89-out');setTimeout(function(){d.remove();},700);},1500);
 }catch(e){}})();
+
+/* Batch 90: purge any legacy fixed New Year banner (cached code) so site returns full-screen */
+(function(){function purge(){document.querySelectorAll('.matrix-xmas-bar').forEach(function(b){b.remove();});}purge();var n=0;var iv=setInterval(function(){purge();if(++n>20)clearInterval(iv);},500);try{new MutationObserver(purge).observe(document.documentElement,{childList:true,subtree:true});}catch(e){}})();
