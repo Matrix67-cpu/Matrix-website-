@@ -7769,3 +7769,225 @@ setTimeout(clean,800);setTimeout(clean,2000);})();
   else init();
   setTimeout(init, 1200);
 })();
+
+/* Batches 73-75 — Mohammed-approved MATRIX AI chat shape.
+   73: same familiar chat shell as the approved image for every star tap.
+   74: guest/student/admin/owner role label from the real session; the
+       existing student assistant and admin command assistant keep their
+       own server/session gates (ensureAdmin()+RLS for admin actions).
+   75: spring/bubble motion + typing dots, transform/opacity only,
+       reduced-motion respected, no Matrix Media, no data deleted. */
+(function () {
+  'use strict';
+  var QUICK = [
+    { icon: '✦', title: 'تلخيص الدرس', prompt: 'لخص لي الدرس ده في أهم النقط: ' },
+    { icon: '🎓', title: 'شرح مبسط', prompt: 'اشرح لي ببساطة خطوة خطوة: ' },
+    { icon: '✎', title: 'حل تمارين', prompt: 'حل معايا التمرين ده واشرح السبب: ' },
+    { icon: '✓', title: 'اختبار قصير', prompt: 'اعمل لي اختبار قصير من 5 أسئلة في: ' },
+    { icon: '▦', title: 'خطة مذاكرة', prompt: 'حط لي خطة مذاكرة النهاردة في: ' }
+  ];
+  function classifyRole(admin, user, owner) {
+    if (admin && user && owner) return 'owner';
+    if (admin && user) return 'admin';
+    return user ? 'student' : 'guest';
+  }
+  function roleLabel(role) {
+    return { owner: 'المالك • صلاحيات كاملة', admin: 'الأدمن • أوامر آمنة بتأكيد',
+      student: 'الطالب • يرد فورًا', guest: 'زائر • يرد فورًا' }[role] || '';
+  }
+  function adminNow() { try { return !!(typeof isAdmin !== 'undefined' && isAdmin &&
+    typeof currentRole !== 'undefined' && currentRole === 'admin' &&
+    typeof currentUser !== 'undefined' && currentUser); } catch (e) { return false; } }
+  function userNow() { try { return (typeof currentUser !== 'undefined' && currentUser) || null; } catch (e) { return null; } }
+  function ownerNow() { try { return adminNow() && typeof isPrimaryAdminUser === 'function' && isPrimaryAdminUser(); } catch (e) { return false; } }
+  function roleNow() { return classifyRole(adminNow(), userNow(), ownerNow()); }
+  function el(tag, cls, text) { var n = document.createElement(tag);
+    if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
+  function timeNow() { return new Date().toLocaleTimeString('ar-EG', { hour: 'numeric', minute: '2-digit' }); }
+  function stamp(b, mine) {
+    if (!b || b.querySelector('.mx73-time')) return;
+    b.appendChild(el('span', 'mx73-time', timeNow() + (mine ? ' ✓✓' : '')));
+  }
+  function addActions(b) {
+    if (!b || b.querySelector('.mx73-actions')) return;
+    var row = el('span', 'mx73-actions');
+    [['⧉', 'نسخ الرد'], ['👍', 'رد مفيد'], ['👎', 'رد غير مفيد']].forEach(function (a) {
+      var btn = el('button', '', a[0]); btn.type = 'button'; btn.title = a[1]; btn.setAttribute('aria-label', a[1]);
+      btn.addEventListener('click', function () {
+        if (a[0] === '⧉' && navigator.clipboard) navigator.clipboard.writeText(b.innerText || '').catch(function () {});
+        row.querySelectorAll('button').forEach(function (x) { x.classList.remove('on'); });
+        btn.classList.add('on');
+      });
+      row.appendChild(btn);
+    });
+    b.appendChild(row);
+  }
+  function decorateBubbles(root, botSel, userSel) {
+    root.querySelectorAll(botSel).forEach(function (b) {
+      if (b.classList.contains('mx6971-typing')) {
+        if (!b.querySelector('.mx73-dots')) { b.textContent = ''; var d = el('span', 'mx73-dots');
+          d.innerHTML = '<i></i><i></i><i></i>'; b.appendChild(d); }
+        return;
+      }
+      b.classList.add('mx73-bubble-in'); stamp(b, false); addActions(b);
+    });
+    root.querySelectorAll(userSel).forEach(function (b) { b.classList.add('mx73-bubble-in'); stamp(b, true); });
+  }
+  function header(role, onClose, onHistory, onNew) {
+    var head = el('div', 'mx73-head');
+    var back = el('button', 'mx73-icon-btn', '›'); back.type = 'button';
+    back.setAttribute('aria-label', 'رجوع وإغلاق المساعد'); back.addEventListener('click', onClose);
+    var ava = el('span', 'mx73-ava', 'M'); ava.setAttribute('aria-hidden', 'true');
+    var titles = el('span', 'mx73-titles');
+    var name = el('strong', 'mx73-name'); name.innerHTML = 'MATRIX <em>AI</em>';
+    titles.append(name, el('small', 'mx73-status', '● ' + roleLabel(role)));
+    var pill = el('span', 'mx73-ai-pill', '✦ AI');
+    var hist = el('button', 'mx73-icon-btn', '◷'); hist.type = 'button';
+    hist.title = 'سجل المحادثات'; hist.setAttribute('aria-label', 'سجل المحادثات');
+    hist.addEventListener('click', onHistory);
+    var nw = el('button', 'mx73-icon-btn', '＋'); nw.type = 'button';
+    nw.title = 'محادثة جديدة'; nw.setAttribute('aria-label', 'محادثة جديدة');
+    nw.addEventListener('click', onNew);
+    head.append(back, ava, titles, pill, hist, nw);
+    return head;
+  }
+  function quickTiles(input) {
+    var wrap = el('div', 'mx73-quick'); wrap.setAttribute('aria-label', 'إجراءات سريعة');
+    QUICK.forEach(function (q) {
+      var b = el('button', 'mx73-tile'); b.type = 'button';
+      b.append(el('span', 'mx73-tile-icon', q.icon), el('span', '', q.title));
+      b.addEventListener('click', function () {
+        input.value = q.prompt; input.focus();
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+      });
+      wrap.appendChild(b);
+    });
+    return wrap;
+  }
+  function micButton(input) {
+    var mic = el('button', 'mx73-mic', '🎙'); mic.type = 'button';
+    mic.setAttribute('aria-label', 'تكلم بالصوت');
+    var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SR) { mic.disabled = true; mic.title = 'المتصفح ده مش بيدعم الإدخال الصوتي، اكتب سؤالك'; return mic; }
+    mic.addEventListener('click', function () {
+      try {
+        var r = new SR(); r.lang = 'ar-EG'; r.interimResults = false;
+        mic.classList.add('listening');
+        r.onresult = function (ev) { input.value = ev.results[0][0].transcript; input.focus(); };
+        r.onend = r.onerror = function () { mic.classList.remove('listening'); };
+        r.start();
+      } catch (e) { mic.classList.remove('listening'); }
+    });
+    return mic;
+  }
+  function enhanceStudent() {
+    var overlay = document.querySelector('#matrixAssistantOverlay');
+    if (!overlay) return false;
+    overlay.classList.add('mx73-chat');
+    var dialog = overlay.querySelector('.assistant-dialog') || overlay;
+    var role = roleNow();
+    dialog.dataset.mxRole = role;
+    if (!dialog.querySelector('.mx73-head')) {
+      dialog.insertBefore(header(role,
+        function () { if (typeof window.closeOverlay === 'function') window.closeOverlay('matrixAssistantOverlay');
+          else overlay.classList.remove('show'); },
+        function () { dialog.classList.toggle('mx73-show-history'); },
+        function () { if (typeof window.newMatrixAssistantConversation === 'function') window.newMatrixAssistantConversation(); }),
+        dialog.firstChild);
+    } else {
+      var st = dialog.querySelector('.mx73-status');
+      if (st) st.textContent = '● ' + roleLabel(role);
+    }
+    var msgs = overlay.querySelector('.assistant-chat-messages');
+    if (msgs && !msgs.querySelector('.mx73-system')) {
+      var sys = el('div', 'mx73-system', '✦ تم فتح المساعد من زر النجوم');
+      msgs.insertBefore(sys, msgs.firstChild);
+      var welcome = el('div', 'assistant-bubble bot mx73-welcome');
+      welcome.innerHTML = '<strong>✦ أهلًا بك في MATRIX AI</strong>' +
+        '<p>أنا مساعدك الذكي للمذاكرة. أقدر ألخّص، أشرح، أحل تمارين، وأجهّز لك اختبارات قصيرة.</p>' +
+        '<p>كيف أقدر أساعدك اليوم؟</p>';
+      msgs.insertBefore(welcome, sys.nextSibling);
+    }
+    var form = overlay.querySelector('.assistant-chat-form');
+    var input = overlay.querySelector('#matrixAssistantInput');
+    if (form && input) {
+      input.placeholder = 'اكتب سؤالك هنا...';
+      if (!overlay.querySelector('.mx73-quick')) form.parentNode.insertBefore(quickTiles(input), form);
+      var send = form.querySelector('#matrixAssistantSend,button[type="submit"]');
+      if (send && !send.dataset.mx73) { send.dataset.mx73 = '1'; send.textContent = '➤';
+        send.setAttribute('aria-label', 'إرسال'); send.classList.add('mx73-send'); }
+      var attach = form.querySelector('label[for="matrixAssistantAttachment"]');
+      if (attach) attach.classList.add('mx73-attach');
+      if (!form.querySelector('.mx73-plus')) {
+        var plus = el('button', 'mx73-plus', '＋'); plus.type = 'button';
+        plus.setAttribute('aria-label', 'إرفاق ملف');
+        plus.addEventListener('click', function () { var f = overlay.querySelector('#matrixAssistantAttachment'); if (f) f.click(); });
+        form.insertBefore(plus, form.firstChild);
+      }
+      if (!form.querySelector('.mx73-mic')) form.appendChild(micButton(input));
+      if (!overlay.querySelector('.mx73-disclaimer')) {
+        form.parentNode.insertBefore(el('p', 'mx73-disclaimer',
+          'قد يخطئ، تحقّق دائمًا من مصدرك • لا ترسل كلمات مرور أو بيانات حساسة'), form.nextSibling);
+      }
+    }
+    decorateBubbles(overlay, '.assistant-bubble.bot', '.assistant-bubble.user,.assistant-bubble.me');
+    if (!overlay.__mx73Observed && typeof MutationObserver !== 'undefined') {
+      overlay.__mx73Observed = true;
+      new MutationObserver(function () {
+        decorateBubbles(overlay, '.assistant-bubble.bot', '.assistant-bubble.user,.assistant-bubble.me');
+      }).observe(overlay, { childList: true, subtree: true });
+    }
+    return true;
+  }
+  function enhanceAdmin() {
+    var sheet = document.querySelector('.matrix-admin-ai');
+    if (!sheet) return false;
+    sheet.classList.add('mx73-chat', 'mx73-admin');
+    var card = sheet.querySelector('.admin-ai-card') || sheet;
+    var role = roleNow();
+    card.dataset.mxRole = role;
+    if (!card.querySelector('.mx73-head')) {
+      card.insertBefore(header(role,
+        function () { if (window.matrixAdminAI) window.matrixAdminAI.close(); },
+        function () { var m = sheet.querySelector('.admin-ai-msgs'); if (m) m.scrollTop = 0; },
+        function () { var i = sheet.querySelector('.admin-ai-form input'); if (i) { i.value = ''; i.focus(); } }),
+        card.firstChild);
+      var msgs = sheet.querySelector('.admin-ai-msgs');
+      if (msgs && !msgs.querySelector('.mx73-system')) {
+        msgs.insertBefore(el('div', 'mx73-system', '✦ تم فتح المساعد من زر النجوم'), msgs.firstChild);
+      }
+      var form = sheet.querySelector('.admin-ai-form');
+      if (form && !card.querySelector('.mx73-disclaimer')) {
+        form.parentNode.insertBefore(el('p', 'mx73-disclaimer',
+          'كل تنفيذ بيطلب تأكيدك الأول • الصلاحيات محمية من الخادم'), form.nextSibling);
+      }
+    }
+    var input = sheet.querySelector('.admin-ai-form input');
+    if (input) input.placeholder = 'اكتب أمرك هنا...';
+    var send = sheet.querySelector('.admin-ai-send');
+    if (send && !send.dataset.mx73) { send.dataset.mx73 = '1'; send.textContent = '➤';
+      send.setAttribute('aria-label', 'إرسال'); send.classList.add('mx73-send'); }
+    decorateBubbles(sheet, '.admin-ai-bubble.bot', '.admin-ai-bubble.user');
+    if (!sheet.__mx73Observed && typeof MutationObserver !== 'undefined') {
+      sheet.__mx73Observed = true;
+      new MutationObserver(function () {
+        decorateBubbles(sheet, '.admin-ai-bubble.bot', '.admin-ai-bubble.user');
+      }).observe(sheet, { childList: true, subtree: true });
+    }
+    return true;
+  }
+  if (typeof window !== 'undefined') window.__mx7375 = {
+    QUICK: QUICK, classifyRole: classifyRole, roleLabel: roleLabel };
+  document.addEventListener('click', function (e) {
+    var star = e.target.closest && e.target.closest('[data-live-nav="ai"]');
+    if (star) { star.classList.remove('mx73-star-pop'); void star.offsetWidth;
+      star.classList.add('mx73-star-pop'); setTimeout(enhanceAdmin, 60); setTimeout(enhanceStudent, 60); }
+  }, true);
+  var tries = 0;
+  var timer = setInterval(function () {
+    enhanceStudent(); enhanceAdmin();
+    if (++tries > 60) clearInterval(timer);
+  }, 300);
+  try { document.addEventListener('DOMContentLoaded', function () { enhanceStudent(); enhanceAdmin(); }); } catch (e) {}
+  enhanceStudent(); enhanceAdmin();
+})();
