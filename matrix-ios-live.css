@@ -2280,6 +2280,30 @@ textarea.mx77-prompt-field{min-height:120px;resize:vertical;line-height:1.6}
 @media(max-width:640px){.mx8385-plans,.mx8385-form{grid-template-columns:1fr}.mx8385-hero,.mx8385-card{padding:16px;border-radius:20px}}
 @media(prefers-reduced-motion:reduce){.mx8385-wrap *{transition:none!important;animation:none!important}}
 
+/* Batches 86-88: confidence / exam-day readiness / break timer */
+.mx8688-wrap{margin:16px auto;max-width:760px;border:1px solid rgba(255,90,100,.28);border-radius:22px;background:linear-gradient(165deg,rgba(27,27,33,.92),rgba(13,13,17,.94));color:#fff;padding:6px 16px 16px;box-sizing:border-box}
+.mx8688-wrap>summary{cursor:pointer;min-height:48px;display:flex;align-items:center;font-weight:800;list-style:none}
+.mx8688-wrap>summary::-webkit-details-marker{display:none}
+.mx8688-card{border-top:1px solid rgba(255,255,255,.09);padding:14px 0 6px}
+.mx8688-card h3{margin:0 0 6px;font-size:17px}
+.mx8688-card p{margin:0 0 10px;color:rgba(255,255,255,.75);font-size:14px;line-height:1.7}
+.mx8688-form{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.mx8688-form input,.mx8688-form select{flex:1 1 150px;min-height:48px;border-radius:14px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);color:#fff;font:inherit;font-size:16px;padding:0 12px;box-sizing:border-box}
+.mx8688-form button,.mx8688-row button{min-height:48px;border-radius:14px;border:1px solid rgba(255,90,100,.5);background:linear-gradient(160deg,#e50914,#a8000c);color:#fff;font:inherit;font-weight:700;padding:0 18px;cursor:pointer;transition:transform .18s ease}
+.mx8688-form button:active{transform:scale(.96)}
+.mx8688-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 2px;border-bottom:1px solid rgba(255,255,255,.07);min-height:44px}
+.mx8688-row label{display:flex;align-items:center;gap:10px;cursor:pointer;flex:1}
+.mx8688-row input[type=checkbox]{width:22px;height:22px;accent-color:#e50914}
+.mx8688-row button{background:rgba(255,255,255,.07);border-color:rgba(255,255,255,.16);padding:0 12px;min-height:44px}
+.mx8688-done{text-decoration:line-through;opacity:.55}
+.mx8688-empty{opacity:.8}
+.mx8688-stats{font-weight:700;color:#ffb3b8!important}
+.mx8688-progress{height:10px;border-radius:99px;background:rgba(255,255,255,.1);overflow:hidden;margin:8px 0}
+.mx8688-progress i{display:block;height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,#ff5964,#e50914);transition:width .35s ease}
+.mx8688-clock{font-size:44px;font-weight:800;text-align:center;letter-spacing:1px;padding:8px 0;color:#fff;text-shadow:0 0 24px rgba(229,9,20,.45)}
+.mx8688-wrap :focus-visible{outline:2px solid #ff5964;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){.mx8688-form button,.mx8688-progress i{transition:none}}
+
 
 /* Happy New Year island fix: no fixed banner, transient island only. */
 .matrix-xmas-bar{display:none!important}
