@@ -275,11 +275,36 @@
 
     (function initTheme(){let theme='dark';try{theme=localStorage.getItem('matrix-theme')||'dark';}catch(e){}applyTheme(theme);})();
 
+
+    /* Batch 91: Android app session persistence. The native shell keeps a private
+       copy of the Supabase session + PKCE verifier (SharedPreferences) so login
+       survives WebView storage loss / process death while Google sign-in happens
+       in the external browser. Restored into localStorage before createClient. */
+    function matrixAndroidBridge(){try{return /MATRIXApp\//.test(navigator.userAgent||'')?(window.MatrixAndroid||null):null;}catch(e){return null;}}
+    function matrixRestoreNativeAuthStorage(){
+      const bridge=matrixAndroidBridge();if(!bridge)return;
+      try{
+        if(!localStorage.getItem('matrix-supabase-auth-v1')&&bridge.loadSession){
+          const saved=bridge.loadSession();
+          if(saved){JSON.parse(saved);localStorage.setItem('matrix-supabase-auth-v1',saved);}
+        }
+        const code=new URLSearchParams(window.location.search).get('code');
+        if(code&&!localStorage.getItem('matrix-supabase-auth-v1-code-verifier')&&bridge.loadVerifier){
+          const verifier=bridge.loadVerifier();
+          if(verifier)localStorage.setItem('matrix-supabase-auth-v1-code-verifier',verifier);
+        }
+      }catch(e){console.warn('تعذر استعادة جلسة التطبيق المحفوظة:',e);}
+    }
+    function matrixPersistNativeSession(session){const bridge=matrixAndroidBridge();try{if(bridge&&session&&bridge.saveSession)bridge.saveSession(JSON.stringify(session));}catch(e){}}
+    function matrixClearNativeSession(){const bridge=matrixAndroidBridge();try{if(bridge&&bridge.clearSession)bridge.clearSession();}catch(e){}}
     async function init(){
       syncMatrixCategoryMaps();renderHomeCategoryCards();renderCategoryCards();renderCategoryOptions();
       if(cloudConfigured()&&window.supabase?.createClient){
+        matrixRestoreNativeAuthStorage();
         const c=window.MATRIX_CONFIG;db=window.supabase.createClient(c.SUPABASE_URL,c.SUPABASE_ANON_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,flowType:'pkce',storage:window.localStorage,storageKey:'matrix-supabase-auth-v1'}});
         db.auth.onAuthStateChange((event,session)=>{
+          if((event==='SIGNED_IN'||event==='TOKEN_REFRESHED'||event==='INITIAL_SESSION')&&session)matrixPersistNativeSession(session);
+          if(event==='SIGNED_OUT')matrixClearNativeSession();
           if(event==='PASSWORD_RECOVERY'){
             showMatrixOverlay('studentRecoveryOverlay');
             clearMessage('studentRecoveryMessage');
@@ -307,6 +332,21 @@
         const sharedSearchQuery=new URLSearchParams(window.location.search).get('q');
         if(sharedSearchQuery){openQuickSearch(sharedSearchQuery);}
         const {data}=await db.auth.getSession();if(data?.session){await restoreAuthSession(data.session.user);}updateAccountButton();
+        if(data?.session)matrixPersistNativeSession(data.session);
+        // Returning from the external browser / another app instance can leave a
+        // stale guest UI; re-check the stored session whenever the app regains focus.
+        if(matrixAndroidBridge()&&!window.__matrixAppAuthRecheckBound){
+          window.__matrixAppAuthRecheckBound=true;
+          const matrixAppAuthRecheck=async()=>{
+            if(document.visibilityState!=='visible'||!db||currentUser)return;
+            try{const {data:recheckData}=await db.auth.getSession();
+              if(recheckData?.session){matrixPersistNativeSession(recheckData.session);await restoreAuthSession(recheckData.session.user);updateAccountButton();}
+            }catch(e){}
+          };
+          document.addEventListener('visibilitychange',matrixAppAuthRecheck);
+          window.addEventListener('focus',matrixAppAuthRecheck);
+          window.addEventListener('storage',event=>{if(event.key==='matrix-supabase-auth-v1'&&event.newValue)void matrixAppAuthRecheck();});
+        }
         const authParams=new URLSearchParams(window.location.search);
         const authError=authParams.get('error_description')||authParams.get('error');
         if(authError){
@@ -1581,7 +1621,12 @@
         });
         if(error)throw error;
         if(!data?.url)throw new Error('لم يرجع مزود الدخول رابط المصادقة. راجع تفعيل المزود وإعدادات إعادة التوجيه في Supabase.');
-        if(inMatrixApp)window.location.href=data.url;
+        if(inMatrixApp){
+          // Save the PKCE verifier natively before leaving to the external browser,
+          // so the returning code can always be exchanged inside the app.
+          try{const verifier=localStorage.getItem('matrix-supabase-auth-v1-code-verifier');const bridge=matrixAndroidBridge();if(verifier&&bridge&&bridge.saveVerifier)bridge.saveVerifier(verifier);}catch(e){}
+          window.location.href=data.url;
+        }
       }catch(error){
         const providerName='Google';
         showMessage('studentAuthMessage','تعذر بدء تسجيل الدخول عبر '+providerName+': '+(error.message||'تحقق من إعداد مزود الدخول في Supabase.'),'error');
