@@ -8457,3 +8457,191 @@ setTimeout(clean,800);setTimeout(clean,2000);})();
   else run();
   addEventListener('pointerdown', playMelody, { once: true });
 })();
+
+/* ===== Batches 80-82 — confidence / exam-day readiness / break timer =====
+   Additive only, mounted inside #contentSection under a collapsed group so
+   the Batch 36 hero stays exactly two buttons. Device-local, real entries
+   only, no fake data, free only. Matrix Media NOT re-added. */
+(function () {
+  'use strict';
+  if (window.__mx8082) return;
+  var CONF_KEY = 'matrix_confidence_v1';
+  var READY_KEY = 'matrix_exam_ready_v1';
+  var DEFAULT_READY = ['رقم الجلوس / البطاقة', 'أدوات الكتابة', 'زجاجة ماء', 'مراجعة أخيرة خفيفة', 'نوم كفاية قبل الامتحان'];
+
+  function clean(s, max) { return String(s == null ? '' : s).trim().replace(/\s+/g, ' ').slice(0, max); }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+    return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function read(key, fallback) {
+    try { var v = JSON.parse(localStorage.getItem(key) || 'null'); return v == null ? fallback : v; }
+    catch (e) { return fallback; }
+  }
+  function write(key, v) { try { localStorage.setItem(key, JSON.stringify(v)); return true; } catch (e) { return false; } }
+
+  /* Batch 80 pure logic: self-rated confidence per subject (1-5). */
+  function sanitizeConfidence(list) {
+    if (!Array.isArray(list)) return [];
+    return list.map(function (e) {
+      if (!e || typeof e !== 'object') return null;
+      var subject = clean(e.subject, 60), level = Math.round(Number(e.level));
+      if (!subject || !(level >= 1 && level <= 5)) return null;
+      return { subject: subject, level: level, at: Number(e.at) || 0 };
+    }).filter(Boolean).slice(-100);
+  }
+  function confidenceStats(list) {
+    var cleanList = sanitizeConfidence(list), latest = {};
+    cleanList.forEach(function (e) { latest[e.subject] = e; });
+    var rows = Object.keys(latest).map(function (k) { return latest[k]; })
+      .sort(function (a, b) { return a.level - b.level || a.subject.localeCompare(b.subject, 'ar'); });
+    var avg = rows.length ? rows.reduce(function (s, e) { return s + e.level; }, 0) / rows.length : 0;
+    return { rows: rows, average: Math.round(avg * 10) / 10, weakest: rows[0] || null, count: cleanList.length };
+  }
+
+  /* Batch 81 pure logic: exam-day readiness checklist. */
+  function sanitizeReady(list) {
+    if (!Array.isArray(list)) return DEFAULT_READY.map(function (t) { return { text: t, done: false }; });
+    var seen = {}, out = [];
+    list.forEach(function (e) {
+      var text = clean(e && e.text, 80);
+      if (!text || seen[text]) return;
+      seen[text] = 1; out.push({ text: text, done: !!(e && e.done) });
+    });
+    return out.slice(0, 20);
+  }
+  function readyStats(list) {
+    var items = sanitizeReady(list), done = items.filter(function (i) { return i.done; }).length;
+    return { items: items, done: done, total: items.length,
+      percent: items.length ? Math.round(done * 100 / items.length) : 0 };
+  }
+
+  /* Batch 82 pure logic: break countdown from an end timestamp (no drift). */
+  function breakRemaining(endAt, now) {
+    var ms = Math.max(0, (Number(endAt) || 0) - (Number(now) || 0));
+    var total = Math.ceil(ms / 1000);
+    return { seconds: total, label: Math.floor(total / 60) + ':' + String(total % 60).padStart(2, '0'), finished: ms <= 0 };
+  }
+  window.__mx8082 = { sanitizeConfidence: sanitizeConfidence, confidenceStats: confidenceStats,
+    sanitizeReady: sanitizeReady, readyStats: readyStats, breakRemaining: breakRemaining };
+
+  var breakEnd = 0, breakTimer = null, breakLeft = 5 * 60;
+
+  function notify(text) {
+    try { if (typeof window.MATRIXNotify === 'function') window.MATRIXNotify(text); } catch (e) {}
+    try { if (navigator.vibrate) navigator.vibrate(120); } catch (e) {}
+  }
+
+  function render(root) {
+    var conf = confidenceStats(read(CONF_KEY, []));
+    var ready = readyStats(read(READY_KEY, null));
+    root.querySelector('[data-mx80-list]').innerHTML = conf.rows.length
+      ? conf.rows.map(function (e) {
+          return '<div class="mx8082-row"><span>' + esc(e.subject) + '</span><b>' +
+            '●'.repeat(e.level) + '○'.repeat(5 - e.level) + ' ' + e.level + '/5</b></div>';
+        }).join('')
+      : '<p class="mx8082-empty">لسه مفيش تقييمات. قيّم ثقتك في مادة وشوف أضعف نقطة عندك.</p>';
+    root.querySelector('[data-mx80-stats]').textContent = conf.rows.length
+      ? 'متوسط ثقتك ' + conf.average + '/5 • محتاج شغل أكتر: ' + conf.weakest.subject
+      : '';
+    root.querySelector('[data-mx81-list]').innerHTML = ready.items.map(function (item, i) {
+      return '<div class="mx8082-row"><label><input type="checkbox" data-mx81-toggle="' + i + '"' +
+        (item.done ? ' checked' : '') + '> <span class="' + (item.done ? 'mx8082-done' : '') + '">' +
+        esc(item.text) + '</span></label><button type="button" data-mx81-del="' + i + '" aria-label="حذف">✕</button></div>';
+    }).join('') || '<p class="mx8082-empty">القائمة فاضية. ضيف اللي محتاجه يوم الامتحان.</p>';
+    root.querySelector('[data-mx81-stats]').textContent =
+      'جاهز ' + ready.done + '/' + ready.total + ' (' + ready.percent + '%)';
+    root.querySelector('[data-mx81-bar]').style.width = ready.percent + '%';
+    root.querySelectorAll('[data-mx81-toggle]').forEach(function (box) {
+      box.addEventListener('change', function () {
+        var items = sanitizeReady(read(READY_KEY, null));
+        items[Number(box.getAttribute('data-mx81-toggle'))].done = box.checked;
+        write(READY_KEY, items); render(root);
+      });
+    });
+    root.querySelectorAll('[data-mx81-del]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var items = sanitizeReady(read(READY_KEY, null));
+        items.splice(Number(btn.getAttribute('data-mx81-del')), 1);
+        write(READY_KEY, items); render(root);
+      });
+    });
+  }
+
+  function mount() {
+    var host = document.getElementById('contentSection');
+    if (!host || document.querySelector('.mx8082-wrap')) return !!host;
+    var wrap = document.createElement('details');
+    wrap.className = 'mx8082-wrap';
+    wrap.innerHTML =
+      '<summary>🎯 ثقتي في المواد • جاهزية الامتحان • استراحة</summary>' +
+      '<section class="mx8082-card"><h3>🎯 ثقتي في المواد</h3>' +
+      '<p>قيّم نفسك بصراحة من 1 لـ5، وMATRIX يوريك أضعف مادة تبدأ بيها. على جهازك بس.</p>' +
+      '<div class="mx8082-form"><input data-mx80-subject maxlength="60" placeholder="المادة (مثال: أحياء)" aria-label="المادة">' +
+      '<select data-mx80-level aria-label="مستوى الثقة"><option value="1">1 ضعيف</option><option value="2">2</option>' +
+      '<option value="3" selected>3 متوسط</option><option value="4">4</option><option value="5">5 واثق</option></select>' +
+      '<button type="button" data-mx80-add>سجّل</button></div>' +
+      '<div data-mx80-list></div><p class="mx8082-stats" data-mx80-stats></p></section>' +
+      '<section class="mx8082-card"><h3>🎒 جاهزية يوم الامتحان</h3>' +
+      '<div class="mx8082-progress"><i data-mx81-bar></i></div><p class="mx8082-stats" data-mx81-stats></p>' +
+      '<div data-mx81-list></div>' +
+      '<div class="mx8082-form"><input data-mx81-text maxlength="80" placeholder="ضيف حاجة محتاجها…" aria-label="عنصر جديد">' +
+      '<button type="button" data-mx81-add>ضيف</button></div></section>' +
+      '<section class="mx8082-card"><h3>☕ مؤقّت الاستراحة</h3>' +
+      '<p>خد بريك حقيقي بعيد عن المذاكرة، وارجع مركز.</p>' +
+      '<div class="mx8082-clock" data-mx82-clock aria-live="polite">5:00</div>' +
+      '<div class="mx8082-form"><button type="button" data-mx82-min="5">5 دقائق</button>' +
+      '<button type="button" data-mx82-min="10">10 دقائق</button>' +
+      '<button type="button" data-mx82-toggle>ابدأ</button>' +
+      '<button type="button" data-mx82-reset>تصفير</button></div></section>';
+    host.appendChild(wrap);
+
+    wrap.querySelector('[data-mx80-add]').addEventListener('click', function () {
+      var subject = clean(wrap.querySelector('[data-mx80-subject]').value, 60);
+      if (!subject) return;
+      var list = sanitizeConfidence(read(CONF_KEY, []));
+      list.push({ subject: subject, level: Number(wrap.querySelector('[data-mx80-level]').value), at: Date.now() });
+      write(CONF_KEY, sanitizeConfidence(list));
+      wrap.querySelector('[data-mx80-subject]').value = '';
+      render(wrap);
+    });
+    wrap.querySelector('[data-mx81-add]').addEventListener('click', function () {
+      var text = clean(wrap.querySelector('[data-mx81-text]').value, 80);
+      if (!text) return;
+      var items = sanitizeReady(read(READY_KEY, null));
+      items.push({ text: text, done: false });
+      write(READY_KEY, sanitizeReady(items));
+      wrap.querySelector('[data-mx81-text]').value = '';
+      render(wrap);
+    });
+
+    var clock = wrap.querySelector('[data-mx82-clock]');
+    var toggle = wrap.querySelector('[data-mx82-toggle]');
+    function paint() { clock.textContent = breakRemaining(Date.now() + breakLeft * 1000, Date.now()).label; }
+    function stop() { if (breakTimer) clearInterval(breakTimer); breakTimer = null; toggle.textContent = 'ابدأ'; }
+    wrap.querySelectorAll('[data-mx82-min]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        stop(); breakLeft = Number(btn.getAttribute('data-mx82-min')) * 60; paint();
+      });
+    });
+    toggle.addEventListener('click', function () {
+      if (breakTimer) { breakLeft = breakRemaining(breakEnd, Date.now()).seconds; stop(); paint(); return; }
+      if (breakLeft <= 0) breakLeft = 5 * 60;
+      breakEnd = Date.now() + breakLeft * 1000;
+      toggle.textContent = 'إيقاف مؤقت';
+      breakTimer = setInterval(function () {
+        var left = breakRemaining(breakEnd, Date.now());
+        breakLeft = left.seconds; clock.textContent = left.label;
+        if (left.finished) { stop(); notify('خلصت الاستراحة ☕ ارجع كمل مذاكرة يا بطل'); }
+      }, 250);
+    });
+    wrap.querySelector('[data-mx82-reset]').addEventListener('click', function () {
+      stop(); breakLeft = 5 * 60; paint();
+    });
+    render(wrap); paint();
+    return true;
+  }
+
+  if (!mount()) {
+    var tries = 0;
+    var iv = setInterval(function () { if (mount() || ++tries > 40) clearInterval(iv); }, 500);
+  }
+})();

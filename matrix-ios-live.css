@@ -2260,3 +2260,27 @@ textarea.mx77-prompt-field{min-height:120px;resize:vertical;line-height:1.6}
 .mx79-snow{position:fixed;inset:0;z-index:29999;width:100%;height:100%;pointer-events:none}
 @media(max-width:520px){.mx79-island{font-size:.86rem;padding:10px 14px;max-width:94vw}}
 @media(prefers-reduced-motion:reduce){.mx79-island{transition:opacity .3s ease;transform:translate(-50%,0)}.mx79-snow{display:none}}
+
+/* Batches 80-82: confidence / exam-day readiness / break timer */
+.mx8082-wrap{margin:16px auto;max-width:760px;border:1px solid rgba(255,90,100,.28);border-radius:22px;background:linear-gradient(165deg,rgba(27,27,33,.92),rgba(13,13,17,.94));color:#fff;padding:6px 16px 16px;box-sizing:border-box}
+.mx8082-wrap>summary{cursor:pointer;min-height:48px;display:flex;align-items:center;font-weight:800;list-style:none}
+.mx8082-wrap>summary::-webkit-details-marker{display:none}
+.mx8082-card{border-top:1px solid rgba(255,255,255,.09);padding:14px 0 6px}
+.mx8082-card h3{margin:0 0 6px;font-size:17px}
+.mx8082-card p{margin:0 0 10px;color:rgba(255,255,255,.75);font-size:14px;line-height:1.7}
+.mx8082-form{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.mx8082-form input,.mx8082-form select{flex:1 1 150px;min-height:48px;border-radius:14px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);color:#fff;font:inherit;font-size:16px;padding:0 12px;box-sizing:border-box}
+.mx8082-form button,.mx8082-row button{min-height:48px;border-radius:14px;border:1px solid rgba(255,90,100,.5);background:linear-gradient(160deg,#e50914,#a8000c);color:#fff;font:inherit;font-weight:700;padding:0 18px;cursor:pointer;transition:transform .18s ease}
+.mx8082-form button:active{transform:scale(.96)}
+.mx8082-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 2px;border-bottom:1px solid rgba(255,255,255,.07);min-height:44px}
+.mx8082-row label{display:flex;align-items:center;gap:10px;cursor:pointer;flex:1}
+.mx8082-row input[type=checkbox]{width:22px;height:22px;accent-color:#e50914}
+.mx8082-row button{background:rgba(255,255,255,.07);border-color:rgba(255,255,255,.16);padding:0 12px;min-height:44px}
+.mx8082-done{text-decoration:line-through;opacity:.55}
+.mx8082-empty{opacity:.8}
+.mx8082-stats{font-weight:700;color:#ffb3b8!important}
+.mx8082-progress{height:10px;border-radius:99px;background:rgba(255,255,255,.1);overflow:hidden;margin:8px 0}
+.mx8082-progress i{display:block;height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,#ff5964,#e50914);transition:width .35s ease}
+.mx8082-clock{font-size:44px;font-weight:800;text-align:center;letter-spacing:1px;padding:8px 0;color:#fff;text-shadow:0 0 24px rgba(229,9,20,.45)}
+.mx8082-wrap :focus-visible{outline:2px solid #ff5964;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){.mx8082-form button,.mx8082-progress i{transition:none}}
