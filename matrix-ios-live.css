@@ -2303,3 +2303,7 @@ textarea.mx77-prompt-field{min-height:120px;resize:vertical;line-height:1.6}
 .mx8688-clock{font-size:44px;font-weight:800;text-align:center;letter-spacing:1px;padding:8px 0;color:#fff;text-shadow:0 0 24px rgba(229,9,20,.45)}
 .mx8688-wrap :focus-visible{outline:2px solid #ff5964;outline-offset:2px}
 @media (prefers-reduced-motion:reduce){.mx8688-form button,.mx8688-progress i{transition:none}}
+
+
+/* Happy New Year island fix: no fixed banner, transient island only. */
+.matrix-xmas-bar{display:none!important}
