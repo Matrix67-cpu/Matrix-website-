@@ -2247,3 +2247,7 @@ body:has(#matrixAssistantOverlay.show) .matrix-xmas-bar,body.admin-ai-open .matr
 .mx77-confirm-actions .mx77-ok{background:linear-gradient(160deg,#f3121f,#b8000c);border-color:rgba(255,90,100,.6);box-shadow:0 10px 24px rgba(229,9,20,.35)}
 .mx77-confirm-actions button:focus-visible{outline:2px solid #ff5964;outline-offset:2px}
 @media (prefers-reduced-motion:reduce){.mx77-toast,.mx77-confirm-back,.mx77-confirm{transition:none}}
+.mx77-prompt-field{width:100%;box-sizing:border-box;margin-top:16px;padding:13px 14px;border-radius:16px;border:1px solid rgba(255,90,100,.4);background:rgba(255,255,255,.06);color:#fff;font:inherit;font-size:16px;text-align:right;direction:rtl}
+textarea.mx77-prompt-field{min-height:120px;resize:vertical;line-height:1.6}
+.mx77-prompt-field:focus{outline:2px solid #ff5964;outline-offset:1px}
+.mx77-confirm,.mx77-toast{box-sizing:border-box}

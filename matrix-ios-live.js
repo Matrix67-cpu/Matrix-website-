@@ -998,11 +998,11 @@ function build(){
  page.querySelectorAll('[data-t]').forEach(function(b){b.onclick=function(){save(LS.theme,b.dataset.t);applyTheme();};});
  return page;
 }
-function open(v){build();view=v||'channel';ensureNick();page.classList.add('show');document.body.classList.add('matrix-media-open','matrix-chat-open');render();}
+function open(v){build();view=v||'channel';ensureNick().then(function(){render();});page.classList.add('show');document.body.classList.add('matrix-media-open','matrix-chat-open');render();}
 function close(){if(page)page.classList.remove('show','side-open');document.body.classList.remove('matrix-media-open','matrix-chat-open');}
-function ensureNick(){
+async function ensureNick(){
  if(load(LS.nick,''))return;
- var n='';try{n=window.prompt('اكتب الـnickname اللي هيظهر للناس في Matrix Media (مرة واحدة):','')||'';}catch(e){}
+ var n='';try{n=await window.matrixPrompt('اكتب الـnickname اللي هيظهر للناس في Matrix Media (مرة واحدة):','')||'';}catch(e){}
  n=n.trim().slice(0,24);if(n)save(LS.nick,n);
 }
 function profile(){
@@ -1053,8 +1053,8 @@ function renderChannel(body,comp){
    else if(navigator.clipboard)navigator.clipboard.writeText(txt);};
   var del=d.querySelector('.mm-del');if(del)del.onclick=function(){var a=load(LS.post,[]);a.splice(i,1);save(LS.post,a);render();};
   d.querySelector('.mm-cform').onsubmit=function(ev){ev.preventDefault();var inp=ev.target.querySelector('input');var t=inp.value.trim();if(!t)return;
-   if(banned()){alert('انت مكتوم مؤقتًا بسبب مخالفة القواعد.');return;}
-   var bad=moderate(t);if(bad){alert(bad);render();return;}
+   if(banned()){window.matrixAlert('انت مكتوم مؤقتًا بسبب مخالفة القواعد.');return;}
+   var bad=moderate(t);if(bad){window.matrixAlert(bad);render();return;}
    var a=load(LS.post,[]);a[i].comments.push({name:myName(),text:t,t:Date.now()});
    a[i].comments.push({name:'MATRIX AI ✦',text:'شكرًا لتعليقك يا '+myName()+'! الإدارة هترد عليك قريبًا 💪',t:Date.now()});
    save(LS.post,a);render();};
@@ -1090,20 +1090,20 @@ function renderChat(body,comp,adminRoom){
   +(adminNow()?'<div class="mm-admtools"><button data-a="pin">📌 إعلان</button><button data-a="unban">✅ رفع كتم</button><button data-a="clear">🧹 مسح</button></div>':'');
  function push(text,adm){var a=load(KEY,[]);a.push({name:myName(),text:text,t:Date.now(),me:true,admin:!!adm||adminNow()});save(KEY,a.slice(-200));render();}
  comp.querySelector('form').onsubmit=function(ev){ev.preventDefault();var inp=comp.querySelector('.mm-input');var t=inp.value.trim();if(!t)return;
-  if(banned()){alert('⛔ انت مكتوم مؤقتًا بسبب مخالفة القواعد.');return;}
-  var bad=moderate(t);if(bad){alert(bad);inp.value='';return;}
+  if(banned()){window.matrixAlert('⛔ انت مكتوم مؤقتًا بسبب مخالفة القواعد.');return;}
+  var bad=moderate(t);if(bad){window.matrixAlert(bad);inp.value='';return;}
   inp.value='';push(t,false);
   if(adminRoom&&!adminNow())setTimeout(function(){var a=load(KEY,[]);
    a.push({name:'MATRIX AI ✦',text:'وصلت رسالتك للإدارة يا '+myName()+'، هنرد عليك قريبًا.',t:Date.now(),me:false,admin:true});
    save(KEY,a);if(view==='admins')render();},800);};
  comp.querySelector('input[type=file]').onchange=function(ev){var f=ev.target.files[0];if(!f)return;
-  if(f.size>25*1024*1024){alert('الحد الأقصى ٢٥MB.');return;}
+  if(f.size>25*1024*1024){window.matrixAlert('الحد الأقصى ٢٥MB.');return;}
   var kind=/\.pdf$/i.test(f.name)?'📄 PDF':(/^video\//.test(f.type)?'🎬 فيديو':'🖼️ صورة');
   push(kind+': '+f.name+(adminNow()&&/\.pdf$/i.test(f.name)?' — يتحول لامتحان تفاعلي من Smart Exam Studio بنفس الأسئلة والترتيب.':''),adminNow());
-  alert('ملحوظة صريحة: الرفع السحابي الفعلي يبدأ بعد Migration Supabase؛ دلوقتي إعلان عن الملف على جهازك.');};
+  window.matrixAlert('ملحوظة صريحة: الرفع السحابي الفعلي يبدأ بعد Migration Supabase؛ دلوقتي إعلان عن الملف على جهازك.');};
  comp.querySelectorAll('[data-a]').forEach(function(b){b.onclick=function(){
   if(b.dataset.a==='pin')push('📌 إعلان من الإدارة: ركّزوا في المذاكرة يا أبطال 💪',true);
-  if(b.dataset.a==='unban'){save(LS.ban,0);save(LS.strike,0);alert('اترفع الكتم.');}
+  if(b.dataset.a==='unban'){save(LS.ban,0);save(LS.strike,0);window.matrixAlert('اترفع الكتم.');}
   if(b.dataset.a==='clear'){save(KEY,[]);render();}};});
  body.scrollTop=body.scrollHeight;
 }
@@ -1124,8 +1124,8 @@ function renderGame(body,comp){
  +'<h4>اقتراحات ألعاب لاعتمادك</h4><ul><li>🧠 تحدي أسئلة AI من PDF/كتاب</li><li>⚔️ 1v1 مباشر بين طالبين</li><li>🏁 سباق حل بوقت</li><li>🎯 صح/غلط سريع</li><li>🧩 كلمات متقاطعة من الدرس</li></ul></div>';
  body.querySelector('.mm-play').onclick=function(){startQuiz(body);};
  body.querySelector('.mm-challenge').onclick=function(){var n=body.querySelector('.mm-opp').value.trim();
-  alert(n?('تم إرسال تحدي إلى '+n+' — قبول التحدي أونلاين يبدأ بعد مزامنة Supabase Realtime. دلوقتي العبوا بالتناوب على نفس الجهاز وقارنوا النتيجة.'):'اكتب nickname المنافس الأول.');};
- body.querySelector('.mm-random').onclick=function(){alert('المطابقة العشوائية أونلاين تبدأ بعد مزامنة Supabase Realtime؛ ابدأ تحديًا فرديًا الآن وقارن نتيجتك بلوحة النتائج.');};
+  window.matrixAlert(n?('تم إرسال تحدي إلى '+n+' — قبول التحدي أونلاين يبدأ بعد مزامنة Supabase Realtime. دلوقتي العبوا بالتناوب على نفس الجهاز وقارنوا النتيجة.'):'اكتب nickname المنافس الأول.');};
+ body.querySelector('.mm-random').onclick=function(){window.matrixAlert('المطابقة العشوائية أونلاين تبدأ بعد مزامنة Supabase Realtime؛ ابدأ تحديًا فرديًا الآن وقارن نتيجتك بلوحة النتائج.');};
 }
 function startQuiz(body){
  body.innerHTML='<div class="mm-empty">جاري جلب أسئلة حقيقية من امتحانات الموقع…</div>';
@@ -2289,8 +2289,8 @@ function renderChannel(body,comp){
   var del=d.querySelector('.mxm-del');if(del)del.onclick=function(){var a=load(LS.post,[]);a.splice(i,1);save(LS.post,a);render();};
   d.querySelector('.mxm-cform').onsubmit=function(ev){ev.preventDefault();
    var inp=ev.target.querySelector('input'),t=inp.value.trim();if(!t)return;
-   if(banned()){alert('انت مكتوم مؤقتًا.');return;}
-   var bad=moderate(t);if(bad){alert(bad);return;}
+   if(banned()){window.matrixAlert('انت مكتوم مؤقتًا.');return;}
+   var bad=moderate(t);if(bad){window.matrixAlert(bad);return;}
    var a=ensure();a[i].comments=a[i].comments||[];
    a[i].comments.push({name:myName(),text:t,t:Date.now()});
    if(aiCfg().replies)a[i].comments.push({name:'MATRIX AI ✦',text:'شكرًا لتعليقك يا '+myName()+'! الإدارة هترد عليك قريبًا 💪',t:Date.now()});
@@ -2300,7 +2300,7 @@ function renderChannel(body,comp){
   comp.innerHTML='<div class="mxm-adv" hidden><input class="mxm-plink" placeholder="🔗 رابط فيديو/منشور (اختياري)"><input class="mxm-ppoll" placeholder="📊 تصويت: خيار١ | خيار٢ (اختياري)"></div>'
   +'<form class="mxm-form mxm-waform"><button type="button" class="mxm-plus" aria-label="نشر متقدم: رابط أو تصويت">＋</button><span>😊</span><input class="mxm-ptext" placeholder="اكتب منشور… شرح/فيديو/رابط/امتحان" autocomplete="off"><label class="mxm-attach" aria-label="إرفاق ملف">📎<input type="file" accept=".pdf,video/*,image/*" hidden></label><button class="mxm-send" aria-label="نشر">➤</button></form>';
   comp.querySelector('.mxm-plus').onclick=function(){var a=comp.querySelector('.mxm-adv');a.hidden=!a.hidden;if(!a.hidden)a.querySelector('input').focus();};
-  comp.querySelector('input[type=file]').onchange=function(ev){var f=ev.target.files[0];if(!f)return;if(f.size>25*1024*1024){alert('الحد الأقصى ٢٥MB.');return;}var inp=comp.querySelector('.mxm-ptext');inp.value=(inp.value?inp.value+' ':'')+(/.pdf$/i.test(f.name)?'📄 PDF: ':(/^video\//.test(f.type)?'🎬 فيديو: ':'🖼️ صورة: '))+f.name;inp.focus();alert('الرفع السحابي الفعلي يبدأ بعد Migration Supabase؛ دلوقتي إعلان عن الملف على جهازك.');};
+  comp.querySelector('input[type=file]').onchange=function(ev){var f=ev.target.files[0];if(!f)return;if(f.size>25*1024*1024){window.matrixAlert('الحد الأقصى ٢٥MB.');return;}var inp=comp.querySelector('.mxm-ptext');inp.value=(inp.value?inp.value+' ':'')+(/.pdf$/i.test(f.name)?'📄 PDF: ':(/^video\//.test(f.type)?'🎬 فيديو: ':'🖼️ صورة: '))+f.name;inp.focus();window.matrixAlert('الرفع السحابي الفعلي يبدأ بعد Migration Supabase؛ دلوقتي إعلان عن الملف على جهازك.');};
   comp.querySelector('form').onsubmit=function(ev){ev.preventDefault();
    var t=comp.querySelector('.mxm-ptext').value.trim();if(!t)return;
    var raw=comp.querySelector('.mxm-ppoll').value.trim(),poll=null;
@@ -2328,17 +2328,17 @@ function renderChat(body,comp,adminRoom){
  function push(text,adm,me){var a=load(KEY,[]);a.push({name:me===false?'MATRIX AI ✦':myName(),text:text,t:Date.now(),me:me!==false,admin:!!adm||adminNow()});save(KEY,a.slice(-200));render();}
  comp.querySelector('form').onsubmit=function(ev){ev.preventDefault();
   var inp=comp.querySelector('.mxm-input'),t=inp.value.trim();if(!t)return;
-  if(banned()){alert('⛔ انت مكتوم مؤقتًا.');return;}
-  var bad=moderate(t);if(bad){alert(bad);inp.value='';return;}
+  if(banned()){window.matrixAlert('⛔ انت مكتوم مؤقتًا.');return;}
+  var bad=moderate(t);if(bad){window.matrixAlert(bad);inp.value='';return;}
   inp.value='';push(t,false,true);
   if(adminRoom&&!adminNow()&&aiCfg().replies)setTimeout(function(){push('وصلت رسالتك للإدارة يا '+myName()+'، هنرد عليك قريبًا.',true,false);},700);};
  comp.querySelector('input[type=file]').onchange=function(ev){var f=ev.target.files[0];if(!f)return;
-  if(f.size>25*1024*1024){alert('الحد الأقصى ٢٥MB.');return;}
+  if(f.size>25*1024*1024){window.matrixAlert('الحد الأقصى ٢٥MB.');return;}
   push((/\.pdf$/i.test(f.name)?'📄 PDF: ':(/^video\//.test(f.type)?'🎬 فيديو: ':'🖼️ صورة: '))+f.name,adminNow(),true);
-  alert('الرفع السحابي الفعلي يبدأ بعد Migration Supabase؛ دلوقتي إعلان عن الملف على جهازك.');};
+  window.matrixAlert('الرفع السحابي الفعلي يبدأ بعد Migration Supabase؛ دلوقتي إعلان عن الملف على جهازك.');};
  comp.querySelectorAll('[data-a]').forEach(function(b){b.onclick=function(){
   if(b.dataset.a==='clear'){save(KEY,[]);render();}
-  if(b.dataset.a==='unban'){save(LS.ban,0);save(LS.strike,0);alert('اترفع الكتم.');}};});
+  if(b.dataset.a==='unban'){save(LS.ban,0);save(LS.strike,0);window.matrixAlert('اترفع الكتم.');}};});
  body.scrollTop=body.scrollHeight;
 }
 /* ---- profile + owner AI controls ---- */
@@ -7402,11 +7402,11 @@ setTimeout(clean,800);setTimeout(clean,2000);})();
       if (!f) return;
       if (f.size > 2000000) { status.textContent = 'الملف أكبر من 2MB، مش نسخة MATRIX صالحة.'; return; }
       var reader = new FileReader();
-      reader.onload = function () {
+      reader.onload = async function () {
         var entries = null;
         try { entries = validateBackup(JSON.parse(String(reader.result || ''))); } catch (e) { entries = null; }
         if (!entries) { status.textContent = 'الملف ده مش نسخة MATRIX صالحة، ما اتغيرش أي حاجة.'; return; }
-        if (!window.confirm('النسخة فيها ' + entries.length + ' قسم بيانات. الاسترجاع هيستبدل البيانات الحالية على الجهاز. أكمل؟')) {
+        if (!await window.matrixConfirm('النسخة فيها ' + entries.length + ' قسم بيانات. الاسترجاع هيستبدل البيانات الحالية على الجهاز. أكمل؟')) {
           status.textContent = 'اتلغى الاسترجاع، بياناتك زي ما هي.'; return;
         }
         entries.forEach(function (en) { try { localStorage.setItem(en.key, en.raw); } catch (e) {} });
@@ -8223,7 +8223,7 @@ setTimeout(clean,800);setTimeout(clean,2000);})();
       nativeAlert(message);
     };
     guarded.__mx77 = true;
-    window.alert = guarded;
+    window.alert = function (m) { toast(String(m == null ? '' : m), 'warn'); };
   }
   window.__mx77 = { toast: toast, readHidden: readHidden, hiddenKey: hiddenKey };
 })();

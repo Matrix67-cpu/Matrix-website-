@@ -433,7 +433,7 @@ async function start(kind){
   }
   await createSource(title,subject,kind,text,file,url);
   if(structuredQuestions.length&&state.draft&&state.draft.id){
-   var structuredImport=confirm("اكتشف MATRIX "+structuredQuestions.length+" سؤالًا له اختيارات وإجابة موجودة داخل الملف. هل تريد استيراد الأسئلة الأصلية كما هي؟");
+   var structuredImport=await window.matrixConfirm("اكتشف MATRIX "+structuredQuestions.length+" سؤالًا له اختيارات وإجابة موجودة داخل الملف. هل تريد استيراد الأسئلة الأصلية كما هي؟");
    if(structuredImport){
     var imported=await api("import-structured-questions",{draft_id:state.draft.id,questions:structuredQuestions});
     await openDraft(state.draft.id);
@@ -486,7 +486,7 @@ async function importAllPublishedMaterials(){
   return hasContent&&!exists;
  });
  if(!candidates.length){note("mxAiMainMsg","كل الملفات القابلة للقراءة مستوردة بالفعل، أو لا يوجد محتوى إضافي.","success");return;}
- if(!confirm("سيتم استيراد وتحليل "+candidates.length+" ملفًا منشورًا بالتتابع. سيبقى كل ملف أصلي محفوظًا، ولن يتم نشر أي امتحان تلقائيًا. هل تبدأ؟"))return;
+ if(!await window.matrixConfirm("سيتم استيراد وتحليل "+candidates.length+" ملفًا منشورًا بالتتابع. سيبقى كل ملف أصلي محفوظًا، ولن يتم نشر أي امتحان تلقائيًا. هل تبدأ؟"))return;
  var completed=0,failed=[];
  for(var i=0;i<candidates.length;i++){
   var item=candidates[i];
@@ -504,7 +504,7 @@ async function readSavedSource(id,skipConfirm){
  if(state.busy)return;
  var source=state.sources.find(function(item){return item.id===id;});
  if(!source||!source.storage_path){note("mxAiMainMsg","الملف الأصلي غير موجود في التخزين. أعد اختيار الملف من جهازك.","error");return;}
- if(!skipConfirm&&!confirm("إعادة قراءة الملف المحفوظ "+(source.original_file_name||source.title)+"؟ سيتم الاحتفاظ بالمصدر الحالي ولن يتم إنشاء نسخة مكررة."))return;
+ if(!skipConfirm&&!await window.matrixConfirm("إعادة قراءة الملف المحفوظ "+(source.original_file_name||source.title)+"؟ سيتم الاحتفاظ بالمصدر الحالي ولن يتم إنشاء نسخة مكررة."))return;
  busy(true);progress(3,"جارٍ استرجاع الملف الأصلي المحفوظ...");
  try{
   var downloaded=await db.storage.from("matrix-exam-sources").download(source.storage_path);
@@ -546,7 +546,7 @@ async function resumeSource(id,skipConfirm){
  if(state.busy)return;
  var source=state.sources.find(function(item){return item.id===id;});
  if(!source){note("mxAiMainMsg","المصدر غير موجود في القائمة؛ حدّث المصادر أولًا.","error");return;}
- if(!skipConfirm&&!confirm("استكمال تحليل المصدر "+(source.title||"") +"؟ سيكمل MATRIX من الأجزاء المحفوظة دون إعادة رفع الملف."))return;
+ if(!skipConfirm&&!await window.matrixConfirm("استكمال تحليل المصدر "+(source.title||"") +"؟ سيكمل MATRIX من الأجزاء المحفوظة دون إعادة رفع الملف."))return;
  busy(true);progress(4,"جارٍ استعادة الأجزاء المتوقفة...");
  try{
   var resumed=await api("resume-source",{source_id:id});
@@ -572,7 +572,7 @@ async function generateAllChapters(confirmed){
  if(state.busy||!state.draft)return;
  var chapters=Array.isArray(state.draft.chapters)?state.draft.chapters:[];
  if(!chapters.length){note("mxAiMainMsg","لم يتم استخراج فصول من المصدر. استكمل تحليل الملف أولًا.","error");return;}
- if(!confirmed&&!confirm("سيُكمل MATRIX تلقائيًا حتى 60 سؤالًا لكل فصل: 30 صح/خطأ و30 اختيارًا من متعدد. سيحسب الأسئلة الموجودة ولن يكررها، ثم يتركها للمراجعة والاعتماد قبل النشر. هل تبدأ؟"))return;
+ if(!confirmed&&!await window.matrixConfirm("سيُكمل MATRIX تلقائيًا حتى 60 سؤالًا لكل فصل: 30 صح/خطأ و30 اختيارًا من متعدد. سيحسب الأسئلة الموجودة ولن يكررها، ثم يتركها للمراجعة والاعتماد قبل النشر. هل تبدأ؟"))return;
  var draftId=state.draft.id,total=chapters.length,generated=0,failed=[],completed=0;
  busy(true);
  try{
@@ -615,7 +615,7 @@ async function generateAllChapters(confirmed){
 }
 async function approveValidQuestions(){
  if(state.busy||!state.draft)return;
- if(!confirm("سيعتمد النظام فقط الأسئلة التي لها إجابة واختيارات صحيحة واقتباس مطابق حرفيًا لنص المصدر، ويتجاوز أي سؤال غير مطابق. هل توافق؟"))return;
+ if(!await window.matrixConfirm("سيعتمد النظام فقط الأسئلة التي لها إجابة واختيارات صحيحة واقتباس مطابق حرفيًا لنص المصدر، ويتجاوز أي سؤال غير مطابق. هل توافق؟"))return;
  busy(true);
  try{
   var result=await api("approve-valid-questions",{draft_id:state.draft.id});
@@ -626,7 +626,7 @@ async function approveValidQuestions(){
 }
 async function deleteExamDraft(id){
  if(state.busy)return;
- if(!confirm("سيتم حذف مسودة الامتحان وأسئلتها فقط. سيظل الملف الأصلي والمصدر والمقاطع والمنشورات المرتبطة به محفوظة. هل تتابع؟"))return;
+ if(!await window.matrixConfirm("سيتم حذف مسودة الامتحان وأسئلتها فقط. سيظل الملف الأصلي والمصدر والمقاطع والمنشورات المرتبطة به محفوظة. هل تتابع؟"))return;
  busy(true);
  try{await api("delete-exam-draft-preserve-source",{draft_id:id});if(state.draft&&state.draft.id===id)closeDraft();await refresh();note("mxAiMainMsg","تم حذف مسودة الامتحان وأسئلتها فقط، وتم الاحتفاظ بالمصدر والملف الأصلي.","success");}
  catch(error){note("mxAiMainMsg",error.message||"تعذر حذف المسودة.","error");}
@@ -637,7 +637,7 @@ function togglePostSelection(checked){document.querySelectorAll("#mxAiPostDraftL
 async function deleteDraftBatch(ids,label){
  if(state.busy)return;
  var unique=[...new Set(ids.filter(Boolean))];if(!unique.length){note("mxAiMainMsg","لم يتم تحديد أي مسودات.","error");return;}
- if(!confirm("سيتم حذف "+unique.length+" "+label+" غير منشورة فقط. لن يتم حذف أي امتحان أو منشور منشور أو ملف أصلي في مكتبة MATRIX. هل تتابع؟"))return;
+ if(!await window.matrixConfirm("سيتم حذف "+unique.length+" "+label+" غير منشورة فقط. لن يتم حذف أي امتحان أو منشور منشور أو ملف أصلي في مكتبة MATRIX. هل تتابع؟"))return;
  busy(true);var deleted=0,skipped=[];
  try{
   for(var i=0;i<unique.length;i++){
@@ -655,7 +655,7 @@ async function deleteAllDrafts(){await deleteDraftBatch(state.sources.map(functi
 async function deleteSelectedPosts(){
  if(state.busy)return;var ids=[...document.querySelectorAll("#mxAiPostDraftList [data-mx-ai-select-post]:checked:not(:disabled)")].map(function(x){return x.value;});
  if(!ids.length){note("mxAiPostMsg","لم يتم تحديد مسودات منشورات قابلة للحذف.","error");return;}
- if(!confirm("حذف "+ids.length+" مسودة منشور غير منشورة؟ المنشورات المنشورة لا يمكن حذفها من شاشة المسودات."))return;
+ if(!await window.matrixConfirm("حذف "+ids.length+" مسودة منشور غير منشورة؟ المنشورات المنشورة لا يمكن حذفها من شاشة المسودات."))return;
  busy(true);var deleted=0,failed=0;
  try{
   for(var i=0;i<ids.length;i++){try{await api("delete-material-post-draft",{draft_id:ids[i]});deleted++;}catch(_){failed++;}}
@@ -664,7 +664,7 @@ async function deleteSelectedPosts(){
 }
 async function deleteMaterialPostDraft(id){
  if(state.busy)return;
- if(!confirm("حذف مسودة المنشور غير المنشورة؟ لن يتم حذف أي منشور ظهر للطلاب أو ملف أصلي."))return;
+ if(!await window.matrixConfirm("حذف مسودة المنشور غير المنشورة؟ لن يتم حذف أي منشور ظهر للطلاب أو ملف أصلي."))return;
  busy(true);
  try{await api("delete-material-post-draft",{draft_id:id});if(state.postDraft&&state.postDraft.id===id){state.postDraft=null;if($("mxAiPostPanel"))$("mxAiPostPanel").hidden=true;}await refresh();note("mxAiPostMsg","تم حذف مسودة المنشور غير المنشورة.","success");}
  catch(error){note("mxAiPostMsg",error.message||"تعذر حذف مسودة المنشور.","error");}
@@ -698,11 +698,11 @@ async function runOwnerAction(type,sourceId,draftId){
    var source=state.sources.find(function(item){return item.id===sourceId;});
    if(!source)throw new Error("المصدر المحدد لم يعد موجودًا. حدّث قائمة المصادر.");
    if(type==="resume_source"){
-    if(!confirm("تأكيد استكمال تحليل «"+(source.title||"المصدر")+"»؟ سيُستخدم الملف المحفوظ أو النص الموجود، ولن يُحذف أي أصل."))return;
+    if(!await window.matrixConfirm("تأكيد استكمال تحليل «"+(source.title||"المصدر")+"»؟ سيُستخدم الملف المحفوظ أو النص الموجود، ولن يُحذف أي أصل."))return;
     if(Number(source.chunk_count||0)===0&&source.storage_path)await readSavedSource(source.id,true);
     else await resumeSource(source.id,true);
    }else{
-    if(!confirm("إنشاء مسودة منشور تعليمي من «"+(source.title||"المصدر")+"»؟ لن يظهر المنشور للطلاب قبل موافقتك من شاشة المعاينة."))return;
+    if(!await window.matrixConfirm("إنشاء مسودة منشور تعليمي من «"+(source.title||"المصدر")+"»؟ لن يظهر المنشور للطلاب قبل موافقتك من شاشة المعاينة."))return;
     await composePost(source.id);
    }
    return;
@@ -714,7 +714,7 @@ async function runOwnerAction(type,sourceId,draftId){
   }
   if(type==="generate_questions"){
    if(!draftId)throw new Error("معرّف المسودة غير موجود.");
-   if(!confirm("تأكيد توليد الأسئلة من النص الأصلي لهذه المسودة؟ لن تُنشر الأسئلة قبل مراجعتها واعتمادها."))return;
+   if(!await window.matrixConfirm("تأكيد توليد الأسئلة من النص الأصلي لهذه المسودة؟ لن تُنشر الأسئلة قبل مراجعتها واعتمادها."))return;
    await openDraft(draftId);
    await generateAllChapters(true);
   }
@@ -813,7 +813,7 @@ async function publishPost(){
  if(state.busy||!state.postDraft)return;
  var payload={draft_id:$("mxAiPostDraftId").value,title:$("mxAiPostTitle").value.trim(),subject:$("mxAiPostSubject").value.trim(),category:$("mxAiPostCategory").value,description:$("mxAiPostDescription").value.trim(),post_text:$("mxAiPostText").value.trim()};
  if(!payload.title||!payload.subject||!payload.description||!payload.post_text){note("mxAiPostMsg","أكمل العنوان والمادة والوصف ونص المنشور قبل النشر.","error");return;}
- if(!confirm("تأكيد نشر هذا المنشور للطلاب في القسم المحدد؟"))return;
+ if(!await window.matrixConfirm("تأكيد نشر هذا المنشور للطلاب في القسم المحدد؟"))return;
  busy(true);note("mxAiPostMsg","جارٍ نشر المحتوى واعتماده...","success");
  try{
   await api("publish-material-post",payload);
@@ -824,7 +824,7 @@ async function publishPost(){
  finally{busy(false);}
 }
 async function rejectPost(){
- if(!state.postDraft||!confirm("رفض هذه المسودة؟ لن يتم نشرها للطلاب."))return;
+ if(!state.postDraft||!await window.matrixConfirm("رفض هذه المسودة؟ لن يتم نشرها للطلاب."))return;
  busy(true);
  try{await api("reject-material-post",{draft_id:state.postDraft.id});state.postDraft=null;$("mxAiPostPanel").hidden=true;await refresh();}
  catch(error){note("mxAiPostMsg",error.message||"تعذر رفض المسودة.","error");}
@@ -843,9 +843,9 @@ function renderDraft(){
 }
 async function generate(key){try{var tf=Number($("mxTf_"+key).value),mc=Number($("mxMc_"+key).value);if(tf<0||mc<0||tf+mc<1||tf+mc>100)throw new Error("الإجمالي يجب أن يكون من 1 إلى 100.");busy(true);var r=await api("generate-chapter",{draft_id:state.draft.id,chapter_key:key,true_false_count:tf,multiple_choice_count:mc});note("mxAiMainMsg","تم توليد "+r.generated+" سؤال. "+(r.shortfall?"تعذر إنشاء "+r.shortfall+" سؤال بالجودة المطلوبة.":""),"success");await openDraft(state.draft.id);}catch(e){note("mxAiMainMsg",e.message,"error");}finally{busy(false);}}
 async function review(id,status){try{busy(true);await api("review-question",{question_id:id,review_status:status});await openDraft(state.draft.id);note("mxAiMainMsg","تم تحديث مراجعة السؤال.","success");}catch(e){note("mxAiMainMsg",e.message,"error");}finally{busy(false);}}
-async function edit(id){var q=state.questions.find(function(x){return x.id===id;});if(!q)return;var question=prompt("نص السؤال",q.question);if(question===null)return;var opts=prompt("الاختيارات — كل اختيار في سطر",q.options.join("\n"));if(opts===null)return;var options=opts.split(/\r?\n/).map(function(x){return x.trim();}).filter(Boolean),answer=Number(prompt("رقم الإجابة الصحيحة، يبدأ من 1",String(Number(q.answer_index)+1)))-1;if(!Number.isInteger(answer)||answer<0||answer>=options.length)return alert("رقم الإجابة غير صحيح.");try{busy(true);await api("update-question",{question_id:id,question:question,options:options,answer_index:answer,explanation:q.explanation||"",source_excerpt:q.source_excerpt,learning_objective:q.learning_objective,cognitive_level:q.cognitive_level});await openDraft(state.draft.id);note("mxAiMainMsg","تم الحفظ وأعيد السؤال للمراجعة.","success");}catch(e){note("mxAiMainMsg",e.message,"error");}finally{busy(false);}}
-async function remove(id){if(!confirm("حذف السؤال؟"))return;try{busy(true);await api("delete-question",{question_id:id});await openDraft(state.draft.id);}catch(e){note("mxAiMainMsg",e.message,"error");}finally{busy(false);}}
-async function publish(){if(!state.draft||!confirm("نشر الامتحان للطلاب بعد التحقق من اعتماد كل الأسئلة؟"))return;try{busy(true);var duration=$("mxAiDuration").value,attempts=$("mxAiAttempts").value,r=await api("publish-draft",{draft_id:state.draft.id,settings:{duration_minutes:duration?Number(duration):null,max_attempts:attempts?Number(attempts):null,exam_mode:$("mxAiOfficial").checked?"official":"practice",show_results_immediately:$("mxAiShowResults").checked,show_answers:$("mxAiShowAnswers").checked,show_explanations:$("mxAiShowExplanations").checked,allow_wrong_retry:$("mxAiRetry").checked}});note("mxAiPublishMsg","تم نشر "+r.count+" امتحان/امتحانات بنجاح.","success");await refresh();if(typeof loadPublicContent==="function")await loadPublicContent();}catch(e){note("mxAiPublishMsg",e.message,"error");}finally{busy(false);}}
+async function edit(id){var q=state.questions.find(function(x){return x.id===id;});if(!q)return;var question=await window.matrixPrompt("نص السؤال",q.question);if(question===null)return;var opts=await window.matrixPrompt("الاختيارات — كل اختيار في سطر",q.options.join("\n"));if(opts===null)return;var options=opts.split(/\r?\n/).map(function(x){return x.trim();}).filter(Boolean),answer=Number(await window.matrixPrompt("رقم الإجابة الصحيحة، يبدأ من 1",String(Number(q.answer_index)+1)))-1;if(!Number.isInteger(answer)||answer<0||answer>=options.length)return window.matrixAlert("رقم الإجابة غير صحيح.");try{busy(true);await api("update-question",{question_id:id,question:question,options:options,answer_index:answer,explanation:q.explanation||"",source_excerpt:q.source_excerpt,learning_objective:q.learning_objective,cognitive_level:q.cognitive_level});await openDraft(state.draft.id);note("mxAiMainMsg","تم الحفظ وأعيد السؤال للمراجعة.","success");}catch(e){note("mxAiMainMsg",e.message,"error");}finally{busy(false);}}
+async function remove(id){if(!await window.matrixConfirm("حذف السؤال؟"))return;try{busy(true);await api("delete-question",{question_id:id});await openDraft(state.draft.id);}catch(e){note("mxAiMainMsg",e.message,"error");}finally{busy(false);}}
+async function publish(){if(!state.draft||!await window.matrixConfirm("نشر الامتحان للطلاب بعد التحقق من اعتماد كل الأسئلة؟"))return;try{busy(true);var duration=$("mxAiDuration").value,attempts=$("mxAiAttempts").value,r=await api("publish-draft",{draft_id:state.draft.id,settings:{duration_minutes:duration?Number(duration):null,max_attempts:attempts?Number(attempts):null,exam_mode:$("mxAiOfficial").checked?"official":"practice",show_results_immediately:$("mxAiShowResults").checked,show_answers:$("mxAiShowAnswers").checked,show_explanations:$("mxAiShowExplanations").checked,allow_wrong_retry:$("mxAiRetry").checked}});note("mxAiPublishMsg","تم نشر "+r.count+" امتحان/امتحانات بنجاح.","success");await refresh();if(typeof loadPublicContent==="function")await loadPublicContent();}catch(e){note("mxAiPublishMsg",e.message,"error");}finally{busy(false);}}
 function closeDraft(){state.draft=null;state.questions=[];$("mxAiDraftPanel").hidden=true;}
 window.matrixAiImportAllPublishedMaterials=importAllPublishedMaterials;window.matrixAiImportPublishedMaterial=importPublishedMaterial;window.matrixAiRefreshPublished=refresh;window.matrixAiReadSavedSource=readSavedSource;window.matrixAiDeleteExamDraft=deleteExamDraft;window.matrixAiDeleteMaterialPostDraft=deleteMaterialPostDraft;window.matrixAiResumeSource=resumeSource;window.matrixAiGenerateAllChapters=generateAllChapters;window.matrixAiToggleDraftSelection=toggleDraftSelection;window.matrixAiTogglePostSelection=togglePostSelection;window.matrixAiDeleteSelectedDrafts=deleteSelectedDrafts;window.matrixAiDeleteAllDrafts=deleteAllDrafts;window.matrixAiDeleteSelectedPosts=deleteSelectedPosts;window.matrixAiApproveValidQuestions=approveValidQuestions;window.matrixAiTestConnection=testAIConnection;window.matrixAiOwnerSend=ownerSend;window.matrixAiOwnerReset=ownerReset;window.matrixAiComposePost=composePost;window.matrixAiLoadPost=loadPost;window.matrixAiPublishPost=publishPost;window.matrixAiRejectPost=rejectPost;window.matrixAiClosePost=closePost;window.matrixAiStartText=function(){start("text");};window.matrixAiStartFile=function(){start("file");};window.matrixAiStartUrl=function(){start("url");};window.matrixAiRefresh=refresh;window.matrixAiOpenDraft=openDraft;window.matrixAiGenerate=generate;window.matrixAiReview=review;window.matrixAiEdit=edit;window.matrixAiDelete=remove;window.matrixAiPublish=publish;window.matrixAiCloseDraft=closeDraft;
 var boot=function(){install();if(document.body&&!window.__matrixAiStudioObserver){window.__matrixAiStudioObserver=new MutationObserver(function(){if($("adminOverlay")&&document.querySelector("#adminOverlay .admin-tabs")&&!$("matrixAiStudioTab"))install();});window.__matrixAiStudioObserver.observe(document.body,{childList:true,subtree:true});}};if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",boot,{once:true});else boot();

@@ -517,7 +517,7 @@
         notify('تم حذف الإشعارات المحددة.', 'success'); return;
       }
       if (action === 'delete-all-notifications') {
-        if (!window.confirm('سيتم حذف جميع إشعاراتك نهائيًا. هل تريد المتابعة؟')) return;
+        if (!await window.matrixConfirm('سيتم حذف جميع إشعاراتك نهائيًا. هل تريد المتابعة؟')) return;
         await api('delete_notifications', { delete_all: true });
         state.selectedNotifications.clear(); state.data = await loadData(); renderNotifications();
         notify('تم حذف جميع الإشعارات.', 'success'); return;
