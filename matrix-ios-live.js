@@ -8008,3 +8008,222 @@ setTimeout(clean,800);setTimeout(clean,2000);})();
   try { document.addEventListener('DOMContentLoaded', function () { enhanceStudent(); enhanceAdmin(); }); } catch (e) {}
   enhanceStudent(); enhanceAdmin();
 })();
+
+/* Batch 77 fix: assistant history clear — Edge Function non-2xx must never
+   surface as a browser alert or lose data. Try the function, then the
+   student-clear RPC directly, then a device-local hide (admin records are
+   always preserved; nothing is deleted). Elegant MATRIX confirm + toast. */
+(function () {
+  'use strict';
+  if (typeof window === 'undefined' || typeof document === 'undefined') return;
+  var HIDDEN_PREFIX = 'matrix_assistant_hidden_threads_v1:';
+
+  function userNow() {
+    try { return (typeof currentUser !== 'undefined' && currentUser) || null; }
+    catch (e) { return null; }
+  }
+  function dbNow() {
+    try { return (typeof db !== 'undefined' && db) || window.db || null; }
+    catch (e) { return window.db || null; }
+  }
+  function hiddenKey(uid) { return HIDDEN_PREFIX + uid; }
+  function readHidden(uid) {
+    try {
+      var raw = JSON.parse(localStorage.getItem(hiddenKey(uid)) || '[]');
+      return Array.isArray(raw) ? raw.filter(function (x) { return typeof x === 'string'; }) : [];
+    } catch (e) { return []; }
+  }
+  function writeHidden(uid, ids) {
+    try { localStorage.setItem(hiddenKey(uid), JSON.stringify(ids.slice(-500))); return true; }
+    catch (e) { return false; }
+  }
+
+  function toast(message, kind) {
+    var old = document.querySelector('.mx77-toast');
+    if (old) old.remove();
+    var box = document.createElement('div');
+    box.className = 'mx77-toast' + (kind ? ' mx77-' + kind : '');
+    box.setAttribute('role', 'status');
+    box.setAttribute('aria-live', 'polite');
+    var mark = document.createElement('span');
+    mark.className = 'mx77-toast-mark'; mark.textContent = 'M';
+    var text = document.createElement('span');
+    text.textContent = message;
+    box.append(mark, text);
+    document.body.appendChild(box);
+    requestAnimationFrame(function () { box.classList.add('show'); });
+    setTimeout(function () {
+      box.classList.remove('show');
+      setTimeout(function () { box.remove(); }, 320);
+    }, 5200);
+    return box;
+  }
+  window.matrixToast = toast;
+
+  function confirmClear(english) {
+    return new Promise(function (resolve) {
+      var back = document.createElement('div');
+      back.className = 'mx77-confirm-back';
+      back.innerHTML =
+        '<div class="mx77-confirm" role="alertdialog" aria-modal="true">' +
+        '<div class="mx77-confirm-mark">M</div>' +
+        '<h3></h3><p></p>' +
+        '<div class="mx77-confirm-actions">' +
+        '<button type="button" class="mx77-cancel"></button>' +
+        '<button type="button" class="mx77-ok"></button>' +
+        '</div></div>';
+      back.querySelector('h3').textContent = english ? 'Clear your history?' : 'مسح سجل المحادثات؟';
+      back.querySelector('p').textContent = english
+        ? 'Conversations will disappear from your account. Original records stay preserved with MATRIX administration.'
+        : 'المحادثات هتختفي من حسابك، والنسخ الأصلية هتفضل محفوظة لدى إدارة MATRIX.';
+      var cancel = back.querySelector('.mx77-cancel');
+      var ok = back.querySelector('.mx77-ok');
+      cancel.textContent = english ? 'Cancel' : 'إلغاء';
+      ok.textContent = english ? 'Clear history' : 'مسح السجل';
+      function done(value) { back.remove(); resolve(value); }
+      cancel.addEventListener('click', function () { done(false); });
+      ok.addEventListener('click', function () { done(true); });
+      back.addEventListener('click', function (e) { if (e.target === back) done(false); });
+      document.body.appendChild(back);
+      requestAnimationFrame(function () { back.classList.add('show'); cancel.focus(); });
+    });
+  }
+
+  function clearUi(english, count, localOnly) {
+    try { assistantThreadId = null; } catch (e) {}
+    try { if (assistantShownReplyIds) assistantShownReplyIds.clear(); } catch (e) {}
+    var box = document.getElementById('matrixAssistantMessages');
+    if (box) box.innerHTML = '<div class="assistant-bubble bot"><span>' +
+      (english ? 'Your history is now empty. Start a new conversation anytime 👋'
+               : 'سجلّك أصبح فارغًا. ابدأ محادثة جديدة وقت ما تحب 👋') + '</span></div>';
+    var list = document.getElementById('matrixAssistantThreadList');
+    if (list) list.innerHTML = '<div class="hint">' +
+      (english ? 'Your history is empty. Start a new conversation.'
+               : 'سجل المحادثات فارغ. ابدأ محادثة جديدة.') + '</div>';
+    var status = document.getElementById('matrixAssistantStatus');
+    if (status) status.textContent = localOnly
+      ? (english ? 'Hidden on this device only. Original admin records are preserved.'
+                 : 'اتخفى من جهازك بس، والنسخ الأصلية محفوظة لدى الإدارة.')
+      : (english ? 'Cleared ' + count + ' records from your account. Original admin records are preserved.'
+                 : 'تم إخفاء ' + count + ' سجل من حسابك، مع الاحتفاظ بالنسخ الأصلية لدى الإدارة.');
+  }
+
+  async function localHide(user, client) {
+    var res = await client.from('matrix_support_threads')
+      .select('id').eq('user_id', user.id)
+      .is('deleted_at', null).is('student_hidden_at', null).limit(200);
+    if (res.error) throw res.error;
+    var ids = (res.data || []).map(function (r) { return r.id; }).filter(Boolean);
+    var merged = readHidden(user.id);
+    ids.forEach(function (id) { if (merged.indexOf(id) < 0) merged.push(id); });
+    if (!writeHidden(user.id, merged)) throw new Error('local storage unavailable');
+    return ids.length;
+  }
+
+  var originalLoad = window.loadStudentAssistantThreads;
+  if (typeof originalLoad === 'function' && !originalLoad.__mx77) {
+    var wrappedLoad = async function (silent) {
+      await originalLoad(silent);
+      var user = userNow();
+      var list = document.getElementById('matrixAssistantThreadList');
+      if (!user || !list) return;
+      var hidden = readHidden(user.id);
+      if (!hidden.length) return;
+      /* Re-render from source data so locally hidden ids stay hidden. */
+      var client = dbNow();
+      if (!client) return;
+      try {
+        var res = await client.from('matrix_support_threads')
+          .select('id,title,status,created_at').eq('user_id', user.id)
+          .is('deleted_at', null).is('student_hidden_at', null)
+          .order('created_at', { ascending: false }).order('id', { ascending: true }).limit(60);
+        if (res.error) return;
+        var rows = (res.data || []).filter(function (t) { return hidden.indexOf(t.id) < 0; });
+        list.innerHTML = '';
+        rows.forEach(function (thread) {
+          var item = document.createElement('button');
+          item.type = 'button';
+          var active = false;
+          try { active = thread.id === assistantThreadId; } catch (e) {}
+          item.className = 'assistant-thread-link' + (active ? ' active' : '');
+          item.textContent = (thread.title || 'محادثة جديدة') +
+            (thread.status === 'pending' || thread.status === 'in_review' ? ' • متابعة الإدارة' : '');
+          item.onclick = function () {
+            if (typeof window.openStudentAssistantThread === 'function') {
+              window.openStudentAssistantThread(thread.id);
+            }
+          };
+          list.appendChild(item);
+        });
+        if (!rows.length) {
+          list.innerHTML = '<div class="hint">سجل المحادثات فارغ. ابدأ محادثة جديدة.</div>';
+        }
+      } catch (e) { /* keep original list */ }
+    };
+    wrappedLoad.__mx77 = true;
+    window.loadStudentAssistantThreads = wrappedLoad;
+  }
+
+  window.clearStudentAssistantHistory = async function () {
+    var user = userNow();
+    var client = dbNow();
+    var busy = false;
+    try { busy = !!assistantBusy; } catch (e) {}
+    if (busy || !user || !client) return;
+    var english = window.matrixLanguage === 'en';
+    if (!(await confirmClear(english))) return;
+    var button = document.querySelector(
+      '.assistant-history-buttons button[onclick="clearStudentAssistantHistory()"]');
+    var oldLabel = button ? button.textContent : '';
+    if (button) { button.disabled = true; button.textContent = english ? 'Clearing…' : 'جارٍ المسح…'; }
+    try {
+      var count = null;
+      try {
+        var fn = await client.functions.invoke('matrix-assistant', { body: { action: 'clear_history' } });
+        if (fn.error) throw fn.error;
+        if (fn.data && fn.data.error) throw new Error(fn.data.error);
+        count = Number(fn.data && fn.data.cleared_count) || 0;
+      } catch (fnError) {
+        try {
+          var rpc = await client.rpc('matrix_student_clear_history');
+          if (rpc.error) throw rpc.error;
+          count = Number(rpc.data) || 0;
+        } catch (rpcError) {
+          count = await localHide(user, client);
+          clearUi(english, count, true);
+          toast(english
+            ? 'History hidden on this device. Nothing was deleted.'
+            : 'اتخفى السجل من جهازك، ومفيش أي بيانات اتحذفت.', 'warn');
+          return;
+        }
+      }
+      clearUi(english, count, false);
+      toast(english ? 'History cleared from your account ✓' : 'تم مسح السجل من حسابك ✓', 'ok');
+      if (typeof window.loadStudentAssistantThreads === 'function') {
+        await window.loadStudentAssistantThreads(true);
+      }
+    } catch (error) {
+      toast(english
+        ? 'Could not clear history right now. Your data is untouched — try again.'
+        : 'تعذر مسح السجل دلوقتي، وبياناتك زي ما هي. حاول مرة أخرى.', 'warn');
+    } finally {
+      if (button) { button.disabled = false; button.textContent = oldLabel || 'Clear History'; }
+    }
+  };
+
+  /* Safety net: this exact failure must never reach a browser alert again. */
+  if (!window.alert.__mx77) {
+    var nativeAlert = window.alert.bind(window);
+    var guarded = function (message) {
+      var text = String(message == null ? '' : message);
+      if (/تعذر مسح السجل|Could not clear history|Edge Function returned/i.test(text)) {
+        toast('تعذر مسح السجل دلوقتي، وبياناتك زي ما هي. حاول مرة أخرى.', 'warn');
+        return;
+      }
+      nativeAlert(message);
+    };
+    guarded.__mx77 = true;
+    window.alert = guarded;
+  }
+  window.__mx77 = { toast: toast, readHidden: readHidden, hiddenKey: hiddenKey };
+})();
