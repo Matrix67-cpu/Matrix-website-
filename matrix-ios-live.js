@@ -7549,3 +7549,223 @@ setTimeout(clean,800);setTimeout(clean,2000);})();
   try { if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ensure); } catch (e) {}
   ensure();
 })();
+
+/* Batches 69-71 — competitor-inspired simplicity, MATRIX identity only.
+   69: one simple start hub (search + big tiles to existing exams/materials).
+   70: familiar chat-style polish for the existing student assistant
+       (bubbles, time, ticks, typing, quick actions) in MATRIX red/black.
+   71: clear role/permissions surface. Admin shortcut is created only for a
+       real admin session and re-checked on click; the admin assistant keeps
+       its own ensureAdmin()+RLS gates. No Matrix Media, no copied content,
+       no fake data, no new permissions are granted by this UI. */
+(function () {
+  'use strict';
+  var TILES = [
+    { id: 'exams', icon: '📝', title: 'الامتحانات', desc: 'ابدأ اختبارًا تفاعليًا', keys: 'امتحان اختبار اسئلة حل', action: 'section' },
+    { id: 'library', icon: '📚', title: 'المواد والملفات', desc: 'ملخصات وملفات المذاكرة', keys: 'مواد ملفات مكتبة pdf مذاكرة', action: 'section' },
+    { id: 'summaries', icon: '🧠', title: 'الشرح والتلخيص', desc: 'افهم الدرس خطوة خطوة', keys: 'شرح تلخيص درس فهم', action: 'section' },
+    { id: 'countdown', icon: '⏳', title: 'العد التنازلي', desc: 'مواعيد الامتحانات القريبة', keys: 'عد تنازلي موعد جدول تاريخ', action: 'scroll' },
+    { id: 'ai', icon: '✦', title: 'مساعد MATRIX', desc: 'اسأل زي ما بتكلم صاحبك', keys: 'ذكاء مساعد بوت سؤال شات', action: 'ai' },
+    { id: 'quests', icon: '🔥', title: 'مهام النهاردة', desc: 'XP وسلسلة مذاكرتك', keys: 'مهام يومية نقاط xp سلسلة', action: 'quests' }
+  ];
+  function normalize(s) {
+    return String(s == null ? '' : s).toLowerCase()
+      .replace(/[ً-ٰٟ]/g, '').replace(/[إأآ]/g, 'ا').replace(/ة/g, 'ه')
+      .replace(/ى/g, 'ي').replace(/\s+/g, ' ').trim();
+  }
+  function filterTiles(q) {
+    var n = normalize(q);
+    if (!n) return TILES.slice();
+    return TILES.filter(function (t) {
+      return normalize(t.title + ' ' + t.desc + ' ' + t.keys).indexOf(n) > -1;
+    });
+  }
+  function classifyRole(admin, user) { return admin && user ? 'admin' : (user ? 'student' : 'guest'); }
+  function roleText(role) {
+    if (role === 'admin') return { badge: '🛡️ وضع الأدمن', note: 'تقدر تفتح مساعد الأدمن وتنفذ أوامر الموقع الآمنة بعد تأكيدك. الطالب ما يشوفش الأدوات دي.' };
+    if (role === 'student') return { badge: '🎓 وضع الطالب', note: 'الامتحانات والمواد ومساعد الدراسة مفتوحين ليك. أدوات الإدارة مش متاحة لحساب الطالب.' };
+    return { badge: '👋 وضع الزائر', note: 'تصفح المواد والامتحانات، وسجل دخولك عشان تقدمك ومهامك يتحفظوا.' };
+  }
+  function adminNow() {
+    try { return !!(typeof isAdmin !== 'undefined' && isAdmin &&
+      typeof currentRole !== 'undefined' && currentRole === 'admin' &&
+      typeof currentUser !== 'undefined' && currentUser); } catch (e) { return false; }
+  }
+  function userNow() {
+    try { return (typeof currentUser !== 'undefined' && currentUser) || null; } catch (e) { return null; }
+  }
+  function el(tag, cls, text) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text != null) n.textContent = text;
+    return n;
+  }
+  function openTile(tile) {
+    if (!tile) return;
+    try {
+      if (tile.action === 'section' && typeof window.openSection === 'function') window.openSection(tile.id);
+      else if (tile.action === 'ai' && typeof window.openMatrixAIEntry === 'function') window.openMatrixAIEntry();
+      else if (tile.action === 'quests' && typeof window.openMatrixDailyQuests === 'function') window.openMatrixDailyQuests();
+      else if (tile.action === 'scroll') {
+        var target = document.querySelector('#countdownSection');
+        if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    } catch (e) {}
+  }
+  var root = null;
+  function buildHub() {
+    root = el('section', 'mx6971-hub');
+    root.setAttribute('aria-label', 'ابدأ من هنا');
+    var head = el('div', 'mx6971-head');
+    head.append(el('h3', 'mx6971-title', 'ابدأ من هنا'), el('p', 'mx6971-sub', 'كل مذاكرتك في مكان واحد، من غير لف كتير.'));
+    var role = classifyRole(adminNow(), userNow());
+    var rt = roleText(role);
+    var roleBox = el('div', 'mx6971-role');
+    roleBox.append(el('strong', '', rt.badge), el('span', '', rt.note));
+    if (role === 'admin') {
+      var adminBtn = el('button', 'mx6971-admin-btn', '✦ افتح مساعد الأدمن');
+      adminBtn.type = 'button';
+      adminBtn.addEventListener('click', function () {
+        if (adminNow() && window.matrixAdminAI && typeof window.matrixAdminAI.open === 'function') window.matrixAdminAI.open();
+      });
+      roleBox.appendChild(adminBtn);
+    }
+    var search = el('input', 'mx6971-search');
+    search.type = 'search'; search.placeholder = '🔍 عايز إيه النهاردة؟ امتحان، مادة، شرح…';
+    search.setAttribute('aria-label', 'ابحث في أقسام MATRIX'); search.maxLength = 60;
+    var grid = el('div', 'mx6971-grid');
+    var empty = el('p', 'mx6971-empty', 'مفيش قسم مطابق، جرّب كلمة تانية زي: امتحان أو مواد.');
+    empty.hidden = true;
+    function renderTiles() {
+      var shown = filterTiles(search.value);
+      grid.textContent = '';
+      shown.forEach(function (tile) {
+        var b = el('button', 'mx6971-tile'); b.type = 'button';
+        b.append(el('span', 'mx6971-tile-icon', tile.icon),
+          el('strong', '', tile.title), el('small', '', tile.desc));
+        b.addEventListener('click', function () { openTile(tile); });
+        grid.appendChild(b);
+      });
+      empty.hidden = shown.length > 0;
+    }
+    search.addEventListener('input', renderTiles);
+    search.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') { var first = filterTiles(search.value)[0]; if (first) openTile(first); }
+    });
+    renderTiles();
+    root.append(head, roleBox, search, grid, empty);
+    return root;
+  }
+  function ensureHub() {
+    try {
+      if (root && document.contains(root)) return true;
+      var existing = document.querySelector('.mx6971-hub');
+      if (existing) { root = existing; return true; }
+      var host = document.querySelector('#contentSection');
+      if (!host) return false;
+      host.insertBefore(buildHub(), host.firstChild);
+      return true;
+    } catch (e) { return false; }
+  }
+
+  /* Batch 70: chat polish on the existing assistant overlay only. */
+  function stampBubble(b) {
+    if (!b || b.querySelector('.mx6971-time')) return;
+    var mine = b.classList.contains('user') || b.classList.contains('me');
+    var t = el('span', 'mx6971-time',
+      new Date().toLocaleTimeString('ar-EG', { hour: 'numeric', minute: '2-digit' }) + (mine ? ' ✓✓' : ''));
+    b.appendChild(t);
+  }
+  function enhanceAssistant() {
+    var overlay = document.querySelector('#matrixAssistantOverlay');
+    if (!overlay) return false;
+    overlay.classList.add('mx6971-chat');
+    var dialog = overlay.querySelector('.assistant-dialog') || overlay;
+    if (!dialog.querySelector('.mx6971-chat-head')) {
+      var role = classifyRole(adminNow(), userNow());
+      var head = el('div', 'mx6971-chat-head');
+      head.append(el('span', 'mx6971-ava', '✦'),
+        el('span', 'mx6971-chat-name', role === 'admin' ? 'مساعد MATRIX • أدمن' : 'مساعد MATRIX'),
+        el('small', 'mx6971-chat-status', 'متصل • بيرد من محتوى المنصة'));
+      dialog.insertBefore(head, dialog.firstChild);
+    }
+    var form = overlay.querySelector('.assistant-chat-form');
+    var input = overlay.querySelector('#matrixAssistantInput') ||
+      (form && form.querySelector('textarea,input'));
+    if (form && input && !overlay.querySelector('.mx6971-quick')) {
+      var quick = el('div', 'mx6971-quick');
+      ['اشرح لي الدرس ده ببساطة', 'اعمل لي اختبار سريع', 'لخص لي أهم النقط', 'حط لي خطة مذاكرة النهاردة']
+        .forEach(function (text) {
+          var b = el('button', '', text); b.type = 'button';
+          b.addEventListener('click', function () {
+            input.value = text; input.focus();
+            input.dispatchEvent(new Event('input', { bubbles: true }));
+          });
+          quick.appendChild(b);
+        });
+      form.parentNode.insertBefore(quick, form);
+      form.addEventListener('submit', function () {
+        var box = overlay.querySelector('.assistant-chat-messages');
+        if (!box || box.querySelector('.mx6971-typing')) return;
+        var typing = el('div', 'assistant-bubble bot mx6971-typing', 'بيكتب…');
+        box.appendChild(typing); box.scrollTop = box.scrollHeight;
+        setTimeout(function () { typing.remove(); }, 12000);
+      });
+    }
+    overlay.querySelectorAll('.assistant-bubble').forEach(stampBubble);
+    if (!overlay.__mx6971Observed && typeof MutationObserver !== 'undefined') {
+      overlay.__mx6971Observed = true;
+      new MutationObserver(function () {
+        var typing = overlay.querySelector('.mx6971-typing');
+        var bubbles = overlay.querySelectorAll('.assistant-bubble:not(.mx6971-typing)');
+        bubbles.forEach(stampBubble);
+        var last = bubbles[bubbles.length - 1];
+        if (typing && last && last.classList.contains('bot')) typing.remove();
+      }).observe(overlay, { childList: true, subtree: true });
+    }
+    return true;
+  }
+  if (typeof window !== 'undefined') {
+    window.__mx6971 = { TILES: TILES, normalize: normalize, filterTiles: filterTiles,
+      classifyRole: classifyRole, roleText: roleText };
+  }
+  var tries = 0;
+  var timer = setInterval(function () {
+    var ok = ensureHub(); enhanceAssistant();
+    if (ok || ++tries > 40) clearInterval(timer);
+  }, 250);
+  try { if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ensureHub); } catch (e) {}
+  ensureHub(); enhanceAssistant();
+})();
+
+/* Batch 72 — site-wide polish pass (competitor-inspired, MATRIX identity):
+   consistent reveal motion for cards/sections, lazy images, and a body
+   class that scopes the global consistency CSS. Additive and defensive:
+   content stays visible if IntersectionObserver is unavailable. */
+(function () {
+  'use strict';
+  function init() {
+    try {
+      document.body.classList.add('mx6972-polish');
+      document.querySelectorAll('img:not([loading])').forEach(function (img) {
+        img.loading = 'lazy'; img.decoding = 'async';
+      });
+      var targets = document.querySelectorAll(
+        'section, .card, [class*="-card"], [class*="tile"], .mx6971-tile');
+      if (!('IntersectionObserver' in window) ||
+          window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        targets.forEach(function (n) { n.classList.add('mx6972-in'); });
+        return;
+      }
+      var io = new IntersectionObserver(function (entries) {
+        entries.forEach(function (e) {
+          if (e.isIntersecting) { e.target.classList.add('mx6972-in'); io.unobserve(e.target); }
+        });
+      }, { threshold: 0.08, rootMargin: '0px 0px -4% 0px' });
+      targets.forEach(function (n) { n.classList.add('mx6972-reveal'); io.observe(n); });
+    } catch (e) {}
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
+  setTimeout(init, 1200);
+})();
