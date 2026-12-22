@@ -8227,3 +8227,233 @@ setTimeout(clean,800);setTimeout(clean,2000);})();
   }
   window.__mx77 = { toast: toast, readHidden: readHidden, hiddenKey: hiddenKey };
 })();
+
+/* Batch 78 — instant-feel assistant replies.
+   Measured 2026-12-22: unauthenticated matrix-assistant calls took
+   7.6s (cold), 2.2s, 1.0s before any model generation; the old UI then
+   waited for two more database reloads before showing the reply, and the
+   student's own bubble never appeared until that reload. Fix: optimistic
+   user bubble, instant local answers for greetings/common questions,
+   exact-question reply cache on device, direct reply rendering from the
+   function response, thread list refresh in background only. A full
+   one-second AI answer is not guaranteed (network + model time). */
+(function () {
+  'use strict';
+  var CACHE_KEY = 'matrix_assistant_reply_cache_v1';
+  function norm(s) {
+    return String(s || '').toLowerCase()
+      .replace(/[ً-ٰٟـ]/g, '').replace(/[أإآٱ]/g, 'ا')
+      .replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/[؟?!.,،؛:]/g, ' ')
+      .replace(/\s+/g, ' ').trim();
+  }
+  function instantReply(raw) {
+    var t = norm(raw);
+    if (/^(السلام عليكم|سلام|اهلا|اهلين|مرحبا|صباح الخير|مساء الخير|هاي|hello|hi)$/.test(t))
+      return 'أهلًا بيك في MATRIX 👋 اسألني عن أي درس أو امتحان أو ملف، وأنا معاك.';
+    if (/^(شكرا|متشكر|تسلم|thank you|thanks)$/.test(t))
+      return 'العفو، تحت أمرك 🌟 لو احتجت أي حاجة تانية ابعتلي.';
+    if (/^(عامل ايه|اخبارك|ازيك|ازيكم)$/.test(t))
+      return 'الحمد لله تمام 😊 تحب أساعدك في إيه؟';
+    if (/^(انت مين|مين انت|ايه انت)$/.test(t))
+      return 'أنا مساعد MATRIX الذكي 🤖 أقدر أشرح وألخص وأساعدك تراجع وتلاقي الملفات والامتحانات.';
+    if (/^(بتعمل ايه|تقدر تعمل ايه|ممكن تساعدني في ايه|مساعده|help)$/.test(t))
+      return 'أقدر أساعدك في:\n\n- شرح أي درس ببساطة\n- تلخيص ملف أو محاضرة\n- حل تمارين خطوة بخطوة\n- اختبار قصير وخطة مذاكرة\n- الوصول للامتحانات والملفات\n\nاكتب المادة أو الموضوع وأنا أبدأ.';
+    if (/^(فين الامتحانات|الامتحانات فين|عايز امتحان|امتحانات)$/.test(t))
+      return 'هتلاقي الامتحانات في قسم «الامتحانات» من القائمة أو بلاطات البداية، وتقدر تبحث باسم المادة. لو عايز أراجع معاك مادة معينة اكتب اسمها.';
+    if (/^(فين الملفات|الملفات فين|عايز ملف|ملفات|فين الملخصات|الملخصات فين)$/.test(t))
+      return 'الملفات والملخصات في أقسام المذاكرة والمكتبة، واستخدم البحث باسم المادة أو جزء من العنوان. اكتب اسم المادة وأنا أساعدك توصل أسرع.';
+    if (/^(مع السلامه|باي|سلام باي|bye)$/.test(t))
+      return 'مع السلامة 👋 بالتوفيق في مذاكرتك.';
+    return null;
+  }
+  function readCache() {
+    try { return JSON.parse(localStorage.getItem(CACHE_KEY) || '{}') || {}; }
+    catch (e) { return {}; }
+  }
+  function writeCache(key, reply) {
+    try {
+      var c = readCache(); c[key] = { reply: String(reply).slice(0, 6500), at: Date.now() };
+      var keys = Object.keys(c);
+      if (keys.length > 40) keys.sort(function (a, b) { return c[a].at - c[b].at; })
+        .slice(0, keys.length - 40).forEach(function (k) { delete c[k]; });
+      localStorage.setItem(CACHE_KEY, JSON.stringify(c));
+    } catch (e) {}
+  }
+  function bubble(text, role, note) {
+    if (typeof appendAssistantBubble === 'function') {
+      appendAssistantBubble(text, role === 'user' ? 'student' : 'assistant', note || '');
+      var box = document.getElementById('matrixAssistantMessages');
+      return box ? box.lastElementChild : null;
+    }
+    return null;
+  }
+  var originalSend = window.sendMatrixAssistantMessage;
+  if (typeof originalSend !== 'function') return;
+  window.sendMatrixAssistantMessage = async function () {
+    var input = document.getElementById('matrixAssistantInput');
+    var file = document.getElementById('matrixAssistantAttachment');
+    var text = (input && input.value || '').trim();
+    var hasFile = !!(file && file.files && file.files[0]);
+    if (!text || hasFile) return originalSend();
+    try {
+      if (typeof currentUser === 'undefined' || !currentUser ||
+          typeof currentRole === 'undefined' || currentRole !== 'student') return originalSend();
+    } catch (e) { return originalSend(); }
+    var started = performance.now();
+    var instant = instantReply(text);
+    var cacheKey = norm(text);
+    var cached = !instant && text.length <= 300 ? readCache()[cacheKey] : null;
+    if (instant || (cached && cached.reply)) {
+      input.value = '';
+      bubble(text, 'user');
+      bubble(instant || cached.reply, 'bot', cached ? 'رد محفوظ من سؤالك قبل كده ⚡' : '');
+      var st = document.getElementById('matrixAssistantStatus');
+      if (st) st.textContent = 'رد فوري ⚡';
+      window.__mx78LastMs = Math.round(performance.now() - started);
+      return;
+    }
+    /* Server path: show the student's bubble immediately, render the
+       function's reply directly, refresh history in background only. */
+    if (typeof assistantBusy !== 'undefined' && assistantBusy) return;
+    var button = document.getElementById('matrixAssistantSend');
+    var status = document.getElementById('matrixAssistantStatus');
+    input.value = '';
+    var temp = bubble(text, 'user');
+    if (temp && temp.setAttribute) temp.setAttribute('data-mx78-temp', '1');
+    try { assistantBusy = true; } catch (e) {}
+    if (button) { button.disabled = true; button.textContent = 'جارٍ الإرسال...'; }
+    if (typeof setMatrixAssistantTyping === 'function') setMatrixAssistantTyping(true);
+    if (status) status.textContent = 'المساعد بيجهّز الرد...';
+    var slowTimer = setTimeout(function () {
+      if (status) status.textContent = 'الرد بياخد وقت أطول من المعتاد، لسه شغال عليه...';
+    }, 8000);
+    try {
+      var res = await db.functions.invoke('matrix-assistant', {
+        body: { message: text, thread_id: (typeof assistantThreadId !== 'undefined' ? assistantThreadId : null), attachment: null, document_text: '' }
+      });
+      if (res.error) throw res.error;
+      var data = res.data || {};
+      if (data.error) throw new Error(data.error);
+      if (data.thread_id) { try { assistantThreadId = data.thread_id; } catch (e) {} }
+      window.__mx78LastMs = Math.round(performance.now() - started);
+      if (data.reply) {
+        bubble(data.reply, 'bot');
+        if (text.length <= 300) writeCache(cacheKey, data.reply);
+      } else if (typeof loadAssistantReplies === 'function') {
+        if (temp && temp.remove) temp.remove();
+        await loadAssistantReplies();
+      }
+      if (status) status.textContent = data.ticket_created
+        ? 'تم حفظ المحادثة وإرسالها للإدارة للمراجعة.'
+        : 'تم حفظ الرسالة والرد في سجل محادثاتك.';
+      if (typeof loadStudentAssistantThreads === 'function') loadStudentAssistantThreads(true);
+    } catch (error) {
+      if (temp && temp.remove) temp.remove();
+      input.value = text;
+      bubble((error && error.message) || 'تعذر إرسال الرسالة. حاول مرة أخرى.', 'bot');
+      if (status) status.textContent = 'تعذر الإرسال حاليًا.';
+    } finally {
+      clearTimeout(slowTimer);
+      if (typeof setMatrixAssistantTyping === 'function') setMatrixAssistantTyping(false);
+      try { assistantBusy = false; } catch (e) {}
+      if (button) { button.disabled = false; button.textContent = 'إرسال'; }
+      if (input) input.focus();
+    }
+  };
+  /* Warm the connection to the assistant host when the sheet opens. */
+  try {
+    var origin = new URL(window.MATRIX_CONFIG.SUPABASE_URL).origin;
+    var link = document.createElement('link');
+    link.rel = 'preconnect'; link.href = origin; link.crossOrigin = 'anonymous';
+    document.head.appendChild(link);
+  } catch (e) {}
+  window.__mx78 = { instantReply: instantReply, norm: norm };
+})();
+
+/* Batch 79 — Happy New Year with MATRIX moment on refresh.
+   Dynamic Island greeting in slow motion, 30s lightweight snow, and a
+   generated We Wish You a Merry Christmas melody only when MATRIX sound
+   is enabled (browsers block autoplay otherwise; first tap also starts
+   it if sound is on). Everything removes itself and the UI returns. */
+(function () {
+  'use strict';
+  if (window.__mx79) return; window.__mx79 = true;
+  var reduced = false;
+  try { reduced = matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
+  function soundOn() { try { return localStorage.getItem('matrix-live-sound') === '1'; } catch (e) { return false; } }
+  var audioCtx = null, musicStarted = false;
+  function playMelody() {
+    if (musicStarted || !soundOn()) return;
+    try {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      audioCtx = audioCtx || new AC();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      if (audioCtx.state !== 'running') return;
+      musicStarted = true;
+      /* We Wish You a Merry Christmas (public-domain carol), generated tones. */
+      var notes = [[392,.75],[523,.5],[523,.25],[587,.25],[523,.25],[494,.25],[440,1],
+        [440,.75],[587,.5],[587,.25],[659,.25],[587,.25],[523,.25],[494,1],
+        [494,.75],[659,.5],[659,.25],[698,.25],[659,.25],[587,.25],[523,1],
+        [523,.5],[523,.5],[587,1],[494,1],[523,2]];
+      var t = audioCtx.currentTime + 0.05, beat = 0.42;
+      notes.forEach(function (n) {
+        var o = audioCtx.createOscillator(), g = audioCtx.createGain();
+        o.type = 'triangle'; o.frequency.value = n[0];
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.exponentialRampToValueAtTime(0.12, t + 0.04);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + n[1] * beat);
+        o.connect(g); g.connect(audioCtx.destination);
+        o.start(t); o.stop(t + n[1] * beat + 0.05);
+        t += n[1] * beat;
+      });
+    } catch (e) {}
+  }
+  function island() {
+    var el = document.createElement('div');
+    el.className = 'mx79-island'; el.setAttribute('role', 'status');
+    el.innerHTML = '<span class="mx79-m">M</span><span>Happy New Year with MATRIX</span><span aria-hidden="true">✦</span>';
+    document.body.appendChild(el);
+    requestAnimationFrame(function () { el.classList.add('show'); });
+    setTimeout(function () { el.classList.remove('show'); el.classList.add('hide'); }, reduced ? 2500 : 5200);
+    setTimeout(function () { el.remove(); }, reduced ? 3200 : 7600);
+  }
+  function snow() {
+    if (reduced) return;
+    var canvas = document.createElement('canvas');
+    canvas.className = 'mx79-snow'; canvas.setAttribute('aria-hidden', 'true');
+    document.body.appendChild(canvas);
+    var ctx = canvas.getContext('2d'), W, H, flakes = [], start = performance.now(), raf = 0;
+    function size() {
+      W = canvas.width = Math.min(innerWidth, 1600);
+      H = canvas.height = Math.min(innerHeight, 1200);
+    }
+    size(); addEventListener('resize', size);
+    var count = innerWidth < 600 ? 55 : 85;
+    for (var i = 0; i < count; i++) flakes.push({
+      x: Math.random() * W, y: Math.random() * H, r: 1 + Math.random() * 2.6,
+      s: 0.35 + Math.random() * 0.9, drift: Math.random() * Math.PI * 2, o: 0.35 + Math.random() * 0.6
+    });
+    function frame(now) {
+      var elapsed = now - start;
+      if (elapsed > 30000 || document.hidden && elapsed > 30000) { cleanup(); return; }
+      ctx.clearRect(0, 0, W, H);
+      ctx.fillStyle = '#fff';
+      flakes.forEach(function (f) {
+        f.y += f.s; f.drift += 0.008; f.x += Math.sin(f.drift) * 0.35;
+        if (f.y > H + 4) { f.y = -4; f.x = Math.random() * W; }
+        ctx.globalAlpha = f.o * Math.min(1, (30000 - elapsed) / 2500);
+        ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, 6.283); ctx.fill();
+      });
+      ctx.globalAlpha = 1;
+      raf = requestAnimationFrame(frame);
+    }
+    function cleanup() { cancelAnimationFrame(raf); removeEventListener('resize', size); canvas.remove(); }
+    raf = requestAnimationFrame(frame);
+    setTimeout(cleanup, 30500);
+  }
+  function run() { island(); snow(); playMelody(); }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', run);
+  else run();
+  addEventListener('pointerdown', playMelody, { once: true });
+})();
