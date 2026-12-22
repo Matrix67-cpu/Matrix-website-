@@ -8689,3 +8689,26 @@ function tick(){if(document.hidden||examActive()||!soundOn())return;var i=idx%PH
 setInterval(tick,60000);
 window.__mx94DhikrTick=tick;
 })();
+
+/* Batch 95: About MATRIX app page. Site code => reaches app automatically;
+   APK update only for native shell. */
+(function(){'use strict';var ua=navigator.userAgent||'';var inApp=/MATRIXApp\//.test(ua);
+function curName(){try{if(window.MatrixAndroid&&MatrixAndroid.getVersionName)return MatrixAndroid.getVersionName();}catch(e){}var m=ua.match(/MATRIXApp\/([0-9.]+)/);return m?m[1]:'0.0.1';}
+function curCode(){try{if(window.MatrixAndroid&&MatrixAndroid.getVersionCode)return MatrixAndroid.getVersionCode();}catch(e){}return 7;}
+function openAbout(){if(document.getElementById('mxAboutPage'))return;var p=document.createElement('section');p.id='mxAboutPage';p.className='mx95-about';p.setAttribute('role','dialog');p.setAttribute('aria-label','حول التطبيق');
+p.innerHTML='<div class="mx95-top"><button class="mx95-back" aria-label="رجوع">›</button><strong>حول التطبيق</strong><span></span></div>'+
+'<div class="mx95-hero"><div class="mx95-crystal">M</div><h2>MATRIX</h2><p>منصتك الدراسية المتكاملة</p></div>'+
+'<div class="mx95-card"><div class="mx95-row"><span>الإصدار الحالي</span><b dir="ltr">'+curName()+'</b></div><p id="mx95Status">جارٍ فحص التحديث…</p><button id="mx95Update" class="mx95-btn" hidden>تحديث التطبيق</button><small>التحديث يحافظ على تسجيل دخولك وبياناتك.</small></div>'+
+'<div class="mx95-card"><h3>عن MATRIX</h3><p>منصة دراسة تجمع الملفات والامتحانات التفاعلية والعد التنازلي ومساعد الذكاء الاصطناعي وأدوات المذاكرة في مكان واحد.</p><p>تحديثات الموقع تصل التطبيق تلقائيًا عند الاتصال بالإنترنت، دون تحديث APK. تحديث التطبيق يلزم فقط عند تغيير غلافه نفسه.</p></div>'+
+'<div class="mx95-card"><h3>المطوّر</h3><p><b>Mohammed</b> — مطوّر MATRIX وصاحب فكرته.</p>'+
+'<div class="mx95-links"><a href="https://www.youtube.com/@Lord-Vanitas" target="_blank" rel="noopener">▶ YouTube</a><a href="https://www.facebook.com/profile.php?id=61597590852785" target="_blank" rel="noopener">f Facebook</a></div><small>تابعنا لو حابب، من غير أي إزعاج.</small></div>';
+document.body.appendChild(p);document.body.classList.add('mx95-open');
+p.querySelector('.mx95-back').onclick=function(){p.remove();document.body.classList.remove('mx95-open');};
+fetch('/version.json',{cache:'no-store'}).then(function(r){return r.json();}).then(function(v){var s=p.querySelector('#mx95Status'),b=p.querySelector('#mx95Update');
+if(v&&v.versionCode>curCode()){s.textContent='يوجد تحديث جديد: إصدار '+(v.versionName||v.versionCode);b.hidden=false;b.onclick=function(){if(window.MATRIXNotify)window.MATRIXNotify('جاري تحميل تحديث التطبيق…','success');var a=document.createElement('a');a.href=v.apkUrl||'/matrix.apk';a.download='matrix.apk';document.body.appendChild(a);a.click();a.remove();};}
+else s.textContent='أنت بالفعل على آخر تحديث ✓';}).catch(function(){p.querySelector('#mx95Status').textContent='تعذر فحص التحديث الآن، تحقق من الاتصال.';});}
+function build(){if(!inApp)return;var menu=document.querySelector('.site-menu-list');if(!menu||menu.querySelector('.mx95-about-btn'))return;
+var b=document.createElement('button');b.type='button';b.className='mx95-about-btn';b.innerHTML='<span class="mx95-crystal small" aria-hidden="true">M</span><span><strong>حول التطبيق</strong><small>الإصدار والتحديثات والمطوّر</small></span>';
+b.onclick=openAbout;menu.appendChild(b);}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',function(){setTimeout(build,150);});else setTimeout(build,150);
+new MutationObserver(build).observe(document.documentElement,{childList:true,subtree:true});})();

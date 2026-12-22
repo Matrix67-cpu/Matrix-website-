@@ -1,6 +1,6 @@
 {
-  "versionCode": 6,
-  "versionName": "1.5",
+  "versionCode": 7,
+  "versionName": "0.0.1",
   "apkUrl": "https://matrix.mohammedsamianwer.workers.dev/matrix.apk",
-  "notes": "إصلاح إكمال تسجيل الدخول بجوجل والإيميل داخل التطبيق"
+  "notes": "حول التطبيق وفحص التحديثات"
 }
