@@ -2188,3 +2188,45 @@ body:has(#matrixAssistantOverlay.show) .matrix-xmas-bar,body.admin-ai-open .matr
 #matrixAssistantOverlay.mx73-chat .assistant-chat-form,.matrix-admin-ai.mx73-chat .admin-ai-form{flex:0 0 auto}
 #matrixAssistantOverlay.mx73-chat .assistant-chat-form textarea{height:54px!important}
 .mx73-disclaimer{flex:0 0 auto}
+
+/* Batch 76 fix: match Mohammed-approved chat image proportions/order exactly.
+   Compact header, all 5 tiles visible, mic outside composer pill on the
+   right, send inside pill, no extra status paragraphs under composer. */
+#matrixAssistantOverlay.mx73-chat .assistant-dialog,.matrix-admin-ai.mx73-chat .admin-ai-card{background:radial-gradient(circle at 92% 72%,rgba(255,0,40,.16),transparent 42%),radial-gradient(circle at 4% 18%,rgba(255,0,40,.07),transparent 36%),linear-gradient(180deg,#060609,#0a0508 58%,#060609)!important}
+.mx73-head{min-height:58px!important;padding:max(7px,env(safe-area-inset-top)) 10px 7px!important;gap:7px!important}
+.mx73-icon-btn{width:36px!important;height:36px!important;flex-basis:36px!important;font-size:1.18rem!important}
+.mx76-back{font-size:1.7rem!important;line-height:1}
+.mx73-ava{width:40px!important;height:40px!important;flex-basis:40px!important;font-size:1.15rem!important;border-width:1.5px!important;box-shadow:0 0 14px rgba(255,0,40,.45)!important;background:radial-gradient(circle at 35% 30%,#3a0a12,#12040a 72%)!important;color:#ff4050!important}
+.mx73-name{font-size:1.02rem!important;letter-spacing:.02em!important}
+.mx73-status{font-size:.7rem!important;color:rgba(255,255,255,.82)!important}
+.mx73-ai-pill{display:inline-block!important;padding:4px 8px!important;font-size:.78rem!important}
+#matrixAssistantOverlay.mx73-chat .assistant-chat-messages,.matrix-admin-ai.mx73-chat .admin-ai-msgs{gap:12px!important;padding:14px 14px 10px!important}
+.mx73-system{padding:5px 12px!important;font-size:.78rem!important}
+#matrixAssistantOverlay.mx73-chat .assistant-bubble,.matrix-admin-ai.mx73-chat .admin-ai-bubble{max-width:74%!important;padding:11px 13px!important;border-radius:18px!important;line-height:1.65!important;font-size:.92rem!important}
+#matrixAssistantOverlay.mx73-chat .assistant-bubble.bot,.matrix-admin-ai.mx73-chat .admin-ai-bubble.bot{margin-inline-start:42px!important}
+#matrixAssistantOverlay.mx73-chat .assistant-bubble.bot:before,.matrix-admin-ai.mx73-chat .admin-ai-bubble.bot:before{inset-inline-start:-42px!important;width:32px!important;height:32px!important;font-size:.95rem;background:radial-gradient(circle at 35% 30%,#3a0a12,#12040a 72%)!important;color:#ff4050}
+.mx73-welcome strong{font-size:.98rem!important}
+.mx73-quick{display:grid!important;grid-template-columns:repeat(5,1fr)!important;gap:7px!important;overflow:visible!important;padding:8px 12px 4px!important}
+.mx73-tile{flex:none!important;min-height:64px!important;height:64px!important;padding:6px 2px!important;border-radius:15px!important;gap:5px!important;font-size:.7rem!important;line-height:1.25!important;white-space:normal!important}
+.mx73-tile-icon{font-size:1.12rem!important}
+.mx76-composer-row{display:flex!important;align-items:center!important;gap:8px!important;margin:6px 12px 0!important;flex:0 0 auto}
+.mx76-composer-row .mx73-mic,.mx76-composer-row .admin-ai-mic{width:48px!important;height:48px!important;flex:0 0 48px!important}
+#matrixAssistantOverlay.mx73-chat .mx76-composer-row .assistant-chat-form,.matrix-admin-ai.mx73-chat .mx76-composer-row .admin-ai-form{flex:1!important;min-width:0!important;margin:0!important;padding:5px 6px!important;gap:2px!important}
+#matrixAssistantOverlay.mx73-chat .assistant-chat-form textarea,.matrix-admin-ai.mx73-chat .admin-ai-form input{min-height:42px!important;height:42px!important;padding:9px 6px!important;text-align:right!important}
+.mx73-send{width:44px!important;height:44px!important;flex-basis:44px!important;font-size:1.1rem!important}
+.mx73-plus,.mx73-attach{width:36px!important;height:36px!important;flex-basis:36px!important;font-size:1.05rem!important}
+.mx73-disclaimer{font-size:.72rem!important;margin:7px 16px max(10px,env(safe-area-inset-bottom))!important}
+#matrixAssistantOverlay.mx73-chat #matrixAssistantAttachmentStatus,#matrixAssistantOverlay.mx73-chat #matrixAssistantStatus{display:none!important}
+@media(max-width:520px){.mx73-ai-pill{display:inline-block!important}.mx73-name{font-size:1.02rem!important}#matrixAssistantOverlay.mx73-chat .assistant-bubble,.matrix-admin-ai.mx73-chat .admin-ai-bubble{max-width:74%!important}}
+.mx73-head{gap:5px!important;padding-inline:8px!important}
+.mx73-icon-btn{width:32px!important;height:32px!important;flex-basis:32px!important;display:grid!important;place-items:center!important}
+.mx73-status{font-size:.68rem!important}
+.mx73-ai-pill{padding:3px 7px!important;font-size:.74rem!important}
+#matrixAssistantOverlay.mx73-chat .assistant-bubble,.matrix-admin-ai.mx73-chat .admin-ai-bubble{max-width:68%!important;font-size:.88rem!important}
+.mx73-tile{font-size:.62rem!important;white-space:nowrap!important}
+.mx73-actions{position:absolute!important;bottom:-36px!important;inset-inline-start:4px!important;margin:0!important}
+#matrixAssistantOverlay.mx73-chat .assistant-bubble.bot:not(.mx73-welcome),.matrix-admin-ai.mx73-chat .admin-ai-bubble.bot{margin-bottom:30px!important}
+@media(max-width:520px){#matrixAssistantOverlay.mx73-chat .assistant-bubble,.matrix-admin-ai.mx73-chat .admin-ai-bubble{max-width:68%!important}}
+.mx73-tile{font-size:.58rem!important}
+#matrixAssistantOverlay.mx73-chat .assistant-bubble.bot:not(.mx73-welcome),.matrix-admin-ai.mx73-chat .admin-ai-bubble.bot{margin-bottom:40px!important}
+.mx73-actions button{width:32px!important;height:32px!important;font-size:.95rem!important}
