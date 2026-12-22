@@ -956,10 +956,9 @@ function applyTheme(){
  var xmas=(now.getMonth()===11&&now.getDate()>=20)||(now.getMonth()===0&&now.getDate()<=1);
  document.body.classList.toggle('matrix-theme-light',t==='light');
  document.body.classList.toggle('matrix-theme-xmas',xmas&&t!=='light');
- if(xmas&&!document.querySelector('.matrix-xmas-bar')){
-   var bar=document.createElement('div');bar.className='matrix-xmas-bar';bar.textContent='🎄 Happy New Year — MATRIX 🎅';
-   document.body.appendChild(bar);
- } else if(!xmas){var b=document.querySelector('.matrix-xmas-bar');if(b)b.remove();}
+ /* Happy New Year is a transient Dynamic Island moment only (Batch 79);
+    never a fixed banner. Remove any legacy fixed bar if cached code made one. */
+ var legacyBar=document.querySelector('.matrix-xmas-bar');if(legacyBar)legacyBar.remove();
 }
 applyTheme();
 /* ---- section card (replaces floating chat fab) ---- */
@@ -8370,7 +8369,7 @@ setTimeout(clean,800);setTimeout(clean,2000);})();
   window.__mx78 = { instantReply: instantReply, norm: norm };
 })();
 
-/* Batch 79 — Happy New Year with MATRIX moment on refresh.
+/* Batch 79 fix — Happy New Year — MATRIX transient island on refresh.
    Dynamic Island greeting in slow motion, 30s lightweight snow, and a
    generated We Wish You a Merry Christmas melody only when MATRIX sound
    is enabled (browsers block autoplay otherwise; first tap also starts
@@ -8380,6 +8379,10 @@ setTimeout(clean,800);setTimeout(clean,2000);})();
   if (window.__mx79) return; window.__mx79 = true;
   var reduced = false;
   try { reduced = matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
+  var nowDate = new Date();
+  var inSeason = (nowDate.getMonth() === 11 && nowDate.getDate() >= 20) ||
+    (nowDate.getMonth() === 0 && nowDate.getDate() <= 1);
+  if (!inSeason) return;
   function soundOn() { try { return localStorage.getItem('matrix-live-sound') === '1'; } catch (e) { return false; } }
   var audioCtx = null, musicStarted = false;
   function playMelody() {
@@ -8412,11 +8415,11 @@ setTimeout(clean,800);setTimeout(clean,2000);})();
   function island() {
     var el = document.createElement('div');
     el.className = 'mx79-island'; el.setAttribute('role', 'status');
-    el.innerHTML = '<span class="mx79-m">M</span><span>Happy New Year with MATRIX</span><span aria-hidden="true">✦</span>';
+    el.innerHTML = '<span class="mx79-m">M</span><span>Happy New Year — MATRIX</span><span aria-hidden="true">✦</span>';
     document.body.appendChild(el);
     requestAnimationFrame(function () { el.classList.add('show'); });
-    setTimeout(function () { el.classList.remove('show'); el.classList.add('hide'); }, reduced ? 2500 : 5200);
-    setTimeout(function () { el.remove(); }, reduced ? 3200 : 7600);
+    setTimeout(function () { el.classList.remove('show'); el.classList.add('hide'); }, reduced ? 2200 : 4200);
+    setTimeout(function () { el.remove(); }, reduced ? 2800 : 6600);
   }
   function snow() {
     if (reduced) return;
