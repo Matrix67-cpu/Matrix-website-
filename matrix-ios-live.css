@@ -2307,3 +2307,10 @@ textarea.mx77-prompt-field{min-height:120px;resize:vertical;line-height:1.6}
 
 /* Happy New Year island fix: no fixed banner, transient island only. */
 .matrix-xmas-bar{display:none!important}
+
+/* Batch 89 approved MATRIX icon + intro */
+.mx89-intro{position:fixed;inset:0;z-index:30000;display:grid;place-items:center;background:radial-gradient(circle at 50% 42%,rgba(255,0,35,.22),transparent 34%),#050508;opacity:1;transition:opacity .65s ease,transform .65s ease}
+.mx89-intro img{width:min(62vw,300px);height:auto;border-radius:28%;box-shadow:0 0 70px rgba(255,0,35,.45);animation:mx89in 1.15s cubic-bezier(.2,.9,.25,1) both}
+.mx89-intro.mx89-out{opacity:0;transform:scale(1.04);pointer-events:none}
+@keyframes mx89in{from{opacity:0;transform:scale(.86) translateY(18px)}to{opacity:1;transform:scale(1) translateY(0)}}
+@media (prefers-reduced-motion:reduce){.mx89-intro img{animation:none}.mx89-intro{transition:opacity .2s}}
