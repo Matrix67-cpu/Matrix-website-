@@ -669,7 +669,7 @@
           const sharedExamId=new URLSearchParams(location.search).get('exam');
           if(sharedExamId&&examBanks.some(item=>item.id===sharedExamId)){const sharedExam=examBanks.find(item=>item.id===sharedExamId);history.replaceState({},document.title,location.pathname+location.hash);if(sharedExam?.exam_type==='html'||sharedExam?.exam_type==='link')openHtmlExam(sharedExamId);else{rememberPendingMatrixExam(sharedExamId);if(currentUser&&matrixPresenceVerified)void resumePendingMatrixExam();else if(!currentUser)openStudentAuth();}}
           void resumePendingMatrixExam();
-        }catch(error){setCloudStatus(false,'تعذّر تحميل المكتبة');console.error(error);document.getElementById('contentArea').innerHTML='<div class="empty"><strong>تعذّر تحميل المحتوى</strong>تأكد من إعداد قاعدة البيانات وسياسات الوصول في Supabase.</div>';}
+        }catch(error){console.error(error);if(resources.length||examBanks.length){/* Batch 96: a failed background refresh keeps the already-loaded library on screen instead of wiping it. */setCloudStatus(true,'المكتبة متصلة — تعذّر التحديث الآن');}else{setCloudStatus(false,'تعذّر تحميل المكتبة');document.getElementById('contentArea').innerHTML='<div class="empty"><strong>تعذّر تحميل المحتوى</strong>تأكد من إعداد قاعدة البيانات وسياسات الوصول في Supabase.</div>';}}
         finally{matrixPublicLoadPromise=null;}
       })();
       return matrixPublicLoadPromise;
