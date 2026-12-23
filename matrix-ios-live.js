@@ -8712,3 +8712,184 @@ var b=document.createElement('button');b.type='button';b.className='mx95-about-b
 b.onclick=openAbout;menu.appendChild(b);}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',function(){setTimeout(build,150);});else setTimeout(build,150);
 new MutationObserver(build).observe(document.documentElement,{childList:true,subtree:true});})();
+
+/* ===== Batches 96-98: instant content sync + role sync status + refresh smoothness =====
+   Batch 96 audit finding: loadPublicContent()/loadSiteSettings() ran only at
+   startup and after admin edits on the same device, so a student (or the app)
+   left open never saw a newly published exam/file/post until a manual reload.
+   This layer refreshes content when the page becomes visible again, regains
+   focus, comes back online, every 3 minutes while visible, and (when the
+   Supabase project has Realtime enabled for these tables) on realtime change
+   events, debounced. Guards: never during an active exam, never while a
+   dialog/overlay is open, never while the user is typing, never offline or
+   hidden, throttled to one refresh per 45s. Existing content is kept on any
+   failure (see matrix-app.js loadPublicContent guard). No data is invented:
+   the "new content" notice fires only when real exam/file counts increase.
+   Batch 97: sync status chip inside #contentSection (last sync time, real
+   role label visitor/student/admin, manual refresh button). Hero untouched.
+   Batch 98: refresh runs in idle time where possible and the chip shows a
+   calm syncing state (reduced-motion respected in CSS). */
+(function () {
+  'use strict';
+  if (typeof window === 'undefined' || typeof document === 'undefined') return;
+  if (window.__matrixSync9698) return;
+  window.__matrixSync9698 = true;
+
+  var MIN_GAP_MS = 45000;
+  var PERIODIC_MS = 180000;
+  var lastRefreshAt = Date.now();
+  var refreshing = false;
+  var realtimeTried = false;
+
+  function counts() {
+    var files = 0, exams = 0;
+    try { if (typeof resources !== 'undefined' && Array.isArray(resources)) files = resources.length; } catch (e) {}
+    try { if (typeof examBanks !== 'undefined' && Array.isArray(examBanks)) exams = examBanks.length; } catch (e) {}
+    return { files: files, exams: exams };
+  }
+  function roleLabel() {
+    try {
+      if (typeof isAdmin !== 'undefined' && isAdmin && typeof currentRole !== 'undefined' && currentRole === 'admin') return 'إدارة';
+      if (typeof currentUser !== 'undefined' && currentUser) return 'طالب';
+    } catch (e) {}
+    return 'زائر';
+  }
+  function examActive() {
+    try {
+      if (window.MatrixSearchExam && window.MatrixSearchExam.isExamActive) {
+        return !!window.MatrixSearchExam.isExamActive(document);
+      }
+    } catch (e) {}
+    return !!document.querySelector('.overlay.show#examOverlay, [data-exam-active="true"]');
+  }
+  function typing() {
+    var el = document.activeElement;
+    if (!el) return false;
+    var tag = (el.tagName || '').toLowerCase();
+    return tag === 'input' || tag === 'textarea' || tag === 'select' || el.isContentEditable === true;
+  }
+  function dialogOpen() {
+    return !!document.querySelector('.overlay.show');
+  }
+  /* Pure guard, exposed for tests. */
+  function shouldRefresh(state, now) {
+    if (!state || state.refreshing) return false;
+    if (state.hidden || state.offline || state.examActive || state.typing || state.dialogOpen) return false;
+    if (!state.force && now - state.lastRefreshAt < MIN_GAP_MS) return false;
+    return true;
+  }
+  function diffCounts(before, after) {
+    return {
+      newFiles: Math.max(0, (after.files || 0) - (before.files || 0)),
+      newExams: Math.max(0, (after.exams || 0) - (before.exams || 0))
+    };
+  }
+  window.MatrixSync9698 = { shouldRefresh: shouldRefresh, diffCounts: diffCounts, roleLabel: roleLabel, counts: counts };
+
+  var chipEl = null;
+  function chip() { if (chipEl && document.contains(chipEl)) return chipEl; chipEl = document.querySelector('.mx9698-sync'); return chipEl; }
+  function paintChip(stateText) {
+    var el = chip();
+    if (!el) return;
+    var time = new Date(lastRefreshAt);
+    var hh = String(time.getHours()).padStart(2, '0');
+    var mm = String(time.getMinutes()).padStart(2, '0');
+    el.querySelector('.mx9698-text').textContent =
+      (stateText || ('آخر مزامنة ' + hh + ':' + mm)) + ' • ' + roleLabel();
+    el.classList.toggle('is-syncing', !!stateText);
+  }
+  function buildChip() {
+    var host = document.querySelector('#contentSection');
+    if (!host || chip()) return;
+    var el = document.createElement('div');
+    el.className = 'mx9698-sync';
+    el.setAttribute('dir', 'rtl');
+    el.innerHTML = '<span class="mx9698-dot" aria-hidden="true"></span>' +
+      '<span class="mx9698-text"></span>' +
+      '<button type="button" class="mx9698-btn">تحديث المحتوى</button>';
+    el.querySelector('.mx9698-btn').addEventListener('click', function () { refresh(true); });
+    host.insertBefore(el, host.firstChild);
+    chipEl = el;
+    paintChip();
+  }
+
+  function refresh(force) {
+    var state = {
+      refreshing: refreshing,
+      hidden: document.hidden,
+      offline: navigator.onLine === false,
+      examActive: examActive(),
+      typing: typing(),
+      dialogOpen: dialogOpen(),
+      force: !!force,
+      lastRefreshAt: lastRefreshAt
+    };
+    if (!shouldRefresh(state, Date.now())) return Promise.resolve(false);
+    if (typeof loadPublicContent !== 'function') return Promise.resolve(false);
+    refreshing = true;
+    paintChip('جاري مزامنة المحتوى…');
+    var before = counts();
+    var jobs = [Promise.resolve().then(function () { return loadPublicContent(); })];
+    if (typeof loadSiteSettings === 'function') {
+      jobs.push(Promise.resolve().then(function () { return loadSiteSettings(); }).catch(function () {}));
+    }
+    return Promise.all(jobs).then(function () {
+      lastRefreshAt = Date.now();
+      var diff = diffCounts(before, counts());
+      if ((diff.newExams > 0 || diff.newFiles > 0) && window.MATRIXNotify) {
+        var parts = [];
+        if (diff.newExams > 0) parts.push(diff.newExams + ' امتحان جديد');
+        if (diff.newFiles > 0) parts.push(diff.newFiles + ' ملف جديد');
+        window.MATRIXNotify('وصل محتوى جديد: ' + parts.join(' و '), 'success');
+      }
+      return true;
+    }).catch(function () {
+      return false;
+    }).then(function (ok) {
+      refreshing = false;
+      paintChip();
+      return ok;
+    });
+  }
+  function refreshIdle(force) {
+    if (typeof window.requestIdleCallback === 'function') {
+      window.requestIdleCallback(function () { refresh(force); }, { timeout: 2000 });
+    } else {
+      setTimeout(function () { refresh(force); }, 0);
+    }
+  }
+
+  function tryRealtime() {
+    if (realtimeTried) return;
+    var client = null;
+    try { if (typeof db !== 'undefined' && db && typeof db.channel === 'function') client = db; } catch (e) {}
+    if (!client) return;
+    realtimeTried = true;
+    try {
+      var timer = null;
+      var onChange = function () {
+        if (timer) clearTimeout(timer);
+        timer = setTimeout(function () { refreshIdle(false); }, 800);
+      };
+      client.channel('matrix-content-sync-9698')
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'exams' }, onChange)
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'materials' }, onChange)
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'site_settings' }, onChange)
+        .subscribe(function () { /* silent: visibility/periodic refresh is the fallback */ });
+    } catch (e) { /* realtime not enabled for these tables: fallback covers it */ }
+  }
+
+  document.addEventListener('visibilitychange', function () {
+    if (!document.hidden) { buildChip(); tryRealtime(); refreshIdle(false); }
+  });
+  window.addEventListener('focus', function () { refreshIdle(false); });
+  window.addEventListener('online', function () { refreshIdle(true); });
+  setInterval(function () { if (!document.hidden) refreshIdle(false); }, PERIODIC_MS);
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', function () { setTimeout(function () { buildChip(); tryRealtime(); }, 400); });
+  } else {
+    setTimeout(function () { buildChip(); tryRealtime(); }, 400);
+  }
+  new MutationObserver(function () { buildChip(); }).observe(document.documentElement, { childList: true, subtree: true });
+})();

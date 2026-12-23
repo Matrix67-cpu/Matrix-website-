@@ -2313,3 +2313,14 @@ textarea.mx77-prompt-field{min-height:120px;resize:vertical;line-height:1.6}
 .mx95-row{display:flex;justify-content:space-between;font-size:18px}.mx95-btn{width:100%;min-height:52px;border:0;border-radius:16px;background:linear-gradient(135deg,#ff2a35,#a3000d);color:#fff;font-weight:800;font-size:17px}
 .mx95-links{display:flex;gap:10px;margin:14px 0}.mx95-links a{flex:1;text-align:center;padding:13px;border-radius:15px;background:rgba(255,255,255,.07);color:#fff;text-decoration:none;font-weight:700}
 @media(prefers-reduced-motion:reduce){.mx95-about{animation:none}}
+
+/* Batches 96-98: content sync status chip (inside #contentSection only) */
+.mx9698-sync{display:flex;align-items:center;gap:8px;margin:0 0 12px;padding:8px 12px;border:1px solid rgba(229,9,20,.25);border-radius:999px;background:rgba(229,9,20,.06);color:var(--text,#eee);font-size:.78rem;font-weight:700}
+.mx9698-dot{width:8px;height:8px;border-radius:50%;background:#22c55e;flex:0 0 auto}
+.mx9698-sync.is-syncing .mx9698-dot{background:#e50914;animation:mx9698pulse 1s ease-in-out infinite}
+.mx9698-text{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mx9698-btn{border:1px solid rgba(229,9,20,.45);background:rgba(229,9,20,.12);color:var(--text,#eee);border-radius:999px;padding:6px 12px;min-height:36px;font-weight:800;font-size:.75rem;cursor:pointer;transition:transform .18s ease}
+.mx9698-btn:active{transform:scale(.95)}
+@keyframes mx9698pulse{0%,100%{opacity:1}50%{opacity:.35}}
+body.light-theme .mx9698-sync{background:rgba(229,9,20,.05);color:#1a1a1a}
+@media (prefers-reduced-motion:reduce){.mx9698-sync.is-syncing .mx9698-dot{animation:none}.mx9698-btn{transition:none}}
