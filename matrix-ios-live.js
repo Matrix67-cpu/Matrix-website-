@@ -7441,10 +7441,16 @@ setTimeout(clean,800);setTimeout(clean,2000);})();
     var listBox = el('div', 'mx6668-items'); body.appendChild(listBox);
     function draw() {
       listBox.innerHTML = '';
-      var shown = searchVocab(list, search.value).slice(-30).reverse();
+      var nq = normalizeAr(search.value);
+      var shown = list.map(function (w, index) { return { word: w, index: index }; })
+        .filter(function (entry) {
+          var w = entry.word;
+          return !nq || normalizeAr(w.word + ' ' + w.meaning + ' ' + w.example).indexOf(nq) !== -1;
+        }).slice(-30).reverse();
       if (!shown.length) { listBox.appendChild(el('p', 'mx6668-meta', list.length ? 'مفيش كلمة مطابقة لبحثك.' : '')); return; }
-      shown.forEach(function (w) {
-        var idx = list.indexOf(w);
+      shown.forEach(function (entry) {
+        var w = entry.word;
+        var idx = entry.index;
         var row = el('div', 'mx6668-item');
         var toggle = el('button', 'mx6668-btn' + (w.known ? '' : ' mx6668-btn-ghost'), w.known ? '✅ عارفها' : '📖 لسه'); toggle.type = 'button';
         toggle.addEventListener('click', function () {
