@@ -8899,3 +8899,253 @@ new MutationObserver(build).observe(document.documentElement,{childList:true,sub
   }
   new MutationObserver(function () { buildChip(); }).observe(document.documentElement, { childList: true, subtree: true });
 })();
+
+/* Batches 100-102 — backup v4 / eye break / book finish planner.
+   Batch 100: Batch 66 backup v3 missed keys added later (confidence 86,
+   exam readiness 87, recent sections, XP snapshots) — v4 covers every
+   device-local study key incl. the two new ones below. Whitelist only,
+   marker-checked, preview before overwrite, older backups still accepted.
+   Chat/media/assistant-cache keys are deliberately excluded (privacy).
+   Batch 101: opt-in 20-20-20 eye break reminder while the site is open
+   (honest: no background push), silent during exams and when hidden.
+   Batch 102: book finish planner from real numbers the student enters
+   (total/current pages, pages per day) — days left and finish date.
+   Additive only: mounts inside #contentSection under a collapsed
+   details, never on home, so the Batch 36 hero stays two buttons.
+   Free, no XP invented, Matrix Media / MATRIX PRO not re-added. */
+(function () {
+  'use strict';
+  if (window.__mx100102) return;
+  var BOOK_KEY = 'matrix_book_plan_v1';
+  var EYE_KEY = 'matrix_eye_break_v1';
+  var ALL_KEYS = ['matrix_quick_notes', 'matrix_today_tasks',
+    'matrix_flashcards_v1', 'matrix_mistakes_v1',
+    'matrix.library.recent.v1', 'matrix.library.plan.v1',
+    'matrix_focus_log', 'matrix_exam_plan_v1', 'matrix_grades_v1',
+    'matrix_smart_reminders_v1', 'matrix_syllabus_v1',
+    'matrix_formulas_v1', 'matrix_weekly_challenge_v1',
+    'matrix_day_schedule_v1', 'matrix_study_sessions_v1',
+    'matrix_pages_log_v1', 'matrix_study_habits_v1',
+    'matrix_vocab_v1', 'matrix_teacher_questions_v1',
+    'matrix_confidence_v1', 'matrix_exam_ready_v1',
+    'matrix_recent_sections', 'matrix_xp_days',
+    'matrix_week_xp', 'matrix_day_xp', BOOK_KEY, EYE_KEY];
+
+  function clean(v, max) { return String(v == null ? '' : v).replace(/\s+/g, ' ').trim().slice(0, max); }
+  function esc(v) {
+    return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function read(key, fallback) {
+    try { var v = JSON.parse(localStorage.getItem(key) || 'null'); return v == null ? fallback : v; }
+    catch (e) { return fallback; }
+  }
+  function write(key, value) { try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) {} }
+
+  /* ---- Batch 100 pure logic ---- */
+  function buildBackup(readRaw) {
+    var data = {}, count = 0;
+    ALL_KEYS.forEach(function (k) {
+      var raw = null;
+      try { raw = readRaw(k); } catch (e) { raw = null; }
+      if (raw == null || raw === '') return;
+      try { JSON.parse(raw); } catch (e) { return; }
+      data[k] = raw; count++;
+    });
+    return { app: 'MATRIX', kind: 'study-backup-v4', exportedAt: new Date().toISOString(), keys: count, data: data };
+  }
+  function validateBackup(obj) {
+    if (!obj || typeof obj !== 'object' || obj.app !== 'MATRIX') return null;
+    if (['study-backup-v4', 'study-backup-v3', 'study-backup-v2', 'study-backup'].indexOf(obj.kind) === -1) return null;
+    if (!obj.data || typeof obj.data !== 'object') return null;
+    var entries = [];
+    ALL_KEYS.forEach(function (k) {
+      var raw = obj.data[k];
+      if (typeof raw !== 'string' || raw.length > 500000) return;
+      try { JSON.parse(raw); } catch (e) { return; }
+      entries.push({ key: k, raw: raw });
+    });
+    return entries.length ? entries : null;
+  }
+
+  /* ---- Batch 101 pure logic ---- */
+  var EYE_CYCLE_MS = 20 * 60 * 1000;
+  function eyeDue(startedAt, now, hidden, examActive) {
+    if (!startedAt || hidden || examActive) return false;
+    return now - startedAt >= EYE_CYCLE_MS;
+  }
+
+  /* ---- Batch 102 pure logic ---- */
+  function sanitizeBook(b) {
+    if (!b || typeof b !== 'object') return null;
+    var title = clean(b.title, 80);
+    var total = Math.floor(Number(b.total)), current = Math.floor(Number(b.current));
+    var perDay = Math.floor(Number(b.perDay));
+    if (!title || !(total > 0) || total > 100000) return null;
+    if (!(current >= 0)) current = 0;
+    if (current > total) current = total;
+    if (!(perDay > 0) || perDay > 10000) perDay = 10;
+    return { title: title, total: total, current: current, perDay: perDay, at: +b.at || Date.now() };
+  }
+  function bookPlan(b, now) {
+    var book = sanitizeBook(b);
+    if (!book) return null;
+    var remaining = book.total - book.current;
+    var days = remaining === 0 ? 0 : Math.ceil(remaining / book.perDay);
+    var finish = new Date((now || Date.now()) + days * 86400000);
+    return { remaining: remaining, days: days,
+      percent: Math.round(book.current / book.total * 100),
+      finishISO: finish.toISOString().slice(0, 10), done: remaining === 0 };
+  }
+
+  window.__mx100102 = { ALL_KEYS: ALL_KEYS, buildBackup: buildBackup,
+    validateBackup: validateBackup, eyeDue: eyeDue,
+    sanitizeBook: sanitizeBook, bookPlan: bookPlan };
+
+  /* ---- UI ---- */
+  var eyeTimer = null, eyeStartedAt = 0;
+  function examActive() {
+    try { return !!(window.MatrixSearchExam && window.MatrixSearchExam.isExamActive && window.MatrixSearchExam.isExamActive()); }
+    catch (e) { return false; }
+  }
+  function eyeTick() {
+    if (eyeDue(eyeStartedAt, Date.now(), document.hidden, examActive())) {
+      eyeStartedAt = Date.now();
+      if (window.MATRIXNotify) window.MATRIXNotify('👀 راحة عين: بص على حاجة بعيدة 20 ثانية', 'success');
+      try { if (navigator.vibrate) navigator.vibrate(120); } catch (e) {}
+    }
+  }
+  function setEye(on, btn) {
+    write(EYE_KEY, { on: !!on });
+    if (eyeTimer) { clearInterval(eyeTimer); eyeTimer = null; }
+    if (on) { eyeStartedAt = Date.now(); eyeTimer = setInterval(eyeTick, 30000); }
+    if (btn) btn.textContent = on ? 'إيقاف تذكير راحة العين' : 'تشغيل تذكير راحة العين';
+  }
+
+  function renderBooks(wrap) {
+    var list = (read(BOOK_KEY, []) || []).map(sanitizeBook).filter(Boolean).slice(0, 20);
+    var box = wrap.querySelector('[data-mx102-list]');
+    box.innerHTML = list.length ? list.map(function (b, i) {
+      var p = bookPlan(b);
+      return '<div class="mx100102-row"><div><b>' + esc(b.title) + '</b>' +
+        '<small>' + b.current + '/' + b.total + ' صفحة • ' + p.percent + '% • ' +
+        (p.done ? 'خلصته 🎉' : 'باقي ' + p.remaining + ' صفحة ≈ ' + p.days + ' يوم (تخلص ' + p.finishISO + ')') +
+        '</small><span class="mx100102-bar"><i style="width:' + p.percent + '%"></i></span></div>' +
+        (p.done ? '' : '<button type="button" data-mx102-done="' + i + '">+ ' + b.perDay + ' النهاردة</button>') +
+        '<button type="button" class="mx100102-ghost" data-mx102-del="' + i + '" aria-label="حذف">✕</button></div>';
+    }).join('') : '<p class="mx100102-empty">لسه مفيش كتب. ضيف كتاب واعرف هتخلصه امتى بمعدلك الحقيقي.</p>';
+    box.querySelectorAll('[data-mx102-done]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var items = (read(BOOK_KEY, []) || []).map(sanitizeBook).filter(Boolean);
+        var b = items[Number(btn.getAttribute('data-mx102-done'))];
+        if (!b) return;
+        b.current = Math.min(b.total, b.current + b.perDay);
+        write(BOOK_KEY, items); renderBooks(wrap);
+        if (b.current >= b.total && window.MATRIXNotify) window.MATRIXNotify('🎉 خلصت «' + b.title + '»', 'success');
+      });
+    });
+    box.querySelectorAll('[data-mx102-del]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var items = (read(BOOK_KEY, []) || []).map(sanitizeBook).filter(Boolean);
+        items.splice(Number(btn.getAttribute('data-mx102-del')), 1);
+        write(BOOK_KEY, items); renderBooks(wrap);
+      });
+    });
+  }
+
+  function mount() {
+    var host = document.getElementById('contentSection');
+    if (!host) return false;
+    if (document.querySelector('.mx100102-wrap')) return true;
+    var wrap = document.createElement('details');
+    wrap.className = 'mx100102-wrap';
+    wrap.innerHTML =
+      '<summary>💾 نسختي الكاملة v4 • 👀 راحة عين • 📚 هخلص الكتاب امتى؟</summary>' +
+      '<section class="mx100102-card"><h3>💾 نسخة احتياطية كاملة v4</h3>' +
+      '<p>تشمل كل بيانات مذاكرتك على الجهاز (' + ALL_KEYS.length + ' قسم، منها الثقة وجاهزية الامتحان). الاسترجاع بيوريك العدد قبل ما يكتب فوق أي حاجة.</p>' +
+      '<div class="mx100102-form"><button type="button" data-mx100-export>تنزيل النسخة</button>' +
+      '<label class="mx100102-file">اختيار ملف للاسترجاع<input type="file" accept="application/json,.json" data-mx100-file hidden></label></div>' +
+      '<p class="mx100102-stats" data-mx100-status></p>' +
+      '<div class="mx100102-form"><button type="button" data-mx100-restore hidden>استرجاع دلوقتي</button></div></section>' +
+      '<section class="mx100102-card"><h3>👀 راحة عين 20-20-20</h3>' +
+      '<p>كل 20 دقيقة مذاكرة والموقع مفتوح، نفكرك تبص بعيد 20 ثانية. ساكت وقت الامتحان، ومفيش إشعارات والموقع مقفول.</p>' +
+      '<div class="mx100102-form"><button type="button" data-mx101-toggle>تشغيل تذكير راحة العين</button></div></section>' +
+      '<section class="mx100102-card"><h3>📚 هخلص الكتاب امتى؟</h3>' +
+      '<p>اكتب صفحات الكتاب وانت فين ومعدلك اليومي، وMATRIX يحسب الباقي وتاريخ الانتهاء. على جهازك بس.</p>' +
+      '<div class="mx100102-form"><input data-mx102-title maxlength="80" placeholder="اسم الكتاب / المادة" aria-label="اسم الكتاب">' +
+      '<input data-mx102-total type="number" min="1" inputmode="numeric" placeholder="كل الصفحات" aria-label="كل الصفحات">' +
+      '<input data-mx102-current type="number" min="0" inputmode="numeric" placeholder="وصلت لصفحة" aria-label="وصلت لصفحة">' +
+      '<input data-mx102-perday type="number" min="1" inputmode="numeric" placeholder="صفحات/يوم" aria-label="صفحات في اليوم">' +
+      '<button type="button" data-mx102-add>احسب وضيف</button></div>' +
+      '<div data-mx102-list></div></section>';
+    host.appendChild(wrap);
+
+    var status = wrap.querySelector('[data-mx100-status]');
+    var restoreBtn = wrap.querySelector('[data-mx100-restore]');
+    var pending = null;
+    wrap.querySelector('[data-mx100-export]').addEventListener('click', function () {
+      var backup = buildBackup(function (k) { return localStorage.getItem(k); });
+      var blob = new Blob([JSON.stringify(backup)], { type: 'application/json' });
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'matrix-study-backup-v4.json';
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
+      status.textContent = 'نزلت نسخة فيها ' + backup.keys + ' قسم من بياناتك.';
+    });
+    wrap.querySelector('[data-mx100-file]').addEventListener('change', function (ev) {
+      var file = ev.target.files && ev.target.files[0];
+      pending = null; restoreBtn.hidden = true;
+      if (!file) return;
+      if (file.size > 2 * 1024 * 1024) { status.textContent = 'الملف أكبر من 2MB، مش هنسترجع منه حاجة.'; return; }
+      var reader = new FileReader();
+      reader.onload = function () {
+        var obj = null;
+        try { obj = JSON.parse(String(reader.result || '')); } catch (e) {}
+        pending = validateBackup(obj);
+        if (!pending) { status.textContent = 'ده مش ملف نسخة MATRIX صالح، ومفيش حاجة اتغيرت.'; return; }
+        status.textContent = 'الملف فيه ' + pending.length + ' قسم جاهز للاسترجاع. الاسترجاع هيكتب فوق نفس الأقسام على الجهاز ده بس.';
+        restoreBtn.hidden = false;
+      };
+      reader.readAsText(file);
+    });
+    restoreBtn.addEventListener('click', function () {
+      if (!pending) return;
+      pending.forEach(function (e) { try { localStorage.setItem(e.key, e.raw); } catch (err) {} });
+      status.textContent = 'تم استرجاع ' + pending.length + ' قسم ✓ حدّث الصفحة عشان تشوف بياناتك.';
+      pending = null; restoreBtn.hidden = true;
+      renderBooks(wrap);
+    });
+
+    var eyeBtn = wrap.querySelector('[data-mx101-toggle]');
+    var eyePref = read(EYE_KEY, { on: false });
+    setEye(!!(eyePref && eyePref.on), eyeBtn);
+    eyeBtn.addEventListener('click', function () {
+      var cur = read(EYE_KEY, { on: false });
+      setEye(!(cur && cur.on), eyeBtn);
+    });
+
+    wrap.querySelector('[data-mx102-add]').addEventListener('click', function () {
+      var book = sanitizeBook({
+        title: wrap.querySelector('[data-mx102-title]').value,
+        total: wrap.querySelector('[data-mx102-total]').value,
+        current: wrap.querySelector('[data-mx102-current]').value,
+        perDay: wrap.querySelector('[data-mx102-perday]').value
+      });
+      if (!book) { if (window.MATRIXNotify) window.MATRIXNotify('اكتب اسم الكتاب وعدد صفحاته على الأقل', 'error'); return; }
+      var items = (read(BOOK_KEY, []) || []).map(sanitizeBook).filter(Boolean);
+      items.push(book);
+      write(BOOK_KEY, items.slice(-20));
+      wrap.querySelector('[data-mx102-title]').value = '';
+      renderBooks(wrap);
+    });
+    renderBooks(wrap);
+    return true;
+  }
+
+  var tries = 0;
+  var timer = setInterval(function () { if (mount() || ++tries > 40) clearInterval(timer); }, 250);
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mount);
+  mount();
+})();
