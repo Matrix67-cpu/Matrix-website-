@@ -9149,3 +9149,245 @@ new MutationObserver(build).observe(document.documentElement,{childList:true,sub
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mount);
   mount();
 })();
+
+/* Batches 103-105 — saved study links / sleep & energy log /
+   questions-solved counter.
+   Batch 103: student saves his own study links (title + http/https
+   URL only, validated; javascript:/data: rejected), open + delete.
+   Batch 104: sleep hours + energy 1-5 per day, honest average of
+   the last entries the student actually logged. No medical claims.
+   Batch 105: questions solved today per subject vs a daily target
+   the student sets; counts only what he taps in. No XP invented.
+   Additive only: mounts inside #contentSection under a collapsed
+   details, never on home, so the Batch 36 hero stays two buttons.
+   Device-local only, free, Matrix Media / MATRIX PRO not re-added. */
+(function () {
+  'use strict';
+  if (window.__mx103105) return;
+  var LINKS_KEY = 'matrix_study_links_v1';
+  var SLEEP_KEY = 'matrix_sleep_log_v1';
+  var SOLVED_KEY = 'matrix_solved_log_v1';
+
+  function clean(v, max) { return String(v == null ? '' : v).replace(/\s+/g, ' ').trim().slice(0, max); }
+  function esc(v) {
+    return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function read(key, fallback) {
+    try { var v = JSON.parse(localStorage.getItem(key) || 'null'); return v == null ? fallback : v; }
+    catch (e) { return fallback; }
+  }
+  function write(key, value) { try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) {} }
+  function todayISO(now) {
+    var d = new Date(now || Date.now());
+    var m = String(d.getMonth() + 1), day = String(d.getDate());
+    return d.getFullYear() + '-' + (m.length < 2 ? '0' + m : m) + '-' + (day.length < 2 ? '0' + day : day);
+  }
+
+  /* ---- Batch 103 pure logic ---- */
+  function sanitizeLink(l) {
+    if (!l || typeof l !== 'object') return null;
+    var title = clean(l.title, 80);
+    var url = clean(l.url, 500);
+    if (!title || !url) return null;
+    if (!/^https?:\/\/[^\s]+\.[^\s]+$/i.test(url)) return null;
+    return { title: title, url: url, at: +l.at || Date.now() };
+  }
+
+  /* ---- Batch 104 pure logic ---- */
+  function sanitizeSleep(s) {
+    if (!s || typeof s !== 'object') return null;
+    var date = clean(s.date, 10);
+    var hours = Number(s.hours), energy = Math.floor(Number(s.energy));
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return null;
+    if (!(hours >= 0) || hours > 16) return null;
+    if (!(energy >= 1) || energy > 5) energy = 3;
+    return { date: date, hours: Math.round(hours * 10) / 10, energy: energy };
+  }
+  function sleepStats(list) {
+    var items = (list || []).map(sanitizeSleep).filter(Boolean)
+      .sort(function (a, b) { return a.date < b.date ? -1 : 1; }).slice(-7);
+    if (!items.length) return { count: 0, avgHours: 0, avgEnergy: 0, last: null };
+    var h = 0, e = 0;
+    items.forEach(function (s) { h += s.hours; e += s.energy; });
+    return { count: items.length,
+      avgHours: Math.round(h / items.length * 10) / 10,
+      avgEnergy: Math.round(e / items.length * 10) / 10,
+      last: items[items.length - 1] };
+  }
+
+  /* ---- Batch 105 pure logic ---- */
+  function sanitizeSolved(s) {
+    if (!s || typeof s !== 'object') return null;
+    var subject = clean(s.subject, 60);
+    var count = Math.floor(Number(s.count));
+    var date = clean(s.date, 10);
+    if (!subject || !(count > 0) || count > 10000) return null;
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return null;
+    return { subject: subject, count: count, date: date };
+  }
+  function solvedToday(list, today) {
+    var bySubject = {}, total = 0;
+    (list || []).map(sanitizeSolved).filter(Boolean).forEach(function (s) {
+      if (s.date !== today) return;
+      bySubject[s.subject] = (bySubject[s.subject] || 0) + s.count;
+      total += s.count;
+    });
+    return { total: total, bySubject: bySubject };
+  }
+  function solvedProgress(total, target) {
+    var t = Math.floor(Number(target));
+    if (!(t > 0) || t > 10000) t = 50;
+    var done = Math.max(0, Math.floor(Number(total) || 0));
+    return { target: t, percent: Math.min(100, Math.round(done / t * 100)),
+      remaining: Math.max(0, t - done), reached: done >= t };
+  }
+
+  window.__mx103105 = { sanitizeLink: sanitizeLink, sanitizeSleep: sanitizeSleep,
+    sleepStats: sleepStats, sanitizeSolved: sanitizeSolved,
+    solvedToday: solvedToday, solvedProgress: solvedProgress, todayISO: todayISO };
+
+  /* ---- UI ---- */
+  function renderLinks(wrap) {
+    var list = (read(LINKS_KEY, []) || []).map(sanitizeLink).filter(Boolean).slice(0, 30);
+    var box = wrap.querySelector('[data-mx103-list]');
+    box.innerHTML = list.length ? list.map(function (l, i) {
+      return '<div class="mx103105-row"><div><b>' + esc(l.title) + '</b>' +
+        '<small dir="ltr">' + esc(l.url) + '</small></div>' +
+        '<a class="mx103105-open" href="' + esc(l.url) + '" target="_blank" rel="noopener noreferrer">افتح</a>' +
+        '<button type="button" class="mx103105-ghost" data-mx103-del="' + i + '" aria-label="حذف الرابط">✕</button></div>';
+    }).join('') : '<p class="mx103105-empty">لسه مفيش روابط محفوظة. احفظ شرح أو مصدر بترجعله كتير.</p>';
+    box.querySelectorAll('[data-mx103-del]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var items = (read(LINKS_KEY, []) || []).map(sanitizeLink).filter(Boolean);
+        items.splice(Number(btn.getAttribute('data-mx103-del')), 1);
+        write(LINKS_KEY, items); renderLinks(wrap);
+      });
+    });
+  }
+
+  function renderSleep(wrap) {
+    var st = sleepStats(read(SLEEP_KEY, []) || []);
+    var box = wrap.querySelector('[data-mx104-stats]');
+    box.textContent = st.count
+      ? 'آخر ' + st.count + ' يوم سجلتهم: متوسط نوم ' + st.avgHours + ' ساعة • طاقة ' + st.avgEnergy + '/5' +
+        (st.last ? ' • آخر مرة ' + st.last.date + ': ' + st.last.hours + ' ساعة، طاقة ' + st.last.energy + '/5' : '')
+      : 'سجل نومك وطاقتك كام يوم وهتشوف متوسطك الحقيقي هنا.';
+  }
+
+  function renderSolved(wrap) {
+    var today = todayISO();
+    var data = read(SOLVED_KEY, {}) || {};
+    var res = solvedToday(data.entries || [], today);
+    var prog = solvedProgress(res.total, data.target);
+    var subjects = Object.keys(res.bySubject).map(function (k) {
+      return k + ': ' + res.bySubject[k];
+    }).join(' • ');
+    wrap.querySelector('[data-mx105-stats]').textContent =
+      'النهاردة حليت ' + res.total + ' سؤال من هدف ' + prog.target + ' (' + prog.percent + '%)' +
+      (prog.reached ? ' 🎉 وصلت لهدفك' : ' • باقي ' + prog.remaining) +
+      (subjects ? ' — ' + subjects : '');
+    wrap.querySelector('[data-mx105-bar]').style.width = prog.percent + '%';
+    var targetInput = wrap.querySelector('[data-mx105-target]');
+    if (document.activeElement !== targetInput) targetInput.value = prog.target;
+  }
+
+  function mount() {
+    var host = document.getElementById('contentSection');
+    if (!host) return false;
+    if (document.querySelector('.mx103105-wrap')) return true;
+    var wrap = document.createElement('details');
+    wrap.className = 'mx103105-wrap';
+    wrap.innerHTML =
+      '<summary>🔗 روابطي • 🌙 نومي وطاقتي • ✍️ أسئلة حلّيتها</summary>' +
+      '<section class="mx103105-card"><h3>🔗 روابط مصادر محفوظة</h3>' +
+      '<p>احفظ روابط الشرح والمصادر اللي بترجعلها، على جهازك بس. روابط http/https بس.</p>' +
+      '<div class="mx103105-form"><input data-mx103-title maxlength="80" placeholder="اسم الرابط" aria-label="اسم الرابط">' +
+      '<input data-mx103-url maxlength="500" dir="ltr" placeholder="https://…" aria-label="الرابط">' +
+      '<button type="button" data-mx103-add>احفظ الرابط</button></div>' +
+      '<div data-mx103-list></div></section>' +
+      '<section class="mx103105-card"><h3>🌙 نومي وطاقتي</h3>' +
+      '<p>سجل نمت كام ساعة وطاقتك من 1 لـ5، وMATRIX يحسب متوسط آخر 7 أيام سجلتها. على جهازك بس.</p>' +
+      '<div class="mx103105-form"><input data-mx104-hours type="number" min="0" max="16" step="0.5" inputmode="decimal" placeholder="ساعات النوم" aria-label="ساعات النوم">' +
+      '<input data-mx104-energy type="number" min="1" max="5" inputmode="numeric" placeholder="الطاقة 1-5" aria-label="الطاقة من 1 إلى 5">' +
+      '<button type="button" data-mx104-add>سجل النهاردة</button></div>' +
+      '<p class="mx103105-stats" data-mx104-stats></p></section>' +
+      '<section class="mx103105-card"><h3>✍️ أسئلة حلّيتها النهاردة</h3>' +
+      '<p>كل ما تحل أسئلة سجلها هنا وشوف قربت من هدفك اليومي قد إيه. على جهازك بس.</p>' +
+      '<div class="mx103105-form"><input data-mx105-subject maxlength="60" placeholder="المادة" aria-label="المادة">' +
+      '<input data-mx105-count type="number" min="1" inputmode="numeric" placeholder="عدد الأسئلة" aria-label="عدد الأسئلة">' +
+      '<input data-mx105-target type="number" min="1" inputmode="numeric" placeholder="هدف اليوم" aria-label="هدف اليوم">' +
+      '<button type="button" data-mx105-add>ضيف</button></div>' +
+      '<p class="mx103105-stats" data-mx105-stats></p>' +
+      '<span class="mx103105-barwrap"><i class="mx103105-bar" data-mx105-bar></i></span></section>';
+    host.appendChild(wrap);
+
+    wrap.querySelector('[data-mx103-add]').addEventListener('click', function () {
+      var link = sanitizeLink({
+        title: wrap.querySelector('[data-mx103-title]').value,
+        url: wrap.querySelector('[data-mx103-url]').value
+      });
+      if (!link) {
+        if (window.MATRIXNotify) window.MATRIXNotify('اكتب اسم ورابط http/https صحيح', 'error');
+        return;
+      }
+      var items = (read(LINKS_KEY, []) || []).map(sanitizeLink).filter(Boolean);
+      items.unshift(link);
+      write(LINKS_KEY, items.slice(0, 30));
+      wrap.querySelector('[data-mx103-title]').value = '';
+      wrap.querySelector('[data-mx103-url]').value = '';
+      renderLinks(wrap);
+    });
+
+    wrap.querySelector('[data-mx104-add]').addEventListener('click', function () {
+      var entry = sanitizeSleep({
+        date: todayISO(),
+        hours: wrap.querySelector('[data-mx104-hours]').value,
+        energy: wrap.querySelector('[data-mx104-energy]').value
+      });
+      if (!entry) {
+        if (window.MATRIXNotify) window.MATRIXNotify('اكتب ساعات نوم من 0 لـ16', 'error');
+        return;
+      }
+      var items = (read(SLEEP_KEY, []) || []).map(sanitizeSleep).filter(Boolean)
+        .filter(function (s) { return s.date !== entry.date; });
+      items.push(entry);
+      write(SLEEP_KEY, items.slice(-60));
+      renderSleep(wrap);
+    });
+
+    wrap.querySelector('[data-mx105-add]').addEventListener('click', function () {
+      var entry = sanitizeSolved({
+        subject: wrap.querySelector('[data-mx105-subject]').value,
+        count: wrap.querySelector('[data-mx105-count]').value,
+        date: todayISO()
+      });
+      if (!entry) {
+        if (window.MATRIXNotify) window.MATRIXNotify('اكتب المادة وعدد أسئلة أكبر من صفر', 'error');
+        return;
+      }
+      var data = read(SOLVED_KEY, {}) || {};
+      var entries = (data.entries || []).map(sanitizeSolved).filter(Boolean);
+      entries.push(entry);
+      var prog = solvedProgress(0, wrap.querySelector('[data-mx105-target]').value);
+      write(SOLVED_KEY, { target: prog.target, entries: entries.slice(-300) });
+      wrap.querySelector('[data-mx105-count]').value = '';
+      renderSolved(wrap);
+      var res = solvedToday(entries, todayISO());
+      if (solvedProgress(res.total, prog.target).reached && window.MATRIXNotify) {
+        window.MATRIXNotify('🎉 وصلت لهدف أسئلة النهاردة', 'success');
+      }
+    });
+
+    renderLinks(wrap);
+    renderSleep(wrap);
+    renderSolved(wrap);
+    return true;
+  }
+
+  var tries = 0;
+  var timer = setInterval(function () { if (mount() || ++tries > 40) clearInterval(timer); }, 250);
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mount);
+  mount();
+})();
