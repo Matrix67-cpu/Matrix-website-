@@ -2345,3 +2345,24 @@ body.light-theme .mx9698-sync{background:rgba(229,9,20,.05);color:#1a1a1a}
 .mx100102-bar i{display:block;height:100%;background:linear-gradient(90deg,#e50914,#ff4d4d);border-radius:999px}
 body.light-theme .mx100102-wrap{color:#1a1a1a}
 @media (prefers-reduced-motion:reduce){.mx100102-form button,.mx100102-row button{transition:none}}
+
+/* Batches 103-105: saved study links / sleep & energy / questions solved */
+.mx103105-wrap{margin:12px 0;border:1px solid rgba(229,9,20,.25);border-radius:18px;background:rgba(229,9,20,.05);padding:10px 14px;color:var(--text,#eee)}
+.mx103105-wrap>summary{cursor:pointer;font-weight:800;padding:8px 2px;min-height:44px;display:flex;align-items:center}
+.mx103105-card{margin:10px 0;padding:14px;border-radius:16px;background:rgba(127,127,127,.08)}
+.mx103105-card h3{margin:0 0 6px;font-size:1rem}
+.mx103105-card p{margin:0 0 10px;opacity:.85;font-size:.88rem;line-height:1.7}
+.mx103105-form{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.mx103105-form input{flex:1 1 120px;min-height:48px;border-radius:12px;border:1px solid rgba(127,127,127,.35);background:transparent;color:inherit;padding:0 12px;font-size:16px}
+.mx103105-form button,.mx103105-row button,.mx103105-open{min-height:44px;border:1px solid rgba(229,9,20,.5);background:rgba(229,9,20,.14);color:inherit;border-radius:12px;padding:8px 14px;font-weight:800;cursor:pointer;display:inline-flex;align-items:center;text-decoration:none;transition:transform .18s ease}
+.mx103105-form button:active,.mx103105-row button:active{transform:scale(.96)}
+.mx103105-row button.mx103105-ghost{background:transparent;border-color:rgba(127,127,127,.4);min-width:44px;justify-content:center}
+.mx103105-stats{font-weight:700}
+.mx103105-empty{opacity:.75}
+.mx103105-row{display:flex;gap:8px;align-items:center;margin:8px 0;padding:10px;border-radius:12px;background:rgba(127,127,127,.07)}
+.mx103105-row>div{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:3px}
+.mx103105-row small{opacity:.85;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left}
+.mx103105-barwrap{display:block;height:8px;border-radius:999px;background:rgba(127,127,127,.25);overflow:hidden}
+.mx103105-bar{display:block;height:100%;width:0;background:linear-gradient(90deg,#e50914,#ff4d4d);border-radius:999px;transition:width .3s ease}
+body.light-theme .mx103105-wrap{color:#1a1a1a}
+@media (prefers-reduced-motion:reduce){.mx103105-form button,.mx103105-row button,.mx103105-bar{transition:none}}
