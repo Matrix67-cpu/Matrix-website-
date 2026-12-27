@@ -9190,7 +9190,13 @@ new MutationObserver(build).observe(document.documentElement,{childList:true,sub
     try { var v = JSON.parse(localStorage.getItem(key) || 'null'); return v == null ? fallback : v; }
     catch (e) { return fallback; }
   }
-  function write(key, value) { try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) {} }
+  function write(key, value) {
+    try {
+      var raw = JSON.stringify(value);
+      localStorage.setItem(key, raw);
+      return localStorage.getItem(key) === raw;
+    } catch (e) { return false; }
+  }
   function todayISO(now) {
     var d = new Date(now || Date.now());
     var m = String(d.getMonth() + 1), day = String(d.getDate());
@@ -9256,7 +9262,7 @@ new MutationObserver(build).observe(document.documentElement,{childList:true,sub
       remaining: Math.max(0, t - done), reached: done >= t };
   }
 
-  window.__mx103105 = { sanitizeLink: sanitizeLink, sanitizeSleep: sanitizeSleep,
+  window.__mx103105 = { write: write, sanitizeLink: sanitizeLink, sanitizeSleep: sanitizeSleep,
     sleepStats: sleepStats, sanitizeSolved: sanitizeSolved,
     solvedToday: solvedToday, solvedProgress: solvedProgress, todayISO: todayISO };
 
@@ -9274,7 +9280,11 @@ new MutationObserver(build).observe(document.documentElement,{childList:true,sub
       btn.addEventListener('click', function () {
         var items = (read(LINKS_KEY, []) || []).map(sanitizeLink).filter(Boolean);
         items.splice(Number(btn.getAttribute('data-mx103-del')), 1);
-        write(LINKS_KEY, items); renderLinks(wrap);
+        if (!write(LINKS_KEY, items)) {
+          if (window.MATRIXNotify) window.MATRIXNotify('تعذر حفظ التغيير في مساحة المتصفح. حرر مساحة ثم حاول مرة أخرى.', 'error');
+          renderLinks(wrap); return;
+        }
+        renderLinks(wrap);
       });
     });
   }
@@ -9346,7 +9356,10 @@ new MutationObserver(build).observe(document.documentElement,{childList:true,sub
       }
       var items = (read(LINKS_KEY, []) || []).map(sanitizeLink).filter(Boolean);
       items.unshift(link);
-      write(LINKS_KEY, items.slice(0, 30));
+      if (!write(LINKS_KEY, items.slice(0, 30))) {
+        if (window.MATRIXNotify) window.MATRIXNotify('تعذر حفظ الرابط في مساحة المتصفح. حرر مساحة ثم حاول مرة أخرى.', 'error');
+        return;
+      }
       wrap.querySelector('[data-mx103-title]').value = '';
       wrap.querySelector('[data-mx103-url]').value = '';
       renderLinks(wrap);
@@ -9365,7 +9378,10 @@ new MutationObserver(build).observe(document.documentElement,{childList:true,sub
       var items = (read(SLEEP_KEY, []) || []).map(sanitizeSleep).filter(Boolean)
         .filter(function (s) { return s.date !== entry.date; });
       items.push(entry);
-      write(SLEEP_KEY, items.slice(-60));
+      if (!write(SLEEP_KEY, items.slice(-60))) {
+        if (window.MATRIXNotify) window.MATRIXNotify('تعذر حفظ سجل النوم في مساحة المتصفح. حرر مساحة ثم حاول مرة أخرى.', 'error');
+        return;
+      }
       renderSleep(wrap);
     });
 
@@ -9383,7 +9399,10 @@ new MutationObserver(build).observe(document.documentElement,{childList:true,sub
       var entries = (data.entries || []).map(sanitizeSolved).filter(Boolean);
       entries.push(entry);
       var prog = solvedProgress(0, wrap.querySelector('[data-mx105-target]').value);
-      write(SOLVED_KEY, { target: prog.target, entries: entries.slice(-300) });
+      if (!write(SOLVED_KEY, { target: prog.target, entries: entries.slice(-300) })) {
+        if (window.MATRIXNotify) window.MATRIXNotify('تعذر حفظ عدد الأسئلة في مساحة المتصفح. حرر مساحة ثم حاول مرة أخرى.', 'error');
+        return;
+      }
       wrap.querySelector('[data-mx105-count]').value = '';
       renderSolved(wrap);
       var res = solvedToday(entries, todayISO());
