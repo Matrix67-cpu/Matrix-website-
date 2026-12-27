@@ -9112,9 +9112,21 @@ new MutationObserver(build).observe(document.documentElement,{childList:true,sub
     });
     restoreBtn.addEventListener('click', function () {
       if (!pending) return;
-      pending.forEach(function (e) { try { localStorage.setItem(e.key, e.raw); } catch (err) {} });
-      status.textContent = 'تم استرجاع ' + pending.length + ' قسم ✓ حدّث الصفحة عشان تشوف بياناتك.';
-      pending = null; restoreBtn.hidden = true;
+      var restored = 0, failed = 0;
+      pending.forEach(function (e) {
+        try {
+          localStorage.setItem(e.key, e.raw);
+          if (localStorage.getItem(e.key) === e.raw) restored++;
+          else failed++;
+        } catch (err) { failed++; }
+      });
+      if (failed) {
+        status.textContent = 'تم استرجاع ' + restored + ' من ' + pending.length + ' قسم. تعذر استرجاع ' + failed + ' قسم بسبب مساحة التخزين أو قيود المتصفح. حرر مساحة ثم اضغط الاسترجاع للمحاولة مرة أخرى.';
+        restoreBtn.hidden = false;
+      } else {
+        status.textContent = 'تم استرجاع ' + restored + ' قسم ✓ حدّث الصفحة عشان تشوف بياناتك.';
+        pending = null; restoreBtn.hidden = true;
+      }
       renderBooks(wrap);
     });
 
