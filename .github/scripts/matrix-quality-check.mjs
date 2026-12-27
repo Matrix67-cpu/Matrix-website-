@@ -1551,7 +1551,8 @@ const studyToolsMarker = "/* Batches 103-105 — saved study links / sleep & ene
 const studyToolsStart = studyToolsSource.indexOf(studyToolsMarker);
 requireText(studyToolsStart >= 0, "Batches 103-105 study tools must remain present for storage reliability tests");
 if (studyToolsStart >= 0) {
-  const studyToolsModule = studyToolsSource.slice(studyToolsStart);
+  const studyToolsEnd = studyToolsSource.indexOf("/* Batches 106-108", studyToolsStart);
+  const studyToolsModule = studyToolsSource.slice(studyToolsStart, studyToolsEnd >= 0 ? studyToolsEnd : undefined);
   function testStudyStorageWrite(mode) {
     const values = new Map();
     const storage = {
