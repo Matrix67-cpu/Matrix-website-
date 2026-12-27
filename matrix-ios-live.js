@@ -9422,3 +9422,289 @@ new MutationObserver(build).observe(document.documentElement,{childList:true,sub
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mount);
   mount();
 })();
+
+/* Batches 106-108 — backup v5 / topic spaced review / weekly summary.
+   Batch 106: backup v4 (Batch 100) missed keys added in Batches 103-105
+   (saved links, sleep log, solved counter) and the two keys below; v5
+   covers all 31 device-local study keys, whitelist only, marker-checked,
+   preview before overwrite, older v1-v4 backups still accepted, and
+   restore reports storage-write failures honestly (Dec 27 fix pattern).
+   Chat/media/assistant-cache keys stay excluded (privacy).
+   Batch 107: topic spaced review — student logs a topic he revised;
+   next review due after 1/3/7/14/30 days by stage, due list first.
+   Batch 108: weekly summary from real device-local data only (solved
+   questions last 7 days, sleep average, topics due) — copyable text,
+   no invented numbers, honest empty states.
+   Additive only: mounts inside #contentSection under a collapsed
+   details, never on home, so the Batch 36 hero stays two buttons.
+   Free, no XP invented, Matrix Media / MATRIX PRO not re-added. */
+(function () {
+  'use strict';
+  if (window.__mx106108) return;
+  var TOPIC_KEY = 'matrix_topic_review_v1';
+  var ALL_KEYS = ['matrix_quick_notes', 'matrix_today_tasks',
+    'matrix_flashcards_v1', 'matrix_mistakes_v1',
+    'matrix.library.recent.v1', 'matrix.library.plan.v1',
+    'matrix_focus_log', 'matrix_exam_plan_v1', 'matrix_grades_v1',
+    'matrix_smart_reminders_v1', 'matrix_syllabus_v1',
+    'matrix_formulas_v1', 'matrix_weekly_challenge_v1',
+    'matrix_day_schedule_v1', 'matrix_study_sessions_v1',
+    'matrix_pages_log_v1', 'matrix_study_habits_v1',
+    'matrix_vocab_v1', 'matrix_teacher_questions_v1',
+    'matrix_confidence_v1', 'matrix_exam_ready_v1',
+    'matrix_recent_sections', 'matrix_xp_days',
+    'matrix_week_xp', 'matrix_day_xp',
+    'matrix_book_plan_v1', 'matrix_eye_break_v1',
+    'matrix_study_links_v1', 'matrix_sleep_log_v1',
+    'matrix_solved_log_v1', TOPIC_KEY];
+
+  function clean(v, max) { return String(v == null ? '' : v).replace(/\s+/g, ' ').trim().slice(0, max); }
+  function esc(v) {
+    return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function read(key, fallback) {
+    try { var v = JSON.parse(localStorage.getItem(key) || 'null'); return v == null ? fallback : v; }
+    catch (e) { return fallback; }
+  }
+  function writeRaw(key, raw) {
+    try {
+      localStorage.setItem(key, raw);
+      return localStorage.getItem(key) === raw;
+    } catch (e) { return false; }
+  }
+  function write(key, value) { return writeRaw(key, JSON.stringify(value)); }
+  function todayISO(now) {
+    var d = now ? new Date(now) : new Date();
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  }
+
+  /* ---- Batch 106 pure logic ---- */
+  function buildBackup(readRaw) {
+    var data = {}, count = 0;
+    ALL_KEYS.forEach(function (k) {
+      var raw = null;
+      try { raw = readRaw(k); } catch (e) { raw = null; }
+      if (raw == null || raw === '') return;
+      try { JSON.parse(raw); } catch (e) { return; }
+      data[k] = raw; count++;
+    });
+    return { app: 'MATRIX', kind: 'study-backup-v5', exportedAt: new Date().toISOString(), keys: count, data: data };
+  }
+  function validateBackup(obj) {
+    if (!obj || typeof obj !== 'object' || obj.app !== 'MATRIX') return null;
+    if (['study-backup-v5', 'study-backup-v4', 'study-backup-v3', 'study-backup-v2', 'study-backup'].indexOf(obj.kind) === -1) return null;
+    if (!obj.data || typeof obj.data !== 'object') return null;
+    var entries = [];
+    ALL_KEYS.forEach(function (k) {
+      var raw = obj.data[k];
+      if (typeof raw !== 'string' || raw.length > 500000) return;
+      try { JSON.parse(raw); } catch (e) { return; }
+      entries.push({ key: k, raw: raw });
+    });
+    return entries.length ? entries : null;
+  }
+
+  /* ---- Batch 107 pure logic ---- */
+  var INTERVALS = [1, 3, 7, 14, 30];
+  function sanitizeTopic(t) {
+    if (!t || typeof t !== 'object') return null;
+    var title = clean(t.title, 100), subject = clean(t.subject, 60);
+    if (!title) return null;
+    var stage = Math.floor(Number(t.stage));
+    if (!(stage >= 0)) stage = 0;
+    if (stage > INTERVALS.length - 1) stage = INTERVALS.length - 1;
+    var last = /^\d{4}-\d{2}-\d{2}$/.test(String(t.last || '')) ? String(t.last) : todayISO();
+    return { title: title, subject: subject, stage: stage, last: last };
+  }
+  function dueISO(topic) {
+    var t = sanitizeTopic(topic);
+    if (!t) return null;
+    var d = new Date(t.last + 'T12:00:00');
+    d.setDate(d.getDate() + INTERVALS[t.stage]);
+    return todayISO(d.getTime());
+  }
+  function isDue(topic, today) { var d = dueISO(topic); return !!d && d <= (today || todayISO()); }
+  function advanceTopic(topic, today) {
+    var t = sanitizeTopic(topic);
+    if (!t) return null;
+    t.stage = Math.min(t.stage + 1, INTERVALS.length - 1);
+    t.last = today || todayISO();
+    return t;
+  }
+
+  /* ---- Batch 108 pure logic ---- */
+  function weeklySummary(solvedEntries, sleepEntries, topics, today) {
+    var end = today || todayISO();
+    var startD = new Date(end + 'T12:00:00'); startD.setDate(startD.getDate() - 6);
+    var start = todayISO(startD.getTime());
+    var solved = 0, bySubject = {};
+    (Array.isArray(solvedEntries) ? solvedEntries : []).forEach(function (e) {
+      if (!e || e.date < start || e.date > end) return;
+      var n = Math.floor(Number(e.count));
+      if (!(n > 0)) return;
+      solved += n;
+      var s = clean(e.subject, 60) || 'بدون مادة';
+      bySubject[s] = (bySubject[s] || 0) + n;
+    });
+    var sleepSum = 0, sleepDays = 0;
+    (Array.isArray(sleepEntries) ? sleepEntries : []).forEach(function (e) {
+      if (!e || e.date < start || e.date > end) return;
+      var h = Number(e.hours);
+      if (!(h > 0) || h > 16) return;
+      sleepSum += h; sleepDays++;
+    });
+    var due = (Array.isArray(topics) ? topics : []).filter(function (t) { return isDue(t, end); }).length;
+    var topSubject = null, topCount = 0;
+    Object.keys(bySubject).forEach(function (s) { if (bySubject[s] > topCount) { topSubject = s; topCount = bySubject[s]; } });
+    return { start: start, end: end, solved: solved, topSubject: topSubject, topCount: topCount,
+      sleepAvg: sleepDays ? Math.round(sleepSum / sleepDays * 10) / 10 : null, sleepDays: sleepDays, topicsDue: due };
+  }
+  function summaryText(s) {
+    var lines = ['📊 ملخص أسبوعي MATRIX (' + s.start + ' ← ' + s.end + ')',
+      '✍️ أسئلة حلّيتها: ' + s.solved];
+    if (s.topSubject) lines.push('🏆 أكتر مادة: ' + s.topSubject + ' (' + s.topCount + ' سؤال)');
+    lines.push(s.sleepAvg == null ? '🌙 النوم: لسه مفيش تسجيل الأسبوع ده'
+      : '🌙 متوسط النوم: ' + s.sleepAvg + ' ساعة (' + s.sleepDays + ' أيام مسجلة)');
+    lines.push('🔁 مواضيع مستحقة للمراجعة: ' + s.topicsDue);
+    return lines.join('\n');
+  }
+
+  window.__mx106108 = { ALL_KEYS: ALL_KEYS, buildBackup: buildBackup, validateBackup: validateBackup,
+    sanitizeTopic: sanitizeTopic, dueISO: dueISO, isDue: isDue, advanceTopic: advanceTopic,
+    weeklySummary: weeklySummary, summaryText: summaryText, INTERVALS: INTERVALS };
+
+  /* ---- UI ---- */
+  var pendingRestore = null;
+  function topics() { return (read(TOPIC_KEY, []) || []).map(sanitizeTopic).filter(Boolean); }
+  function renderTopics(wrap) {
+    var box = wrap.querySelector('[data-mx107-list]');
+    var list = topics().map(function (t, i) { return { t: t, i: i, due: dueISO(t) }; })
+      .sort(function (a, b) { return a.due < b.due ? -1 : 1; });
+    box.innerHTML = list.length ? list.map(function (x) {
+      var due = isDue(x.t);
+      return '<div class="mx106108-row"><div><b>' + esc(x.t.title) + '</b><small>' +
+        esc(x.t.subject || 'بدون مادة') + ' • ' + (due ? '🔁 مستحق للمراجعة دلوقتي' : 'المراجعة الجاية: ' + x.due) +
+        '</small></div><button type="button" data-mx107-done="' + x.i + '">راجعت ✓</button>' +
+        '<button type="button" class="mx106108-ghost" data-mx107-del="' + x.i + '" aria-label="حذف">✕</button></div>';
+    }).join('') : '<p class="mx106108-empty">لسه مفيش مواضيع. بعد ما تذاكر موضوع ضيفه هنا وهنفكرك تراجعه في معاده.</p>';
+  }
+  function renderSummary(wrap) {
+    var solved = read('matrix_solved_log_v1', {}) || {};
+    var s = weeklySummary(solved.entries || [], read('matrix_sleep_log_v1', []) || [], topics());
+    wrap.querySelector('[data-mx108-text]').textContent = summaryText(s);
+  }
+  function mount() {
+    var host = document.getElementById('contentSection');
+    if (!host) return false;
+    if (document.querySelector('.mx106108-wrap')) return true;
+    var wrap = document.createElement('details');
+    wrap.className = 'mx106108-wrap';
+    wrap.innerHTML =
+      '<summary>💾 نسختي الكاملة v5 • 🔁 مراجعة المواضيع • 📊 ملخصي الأسبوعي</summary>' +
+      '<section class="mx106108-card"><h3>💾 نسخة احتياطية كاملة v5</h3>' +
+      '<p>بتشمل كل أدوات المذاكرة على جهازك بما فيها روابطك ونومك وأسئلتك ومواضيع المراجعة. الاسترجاع بيوريك العدد قبل ما يبدل أي حاجة.</p>' +
+      '<div class="mx106108-form"><button type="button" data-mx106-export>تنزيل النسخة</button>' +
+      '<label class="mx106108-file">اختيار ملف للاسترجاع<input type="file" accept="application/json,.json" data-mx106-file hidden></label></div>' +
+      '<p class="mx106108-stats" data-mx106-status></p>' +
+      '<div class="mx106108-form"><button type="button" data-mx106-restore hidden>استرجاع دلوقتي</button></div></section>' +
+      '<section class="mx106108-card"><h3>🔁 مراجعة المواضيع المتباعدة</h3>' +
+      '<p>ضيف الموضوع بعد ما تذاكره، وهنحسب معاد مراجعته الجاية (بعد يوم، 3، 7، 14، ثم 30 يوم). على جهازك بس.</p>' +
+      '<div class="mx106108-form"><input data-mx107-title maxlength="100" placeholder="الموضوع" aria-label="الموضوع">' +
+      '<input data-mx107-subject maxlength="60" placeholder="المادة (اختياري)" aria-label="المادة">' +
+      '<button type="button" data-mx107-add>ضيف للمراجعة</button></div>' +
+      '<div data-mx107-list></div></section>' +
+      '<section class="mx106108-card"><h3>📊 ملخصي الأسبوعي</h3>' +
+      '<p>من بياناتك الحقيقية على الجهاز آخر 7 أيام بس، مفيش أرقام مخترعة.</p>' +
+      '<pre class="mx106108-summary" data-mx108-text></pre>' +
+      '<div class="mx106108-form"><button type="button" data-mx108-refresh>تحديث الملخص</button>' +
+      '<button type="button" data-mx108-copy>نسخ الملخص</button></div></section>';
+    host.appendChild(wrap);
+
+    wrap.querySelector('[data-mx106-export]').addEventListener('click', function () {
+      var backup = buildBackup(function (k) { return localStorage.getItem(k); });
+      var blob = new Blob([JSON.stringify(backup)], { type: 'application/json' });
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'matrix-study-backup-v5.json';
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
+      wrap.querySelector('[data-mx106-status]').textContent = 'اتنزلت نسخة فيها ' + backup.keys + ' من أدوات مذاكرتك.';
+    });
+    wrap.querySelector('[data-mx106-file]').addEventListener('change', function (ev) {
+      var file = ev.target.files && ev.target.files[0];
+      var status = wrap.querySelector('[data-mx106-status]');
+      var btn = wrap.querySelector('[data-mx106-restore]');
+      pendingRestore = null; btn.hidden = true;
+      if (!file) return;
+      if (file.size > 2000000) { status.textContent = 'الملف كبير قوي (أكتر من 2MB)، مش نسخة MATRIX سليمة.'; return; }
+      file.text().then(function (text) {
+        var entries = null;
+        try { entries = validateBackup(JSON.parse(text)); } catch (e) { entries = null; }
+        if (!entries) { status.textContent = 'الملف ده مش نسخة احتياطية MATRIX سليمة.'; return; }
+        pendingRestore = entries;
+        status.textContent = 'النسخة فيها ' + entries.length + ' من أدوات المذاكرة. الاسترجاع هيبدل بيانات الجهاز الحالية بنفس الأدوات دي.';
+        btn.hidden = false;
+      }).catch(function () { status.textContent = 'معرفناش نقرأ الملف، جرب تاني.'; });
+    });
+    wrap.querySelector('[data-mx106-restore]').addEventListener('click', function () {
+      if (!pendingRestore) return;
+      var ok = 0, failed = 0;
+      pendingRestore.forEach(function (e) { if (writeRaw(e.key, e.raw)) ok++; else failed++; });
+      pendingRestore = null;
+      wrap.querySelector('[data-mx106-restore]').hidden = true;
+      wrap.querySelector('[data-mx106-status]').textContent = failed
+        ? 'استرجعنا ' + ok + ' وتعذر حفظ ' + failed + ' بسبب مساحة المتصفح. حرر مساحة وكرر الاسترجاع.'
+        : 'تمام، استرجعنا ' + ok + ' من أدوات مذاكرتك. حدث الصفحة عشان تشوفها.';
+      renderTopics(wrap); renderSummary(wrap);
+    });
+    wrap.querySelector('[data-mx107-add]').addEventListener('click', function () {
+      var entry = sanitizeTopic({ title: wrap.querySelector('[data-mx107-title]').value,
+        subject: wrap.querySelector('[data-mx107-subject]').value, stage: 0, last: todayISO() });
+      if (!entry) {
+        if (window.MATRIXNotify) window.MATRIXNotify('اكتب اسم الموضوع الأول', 'error');
+        return;
+      }
+      var list = topics(); list.push(entry);
+      if (!write(TOPIC_KEY, list.slice(-200))) {
+        if (window.MATRIXNotify) window.MATRIXNotify('تعذر حفظ الموضوع في مساحة المتصفح. حرر مساحة ثم حاول مرة أخرى.', 'error');
+        return;
+      }
+      wrap.querySelector('[data-mx107-title]').value = '';
+      renderTopics(wrap); renderSummary(wrap);
+    });
+    wrap.addEventListener('click', function (ev) {
+      var done = ev.target.closest ? ev.target.closest('[data-mx107-done]') : null;
+      var del = ev.target.closest ? ev.target.closest('[data-mx107-del]') : null;
+      if (!done && !del) return;
+      var list = topics();
+      var i = Number((done || del).getAttribute(done ? 'data-mx107-done' : 'data-mx107-del'));
+      if (!(i >= 0) || i >= list.length) return;
+      if (done) list[i] = advanceTopic(list[i]); else list.splice(i, 1);
+      if (!write(TOPIC_KEY, list)) {
+        if (window.MATRIXNotify) window.MATRIXNotify('تعذر الحفظ في مساحة المتصفح. حرر مساحة ثم حاول مرة أخرى.', 'error');
+        return;
+      }
+      renderTopics(wrap); renderSummary(wrap);
+    });
+    wrap.querySelector('[data-mx108-refresh]').addEventListener('click', function () { renderSummary(wrap); });
+    wrap.querySelector('[data-mx108-copy]').addEventListener('click', function () {
+      var text = wrap.querySelector('[data-mx108-text]').textContent;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(function () {
+          if (window.MATRIXNotify) window.MATRIXNotify('اتنسخ الملخص ✓', 'success');
+        }).catch(function () {
+          if (window.MATRIXNotify) window.MATRIXNotify('النسخ مش متاح هنا، حدد النص وانسخه يدويًا', 'error');
+        });
+      }
+    });
+    renderTopics(wrap); renderSummary(wrap);
+    return true;
+  }
+
+  var tries = 0;
+  var timer = setInterval(function () { if (mount() || ++tries > 40) clearInterval(timer); }, 250);
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mount);
+  mount();
+})();

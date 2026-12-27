@@ -2366,3 +2366,23 @@ body.light-theme .mx100102-wrap{color:#1a1a1a}
 .mx103105-bar{display:block;height:100%;width:0;background:linear-gradient(90deg,#e50914,#ff4d4d);border-radius:999px;transition:width .3s ease}
 body.light-theme .mx103105-wrap{color:#1a1a1a}
 @media (prefers-reduced-motion:reduce){.mx103105-form button,.mx103105-row button,.mx103105-bar{transition:none}}
+
+/* Batches 106-108: backup v5 / topic spaced review / weekly summary */
+.mx106108-wrap{margin:12px 0;border:1px solid rgba(229,9,20,.25);border-radius:18px;background:rgba(229,9,20,.05);padding:10px 14px;color:var(--text,#eee)}
+.mx106108-wrap>summary{cursor:pointer;font-weight:800;padding:8px 2px;min-height:44px;display:flex;align-items:center}
+.mx106108-card{margin:10px 0;padding:14px;border-radius:16px;background:rgba(127,127,127,.08)}
+.mx106108-card h3{margin:0 0 6px;font-size:1rem}
+.mx106108-card p{margin:0 0 10px;opacity:.85;font-size:.88rem;line-height:1.7}
+.mx106108-form{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.mx106108-form input{flex:1 1 120px;min-height:48px;border-radius:12px;border:1px solid rgba(127,127,127,.35);background:transparent;color:inherit;padding:0 12px;font-size:16px}
+.mx106108-form button,.mx106108-row button,.mx106108-file{min-height:44px;border:1px solid rgba(229,9,20,.5);background:rgba(229,9,20,.14);color:inherit;border-radius:12px;padding:8px 14px;font-weight:800;cursor:pointer;display:inline-flex;align-items:center;transition:transform .18s ease}
+.mx106108-form button:active,.mx106108-row button:active{transform:scale(.96)}
+.mx106108-row button.mx106108-ghost{background:transparent;border-color:rgba(127,127,127,.4);min-width:44px;justify-content:center}
+.mx106108-stats{font-weight:700}
+.mx106108-empty{opacity:.75}
+.mx106108-row{display:flex;gap:8px;align-items:center;margin:8px 0;padding:10px;border-radius:12px;background:rgba(127,127,127,.07)}
+.mx106108-row>div{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:3px}
+.mx106108-row small{opacity:.85}
+.mx106108-summary{white-space:pre-wrap;font-family:inherit;line-height:1.9;margin:0 0 10px;padding:12px;border-radius:12px;background:rgba(127,127,127,.07)}
+body.light-theme .mx106108-wrap{color:#1a1a1a}
+@media (prefers-reduced-motion:reduce){.mx106108-form button,.mx106108-row button{transition:none}}
