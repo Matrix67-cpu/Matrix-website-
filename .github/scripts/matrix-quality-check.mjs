@@ -361,6 +361,18 @@ for (const [name, expected] of [["matrix-admin-students", "true"], ["matrix-admi
   requireText(supabaseConfig.includes(`[functions.${name}]\nverify_jwt = ${expected}`), `Incorrect or missing verify_jwt setting for ${name}`);
 }
 
+const siteVisitsFunction = files["supabase/functions/matrix-site-visits/index.ts"];
+const materialEventsFunction = files["supabase/functions/matrix-material-events/index.ts"];
+requireText(
+  siteVisitsFunction.includes("rateLimited(req,60)") &&
+  materialEventsFunction.includes("rateLimited(req,60)") &&
+  siteVisitsFunction.includes('return json({error:"Unable to record visit"},500);') &&
+  materialEventsFunction.includes('return json({error:"Unable to record material event"},500);') &&
+  !siteVisitsFunction.includes("error instanceof Error?error.message") &&
+  !materialEventsFunction.includes("error instanceof Error?error.message"),
+  "Public telemetry endpoints must retain their per-isolate abuse guard and must not expose raw internal errors",
+);
+
 const examFunction = files["supabase/functions/matrix-exams/index.ts"];
 requireText(examFunction.includes("auth.getUser(token)") && examFunction.includes("token!==pub") && examFunction.includes("matrix_member_presence") && examFunction.includes("exam_attempts") && examFunction.includes("q.answerIndex") && examFunction.includes("sanitizeQuestion"), "Exam delivery must validate sessions, grade on the server, and save authenticated attempts without exposing answer keys");
 
