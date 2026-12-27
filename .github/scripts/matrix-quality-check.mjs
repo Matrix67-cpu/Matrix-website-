@@ -45,6 +45,7 @@ const required = [
   "sitemap.xml",
   "llms.txt",
   "matrix-app.js",
+  "matrix-ios-live.js",
   "matrix-exam-id.js",
   "sw-v158.js",
   "matrix-modern.css",
@@ -142,7 +143,7 @@ const required = [
 ];
 const files = Object.fromEntries(required.map((path) => [path, read(path)]));
 
-for (const path of ["config.js", "sw.js", "sw-v121.js", "sw-v112.js", "sw-v113.js", "sw-v114.js", "sw-v116.js", "sw-v129.js", "sw-v130.js", "sw-v131.js", "sw-v134.js", "sw-v135.js", "sw-v136.js", "sw-v137.js", "sw-v138.js", "sw-v139.js", "matrix-app.js", "matrix-faith-companion.js", "matrix-exam-studio.js", "matrix-exam-studio-v21.js", "matrix-study-planner.js", "matrix-daily-quests.js", "matrix-exam-id.js", "sw-v158.js"]) {
+for (const path of ["config.js", "sw.js", "sw-v121.js", "sw-v112.js", "sw-v113.js", "sw-v114.js", "sw-v116.js", "sw-v129.js", "sw-v130.js", "sw-v131.js", "sw-v134.js", "sw-v135.js", "sw-v136.js", "sw-v137.js", "sw-v138.js", "sw-v139.js", "matrix-app.js", "matrix-ios-live.js", "matrix-faith-companion.js", "matrix-exam-studio.js", "matrix-exam-studio-v21.js", "matrix-study-planner.js", "matrix-daily-quests.js", "matrix-exam-id.js", "sw-v158.js"]) {
   if (files[path]) syntaxCheck(files[path], path);
 }
 
@@ -1543,6 +1544,53 @@ requireText(
   !files["matrix-modern.css"].includes("animation:matrixBrandReveal"),
   "MATRIX wordmark and brand mark must not combine entrance transforms with touch press transforms",
 );
+
+
+const studyToolsSource = files["matrix-ios-live.js"];
+const studyToolsMarker = "/* Batches 103-105 — saved study links / sleep & energy log /";
+const studyToolsStart = studyToolsSource.indexOf(studyToolsMarker);
+requireText(studyToolsStart >= 0, "Batches 103-105 study tools must remain present for storage reliability tests");
+if (studyToolsStart >= 0) {
+  const studyToolsModule = studyToolsSource.slice(studyToolsStart);
+  function testStudyStorageWrite(mode) {
+    const values = new Map();
+    const storage = {
+      setItem(key, value) {
+        if (mode === "throw") throw new Error("quota exceeded");
+        if (mode === "mismatch") return;
+        values.set(key, String(value));
+      },
+      getItem(key) {
+        if (mode === "read-throw") throw new Error("storage blocked");
+        return mode === "mismatch" ? null : (values.has(key) ? values.get(key) : null);
+      },
+    };
+    const sandbox = {
+      window: {},
+      document: { getElementById: () => null, querySelector: () => null, readyState: "complete", addEventListener() {} },
+      localStorage: storage,
+      setInterval: () => 1,
+      clearInterval() {},
+      Date, JSON, String, Number, Math, Object, Array,
+    };
+    try {
+      vm.runInNewContext(studyToolsModule, sandbox, { filename: "matrix-ios-live.js Batches 103-105", timeout: 1000 });
+      return sandbox.window.__mx103105.write("matrix-test", { ok: true });
+    } catch { return "exception"; }
+  }
+  requireText(testStudyStorageWrite("success") === true, "Study-tool storage writes must verify successful persistence");
+  requireText(testStudyStorageWrite("throw") === false, "Study-tool storage quota errors must be reported as failed writes");
+  requireText(testStudyStorageWrite("mismatch") === false, "Study-tool storage readback mismatches must be reported as failed writes");
+  requireText(testStudyStorageWrite("read-throw") === false, "Study-tool storage read errors must be reported as failed writes");
+  requireText(
+    (studyToolsModule.match(/if \(!write\(/g) || []).length === 4 &&
+    studyToolsModule.includes("تعذر حفظ الرابط") &&
+    studyToolsModule.includes("تعذر حفظ سجل النوم") &&
+    studyToolsModule.includes("تعذر حفظ عدد الأسئلة") &&
+    studyToolsModule.includes("تعذر حفظ التغيير"),
+    "All four study-tool save/delete actions must preserve form state and notify the student when storage fails",
+  );
+}
 
 if (errors.length) {
   console.error(`MATRIX pre-deploy checks failed (${errors.length} issue(s), ${checks} checks):`);
