@@ -385,3 +385,15 @@ body.mfc-quran-reading-fullscreen{overflow:hidden!important}
     border-radius:0 0 16px 16px!important;
   }
 }
+
+/* Faith tab-bar overlap fix (2026-12-28): the mobile performance rule in
+   matrix-ios-live.css applies content-visibility:auto to every <section>.
+   The companion shell and its views are <section> elements, and that
+   containment makes the shell the containing block for fixed descendants,
+   so the fixed bottom tab bar scrolled up with the content and covered it
+   mid-screen. Exempt the companion (its Quran page cards keep their own
+   content-visibility) and restore the bottom clearance the premium
+   container padding overrode, so the last content clears the tab bar. */
+.mfc-shell,.mfc-shell .mfc-view{content-visibility:visible!important;contain:none!important;contain-intrinsic-size:none!important}
+.mfc-shell .mfc-container{padding-bottom:calc(104px + env(safe-area-inset-bottom,0px))!important}
+@media(max-width:640px){.mfc-shell .mfc-container{padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))!important}}
