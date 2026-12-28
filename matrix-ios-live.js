@@ -9708,3 +9708,252 @@ new MutationObserver(build).observe(document.documentElement,{childList:true,sub
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mount);
   mount();
 })();
+
+/* Batches 109-111 — lesson attendance / water tracker / month activity.
+   Batch 109: student logs each lesson attended or missed per subject;
+   honest attendance percentage from his own entries only.
+   Batch 110: daily water cups counter with a student-set goal,
+   device-local, no medical claims.
+   Batch 111: current-month activity calendar built from the real
+   questions-solved log (Batch 105) — days with no entry stay empty,
+   nothing invented.
+   Additive only: mounts inside #contentSection under a collapsed
+   details, never on home, so the Batch 36 hero stays two buttons.
+   Free, no XP invented, Matrix Media / MATRIX PRO not re-added.
+   Note: the two new keys join the backup whitelist in a future v6. */
+(function () {
+  'use strict';
+  if (window.__mx109111) return;
+  var ATT_KEY = 'matrix_attendance_v1';
+  var WATER_KEY = 'matrix_water_log_v1';
+
+  function clean(v, max) { return String(v == null ? '' : v).replace(/\s+/g, ' ').trim().slice(0, max); }
+  function esc(v) {
+    return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function read(key, fallback) {
+    try { var v = JSON.parse(localStorage.getItem(key) || 'null'); return v == null ? fallback : v; }
+    catch (e) { return fallback; }
+  }
+  function write(key, value) {
+    try {
+      var raw = JSON.stringify(value);
+      localStorage.setItem(key, raw);
+      return localStorage.getItem(key) === raw;
+    } catch (e) { return false; }
+  }
+  function todayISO(now) {
+    var d = now ? new Date(now) : new Date();
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  }
+  function validDate(s) { return /^\d{4}-\d{2}-\d{2}$/.test(String(s || '')); }
+
+  /* ---- Batch 109 pure logic ---- */
+  function sanitizeLesson(e) {
+    if (!e || typeof e !== 'object') return null;
+    var subject = clean(e.subject, 60);
+    if (!subject) return null;
+    return { subject: subject, date: validDate(e.date) ? String(e.date) : todayISO(),
+      present: e.present === true };
+  }
+  function attendanceStats(entries) {
+    var list = (Array.isArray(entries) ? entries : []).map(sanitizeLesson).filter(Boolean);
+    var present = list.filter(function (e) { return e.present; }).length;
+    var bySubject = {};
+    list.forEach(function (e) {
+      if (!bySubject[e.subject]) bySubject[e.subject] = { total: 0, present: 0 };
+      bySubject[e.subject].total++;
+      if (e.present) bySubject[e.subject].present++;
+    });
+    var subjects = Object.keys(bySubject).map(function (s) {
+      var b = bySubject[s];
+      return { subject: s, total: b.total, present: b.present,
+        pct: b.total ? Math.round(b.present / b.total * 100) : 0 };
+    }).sort(function (a, b) { return a.pct - b.pct || b.total - a.total; });
+    return { total: list.length, present: present, absent: list.length - present,
+      pct: list.length ? Math.round(present / list.length * 100) : null, subjects: subjects };
+  }
+
+  /* ---- Batch 110 pure logic ---- */
+  function sanitizeWater(w) {
+    var goal = Math.floor(Number(w && w.goal));
+    if (!(goal >= 1)) goal = 8;
+    if (goal > 30) goal = 30;
+    var days = {};
+    if (w && w.days && typeof w.days === 'object') {
+      Object.keys(w.days).forEach(function (d) {
+        if (!validDate(d)) return;
+        var n = Math.floor(Number(w.days[d]));
+        if (n > 0) days[d] = Math.min(n, 40);
+      });
+    }
+    return { goal: goal, days: days };
+  }
+  function waterToday(w, today) {
+    var s = sanitizeWater(w);
+    var cups = s.days[today || todayISO()] || 0;
+    return { cups: cups, goal: s.goal, pct: Math.min(100, Math.round(cups / s.goal * 100)),
+      reached: cups >= s.goal };
+  }
+  function addWater(w, delta, today) {
+    var s = sanitizeWater(w);
+    var d = today || todayISO();
+    var next = Math.max(0, Math.min(40, (s.days[d] || 0) + Math.floor(Number(delta) || 0)));
+    if (next) s.days[d] = next; else delete s.days[d];
+    var keys = Object.keys(s.days).sort();
+    while (keys.length > 90) { delete s.days[keys.shift()]; }
+    return s;
+  }
+
+  /* ---- Batch 111 pure logic ---- */
+  function monthActivity(solvedEntries, yearMonth) {
+    var ym = /^\d{4}-\d{2}$/.test(String(yearMonth || '')) ? String(yearMonth) : todayISO().slice(0, 7);
+    var y = Number(ym.slice(0, 4)), m = Number(ym.slice(5, 7));
+    var daysInMonth = new Date(y, m, 0).getDate();
+    var perDay = {};
+    (Array.isArray(solvedEntries) ? solvedEntries : []).forEach(function (e) {
+      if (!e || !validDate(e.date) || e.date.slice(0, 7) !== ym) return;
+      var n = Math.floor(Number(e.count));
+      if (!(n > 0)) return;
+      var day = Number(e.date.slice(8, 10));
+      perDay[day] = (perDay[day] || 0) + n;
+    });
+    var cells = [], total = 0, activeDays = 0, bestDay = null, bestCount = 0;
+    for (var d = 1; d <= daysInMonth; d++) {
+      var c = perDay[d] || 0;
+      cells.push({ day: d, count: c });
+      total += c;
+      if (c > 0) activeDays++;
+      if (c > bestCount) { bestCount = c; bestDay = d; }
+    }
+    return { yearMonth: ym, daysInMonth: daysInMonth, cells: cells, total: total,
+      activeDays: activeDays, bestDay: bestDay, bestCount: bestCount };
+  }
+
+  window.__mx109111 = { sanitizeLesson: sanitizeLesson, attendanceStats: attendanceStats,
+    sanitizeWater: sanitizeWater, waterToday: waterToday, addWater: addWater,
+    monthActivity: monthActivity };
+
+  /* ---- UI ---- */
+  function lessons() { return (read(ATT_KEY, []) || []).map(sanitizeLesson).filter(Boolean); }
+  function renderAttendance(wrap) {
+    var st = attendanceStats(lessons());
+    var box = wrap.querySelector('[data-mx109-stats]');
+    if (!st.total) {
+      box.innerHTML = '<p class="mx109111-empty">لسه مفيش حصص مسجلة. سجل حضورك أو غيابك بعد كل حصة.</p>';
+      return;
+    }
+    box.innerHTML = '<p class="mx109111-stats">حضرت ' + st.present + ' من ' + st.total +
+      ' حصة (' + st.pct + '٪) • غياب ' + st.absent + '</p>' +
+      st.subjects.map(function (s) {
+        return '<div class="mx109111-row"><div><b>' + esc(s.subject) + '</b><small>' +
+          s.present + '/' + s.total + ' حصة • ' + s.pct + '٪</small></div>' +
+          '<div class="mx109111-bar"><span style="width:' + s.pct + '%"></span></div></div>';
+      }).join('');
+  }
+  function renderWater(wrap) {
+    var t = waterToday(read(WATER_KEY, null));
+    wrap.querySelector('[data-mx110-stats]').textContent =
+      'النهاردة: ' + t.cups + ' من ' + t.goal + ' كوبايات (' + t.pct + '٪)' +
+      (t.reached ? ' • وصلت لهدفك 💧' : '');
+    wrap.querySelector('[data-mx110-bar]').style.width = t.pct + '%';
+    var goalInput = wrap.querySelector('[data-mx110-goal]');
+    if (document.activeElement !== goalInput) goalInput.value = t.goal;
+  }
+  function renderMonth(wrap) {
+    var solved = read('matrix_solved_log_v1', {}) || {};
+    var a = monthActivity(solved.entries || []);
+    var today = Number(todayISO().slice(8, 10));
+    wrap.querySelector('[data-mx111-stats]').textContent = a.total
+      ? 'الشهر ده: ' + a.total + ' سؤال في ' + a.activeDays + ' أيام نشاط • أحسن يوم: ' + a.bestDay + ' (' + a.bestCount + ' سؤال)'
+      : 'لسه مفيش أسئلة مسجلة الشهر ده في عدّاد «أسئلة حلّيتها».';
+    wrap.querySelector('[data-mx111-grid]').innerHTML = a.cells.map(function (c) {
+      var level = c.count === 0 ? 0 : c.count < 10 ? 1 : c.count < 30 ? 2 : 3;
+      return '<div class="mx109111-cell mx109111-l' + level + (c.day === today ? ' mx109111-today' : '') +
+        '" title="' + c.day + ': ' + c.count + ' سؤال"><b>' + c.day + '</b><small>' +
+        (c.count || '') + '</small></div>';
+    }).join('');
+  }
+  function mount() {
+    var host = document.getElementById('contentSection');
+    if (!host) return false;
+    if (document.querySelector('.mx109111-wrap')) return true;
+    var wrap = document.createElement('details');
+    wrap.className = 'mx109111-wrap';
+    wrap.innerHTML =
+      '<summary>🎒 حضوري في الحصص • 💧 شربت مية؟ • 🗓️ نشاطي الشهر ده</summary>' +
+      '<section class="mx109111-card"><h3>🎒 حضوري في الحصص</h3>' +
+      '<p>سجل كل حصة حضرتها أو غبت عنها، ونحسب نسبة حضورك من تسجيلك انت بس. على جهازك بس.</p>' +
+      '<div class="mx109111-form"><input data-mx109-subject maxlength="60" placeholder="المادة" aria-label="المادة">' +
+      '<button type="button" data-mx109-present>حضرت ✓</button>' +
+      '<button type="button" class="mx109111-ghost" data-mx109-absent>غبت ✕</button>' +
+      '<button type="button" class="mx109111-ghost" data-mx109-undo>تراجع</button></div>' +
+      '<div data-mx109-stats></div></section>' +
+      '<section class="mx109111-card"><h3>💧 شربت مية؟</h3>' +
+      '<p>عدّاد كوبايات بسيط لليوم، الهدف انت اللي بتحدده. على جهازك بس.</p>' +
+      '<p class="mx109111-stats" data-mx110-stats></p>' +
+      '<div class="mx109111-bar mx109111-bar-wide"><span data-mx110-bar></span></div>' +
+      '<div class="mx109111-form"><button type="button" data-mx110-add>+ كوباية</button>' +
+      '<button type="button" class="mx109111-ghost" data-mx110-remove>− كوباية</button>' +
+      '<input data-mx110-goal type="number" min="1" max="30" aria-label="هدف الكوبايات">' +
+      '<button type="button" data-mx110-setgoal>حفظ الهدف</button></div></section>' +
+      '<section class="mx109111-card"><h3>🗓️ نشاطي الشهر ده</h3>' +
+      '<p>من عدّاد «أسئلة حلّيتها» الحقيقي على جهازك، الأيام الفاضية فاضية فعلًا.</p>' +
+      '<p class="mx109111-stats" data-mx111-stats></p>' +
+      '<div class="mx109111-grid" data-mx111-grid></div>' +
+      '<div class="mx109111-form"><button type="button" data-mx111-refresh>تحديث</button></div></section>';
+    host.appendChild(wrap);
+
+    function fail() {
+      if (window.MATRIXNotify) window.MATRIXNotify('تعذر الحفظ في مساحة المتصفح. حرر مساحة ثم حاول مرة أخرى.', 'error');
+    }
+    function logLesson(present) {
+      var entry = sanitizeLesson({ subject: wrap.querySelector('[data-mx109-subject]').value,
+        date: todayISO(), present: present });
+      if (!entry) {
+        if (window.MATRIXNotify) window.MATRIXNotify('اكتب اسم المادة الأول', 'error');
+        return;
+      }
+      var list = lessons(); list.push(entry);
+      if (!write(ATT_KEY, list.slice(-500))) { fail(); return; }
+      renderAttendance(wrap);
+    }
+    wrap.querySelector('[data-mx109-present]').addEventListener('click', function () { logLesson(true); });
+    wrap.querySelector('[data-mx109-absent]').addEventListener('click', function () { logLesson(false); });
+    wrap.querySelector('[data-mx109-undo]').addEventListener('click', function () {
+      var list = lessons();
+      if (!list.length) return;
+      list.pop();
+      if (!write(ATT_KEY, list)) { fail(); return; }
+      renderAttendance(wrap);
+    });
+    function changeWater(delta) {
+      var before = waterToday(read(WATER_KEY, null));
+      var next = addWater(read(WATER_KEY, null), delta);
+      if (!write(WATER_KEY, next)) { fail(); return; }
+      renderWater(wrap);
+      var after = waterToday(next);
+      if (!before.reached && after.reached && window.MATRIXNotify) {
+        window.MATRIXNotify('وصلت لهدف المية النهاردة 💧', 'success');
+      }
+    }
+    wrap.querySelector('[data-mx110-add]').addEventListener('click', function () { changeWater(1); });
+    wrap.querySelector('[data-mx110-remove]').addEventListener('click', function () { changeWater(-1); });
+    wrap.querySelector('[data-mx110-setgoal]').addEventListener('click', function () {
+      var cur = sanitizeWater(read(WATER_KEY, null));
+      cur.goal = sanitizeWater({ goal: wrap.querySelector('[data-mx110-goal]').value }).goal;
+      if (!write(WATER_KEY, cur)) { fail(); return; }
+      renderWater(wrap);
+    });
+    wrap.querySelector('[data-mx111-refresh]').addEventListener('click', function () { renderMonth(wrap); });
+    renderAttendance(wrap); renderWater(wrap); renderMonth(wrap);
+    return true;
+  }
+
+  var tries = 0;
+  var timer = setInterval(function () { if (mount() || ++tries > 40) clearInterval(timer); }, 250);
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mount);
+  mount();
+})();
