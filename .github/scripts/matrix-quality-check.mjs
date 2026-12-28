@@ -418,11 +418,11 @@ requireText(
   commentModerationMigration.includes("to service_role"),
   "Exam comment moderation must use an authenticated admin Edge Function and service-role-only database action",
 );
-const examIdLookupFunction = files["supabase/functions/matrix-exam-id-lookup/index.ts"];
+const examIdLookupRateLimitSource = files["supabase/functions/matrix-exam-id-lookup/index.ts"];
 requireText(
-  examIdLookupFunction.includes('|| "unknown";') &&
-  examIdLookupFunction.includes("if (!allowed(ip))") &&
-  !examIdLookupFunction.includes("if (ip && !allowed(ip))"),
+  examIdLookupRateLimitSource.includes('|| "unknown";') &&
+  examIdLookupRateLimitSource.includes("if (!allowed(ip))") &&
+  !examIdLookupRateLimitSource.includes("if (ip && !allowed(ip))"),
   "Exam ID lookup must apply its rate limit even when forwarded client IP headers are absent",
 );
 
