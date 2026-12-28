@@ -2386,3 +2386,33 @@ body.light-theme .mx103105-wrap{color:#1a1a1a}
 .mx106108-summary{white-space:pre-wrap;font-family:inherit;line-height:1.9;margin:0 0 10px;padding:12px;border-radius:12px;background:rgba(127,127,127,.07)}
 body.light-theme .mx106108-wrap{color:#1a1a1a}
 @media (prefers-reduced-motion:reduce){.mx106108-form button,.mx106108-row button{transition:none}}
+
+/* Batches 109-111: lesson attendance / water tracker / month activity */
+.mx109111-wrap{margin:12px 0;border:1px solid rgba(229,9,20,.25);border-radius:18px;background:rgba(229,9,20,.05);padding:10px 14px;color:var(--text,#eee)}
+.mx109111-wrap>summary{cursor:pointer;font-weight:800;padding:8px 2px;min-height:44px;display:flex;align-items:center}
+.mx109111-card{margin:10px 0;padding:14px;border-radius:16px;background:rgba(127,127,127,.08)}
+.mx109111-card h3{margin:0 0 6px;font-size:1rem}
+.mx109111-card p{margin:0 0 10px;opacity:.85;font-size:.88rem;line-height:1.7}
+.mx109111-form{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
+.mx109111-form input{flex:1 1 120px;min-height:48px;border-radius:12px;border:1px solid rgba(127,127,127,.35);background:transparent;color:inherit;padding:0 12px;font-size:16px}
+.mx109111-form input[type=number]{flex:0 1 90px}
+.mx109111-form button{min-height:44px;border:1px solid rgba(229,9,20,.5);background:rgba(229,9,20,.14);color:inherit;border-radius:12px;padding:8px 14px;font-weight:800;cursor:pointer;display:inline-flex;align-items:center;transition:transform .18s ease}
+.mx109111-form button:active{transform:scale(.96)}
+.mx109111-form button.mx109111-ghost{background:transparent;border-color:rgba(127,127,127,.4)}
+.mx109111-stats{font-weight:700}
+.mx109111-empty{opacity:.75}
+.mx109111-row{display:flex;gap:10px;align-items:center;margin:8px 0;padding:10px;border-radius:12px;background:rgba(127,127,127,.07)}
+.mx109111-row>div:first-child{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:3px}
+.mx109111-row small{opacity:.85}
+.mx109111-bar{flex:0 0 90px;height:10px;border-radius:99px;background:rgba(127,127,127,.25);overflow:hidden}
+.mx109111-bar>span{display:block;height:100%;background:rgba(229,9,20,.75);border-radius:99px;transition:width .3s ease}
+.mx109111-bar-wide{flex:none;width:100%}
+.mx109111-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+.mx109111-cell{border-radius:10px;padding:6px 2px;text-align:center;background:rgba(127,127,127,.08);display:flex;flex-direction:column;gap:1px;min-height:44px;justify-content:center}
+.mx109111-cell small{opacity:.85;font-size:.7rem}
+.mx109111-l1{background:rgba(229,9,20,.18)}
+.mx109111-l2{background:rgba(229,9,20,.38)}
+.mx109111-l3{background:rgba(229,9,20,.62)}
+.mx109111-today{outline:2px solid rgba(229,9,20,.85);outline-offset:1px}
+body.light-theme .mx109111-wrap{color:#1a1a1a}
+@media (prefers-reduced-motion:reduce){.mx109111-form button,.mx109111-bar>span{transition:none}}
