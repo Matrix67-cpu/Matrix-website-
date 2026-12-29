@@ -9957,3 +9957,268 @@ new MutationObserver(build).observe(document.documentElement,{childList:true,sub
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mount);
   mount();
 })();
+
+/* Batches 112-114 — full backup v6 / mood log / my exam countdown.
+   Batch 112: backup v6 adds attendance + water (Batches 109-110,
+   closing that note) plus the two new keys below = 35 device-local
+   study keys, whitelist only (chat/media/assistant-cache excluded
+   for privacy); older v1-v5 backups accepted, preview count before
+   restore, per-key storage failures reported honestly.
+   Batch 113: daily mood log 1-5, same-day entry replaced, honest
+   average of the last 7 logged days, no medical claims.
+   Batch 114: personal exam countdown (name + date the student adds
+   himself), days-left sorted nearest first, past dates labelled —
+   official countdown data untouched, nothing invented.
+   Additive only: mounts inside #contentSection under a collapsed
+   details, never on home, so the Batch 36 hero stays two buttons.
+   Free, no XP invented, Matrix Media / MATRIX PRO not re-added. */
+(function () {
+  'use strict';
+  if (window.__mx112114) return;
+  var MOOD_KEY = 'matrix_mood_log_v1';
+  var MYEXAMS_KEY = 'matrix_my_exams_v1';
+  var ALL_KEYS = ['matrix_quick_notes', 'matrix_today_tasks',
+    'matrix_flashcards_v1', 'matrix_mistakes_v1',
+    'matrix.library.recent.v1', 'matrix.library.plan.v1',
+    'matrix_focus_log', 'matrix_exam_plan_v1', 'matrix_grades_v1',
+    'matrix_smart_reminders_v1', 'matrix_syllabus_v1',
+    'matrix_formulas_v1', 'matrix_weekly_challenge_v1',
+    'matrix_day_schedule_v1', 'matrix_study_sessions_v1',
+    'matrix_pages_log_v1', 'matrix_study_habits_v1',
+    'matrix_vocab_v1', 'matrix_teacher_questions_v1',
+    'matrix_confidence_v1', 'matrix_exam_ready_v1',
+    'matrix_recent_sections', 'matrix_xp_days',
+    'matrix_week_xp', 'matrix_day_xp',
+    'matrix_book_plan_v1', 'matrix_eye_break_v1',
+    'matrix_study_links_v1', 'matrix_sleep_log_v1',
+    'matrix_solved_log_v1', 'matrix_topic_review_v1',
+    'matrix_attendance_v1', 'matrix_water_log_v1',
+    MOOD_KEY, MYEXAMS_KEY];
+
+  function clean(v, max) { return String(v == null ? '' : v).replace(/\s+/g, ' ').trim().slice(0, max); }
+  function esc(v) {
+    return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function read(key, fallback) {
+    try { var v = JSON.parse(localStorage.getItem(key) || 'null'); return v == null ? fallback : v; }
+    catch (e) { return fallback; }
+  }
+  function write(key, value) {
+    try {
+      var raw = JSON.stringify(value);
+      localStorage.setItem(key, raw);
+      return localStorage.getItem(key) === raw;
+    } catch (e) { return false; }
+  }
+  function todayISO(now) {
+    var d = now ? new Date(now) : new Date();
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  }
+  function validDate(s) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(String(s || ''))) return false;
+    var d = new Date(s + 'T00:00:00');
+    return !isNaN(d.getTime()) && todayISO(d) === s;
+  }
+  function notify(msg) {
+    try {
+      if (window.MATRIXNotify) window.MATRIXNotify(msg);
+      else document.dispatchEvent(new CustomEvent('matrix:notify', { detail: { message: msg } }));
+    } catch (e) {}
+  }
+
+  /* Batch 112 pure logic */
+  function buildBackup(store) {
+    var data = {};
+    ALL_KEYS.forEach(function (k) {
+      var raw = store.getItem(k);
+      if (raw != null) { try { data[k] = JSON.parse(raw); } catch (e) { data[k] = raw; } }
+    });
+    return { app: 'MATRIX', kind: 'study-backup', version: 6, exportedAt: new Date().toISOString(), data: data };
+  }
+  function parseBackup(obj) {
+    if (!obj || typeof obj !== 'object' || obj.app !== 'MATRIX' || obj.kind !== 'study-backup') return null;
+    var v = Number(obj.version);
+    if (!(v >= 1 && v <= 6)) return null;
+    if (!obj.data || typeof obj.data !== 'object' || Array.isArray(obj.data)) return null;
+    var keys = Object.keys(obj.data).filter(function (k) { return ALL_KEYS.indexOf(k) >= 0; });
+    return { version: v, keys: keys, data: obj.data };
+  }
+
+  /* Batch 113 pure logic */
+  function sanitizeMood(list) {
+    if (!Array.isArray(list)) return [];
+    var seen = {};
+    return list.filter(function (e) {
+      if (!e || !validDate(e.day)) return false;
+      var m = Math.round(Number(e.mood));
+      if (!(m >= 1 && m <= 5) || seen[e.day]) return false;
+      seen[e.day] = 1; e.mood = m; return true;
+    }).sort(function (a, b) { return a.day < b.day ? 1 : -1; }).slice(0, 90);
+  }
+  function moodStats(list, today) {
+    var cleanList = sanitizeMood(list);
+    var last7 = cleanList.slice(0, 7);
+    var avg = last7.length ? Math.round(last7.reduce(function (s, e) { return s + e.mood; }, 0) / last7.length * 10) / 10 : 0;
+    var todayEntry = cleanList.filter(function (e) { return e.day === today; })[0] || null;
+    return { count: cleanList.length, avg7: avg, days7: last7.length, today: todayEntry ? todayEntry.mood : 0 };
+  }
+
+  /* Batch 114 pure logic */
+  function sanitizeExams(list) {
+    if (!Array.isArray(list)) return [];
+    return list.map(function (e) {
+      return { name: clean(e && e.name, 80), day: e && validDate(e.day) ? e.day : '' };
+    }).filter(function (e) { return e.name && e.day; }).slice(0, 20);
+  }
+  function examRows(list, today) {
+    var t = new Date(today + 'T00:00:00').getTime();
+    return sanitizeExams(list).map(function (e) {
+      var days = Math.round((new Date(e.day + 'T00:00:00').getTime() - t) / 86400000);
+      return { name: e.name, day: e.day, days: days };
+    }).sort(function (a, b) { return a.days - b.days; });
+  }
+
+  window.__mx112114 = { ALL_KEYS: ALL_KEYS, buildBackup: buildBackup, parseBackup: parseBackup,
+    sanitizeMood: sanitizeMood, moodStats: moodStats, sanitizeExams: sanitizeExams, examRows: examRows, write: write };
+
+  function renderMood(wrap) {
+    var s = moodStats(read(MOOD_KEY, []), todayISO());
+    var faces = ['😖', '🙁', '😐', '🙂', '😄'];
+    wrap.querySelector('[data-mx113-stats]').textContent = s.count
+      ? 'سجلت مزاجك ' + s.count + ' يوم • متوسط آخر ' + s.days7 + ' أيام مسجلة: ' + s.avg7 + '/5' +
+        (s.today ? ' • النهاردة: ' + faces[s.today - 1] + ' ' + s.today + '/5' : ' • لسه ما سجلتش النهاردة')
+      : 'لسه ما سجلتش مزاجك. دوس على وش يعبر عن يومك، على جهازك بس.';
+    wrap.querySelectorAll('[data-mx113-mood]').forEach(function (b) {
+      b.classList.toggle('mx112114-on', Number(b.getAttribute('data-mx113-mood')) === s.today);
+    });
+  }
+  function renderExams(wrap) {
+    var rows = examRows(read(MYEXAMS_KEY, []), todayISO());
+    wrap.querySelector('[data-mx114-list]').innerHTML = rows.length ? rows.map(function (r, i) {
+      var label = r.days > 1 ? 'فاضل ' + r.days + ' يوم' : r.days === 1 ? 'بكرة!' :
+        r.days === 0 ? 'النهاردة! بالتوفيق 💪' : 'عدّى من ' + (-r.days) + ' يوم';
+      return '<div class="mx112114-row"><span><b>' + esc(r.name) + '</b> <small>' + esc(r.day) + '</small></span>' +
+        '<span class="mx112114-days' + (r.days <= 1 && r.days >= 0 ? ' mx112114-soon' : '') + '">' + label + '</span>' +
+        '<button type="button" data-mx114-del="' + i + '" aria-label="حذف ' + esc(r.name) + '">🗑️</button></div>';
+    }).join('') : '<p>لسه ما ضفتش امتحاناتك. ضيف اسم الامتحان وتاريخه وهنعدّ الأيام معاك.</p>';
+    wrap.querySelectorAll('[data-mx114-del]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var list = sanitizeExams(read(MYEXAMS_KEY, []));
+        var sorted = examRows(list, todayISO());
+        var target = sorted[Number(b.getAttribute('data-mx114-del'))];
+        var idx = list.findIndex(function (e) { return target && e.name === target.name && e.day === target.day; });
+        if (idx >= 0) list.splice(idx, 1);
+        if (!write(MYEXAMS_KEY, list)) { notify('تعذر حفظ الحذف، مساحة الجهاز ممتلئة غالبًا'); return; }
+        renderExams(wrap);
+      });
+    });
+  }
+  function mount() {
+    var host = document.getElementById('contentSection');
+    if (!host) return false;
+    if (document.querySelector('.mx112114-wrap')) return true;
+    var wrap = document.createElement('details');
+    wrap.className = 'mx112114-wrap';
+    wrap.innerHTML =
+      '<summary>💾 نسختي الكاملة v6 • 🌤️ مزاجي النهاردة • ⏳ امتحاناتي الجاية</summary>' +
+      '<section class="mx112114-card"><h3>💾 نسختي الكاملة v6</h3>' +
+      '<p>نسخة واحدة فيها كل أدوات مذاكرتك على الجهاز ده (' + ALL_KEYS.length + ' مفتاح، منها الحضور والمية والمزاج وامتحاناتك). الشات والمساعد مش داخلين حفاظًا على الخصوصية.</p>' +
+      '<div class="mx112114-form"><button type="button" data-mx112-export>⬇️ تنزيل النسخة</button>' +
+      '<label class="mx112114-file">⬆️ استرجاع نسخة<input type="file" accept=".json,application/json" data-mx112-file hidden></label></div>' +
+      '<p data-mx112-status aria-live="polite"></p>' +
+      '<div class="mx112114-form" data-mx112-confirm hidden><button type="button" data-mx112-restore>تأكيد الاسترجاع</button>' +
+      '<button type="button" data-mx112-cancel>إلغاء</button></div></section>' +
+      '<section class="mx112114-card"><h3>🌤️ مزاجي النهاردة</h3>' +
+      '<p data-mx113-stats aria-live="polite"></p>' +
+      '<div class="mx112114-form mx112114-faces">' +
+      [1, 2, 3, 4, 5].map(function (m) {
+        return '<button type="button" data-mx113-mood="' + m + '" aria-label="مزاج ' + m + ' من 5">' +
+          ['😖', '🙁', '😐', '🙂', '😄'][m - 1] + '</button>';
+      }).join('') + '</div></section>' +
+      '<section class="mx112114-card"><h3>⏳ امتحاناتي الجاية</h3>' +
+      '<div data-mx114-list></div>' +
+      '<div class="mx112114-form"><input data-mx114-name maxlength="80" placeholder="اسم الامتحان" aria-label="اسم الامتحان">' +
+      '<input type="date" data-mx114-day aria-label="تاريخ الامتحان">' +
+      '<button type="button" data-mx114-add>ضيف</button></div></section>';
+    host.appendChild(wrap);
+
+    var pending = null;
+    var status = wrap.querySelector('[data-mx112-status]');
+    wrap.querySelector('[data-mx112-export]').addEventListener('click', function () {
+      var backup = buildBackup(localStorage);
+      var blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'matrix-backup-v6-' + todayISO() + '.json';
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
+      status.textContent = 'نزلت نسخة فيها ' + Object.keys(backup.data).length + ' مفتاح مذاكرة. احفظها في مكان آمن.';
+    });
+    wrap.querySelector('[data-mx112-file]').addEventListener('change', function (ev) {
+      var file = ev.target.files && ev.target.files[0];
+      ev.target.value = '';
+      if (!file) return;
+      if (file.size > 2 * 1024 * 1024) { status.textContent = 'الملف أكبر من 2MB، دي مش نسخة MATRIX سليمة.'; return; }
+      file.text().then(function (text) {
+        var parsed = null;
+        try { parsed = parseBackup(JSON.parse(text)); } catch (e) {}
+        if (!parsed || !parsed.keys.length) { status.textContent = 'الملف ده مش نسخة MATRIX معروفة، ما اتغيرش أي حاجة.'; return; }
+        pending = parsed;
+        status.textContent = 'نسخة v' + parsed.version + ' فيها ' + parsed.keys.length +
+          ' مفتاح مذاكرة. الاسترجاع هيستبدل بيانات الأدوات دي على الجهاز ده.';
+        wrap.querySelector('[data-mx112-confirm]').hidden = false;
+      }).catch(function () { status.textContent = 'تعذر قراءة الملف، ما اتغيرش أي حاجة.'; });
+    });
+    wrap.querySelector('[data-mx112-cancel]').addEventListener('click', function () {
+      pending = null;
+      wrap.querySelector('[data-mx112-confirm]').hidden = true;
+      status.textContent = 'اتلغى الاسترجاع، بياناتك زي ما هي.';
+    });
+    wrap.querySelector('[data-mx112-restore]').addEventListener('click', function () {
+      if (!pending) return;
+      var failed = [];
+      pending.keys.forEach(function (k) { if (!write(k, pending.data[k])) failed.push(k); });
+      var done = pending.keys.length - failed.length;
+      pending = null;
+      wrap.querySelector('[data-mx112-confirm]').hidden = true;
+      status.textContent = failed.length
+        ? 'استرجعنا ' + done + ' مفتاح، وتعذر حفظ ' + failed.length + ' (مساحة الجهاز ممتلئة غالبًا).'
+        : 'تم الاسترجاع ✅ ' + done + ' مفتاح مذاكرة رجعوا زي ما كانوا.';
+      renderMood(wrap); renderExams(wrap);
+    });
+
+    wrap.querySelectorAll('[data-mx113-mood]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var mood = Number(b.getAttribute('data-mx113-mood'));
+        var today = todayISO();
+        var list = sanitizeMood(read(MOOD_KEY, [])).filter(function (e) { return e.day !== today; });
+        list.unshift({ day: today, mood: mood });
+        if (!write(MOOD_KEY, sanitizeMood(list))) { notify('تعذر حفظ مزاجك، مساحة الجهاز ممتلئة غالبًا'); return; }
+        renderMood(wrap);
+      });
+    });
+
+    wrap.querySelector('[data-mx114-add]').addEventListener('click', function () {
+      var nameInput = wrap.querySelector('[data-mx114-name]');
+      var dayInput = wrap.querySelector('[data-mx114-day]');
+      var name = clean(nameInput.value, 80);
+      if (!name || !validDate(dayInput.value)) { notify('اكتب اسم الامتحان واختار تاريخ صحيح'); return; }
+      var list = sanitizeExams(read(MYEXAMS_KEY, []));
+      if (list.length >= 20) { notify('وصلت لحد 20 امتحان، احذف واحد قديم الأول'); return; }
+      list.push({ name: name, day: dayInput.value });
+      if (!write(MYEXAMS_KEY, list)) { notify('تعذر حفظ الامتحان، مساحة الجهاز ممتلئة غالبًا'); return; }
+      nameInput.value = ''; dayInput.value = '';
+      renderExams(wrap);
+    });
+
+    renderMood(wrap); renderExams(wrap);
+    return true;
+  }
+
+  var tries = 0;
+  var timer = setInterval(function () { if (mount() || ++tries > 40) clearInterval(timer); }, 250);
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mount);
+  mount();
+})();

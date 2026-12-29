@@ -2416,3 +2416,22 @@ body.light-theme .mx106108-wrap{color:#1a1a1a}
 .mx109111-today{outline:2px solid rgba(229,9,20,.85);outline-offset:1px}
 body.light-theme .mx109111-wrap{color:#1a1a1a}
 @media (prefers-reduced-motion:reduce){.mx109111-form button,.mx109111-bar>span{transition:none}}
+
+/* Batches 112-114 — backup v6 / mood log / my exam countdown */
+.mx112114-wrap{margin:12px 0;border:1px solid rgba(229,9,20,.25);border-radius:18px;background:rgba(229,9,20,.05);padding:10px 14px;color:var(--text,#eee)}
+.mx112114-wrap>summary{cursor:pointer;font-weight:800;padding:8px 2px;min-height:44px;display:flex;align-items:center}
+.mx112114-card{margin:10px 0;padding:14px;border-radius:16px;background:rgba(127,127,127,.08)}
+.mx112114-card h3{margin:0 0 6px;font-size:1rem}
+.mx112114-card p{margin:0 0 10px;opacity:.85;font-size:.88rem;line-height:1.7}
+.mx112114-form{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
+.mx112114-form input{flex:1 1 120px;min-height:48px;border-radius:12px;border:1px solid rgba(127,127,127,.35);background:transparent;color:inherit;padding:0 12px;font-size:16px}
+.mx112114-form button,.mx112114-file{min-height:44px;border:1px solid rgba(229,9,20,.5);background:rgba(229,9,20,.14);color:inherit;border-radius:12px;padding:8px 14px;font-weight:800;cursor:pointer;display:inline-flex;align-items:center;transition:transform .18s ease}
+.mx112114-form button:active,.mx112114-file:active{transform:scale(.96)}
+.mx112114-faces button{font-size:1.5rem;padding:6px 12px;opacity:.55}
+.mx112114-faces button.mx112114-on{opacity:1;border-color:rgba(229,9,20,.9);background:rgba(229,9,20,.28)}
+.mx112114-row{display:flex;gap:8px;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid rgba(127,127,127,.18)}
+.mx112114-row small{opacity:.7}
+.mx112114-days{font-weight:800;white-space:nowrap}
+.mx112114-soon{color:#ff4d55}
+.mx112114-row button{min-height:44px;min-width:44px;border:0;background:transparent;cursor:pointer;font-size:1rem}
+@media (prefers-reduced-motion:reduce){.mx112114-form button,.mx112114-file{transition:none}}
