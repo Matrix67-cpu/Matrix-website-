@@ -12,6 +12,21 @@ function json(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), { status, headers: corsHeaders });
 }
 
+function readKey(names: string[], mapName: string): string {
+  for (const name of names) {
+    const value = Deno.env.get(name);
+    if (value) return value;
+  }
+  const mapped = Deno.env.get(mapName);
+  if (mapped) {
+    try {
+      const parsed = JSON.parse(mapped);
+      if (typeof parsed.default === "string") return parsed.default;
+    } catch { /* optional modern key map */ }
+  }
+  return "";
+}
+
 async function classifyComment(text: string) {
   const apiKey = Deno.env.get("GEMINI_API_KEY");
   if (!apiKey) return { decision: "review", confidence: 0, reason: "تعذر تشغيل نموذج المراجعة الآلية", model: "unavailable" };
@@ -198,8 +213,8 @@ Deno.serve(async (req: Request) => {
         const token=(req.headers.get('Authorization')||'').replace(/^Bearer\s+/i,'').trim();
     if(!token)return json({error:'سجّل الدخول أولًا.'},401);
     const url=Deno.env.get('SUPABASE_URL');
-    const publishableKey=Deno.env.get('SUPABASE_ANON_KEY')||Deno.env.get('SUPABASE_PUBLISHABLE_KEY');
-    const serviceKey=Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
+    const publishableKey=readKey(["SUPABASE_ANON_KEY", "SUPABASE_PUBLISHABLE_KEY"], "SUPABASE_PUBLISHABLE_KEYS");
+    const serviceKey=readKey(["SUPABASE_SERVICE_ROLE_KEY", "SUPABASE_SECRET_KEY"], "SUPABASE_SECRET_KEYS");
     if(!url||!publishableKey||!serviceKey)return json({error:'خدمة المراجعة غير مهيأة على الخادم.'},503);
     const userDb=createClient(url,publishableKey,{global:{headers:{Authorization:'Bearer '+token}},auth:{autoRefreshToken:false,persistSession:false}});
     const {data:authData,error:authError}=await userDb.auth.getUser(token);
