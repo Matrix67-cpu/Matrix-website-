@@ -10222,3 +10222,303 @@ new MutationObserver(build).observe(document.documentElement,{childList:true,sub
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mount);
   mount();
 })();
+
+/* Batches 115-117 — teach-back / night review / lesson outline.
+   Batch 115: Feynman teach-back log — student explains a topic in his
+   own words and rates clarity 1-5; weak explanations (<=3) surface
+   first so he revisits what he cannot yet teach. Device-local.
+   Batch 116: night review «حصاد اليوم» — up to 3 things learned
+   today, one entry per day (replaced on re-save), honest count of
+   logged days in the last 7. Device-local, nothing invented.
+   Batch 117: lesson outline builder — title + up to 12 points (one
+   per line), copyable plain text, delete. Device-local.
+   Additive only: mounts inside #contentSection under a collapsed
+   details, never on home, so the Batch 36 hero stays two buttons.
+   Free, no XP invented, Matrix Media / MATRIX PRO not re-added.
+   Note: the three new keys join the backup whitelist in a future v7. */
+(function () {
+  'use strict';
+  if (typeof window !== 'undefined' && window.__mx115117) return;
+  var TEACH_KEY = 'matrix_teachback_v1';
+  var NIGHT_KEY = 'matrix_night_review_v1';
+  var OUTLINE_KEY = 'matrix_lesson_outline_v1';
+
+  function clean(v, max) { return String(v == null ? '' : v).replace(/\s+/g, ' ').trim().slice(0, max); }
+  function esc(v) {
+    return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function todayISO(now) {
+    var d = now ? new Date(now) : new Date();
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  }
+  function validDate(s) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(String(s || ''))) return false;
+    var d = new Date(s + 'T00:00:00');
+    return !isNaN(d.getTime()) && todayISO(d) === s;
+  }
+
+  /* Batch 115 pure logic */
+  function sanitizeTeach(list) {
+    if (!Array.isArray(list)) return [];
+    return list.map(function (e) {
+      var clarity = Math.round(Number(e && e.clarity));
+      return {
+        topic: clean(e && e.topic, 100),
+        text: clean(e && e.text, 600),
+        clarity: clarity >= 1 && clarity <= 5 ? clarity : 0,
+        day: e && validDate(e.day) ? e.day : ''
+      };
+    }).filter(function (e) { return e.topic && e.text && e.clarity && e.day; }).slice(0, 100);
+  }
+  function teachStats(list) {
+    var cleanList = sanitizeTeach(list);
+    var weak = cleanList.filter(function (e) { return e.clarity <= 3; });
+    var avg = cleanList.length
+      ? Math.round(cleanList.reduce(function (s, e) { return s + e.clarity; }, 0) / cleanList.length * 10) / 10
+      : 0;
+    var sorted = cleanList.slice().sort(function (a, b) {
+      return a.clarity - b.clarity || (a.day < b.day ? 1 : -1);
+    });
+    return { count: cleanList.length, weak: weak.length, avg: avg, sorted: sorted };
+  }
+
+  /* Batch 116 pure logic */
+  function sanitizeNight(list) {
+    if (!Array.isArray(list)) return [];
+    var seen = {};
+    return list.map(function (e) {
+      var items = (e && Array.isArray(e.items) ? e.items : [])
+        .map(function (i) { return clean(i, 160); })
+        .filter(function (i) { return i; }).slice(0, 3);
+      return { day: e && validDate(e.day) ? e.day : '', items: items };
+    }).filter(function (e) {
+      if (!e.day || !e.items.length || seen[e.day]) return false;
+      seen[e.day] = 1; return true;
+    }).sort(function (a, b) { return a.day < b.day ? 1 : -1; }).slice(0, 90);
+  }
+  function nightStats(list, today) {
+    var cleanList = sanitizeNight(list);
+    var t = new Date(today + 'T00:00:00').getTime();
+    var last7 = cleanList.filter(function (e) {
+      var diff = Math.round((t - new Date(e.day + 'T00:00:00').getTime()) / 86400000);
+      return diff >= 0 && diff < 7;
+    });
+    var todayEntry = cleanList.filter(function (e) { return e.day === today; })[0] || null;
+    return { count: cleanList.length, days7: last7.length, today: todayEntry };
+  }
+
+  /* Batch 117 pure logic */
+  function sanitizeOutlines(list) {
+    if (!Array.isArray(list)) return [];
+    return list.map(function (e) {
+      var points = (e && Array.isArray(e.points) ? e.points : [])
+        .map(function (p) { return clean(p, 120); })
+        .filter(function (p) { return p; }).slice(0, 12);
+      return { title: clean(e && e.title, 100), points: points, day: e && validDate(e.day) ? e.day : '' };
+    }).filter(function (e) { return e.title && e.points.length && e.day; }).slice(0, 50);
+  }
+  function outlineText(entry) {
+    var e = sanitizeOutlines([entry])[0];
+    if (!e) return '';
+    return e.title + '\n' + e.points.map(function (p, i) { return (i + 1) + '. ' + p; }).join('\n');
+  }
+  function parsePoints(raw) {
+    return String(raw == null ? '' : raw).split(/\n+/)
+      .map(function (p) { return clean(p, 120); })
+      .filter(function (p) { return p; }).slice(0, 12);
+  }
+
+  if (typeof module !== 'undefined' && module.exports) {
+    module.exports = {
+      sanitizeTeach: sanitizeTeach, teachStats: teachStats,
+      sanitizeNight: sanitizeNight, nightStats: nightStats,
+      sanitizeOutlines: sanitizeOutlines, outlineText: outlineText, parsePoints: parsePoints
+    };
+  }
+  if (typeof document === 'undefined') return;
+
+  function read(key, fallback) {
+    try { var v = JSON.parse(localStorage.getItem(key) || 'null'); return v == null ? fallback : v; }
+    catch (e) { return fallback; }
+  }
+  function write(key, value) {
+    try {
+      var raw = JSON.stringify(value);
+      localStorage.setItem(key, raw);
+      return localStorage.getItem(key) === raw;
+    } catch (e) { return false; }
+  }
+  function notify(msg) {
+    try {
+      if (window.MATRIXNotify) window.MATRIXNotify(msg);
+      else document.dispatchEvent(new CustomEvent('matrix:notify', { detail: { message: msg } }));
+    } catch (e) {}
+  }
+
+  function renderTeach(wrap) {
+    var stats = teachStats(read(TEACH_KEY, []));
+    wrap.querySelector('[data-mx115-stats]').textContent = stats.count
+      ? 'شرحت ' + stats.count + ' موضوع، متوسط وضوحك ' + stats.avg + '/5' +
+        (stats.weak ? '، و' + stats.weak + ' لسه محتاجين مراجعة (وضوح 3 أو أقل) وهم في الأول.' : '، كله واضح 👏')
+      : 'لسه ما شرحت حاجة. اختار موضوع واشرحه بكلامك كأنك بتعلّم صاحبك — اللي تعرف تشرحه هو اللي فهمته بجد.';
+    wrap.querySelector('[data-mx115-list]').innerHTML = stats.sorted.slice(0, 8).map(function (e) {
+      var idx = sanitizeTeach(read(TEACH_KEY, [])).findIndex(function (x) {
+        return x.topic === e.topic && x.day === e.day && x.text === e.text;
+      });
+      return '<div class="mx115117-row"><span><strong>' + esc(e.topic) + '</strong> ' +
+        '<small>' + esc(e.day) + '</small><br><small>' + esc(e.text.slice(0, 140)) + '</small></span>' +
+        '<span class="mx115117-score' + (e.clarity <= 3 ? ' mx115117-weak' : '') + '">' + e.clarity + '/5</span>' +
+        '<button type="button" data-mx115-del="' + idx + '" aria-label="حذف شرح ' + esc(e.topic) + '">🗑️</button></div>';
+    }).join('');
+    wrap.querySelectorAll('[data-mx115-del]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var list = sanitizeTeach(read(TEACH_KEY, []));
+        list.splice(Number(b.getAttribute('data-mx115-del')), 1);
+        if (!write(TEACH_KEY, list)) { notify('تعذر الحذف، مساحة الجهاز ممتلئة غالبًا'); return; }
+        renderTeach(wrap);
+      });
+    });
+  }
+
+  function renderNight(wrap) {
+    var stats = nightStats(read(NIGHT_KEY, []), todayISO());
+    wrap.querySelector('[data-mx116-stats]').textContent = stats.count
+      ? 'سجلت حصادك في ' + stats.days7 + ' من آخر 7 أيام (إجمالي ' + stats.count + ' يوم).' +
+        (stats.today ? ' حصاد النهاردة محفوظ ✅ تقدر تعدّله وتحفظ تاني.' : ' لسه ما سجلت حصاد النهاردة.')
+      : 'قبل ما تنام اكتب 3 حاجات اتعلمتها النهاردة — تثبيت المعلومة بيبدأ من هنا.';
+    if (stats.today) {
+      [0, 1, 2].forEach(function (i) {
+        var input = wrap.querySelector('[data-mx116-item="' + i + '"]');
+        if (input && document.activeElement !== input) input.value = stats.today.items[i] || '';
+      });
+    }
+    wrap.querySelector('[data-mx116-list]').innerHTML = sanitizeNight(read(NIGHT_KEY, [])).slice(0, 5).map(function (e) {
+      return '<div class="mx115117-row"><span><strong>' + esc(e.day) + '</strong><br><small>' +
+        e.items.map(esc).join(' • ') + '</small></span></div>';
+    }).join('');
+  }
+
+  function renderOutlines(wrap) {
+    var list = sanitizeOutlines(read(OUTLINE_KEY, []));
+    wrap.querySelector('[data-mx117-stats]').textContent = list.length
+      ? 'عندك ' + list.length + ' هيكل درس محفوظ على جهازك.'
+      : 'حوّل الدرس الطويل لنقط مرتبة: عنوان وكل نقطة في سطر، وبعدين انسخه لأي مكان.';
+    wrap.querySelector('[data-mx117-list]').innerHTML = list.slice(0, 8).map(function (e, i) {
+      return '<div class="mx115117-row"><span><strong>' + esc(e.title) + '</strong> ' +
+        '<small>' + e.points.length + ' نقطة • ' + esc(e.day) + '</small></span>' +
+        '<button type="button" data-mx117-copy="' + i + '" aria-label="نسخ هيكل ' + esc(e.title) + '">📋</button>' +
+        '<button type="button" data-mx117-del="' + i + '" aria-label="حذف هيكل ' + esc(e.title) + '">🗑️</button></div>';
+    }).join('');
+    wrap.querySelectorAll('[data-mx117-copy]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var entry = sanitizeOutlines(read(OUTLINE_KEY, []))[Number(b.getAttribute('data-mx117-copy'))];
+        var text = outlineText(entry);
+        if (!text) return;
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(function () { notify('اتنسخ هيكل الدرس ✅'); },
+            function () { notify('تعذر النسخ من المتصفح ده'); });
+        } else notify('النسخ مش متاح في المتصفح ده');
+      });
+    });
+    wrap.querySelectorAll('[data-mx117-del]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var list2 = sanitizeOutlines(read(OUTLINE_KEY, []));
+        list2.splice(Number(b.getAttribute('data-mx117-del')), 1);
+        if (!write(OUTLINE_KEY, list2)) { notify('تعذر الحذف، مساحة الجهاز ممتلئة غالبًا'); return; }
+        renderOutlines(wrap);
+      });
+    });
+  }
+
+  function mount() {
+    if (window.__mx115117) return true;
+    var host = document.getElementById('contentSection');
+    if (!host) return false;
+    window.__mx115117 = true;
+    var wrap = document.createElement('details');
+    wrap.className = 'mx115117-wrap';
+    wrap.innerHTML =
+      '<summary>🎤 اشرحها بصوتك • 🌙 حصاد اليوم • 🧩 هيكل الدرس</summary>' +
+      '<section class="mx115117-card"><h3>🎤 اشرحها بصوتك</h3>' +
+      '<p data-mx115-stats aria-live="polite"></p><div data-mx115-list></div>' +
+      '<div class="mx115117-form"><input data-mx115-topic maxlength="100" placeholder="الموضوع" aria-label="الموضوع">' +
+      '<select data-mx115-clarity aria-label="وضوح شرحك من 1 إلى 5">' +
+      '<option value="5">وضوح 5 — أشرحه لأي حد</option><option value="4">وضوح 4</option>' +
+      '<option value="3">وضوح 3 — نص نص</option><option value="2">وضوح 2</option>' +
+      '<option value="1">وضوح 1 — تايه</option></select></div>' +
+      '<div class="mx115117-form"><textarea data-mx115-text maxlength="600" rows="3" ' +
+      'placeholder="اشرحه بكلامك البسيط كأنك بتعلّم صاحبك…" aria-label="شرحك بكلامك"></textarea>' +
+      '<button type="button" data-mx115-add>احفظ الشرح</button></div></section>' +
+      '<section class="mx115117-card"><h3>🌙 حصاد اليوم</h3>' +
+      '<p data-mx116-stats aria-live="polite"></p>' +
+      '<div class="mx115117-form mx115117-col">' +
+      '<input data-mx116-item="0" maxlength="160" placeholder="اتعلمت إيه؟ (1)" aria-label="حاجة اتعلمتها النهاردة 1">' +
+      '<input data-mx116-item="1" maxlength="160" placeholder="اتعلمت إيه؟ (2)" aria-label="حاجة اتعلمتها النهاردة 2">' +
+      '<input data-mx116-item="2" maxlength="160" placeholder="اتعلمت إيه؟ (3)" aria-label="حاجة اتعلمتها النهاردة 3">' +
+      '<button type="button" data-mx116-save>احفظ حصاد النهاردة</button></div>' +
+      '<div data-mx116-list></div></section>' +
+      '<section class="mx115117-card"><h3>🧩 هيكل الدرس</h3>' +
+      '<p data-mx117-stats aria-live="polite"></p><div data-mx117-list></div>' +
+      '<div class="mx115117-form"><input data-mx117-title maxlength="100" placeholder="عنوان الدرس" aria-label="عنوان الدرس"></div>' +
+      '<div class="mx115117-form"><textarea data-mx117-points rows="4" ' +
+      'placeholder="كل نقطة في سطر (لحد 12 نقطة)…" aria-label="نقط الدرس، كل نقطة في سطر"></textarea>' +
+      '<button type="button" data-mx117-add>احفظ الهيكل</button></div></section>';
+    host.appendChild(wrap);
+
+    wrap.querySelector('[data-mx115-add]').addEventListener('click', function () {
+      var topicInput = wrap.querySelector('[data-mx115-topic]');
+      var textInput = wrap.querySelector('[data-mx115-text]');
+      var entry = {
+        topic: clean(topicInput.value, 100),
+        text: clean(textInput.value, 600),
+        clarity: Number(wrap.querySelector('[data-mx115-clarity]').value),
+        day: todayISO()
+      };
+      if (!entry.topic || entry.text.length < 10) { notify('اكتب الموضوع واشرحه بجملة كاملة على الأقل'); return; }
+      var list = sanitizeTeach(read(TEACH_KEY, []));
+      if (list.length >= 100) { notify('وصلت لحد 100 شرح، احذف قديم الأول'); return; }
+      list.unshift(entry);
+      if (!write(TEACH_KEY, list)) { notify('تعذر حفظ الشرح، مساحة الجهاز ممتلئة غالبًا'); return; }
+      topicInput.value = ''; textInput.value = '';
+      renderTeach(wrap);
+      notify(entry.clarity <= 3 ? 'اتحفظ ✅ ده من اللي محتاجين مراجعة، هيظهر في الأول' : 'اتحفظ ✅ شرح واضح');
+    });
+
+    wrap.querySelector('[data-mx116-save]').addEventListener('click', function () {
+      var items = [0, 1, 2].map(function (i) {
+        return clean(wrap.querySelector('[data-mx116-item="' + i + '"]').value, 160);
+      }).filter(function (i) { return i; });
+      if (!items.length) { notify('اكتب حاجة واحدة على الأقل اتعلمتها النهاردة'); return; }
+      var today = todayISO();
+      var list = sanitizeNight(read(NIGHT_KEY, [])).filter(function (e) { return e.day !== today; });
+      list.unshift({ day: today, items: items });
+      if (!write(NIGHT_KEY, sanitizeNight(list))) { notify('تعذر حفظ الحصاد، مساحة الجهاز ممتلئة غالبًا'); return; }
+      renderNight(wrap);
+      notify('حصاد النهاردة اتحفظ 🌙');
+    });
+
+    wrap.querySelector('[data-mx117-add]').addEventListener('click', function () {
+      var titleInput = wrap.querySelector('[data-mx117-title]');
+      var pointsInput = wrap.querySelector('[data-mx117-points]');
+      var entry = { title: clean(titleInput.value, 100), points: parsePoints(pointsInput.value), day: todayISO() };
+      if (!entry.title || !entry.points.length) { notify('اكتب عنوان الدرس ونقطة واحدة على الأقل'); return; }
+      var list = sanitizeOutlines(read(OUTLINE_KEY, []));
+      if (list.length >= 50) { notify('وصلت لحد 50 هيكل، احذف قديم الأول'); return; }
+      list.unshift(entry);
+      if (!write(OUTLINE_KEY, list)) { notify('تعذر حفظ الهيكل، مساحة الجهاز ممتلئة غالبًا'); return; }
+      titleInput.value = ''; pointsInput.value = '';
+      renderOutlines(wrap);
+      notify('هيكل الدرس اتحفظ 🧩');
+    });
+
+    renderTeach(wrap); renderNight(wrap); renderOutlines(wrap);
+    return true;
+  }
+
+  var tries = 0;
+  var timer = setInterval(function () { if (mount() || ++tries > 40) clearInterval(timer); }, 250);
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mount);
+  mount();
+})();
