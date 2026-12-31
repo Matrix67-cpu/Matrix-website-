@@ -10522,3 +10522,351 @@ new MutationObserver(build).observe(document.documentElement,{childList:true,sub
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mount);
   mount();
 })();
+
+/* Batches 118-120 — full backup v7 / exam-eve bag / predicted questions.
+   Batch 118: backup v7 adds teach-back + night review + lesson outline
+   (Batches 115-117, closing that note) plus the two new keys below =
+   40 device-local study keys, whitelist only (chat/media/assistant
+   cache excluded for privacy); older v1-v6 backups accepted, preview
+   count before restore, per-key storage failures reported honestly.
+   Batch 119: exam-eve bag checklist «شنطة ليلة الامتحان» — student
+   adds his own items, ticks them off, honest done/total, one-tap
+   untick-all for the next exam. Device-local, nothing invented.
+   Batch 120: predicted questions «أسئلة أتوقعها» — log a topic he
+   expects, confidence 1-5, then mark came / did-not-come after the
+   exam; hit rate computed only from resolved entries. Device-local.
+   Additive only: mounts inside #contentSection under a collapsed
+   details, never on home, so the Batch 36 hero stays two buttons.
+   Free, no XP invented, Matrix Media / MATRIX PRO not re-added. */
+(function () {
+  'use strict';
+  if (typeof window !== 'undefined' && window.__mx118120) return;
+  var BAG_KEY = 'matrix_exam_bag_v1';
+  var PRED_KEY = 'matrix_predicted_q_v1';
+  var ALL_KEYS = ['matrix_quick_notes', 'matrix_today_tasks',
+    'matrix_flashcards_v1', 'matrix_mistakes_v1',
+    'matrix.library.recent.v1', 'matrix.library.plan.v1',
+    'matrix_focus_log', 'matrix_exam_plan_v1', 'matrix_grades_v1',
+    'matrix_smart_reminders_v1', 'matrix_syllabus_v1',
+    'matrix_formulas_v1', 'matrix_weekly_challenge_v1',
+    'matrix_day_schedule_v1', 'matrix_study_sessions_v1',
+    'matrix_pages_log_v1', 'matrix_study_habits_v1',
+    'matrix_vocab_v1', 'matrix_teacher_questions_v1',
+    'matrix_confidence_v1', 'matrix_exam_ready_v1',
+    'matrix_recent_sections', 'matrix_xp_days',
+    'matrix_week_xp', 'matrix_day_xp',
+    'matrix_book_plan_v1', 'matrix_eye_break_v1',
+    'matrix_study_links_v1', 'matrix_sleep_log_v1',
+    'matrix_solved_log_v1', 'matrix_topic_review_v1',
+    'matrix_attendance_v1', 'matrix_water_log_v1',
+    'matrix_mood_log_v1', 'matrix_my_exams_v1',
+    'matrix_teachback_v1', 'matrix_night_review_v1',
+    'matrix_lesson_outline_v1', BAG_KEY, PRED_KEY];
+
+  function clean(v, max) { return String(v == null ? '' : v).replace(/\s+/g, ' ').trim().slice(0, max); }
+  function esc(v) {
+    return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function todayISO(now) {
+    var d = now ? new Date(now) : new Date();
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  }
+  function validDate(s) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(String(s || ''))) return false;
+    var d = new Date(s + 'T00:00:00');
+    return !isNaN(d.getTime()) && todayISO(d) === s;
+  }
+
+  /* Batch 118 pure logic */
+  function buildBackup(store) {
+    var data = {};
+    ALL_KEYS.forEach(function (k) {
+      var raw = store.getItem(k);
+      if (raw != null) { try { data[k] = JSON.parse(raw); } catch (e) { data[k] = raw; } }
+    });
+    return { app: 'MATRIX', kind: 'study-backup', version: 7, exportedAt: new Date().toISOString(), data: data };
+  }
+  function parseBackup(obj) {
+    if (!obj || typeof obj !== 'object' || obj.app !== 'MATRIX' || obj.kind !== 'study-backup') return null;
+    var v = Number(obj.version);
+    if (!(v >= 1 && v <= 7)) return null;
+    if (!obj.data || typeof obj.data !== 'object' || Array.isArray(obj.data)) return null;
+    var keys = Object.keys(obj.data).filter(function (k) { return ALL_KEYS.indexOf(k) >= 0; });
+    return { version: v, keys: keys, data: obj.data };
+  }
+
+  /* Batch 119 pure logic */
+  function sanitizeBag(list) {
+    if (!Array.isArray(list)) return [];
+    return list.map(function (e) {
+      return { item: clean(e && e.item, 80), done: !!(e && e.done) };
+    }).filter(function (e) { return e.item; }).slice(0, 30);
+  }
+  function bagStats(list) {
+    var cleanList = sanitizeBag(list);
+    var done = cleanList.filter(function (e) { return e.done; }).length;
+    return { total: cleanList.length, done: done,
+      pct: cleanList.length ? Math.round(done / cleanList.length * 100) : 0,
+      ready: cleanList.length > 0 && done === cleanList.length };
+  }
+
+  /* Batch 120 pure logic */
+  function sanitizePred(list) {
+    if (!Array.isArray(list)) return [];
+    return list.map(function (e) {
+      var conf = Math.round(Number(e && e.confidence));
+      var status = e && (e.status === 'came' || e.status === 'missed') ? e.status : 'pending';
+      return {
+        topic: clean(e && e.topic, 120),
+        subject: clean(e && e.subject, 60),
+        confidence: conf >= 1 && conf <= 5 ? conf : 0,
+        status: status,
+        day: e && validDate(e.day) ? e.day : ''
+      };
+    }).filter(function (e) { return e.topic && e.confidence && e.day; }).slice(0, 100);
+  }
+  function predStats(list) {
+    var cleanList = sanitizePred(list);
+    var came = cleanList.filter(function (e) { return e.status === 'came'; }).length;
+    var missed = cleanList.filter(function (e) { return e.status === 'missed'; }).length;
+    var resolved = came + missed;
+    var sorted = cleanList.slice().sort(function (a, b) {
+      var rank = { pending: 0, came: 1, missed: 2 };
+      return rank[a.status] - rank[b.status] || b.confidence - a.confidence;
+    });
+    return { count: cleanList.length, pending: cleanList.length - resolved,
+      came: came, missed: missed,
+      hitPct: resolved ? Math.round(came / resolved * 100) : null, sorted: sorted };
+  }
+
+  if (typeof module !== 'undefined' && module.exports) {
+    module.exports = { ALL_KEYS: ALL_KEYS, buildBackup: buildBackup, parseBackup: parseBackup,
+      sanitizeBag: sanitizeBag, bagStats: bagStats,
+      sanitizePred: sanitizePred, predStats: predStats };
+  }
+  if (typeof document === 'undefined') return;
+
+  function read(key, fallback) {
+    try { var v = JSON.parse(localStorage.getItem(key) || 'null'); return v == null ? fallback : v; }
+    catch (e) { return fallback; }
+  }
+  function write(key, value) {
+    try {
+      var raw = JSON.stringify(value);
+      localStorage.setItem(key, raw);
+      return localStorage.getItem(key) === raw;
+    } catch (e) { return false; }
+  }
+  function notify(msg) {
+    try {
+      if (window.MATRIXNotify) window.MATRIXNotify(msg);
+      else document.dispatchEvent(new CustomEvent('matrix:notify', { detail: { message: msg } }));
+    } catch (e) {}
+  }
+
+  function renderBag(wrap) {
+    var list = sanitizeBag(read(BAG_KEY, []));
+    var s = bagStats(list);
+    wrap.querySelector('[data-mx119-stats]').textContent = s.total
+      ? (s.ready ? 'الشنطة جاهزة ✅ كل حاجة متعلم عليها. نام بدري وبالتوفيق 💪'
+        : 'جهزت ' + s.done + ' من ' + s.total + ' (' + s.pct + '%) — كمّل الباقي قبل ما تنام.')
+      : 'اكتب اللي هتحتاجه ليلة الامتحان (أقلام، بطاقة، آلة حاسبة…) وعلّم على كل حاجة تجهزها. على جهازك بس.';
+    wrap.querySelector('[data-mx119-list]').innerHTML = list.map(function (e, i) {
+      return '<div class="mx118120-row"><button type="button" data-mx119-toggle="' + i + '" ' +
+        'aria-pressed="' + e.done + '" aria-label="' + (e.done ? 'إلغاء تجهيز ' : 'تجهيز ') + esc(e.item) + '">' +
+        (e.done ? '✅' : '⬜') + '</button><span class="' + (e.done ? 'mx118120-done' : '') + '">' +
+        esc(e.item) + '</span><button type="button" data-mx119-del="' + i + '" aria-label="حذف ' +
+        esc(e.item) + '">🗑️</button></div>';
+    }).join('');
+    wrap.querySelectorAll('[data-mx119-toggle]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var list2 = sanitizeBag(read(BAG_KEY, []));
+        var idx = Number(b.getAttribute('data-mx119-toggle'));
+        if (!list2[idx]) return;
+        list2[idx].done = !list2[idx].done;
+        if (!write(BAG_KEY, list2)) { notify('تعذر الحفظ، مساحة الجهاز ممتلئة غالبًا'); return; }
+        renderBag(wrap);
+        if (bagStats(list2).ready) notify('الشنطة جاهزة ✅ بالتوفيق في الامتحان');
+      });
+    });
+    wrap.querySelectorAll('[data-mx119-del]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var list2 = sanitizeBag(read(BAG_KEY, []));
+        list2.splice(Number(b.getAttribute('data-mx119-del')), 1);
+        if (!write(BAG_KEY, list2)) { notify('تعذر الحذف، مساحة الجهاز ممتلئة غالبًا'); return; }
+        renderBag(wrap);
+      });
+    });
+  }
+
+  function renderPred(wrap) {
+    var s = predStats(read(PRED_KEY, []));
+    wrap.querySelector('[data-mx120-stats]').textContent = s.count
+      ? 'توقعت ' + s.count + ' سؤال/موضوع • لسه مستني ' + s.pending + ' • جه فعلًا ' + s.came +
+        ' • ما جاش ' + s.missed +
+        (s.hitPct == null ? ' • نسبة إصابة توقعاتك هتظهر بعد أول امتحان تعلّم عليه.'
+          : ' • نسبة إصابة توقعاتك: ' + s.hitPct + '% من اللي اتحسموا.')
+      : 'قبل الامتحان اكتب المواضيع اللي متوقعها ودرجة ثقتك، وبعده علّم جه ولا لأ عشان تعرف توقعاتك قوية قد إيه. على جهازك بس.';
+    wrap.querySelector('[data-mx120-list]').innerHTML = s.sorted.slice(0, 10).map(function (e) {
+      var label = e.status === 'came' ? '✅ جه' : e.status === 'missed' ? '❌ ما جاش' : '⏳ مستني';
+      return '<div class="mx118120-row"><span><strong>' + esc(e.topic) + '</strong> ' +
+        '<small>' + esc(e.subject || 'بدون مادة') + ' • ثقة ' + e.confidence + '/5 • ' + label + '</small></span>' +
+        (e.status === 'pending'
+          ? '<button type="button" data-mx120-came="' + esc(e.topic) + '" aria-label="جه فعلًا: ' + esc(e.topic) + '">✅</button>' +
+            '<button type="button" data-mx120-missed="' + esc(e.topic) + '" aria-label="ما جاش: ' + esc(e.topic) + '">❌</button>'
+          : '') +
+        '<button type="button" data-mx120-del="' + esc(e.topic) + '" aria-label="حذف توقع ' + esc(e.topic) + '">🗑️</button></div>';
+    }).join('');
+    function resolve(topic, status) {
+      var list = sanitizePred(read(PRED_KEY, []));
+      var entry = list.filter(function (e) { return e.topic === topic && e.status === 'pending'; })[0];
+      if (!entry) return;
+      entry.status = status;
+      if (!write(PRED_KEY, list)) { notify('تعذر الحفظ، مساحة الجهاز ممتلئة غالبًا'); return; }
+      renderPred(wrap);
+      notify(status === 'came' ? 'توقعك طلع صح ✅' : 'ما جاش، عادي — التوقع الجاي أقوى');
+    }
+    wrap.querySelectorAll('[data-mx120-came]').forEach(function (b) {
+      b.addEventListener('click', function () { resolve(b.getAttribute('data-mx120-came'), 'came'); });
+    });
+    wrap.querySelectorAll('[data-mx120-missed]').forEach(function (b) {
+      b.addEventListener('click', function () { resolve(b.getAttribute('data-mx120-missed'), 'missed'); });
+    });
+    wrap.querySelectorAll('[data-mx120-del]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var topic = b.getAttribute('data-mx120-del');
+        var list = sanitizePred(read(PRED_KEY, []));
+        var idx = list.findIndex(function (e) { return e.topic === topic; });
+        if (idx >= 0) list.splice(idx, 1);
+        if (!write(PRED_KEY, list)) { notify('تعذر الحذف، مساحة الجهاز ممتلئة غالبًا'); return; }
+        renderPred(wrap);
+      });
+    });
+  }
+
+  function mount() {
+    if (window.__mx118120) return true;
+    var host = document.getElementById('contentSection');
+    if (!host) return false;
+    window.__mx118120 = true;
+    var wrap = document.createElement('details');
+    wrap.className = 'mx118120-wrap';
+    wrap.innerHTML =
+      '<summary>💾 نسختي الكاملة v7 • 🎒 شنطة ليلة الامتحان • 🔮 أسئلة أتوقعها</summary>' +
+      '<section class="mx118120-card"><h3>💾 نسختي الكاملة v7</h3>' +
+      '<p>نسخة واحدة فيها كل أدوات مذاكرتك على الجهاز ده (' + ALL_KEYS.length +
+      ' مفتاح، منها شرحك بصوتك وحصاد اليوم وهيكل الدرس والشنطة والتوقعات). الشات والمساعد مش داخلين حفاظًا على الخصوصية.</p>' +
+      '<div class="mx118120-form"><button type="button" data-mx118-export>⬇️ تنزيل النسخة</button>' +
+      '<label class="mx118120-file">⬆️ استرجاع نسخة<input type="file" accept=".json,application/json" data-mx118-file hidden></label></div>' +
+      '<p data-mx118-status aria-live="polite"></p>' +
+      '<div class="mx118120-form" data-mx118-confirm hidden><button type="button" data-mx118-restore>تأكيد الاسترجاع</button>' +
+      '<button type="button" data-mx118-cancel>إلغاء</button></div></section>' +
+      '<section class="mx118120-card"><h3>🎒 شنطة ليلة الامتحان</h3>' +
+      '<p data-mx119-stats aria-live="polite"></p><div data-mx119-list></div>' +
+      '<div class="mx118120-form"><input data-mx119-item maxlength="80" placeholder="حاجة هتحتاجها…" aria-label="حاجة في شنطة الامتحان">' +
+      '<button type="button" data-mx119-add>ضيف</button>' +
+      '<button type="button" data-mx119-reset>↩️ فضّي العلامات</button></div></section>' +
+      '<section class="mx118120-card"><h3>🔮 أسئلة أتوقعها</h3>' +
+      '<p data-mx120-stats aria-live="polite"></p><div data-mx120-list></div>' +
+      '<div class="mx118120-form"><input data-mx120-topic maxlength="120" placeholder="الموضوع المتوقع" aria-label="الموضوع المتوقع">' +
+      '<input data-mx120-subject maxlength="60" placeholder="المادة" aria-label="المادة">' +
+      '<select data-mx120-confidence aria-label="ثقتك في التوقع من 1 إلى 5">' +
+      '<option value="5">ثقة 5 — أكيد جاي</option><option value="4">ثقة 4</option>' +
+      '<option value="3" selected>ثقة 3 — غالبًا</option><option value="2">ثقة 2</option>' +
+      '<option value="1">ثقة 1 — احتمال</option></select>' +
+      '<button type="button" data-mx120-add>سجّل التوقع</button></div></section>';
+    host.appendChild(wrap);
+
+    var pending = null;
+    var status = wrap.querySelector('[data-mx118-status]');
+    wrap.querySelector('[data-mx118-export]').addEventListener('click', function () {
+      var backup = buildBackup(localStorage);
+      var blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'matrix-backup-v7-' + todayISO() + '.json';
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
+      status.textContent = 'نزلت نسخة فيها ' + Object.keys(backup.data).length + ' مفتاح مذاكرة. احفظها في مكان آمن.';
+    });
+    wrap.querySelector('[data-mx118-file]').addEventListener('change', function (ev) {
+      var file = ev.target.files && ev.target.files[0];
+      ev.target.value = '';
+      if (!file) return;
+      if (file.size > 2 * 1024 * 1024) { status.textContent = 'الملف أكبر من 2MB، دي مش نسخة MATRIX سليمة.'; return; }
+      file.text().then(function (text) {
+        var parsed = null;
+        try { parsed = parseBackup(JSON.parse(text)); } catch (e) {}
+        if (!parsed || !parsed.keys.length) { status.textContent = 'الملف ده مش نسخة MATRIX معروفة، ما اتغيرش أي حاجة.'; return; }
+        pending = parsed;
+        status.textContent = 'نسخة v' + parsed.version + ' فيها ' + parsed.keys.length +
+          ' مفتاح مذاكرة. الاسترجاع هيستبدل بيانات الأدوات دي على الجهاز ده.';
+        wrap.querySelector('[data-mx118-confirm]').hidden = false;
+      }).catch(function () { status.textContent = 'تعذر قراءة الملف، ما اتغيرش أي حاجة.'; });
+    });
+    wrap.querySelector('[data-mx118-cancel]').addEventListener('click', function () {
+      pending = null;
+      wrap.querySelector('[data-mx118-confirm]').hidden = true;
+      status.textContent = 'اتلغى الاسترجاع، بياناتك زي ما هي.';
+    });
+    wrap.querySelector('[data-mx118-restore]').addEventListener('click', function () {
+      if (!pending) return;
+      var failed = [];
+      pending.keys.forEach(function (k) { if (!write(k, pending.data[k])) failed.push(k); });
+      var done = pending.keys.length - failed.length;
+      pending = null;
+      wrap.querySelector('[data-mx118-confirm]').hidden = true;
+      status.textContent = failed.length
+        ? 'استرجعنا ' + done + ' مفتاح، وتعذر حفظ ' + failed.length + ' (مساحة الجهاز ممتلئة غالبًا).'
+        : 'تم الاسترجاع ✅ ' + done + ' مفتاح مذاكرة رجعوا زي ما كانوا.';
+      renderBag(wrap); renderPred(wrap);
+    });
+
+    wrap.querySelector('[data-mx119-add]').addEventListener('click', function () {
+      var input = wrap.querySelector('[data-mx119-item]');
+      var item = clean(input.value, 80);
+      if (!item) { notify('اكتب الحاجة اللي هتحتاجها الأول'); return; }
+      var list = sanitizeBag(read(BAG_KEY, []));
+      if (list.length >= 30) { notify('وصلت لحد 30 حاجة في الشنطة، احذف قديم الأول'); return; }
+      list.push({ item: item, done: false });
+      if (!write(BAG_KEY, list)) { notify('تعذر الحفظ، مساحة الجهاز ممتلئة غالبًا'); return; }
+      input.value = '';
+      renderBag(wrap);
+    });
+    wrap.querySelector('[data-mx119-reset]').addEventListener('click', function () {
+      var list = sanitizeBag(read(BAG_KEY, [])).map(function (e) { return { item: e.item, done: false }; });
+      if (!write(BAG_KEY, list)) { notify('تعذر الحفظ، مساحة الجهاز ممتلئة غالبًا'); return; }
+      renderBag(wrap);
+      notify('اتفضت العلامات، جاهز لامتحان جديد 🎒');
+    });
+
+    wrap.querySelector('[data-mx120-add]').addEventListener('click', function () {
+      var topicInput = wrap.querySelector('[data-mx120-topic]');
+      var entry = {
+        topic: clean(topicInput.value, 120),
+        subject: clean(wrap.querySelector('[data-mx120-subject]').value, 60),
+        confidence: Number(wrap.querySelector('[data-mx120-confidence]').value),
+        status: 'pending',
+        day: todayISO()
+      };
+      if (!entry.topic) { notify('اكتب الموضوع اللي متوقعه الأول'); return; }
+      var list = sanitizePred(read(PRED_KEY, []));
+      if (list.length >= 100) { notify('وصلت لحد 100 توقع، احذف قديم الأول'); return; }
+      list.unshift(entry);
+      if (!write(PRED_KEY, list)) { notify('تعذر حفظ التوقع، مساحة الجهاز ممتلئة غالبًا'); return; }
+      topicInput.value = '';
+      renderPred(wrap);
+      notify('اتسجل توقعك 🔮 علّم عليه بعد الامتحان');
+    });
+
+    renderBag(wrap); renderPred(wrap);
+    return true;
+  }
+
+  var tries = 0;
+  var timer = setInterval(function () { if (mount() || ++tries > 40) clearInterval(timer); }, 250);
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mount);
+  mount();
+})();
