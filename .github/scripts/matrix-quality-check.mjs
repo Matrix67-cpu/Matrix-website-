@@ -212,6 +212,13 @@ try {
 
 const examIdClientSource = files["matrix-exam-id.js"];
 const examIdLookupFunction = files["supabase/functions/matrix-exam-id-lookup/index.ts"];
+const examCommentModerationFunction = files["supabase/functions/matrix-exam-comment-moderation/index.ts"];
+requireText(
+  examCommentModerationFunction.includes('readKey(["SUPABASE_ANON_KEY", "SUPABASE_PUBLISHABLE_KEY"], "SUPABASE_PUBLISHABLE_KEYS")') &&
+  examCommentModerationFunction.includes('readKey(["SUPABASE_SERVICE_ROLE_KEY", "SUPABASE_SECRET_KEY"], "SUPABASE_SECRET_KEYS")') &&
+  examCommentModerationFunction.includes('typeof parsed.default === "string"'),
+  "Comment moderation must support modern Supabase publishable/secret key maps while retaining legacy environment fallbacks",
+);
 const examIdSchemaMigration = files["supabase/migrations/20261210160000_matrix_exam_id_private_lookup.sql"];
 requireText(
   !existsSync(resolve(root, "matrix-exam-id-regular.json")) &&
