@@ -213,11 +213,18 @@ try {
 const examIdClientSource = files["matrix-exam-id.js"];
 const examIdLookupFunction = files["supabase/functions/matrix-exam-id-lookup/index.ts"];
 const examCommentModerationFunction = files["supabase/functions/matrix-exam-comment-moderation/index.ts"];
+const commentKeyReaderStart = examCommentModerationFunction.indexOf("function readKey(");
+const commentKeyReaderEnd = examCommentModerationFunction.indexOf("\n}\n\nasync function classifyComment", commentKeyReaderStart);
+const commentKeyReader = commentKeyReaderStart >= 0 && commentKeyReaderEnd > commentKeyReaderStart
+  ? examCommentModerationFunction.slice(commentKeyReaderStart, commentKeyReaderEnd)
+  : "";
 requireText(
   examCommentModerationFunction.includes('readKey(["SUPABASE_ANON_KEY", "SUPABASE_PUBLISHABLE_KEY"], "SUPABASE_PUBLISHABLE_KEYS")') &&
   examCommentModerationFunction.includes('readKey(["SUPABASE_SERVICE_ROLE_KEY", "SUPABASE_SECRET_KEY"], "SUPABASE_SECRET_KEYS")') &&
-  examCommentModerationFunction.includes('typeof parsed.default === "string"'),
-  "Comment moderation must support modern Supabase publishable/secret key maps while retaining legacy environment fallbacks",
+  commentKeyReader.includes('typeof parsed.default === "string" && parsed.default') &&
+  commentKeyReader.indexOf('const mapped = Deno.env.get(mapName)') >= 0 &&
+  commentKeyReader.indexOf('for (const name of names)') > commentKeyReader.indexOf('const mapped = Deno.env.get(mapName)'),
+  "Comment moderation must prefer configured modern Supabase key maps and retain legacy environment fallbacks",
 );
 const examIdSchemaMigration = files["supabase/migrations/20261210160000_matrix_exam_id_private_lookup.sql"];
 requireText(
