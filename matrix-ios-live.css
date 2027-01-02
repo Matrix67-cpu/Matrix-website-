@@ -2472,3 +2472,20 @@ body.light-theme .mx109111-wrap{color:#1a1a1a}
 .mx118120-done{opacity:.55;text-decoration:line-through}
 .mx118120-row button{min-height:44px;min-width:44px;border:0;background:transparent;cursor:pointer;font-size:1rem;color:inherit}
 @media (prefers-reduced-motion:reduce){.mx118120-form button{transition:none}}
+
+/* Batches 121-123 — distraction log / post-exam debrief / reward milestones */
+.mx121123-wrap{margin:12px 0;border:1px solid rgba(229,9,20,.25);border-radius:18px;background:rgba(229,9,20,.05);padding:10px 14px;color:var(--text,#eee)}
+.mx121123-wrap>summary{cursor:pointer;font-weight:800;padding:8px 2px;min-height:44px;display:flex;align-items:center}
+.mx121123-card{margin:10px 0;padding:14px;border-radius:16px;background:rgba(127,127,127,.08)}
+.mx121123-card h3{margin:0 0 6px;font-size:1rem}
+.mx121123-card p{margin:0 0 10px;opacity:.85;font-size:.88rem;line-height:1.7}
+.mx121123-form{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
+.mx121123-form input,.mx121123-form select{flex:1 1 140px;min-height:48px;border-radius:12px;border:1px solid rgba(127,127,127,.35);background:transparent;color:inherit;padding:10px 12px;font-size:16px;font-family:inherit}
+.mx121123-form select option{color:#111}
+.mx121123-form button{min-height:44px;border:1px solid rgba(229,9,20,.5);background:rgba(229,9,20,.14);color:inherit;border-radius:12px;padding:8px 14px;font-weight:800;cursor:pointer;display:inline-flex;align-items:center;transition:transform .18s ease}
+.mx121123-form button:active{transform:scale(.96)}
+.mx121123-row{display:flex;gap:8px;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid rgba(127,127,127,.18)}
+.mx121123-row small{opacity:.7}
+.mx121123-done{opacity:.55;text-decoration:line-through}
+.mx121123-row button{min-height:44px;min-width:44px;border:0;background:transparent;cursor:pointer;font-size:1rem;color:inherit}
+@media (prefers-reduced-motion:reduce){.mx121123-form button{transition:none}}

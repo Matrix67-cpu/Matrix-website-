@@ -10870,3 +10870,333 @@ new MutationObserver(build).observe(document.documentElement,{childList:true,sub
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mount);
   mount();
 })();
+
+/* Batches 121-123 — distraction log / post-exam debrief / reward milestones.
+   Batch 121: «إيه بيشتتني؟» — student logs what pulled him away and
+   roughly how many minutes it cost; totals and top cause come only
+   from his own entries. Device-local, nothing invented.
+   Batch 122: «بعد الامتحان» debrief — one lesson learned + one next
+   action per exam, open actions first, tick when done. Device-local.
+   Batch 123: «مكافآتي» — student sets his own reward for a milestone
+   he defines, claims it manually when reached. No XP invented.
+   Additive only: mounts inside #contentSection under a collapsed
+   details, never on home, so the Batch 36 hero stays two buttons.
+   Free, Matrix Media / MATRIX PRO not re-added. Note: the three new
+   keys are not yet in backup v7 whitelist — future backup v8. */
+(function () {
+  'use strict';
+  if (typeof window !== 'undefined' && window.__mx121123) return;
+  var DISTRACT_KEY = 'matrix_distraction_log_v1';
+  var DEBRIEF_KEY = 'matrix_exam_debrief_v1';
+  var REWARD_KEY = 'matrix_rewards_v1';
+  var CAUSES = ['موبايل', 'سوشيال ميديا', 'ألعاب', 'ناس حواليا', 'تعب/نعاس', 'أفكار مشتتة', 'حاجة تانية'];
+
+  function clean(v, max) { return String(v == null ? '' : v).replace(/\s+/g, ' ').trim().slice(0, max); }
+  function esc(v) {
+    return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function todayISO(now) {
+    var d = now ? new Date(now) : new Date();
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  }
+  function validDate(s) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(String(s || ''))) return false;
+    var d = new Date(s + 'T00:00:00');
+    return !isNaN(d.getTime()) && todayISO(d) === s;
+  }
+
+  /* Batch 121 pure logic */
+  function sanitizeDistract(list) {
+    if (!Array.isArray(list)) return [];
+    return list.map(function (e) {
+      var mins = Math.round(Number(e && e.minutes));
+      return {
+        cause: CAUSES.indexOf(e && e.cause) >= 0 ? e.cause : '',
+        minutes: mins >= 1 && mins <= 600 ? mins : 0,
+        day: e && validDate(e.day) ? e.day : ''
+      };
+    }).filter(function (e) { return e.cause && e.minutes && e.day; }).slice(0, 200);
+  }
+  function distractStats(list, today) {
+    var cleanList = sanitizeDistract(list);
+    var t = validDate(today) ? today : todayISO();
+    var weekStart = new Date(t + 'T00:00:00'); weekStart.setDate(weekStart.getDate() - 6);
+    var weekISO = todayISO(weekStart);
+    var byCause = {}, total = 0, week = 0, todayMins = 0;
+    cleanList.forEach(function (e) {
+      total += e.minutes;
+      byCause[e.cause] = (byCause[e.cause] || 0) + e.minutes;
+      if (e.day >= weekISO && e.day <= t) week += e.minutes;
+      if (e.day === t) todayMins += e.minutes;
+    });
+    var top = null;
+    Object.keys(byCause).forEach(function (c) {
+      if (!top || byCause[c] > top.minutes) top = { cause: c, minutes: byCause[c] };
+    });
+    return { count: cleanList.length, totalMinutes: total, weekMinutes: week,
+      todayMinutes: todayMins, topCause: top };
+  }
+
+  /* Batch 122 pure logic */
+  function sanitizeDebrief(list) {
+    if (!Array.isArray(list)) return [];
+    return list.map(function (e) {
+      return {
+        exam: clean(e && e.exam, 80),
+        lesson: clean(e && e.lesson, 200),
+        action: clean(e && e.action, 200),
+        done: !!(e && e.done),
+        day: e && validDate(e.day) ? e.day : ''
+      };
+    }).filter(function (e) { return e.exam && e.lesson && e.action && e.day; }).slice(0, 50);
+  }
+  function debriefStats(list) {
+    var cleanList = sanitizeDebrief(list);
+    var open = cleanList.filter(function (e) { return !e.done; }).length;
+    var sorted = cleanList.slice().sort(function (a, b) {
+      return (a.done === b.done) ? (a.day < b.day ? 1 : -1) : (a.done ? 1 : -1);
+    });
+    return { count: cleanList.length, open: open, done: cleanList.length - open, sorted: sorted };
+  }
+
+  /* Batch 123 pure logic */
+  function sanitizeRewards(list) {
+    if (!Array.isArray(list)) return [];
+    return list.map(function (e) {
+      return {
+        milestone: clean(e && e.milestone, 120),
+        reward: clean(e && e.reward, 120),
+        claimed: !!(e && e.claimed),
+        day: e && validDate(e.day) ? e.day : ''
+      };
+    }).filter(function (e) { return e.milestone && e.reward && e.day; }).slice(0, 20);
+  }
+  function rewardStats(list) {
+    var cleanList = sanitizeRewards(list);
+    var claimed = cleanList.filter(function (e) { return e.claimed; }).length;
+    var sorted = cleanList.slice().sort(function (a, b) {
+      return (a.claimed === b.claimed) ? 0 : (a.claimed ? 1 : -1);
+    });
+    return { count: cleanList.length, claimed: claimed,
+      pending: cleanList.length - claimed, sorted: sorted };
+  }
+
+  if (typeof module !== 'undefined' && module.exports) {
+    module.exports = { CAUSES: CAUSES, sanitizeDistract: sanitizeDistract,
+      distractStats: distractStats, sanitizeDebrief: sanitizeDebrief,
+      debriefStats: debriefStats, sanitizeRewards: sanitizeRewards,
+      rewardStats: rewardStats };
+  }
+  if (typeof document === 'undefined') return;
+
+  function read(key, fallback) {
+    try { var v = JSON.parse(localStorage.getItem(key) || 'null'); return v == null ? fallback : v; }
+    catch (e) { return fallback; }
+  }
+  function write(key, value) {
+    try {
+      var raw = JSON.stringify(value);
+      localStorage.setItem(key, raw);
+      return localStorage.getItem(key) === raw;
+    } catch (e) { return false; }
+  }
+  function notify(msg) {
+    try {
+      if (window.MATRIXNotify) window.MATRIXNotify(msg);
+      else document.dispatchEvent(new CustomEvent('matrix:notify', { detail: { message: msg } }));
+    } catch (e) {}
+  }
+
+  function renderDistract(wrap) {
+    var s = distractStats(read(DISTRACT_KEY, []), todayISO());
+    wrap.querySelector('[data-mx121-stats]').textContent = s.count
+      ? 'النهاردة ضاع منك حوالي ' + s.todayMinutes + ' دقيقة • آخر 7 أيام ' + s.weekMinutes +
+        ' دقيقة • أكتر حاجة بتسرق وقتك: ' + s.topCause.cause + ' (' + s.topCause.minutes +
+        ' دقيقة إجمالًا). أول خطوة إنك تشوفها بعينك.'
+      : 'كل ما حاجة تشدك من المذاكرة سجلها هنا بالدقايق تقريبًا، وهتشوف بنفسك مين بياكل وقتك. على جهازك بس.';
+    var list = sanitizeDistract(read(DISTRACT_KEY, []));
+    wrap.querySelector('[data-mx121-list]').innerHTML = list.slice(0, 8).map(function (e, i) {
+      return '<div class="mx121123-row"><span><strong>' + esc(e.cause) + '</strong> ' +
+        '<small>' + e.minutes + ' دقيقة • ' + esc(e.day) + '</small></span>' +
+        '<button type="button" data-mx121-del="' + i + '" aria-label="حذف تسجيل ' + esc(e.cause) + '">🗑️</button></div>';
+    }).join('');
+    wrap.querySelectorAll('[data-mx121-del]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var list2 = sanitizeDistract(read(DISTRACT_KEY, []));
+        list2.splice(Number(b.getAttribute('data-mx121-del')), 1);
+        if (!write(DISTRACT_KEY, list2)) { notify('تعذر الحذف، مساحة الجهاز ممتلئة غالبًا'); return; }
+        renderDistract(wrap);
+      });
+    });
+  }
+
+  function renderDebrief(wrap) {
+    var s = debriefStats(read(DEBRIEF_KEY, []));
+    wrap.querySelector('[data-mx122-stats]').textContent = s.count
+      ? 'عندك ' + s.count + ' مراجعة بعد امتحان • خطوات لسه مفتوحة: ' + s.open +
+        ' • خلصتها: ' + s.done + '. الامتحان اللي فات درسه هو اللي جاي.'
+      : 'بعد كل امتحان اكتب أهم درس اتعلمته وخطوة واحدة هتعملها بعده، وعلّم عليها لما تخلص. على جهازك بس.';
+    wrap.querySelector('[data-mx122-list]').innerHTML = s.sorted.slice(0, 8).map(function (e) {
+      return '<div class="mx121123-row"><span class="' + (e.done ? 'mx121123-done' : '') + '">' +
+        '<strong>' + esc(e.exam) + '</strong> <small>اتعلمت: ' + esc(e.lesson) +
+        ' • الخطوة: ' + esc(e.action) + '</small></span>' +
+        '<button type="button" data-mx122-toggle="' + esc(e.exam) + '" aria-pressed="' + e.done +
+        '" aria-label="تبديل إنجاز خطوة ' + esc(e.exam) + '">' + (e.done ? '✅' : '⬜') + '</button>' +
+        '<button type="button" data-mx122-del="' + esc(e.exam) + '" aria-label="حذف مراجعة ' + esc(e.exam) + '">🗑️</button></div>';
+    }).join('');
+    wrap.querySelectorAll('[data-mx122-toggle]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var exam = b.getAttribute('data-mx122-toggle');
+        var list = sanitizeDebrief(read(DEBRIEF_KEY, []));
+        var entry = list.filter(function (e) { return e.exam === exam; })[0];
+        if (!entry) return;
+        entry.done = !entry.done;
+        if (!write(DEBRIEF_KEY, list)) { notify('تعذر الحفظ، مساحة الجهاز ممتلئة غالبًا'); return; }
+        renderDebrief(wrap);
+        if (entry.done) notify('خطوة بعد الامتحان خلصت ✅ كده الامتحان علّمك بجد');
+      });
+    });
+    wrap.querySelectorAll('[data-mx122-del]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var exam = b.getAttribute('data-mx122-del');
+        var list = sanitizeDebrief(read(DEBRIEF_KEY, []));
+        var idx = list.findIndex(function (e) { return e.exam === exam; });
+        if (idx >= 0) list.splice(idx, 1);
+        if (!write(DEBRIEF_KEY, list)) { notify('تعذر الحذف، مساحة الجهاز ممتلئة غالبًا'); return; }
+        renderDebrief(wrap);
+      });
+    });
+  }
+
+  function renderRewards(wrap) {
+    var s = rewardStats(read(REWARD_KEY, []));
+    wrap.querySelector('[data-mx123-stats]').textContent = s.count
+      ? 'مكافآت مستنياك: ' + s.pending + ' • خدتها فعلًا: ' + s.claimed +
+        '. كافئ نفسك لما توصل، دي جزء من الخطة مش دلع.'
+      : 'حط لنفسك هدف ومكافأة صغيرة توصله بيها (فيلم، خروجة، حاجة بتحبها)، ولما توصله علّم إنك خدتها. على جهازك بس.';
+    wrap.querySelector('[data-mx123-list]').innerHTML = s.sorted.slice(0, 10).map(function (e) {
+      return '<div class="mx121123-row"><span class="' + (e.claimed ? 'mx121123-done' : '') + '">' +
+        '<strong>' + esc(e.milestone) + '</strong> <small>المكافأة: ' + esc(e.reward) + '</small></span>' +
+        (e.claimed ? '<span aria-label="اتخدت">🎁</span>'
+          : '<button type="button" data-mx123-claim="' + esc(e.milestone) +
+            '" aria-label="خدت مكافأة ' + esc(e.milestone) + '">🎁 خدتها</button>') +
+        '<button type="button" data-mx123-del="' + esc(e.milestone) + '" aria-label="حذف مكافأة ' + esc(e.milestone) + '">🗑️</button></div>';
+    }).join('');
+    wrap.querySelectorAll('[data-mx123-claim]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var milestone = b.getAttribute('data-mx123-claim');
+        var list = sanitizeRewards(read(REWARD_KEY, []));
+        var entry = list.filter(function (e) { return e.milestone === milestone && !e.claimed; })[0];
+        if (!entry) return;
+        entry.claimed = true;
+        if (!write(REWARD_KEY, list)) { notify('تعذر الحفظ، مساحة الجهاز ممتلئة غالبًا'); return; }
+        renderRewards(wrap);
+        notify('مبروك 🎁 استمتع بمكافأتك، تستاهلها');
+      });
+    });
+    wrap.querySelectorAll('[data-mx123-del]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var milestone = b.getAttribute('data-mx123-del');
+        var list = sanitizeRewards(read(REWARD_KEY, []));
+        var idx = list.findIndex(function (e) { return e.milestone === milestone; });
+        if (idx >= 0) list.splice(idx, 1);
+        if (!write(REWARD_KEY, list)) { notify('تعذر الحذف، مساحة الجهاز ممتلئة غالبًا'); return; }
+        renderRewards(wrap);
+      });
+    });
+  }
+
+  function mount() {
+    if (window.__mx121123) return true;
+    var host = document.getElementById('contentSection');
+    if (!host) return false;
+    window.__mx121123 = true;
+    var wrap = document.createElement('details');
+    wrap.className = 'mx121123-wrap';
+    wrap.innerHTML =
+      '<summary>📵 إيه بيشتتني؟ • 🏁 بعد الامتحان • 🎁 مكافآتي</summary>' +
+      '<section class="mx121123-card"><h3>📵 إيه بيشتتني؟</h3>' +
+      '<p data-mx121-stats aria-live="polite"></p><div data-mx121-list></div>' +
+      '<div class="mx121123-form"><select data-mx121-cause aria-label="سبب التشتت">' +
+      CAUSES.map(function (c) { return '<option value="' + esc(c) + '">' + esc(c) + '</option>'; }).join('') +
+      '</select><input data-mx121-minutes type="number" min="1" max="600" inputmode="numeric" ' +
+      'placeholder="كام دقيقة؟" aria-label="دقايق ضاعت">' +
+      '<button type="button" data-mx121-add>سجّلها</button></div></section>' +
+      '<section class="mx121123-card"><h3>🏁 بعد الامتحان</h3>' +
+      '<p data-mx122-stats aria-live="polite"></p><div data-mx122-list></div>' +
+      '<div class="mx121123-form"><input data-mx122-exam maxlength="80" placeholder="الامتحان" aria-label="اسم الامتحان">' +
+      '<input data-mx122-lesson maxlength="200" placeholder="أهم درس اتعلمته" aria-label="الدرس المستفاد">' +
+      '<input data-mx122-action maxlength="200" placeholder="خطوة واحدة هعملها بعده" aria-label="الخطوة الجاية">' +
+      '<button type="button" data-mx122-add>سجّل المراجعة</button></div></section>' +
+      '<section class="mx121123-card"><h3>🎁 مكافآتي</h3>' +
+      '<p data-mx123-stats aria-live="polite"></p><div data-mx123-list></div>' +
+      '<div class="mx121123-form"><input data-mx123-milestone maxlength="120" placeholder="الهدف اللي هوصله" aria-label="الهدف">' +
+      '<input data-mx123-reward maxlength="120" placeholder="المكافأة" aria-label="المكافأة">' +
+      '<button type="button" data-mx123-add>ضيف مكافأة</button></div></section>';
+    host.appendChild(wrap);
+
+    wrap.querySelector('[data-mx121-add]').addEventListener('click', function () {
+      var entry = {
+        cause: wrap.querySelector('[data-mx121-cause]').value,
+        minutes: Number(wrap.querySelector('[data-mx121-minutes]').value),
+        day: todayISO()
+      };
+      if (!sanitizeDistract([entry]).length) { notify('اكتب الدقايق اللي ضاعت (من 1 لـ 600)'); return; }
+      var list = sanitizeDistract(read(DISTRACT_KEY, []));
+      if (list.length >= 200) { notify('وصلت لحد 200 تسجيل، احذف قديم الأول'); return; }
+      list.unshift(entry);
+      if (!write(DISTRACT_KEY, list)) { notify('تعذر الحفظ، مساحة الجهاز ممتلئة غالبًا'); return; }
+      wrap.querySelector('[data-mx121-minutes]').value = '';
+      renderDistract(wrap);
+      notify('اتسجلت 📵 أول ما تشوفها هتعرف تقللها');
+    });
+
+    wrap.querySelector('[data-mx122-add]').addEventListener('click', function () {
+      var entry = {
+        exam: clean(wrap.querySelector('[data-mx122-exam]').value, 80),
+        lesson: clean(wrap.querySelector('[data-mx122-lesson]').value, 200),
+        action: clean(wrap.querySelector('[data-mx122-action]').value, 200),
+        done: false, day: todayISO()
+      };
+      if (!entry.exam || !entry.lesson || !entry.action) {
+        notify('اكتب الامتحان والدرس والخطوة الجاية'); return;
+      }
+      var list = sanitizeDebrief(read(DEBRIEF_KEY, []));
+      if (list.length >= 50) { notify('وصلت لحد 50 مراجعة، احذف قديم الأول'); return; }
+      list.unshift(entry);
+      if (!write(DEBRIEF_KEY, list)) { notify('تعذر الحفظ، مساحة الجهاز ممتلئة غالبًا'); return; }
+      wrap.querySelector('[data-mx122-exam]').value = '';
+      wrap.querySelector('[data-mx122-lesson]').value = '';
+      wrap.querySelector('[data-mx122-action]').value = '';
+      renderDebrief(wrap);
+      notify('اتسجلت مراجعة الامتحان 🏁 نفذ الخطوة وعلّم عليها');
+    });
+
+    wrap.querySelector('[data-mx123-add]').addEventListener('click', function () {
+      var entry = {
+        milestone: clean(wrap.querySelector('[data-mx123-milestone]').value, 120),
+        reward: clean(wrap.querySelector('[data-mx123-reward]').value, 120),
+        claimed: false, day: todayISO()
+      };
+      if (!entry.milestone || !entry.reward) { notify('اكتب الهدف والمكافأة'); return; }
+      var list = sanitizeRewards(read(REWARD_KEY, []));
+      if (list.length >= 20) { notify('وصلت لحد 20 مكافأة، احذف قديم الأول'); return; }
+      list.unshift(entry);
+      if (!write(REWARD_KEY, list)) { notify('تعذر الحفظ، مساحة الجهاز ممتلئة غالبًا'); return; }
+      wrap.querySelector('[data-mx123-milestone]').value = '';
+      wrap.querySelector('[data-mx123-reward]').value = '';
+      renderRewards(wrap);
+      notify('اتسجلت مكافأتك 🎁 يلا أوصلها');
+    });
+
+    renderDistract(wrap); renderDebrief(wrap); renderRewards(wrap);
+    return true;
+  }
+
+  var tries = 0;
+  var timer = setInterval(function () { if (mount() || ++tries > 40) clearInterval(timer); }, 250);
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mount);
+  mount();
+})();
