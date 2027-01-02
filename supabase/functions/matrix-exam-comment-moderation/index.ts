@@ -13,16 +13,16 @@ function json(body: unknown, status = 200) {
 }
 
 function readKey(names: string[], mapName: string): string {
-  for (const name of names) {
-    const value = Deno.env.get(name);
-    if (value) return value;
-  }
   const mapped = Deno.env.get(mapName);
   if (mapped) {
     try {
       const parsed = JSON.parse(mapped);
-      if (typeof parsed.default === "string") return parsed.default;
+      if (typeof parsed.default === "string" && parsed.default) return parsed.default;
     } catch { /* optional modern key map */ }
+  }
+  for (const name of names) {
+    const value = Deno.env.get(name);
+    if (value) return value;
   }
   return "";
 }
